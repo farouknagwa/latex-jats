@@ -1,0 +1,661 @@
+#!/usr/bin/env python3
+"""Number the figures and turn hand-typed references into links.
+
+Many arXiv authors type "(1.3)", "Fig. 5.1" or "[10, §16.1]" instead of using
+\\ref and \\cite. This stage finds those in the text and links them:
+
+* equation mentions "(1.3)" -> <xref ref-type="disp-formula"> when exactly one
+  formula carries that number in the same top-level section (or in the paper);
+* figure mentions "Fig. 5.1", "Figures 5.2 and 5.3" -> <xref ref-type="fig">;
+* bracketed numbers "[10]", "[10, §16.1]" -> <xref ref-type="bibr"> to entry 10.
+
+The model is used for two things only:
+1. the printed number of each figure (LaTeX counters restyled and reset by
+   hand cannot be computed reliably), checked for completeness and uniqueness;
+2. equation mentions that could point to more than one formula, or that sit
+   next to a citation ("relation (9.2) from [3]" means the cited work), where
+   it picks the target or says the mention is not a link.
+
+Output: 11_links/body.xml, front_parts.json, back_parts.json, links.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import re
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+
+from lxml import etree  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+
+from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
+
+from src.config import thinking_for  # noqa: E402
+from src.float_counters import Counters, match_caption, source_counters  # noqa: E402
+from src.xmlpretty import pretty_fragment  # noqa: E402
+STEP = "links"
+DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
+XLINK = "http://www.w3.org/1999/xlink"
+MML = "http://www.w3.org/1998/Math/MathML"
+NS = f'xmlns:xlink="{XLINK}" xmlns:mml="{MML}"'
+SKIP = {"xref", "tex-math", "label", "ext-link", "graphic", "inline-graphic", "mixed-citation"}
+
+
+# Cue words that make "(n)" an equation reference, not an enumerator (FIX-09 / CHK-10).
+_EQ_CUE = re.compile(
+    r"(?:\b(?:eqs?|equations?|eqns?|formulas?|relations?|identity|inequalit(?:y|ies)|"
+    r"expressions?|definitions?|systems?|problems?|conditions?|constraints?|bounds?|"
+    r"estimates?|objectives?|losses?)\.?|\()\s*$",
+    re.I,
+)
+_NONEQ_NOUN = re.compile(
+    r"\b(?:part|parts|step|steps|stage|phase|question|case|cases|item|items|point|"
+    r"claim|assumption|option|type|level)\s*$",
+    re.I,
+)
+
+
+def enumerator_rule(paragraph_text: str, match: re.Match) -> bool:
+    """True when a parenthesised number is an inline enumerator, not an equation xref.
+
+    Shared by FIX-09 (skip auto-link) and CHK-10 (warn on a remaining bad xref).
+    Evidence: a non-equation noun right before the mark, or a (1),(2),… run that
+    begins a clause and is followed by a word, with no Eq./Equation cue.
+    """
+    before = paragraph_text[: match.start()]
+    after = paragraph_text[match.end() :]
+    before40 = before[-40:]
+    if _NONEQ_NOUN.search(before40):
+        return True
+    mnum = re.fullmatch(r"\d+", match.group(1) or "")
+    if not mnum:
+        return False
+    if _EQ_CUE.search(before40.rstrip()):
+        return False
+    n = int(mnum.group(0))
+    has_sib = bool(re.search(rf"\({n + 1}\)", paragraph_text)) or (
+        n > 1 and bool(re.search(rf"\({n - 1}\)", paragraph_text))
+    )
+    starts = re.search(r"(?:^|[:;.]|\b(?:and|or)|,)\s*$", before40) is not None
+    follows_word = bool(re.match(r"\s*[A-Za-z]", after))
+    return bool(has_sib and starts and follows_word)
+
+
+EQ_RE = re.compile(r"\((\d+(?:\.\d+)*[a-z]?)\)")
+NUM = r"(?:[A-Z]\.?)?\d+(?:\.\d+)*[a-z]?"
+TAB_RE = re.compile(rf"\b(Tables?|Tabs?\.)(\s*)({NUM})((?:\s*(?:,|and|&|–|--|-)\s*{NUM})*)")
+FIG_RE = re.compile(rf"\b(Figs?\.|Figures?)(\s*)({NUM})((?:\s*(?:,|and|&|–|--|-)\s*{NUM})*)")
+BIB_RE = re.compile(r"\[(\d+)((?:\s*[,–-]\s*\d+)*)((?:,\s*[^\[\]]*?)?)\]")
+
+
+def mention_summary(mentions: list, missing: list, asked_mentions: bool) -> str:
+    """D5: key the ambiguous-mention clause on mention state only, not need_model."""
+    if not mentions:
+        return "no ambiguous mentions"
+    n = len(mentions)
+    if asked_mentions:
+        return f"{n} ambiguous: decided by the model now"
+    if not missing:
+        return f"{n} ambiguous: decisions reused from model_decisions.json"
+    return f"{n} ambiguous: {len(missing)} not decided (--no-model), left unlinked"
+
+
+class FigLabel(BaseModel):
+    fig_id: str
+    number: str = Field(description="the figure number as printed, e.g. '1.1' or '5'")
+
+
+class MentionDecision(BaseModel):
+    mention_id: str
+    target_id: str = Field(description="the chosen formula id, or empty when the mention is not a link to this paper's formula")
+    reason: str = ""
+
+
+class TabLabel(BaseModel):
+    table_id: str
+    number: str = Field(description="the table number as printed, e.g. '2' or '3.1'")
+
+
+class LinksReply(BaseModel):
+    figures: list[FigLabel]
+    tables: list[TabLabel] = Field(default_factory=list)
+    mentions: list[MentionDecision] = Field(default_factory=list)
+
+
+def parse(fragment: str):
+    return etree.fromstring(f"<root {NS}>{fragment}</root>")
+
+
+def unparse(root) -> str:
+    out = (root.text and etree_escape(root.text)) or ""
+    for child in root:
+        out += etree.tostring(child, encoding="unicode")
+    return re.sub(r' xmlns:(xlink|mml)="[^"]*"', "", out)
+
+
+def etree_escape(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def local(el) -> str:
+    return etree.QName(el).localname if isinstance(el.tag, str) else ""
+
+
+def skipped(el) -> bool:
+    while el is not None:
+        if local(el) in SKIP or etree.QName(el).namespace == MML:
+            return True
+        el = el.getparent()
+    return False
+
+
+def top_sec(el) -> str:
+    last = ""
+    while el is not None:
+        if local(el) in ("sec", "app", "ack") and el.get("id"):
+            last = el.get("id")
+        el = el.getparent()
+    return last
+
+
+def within_section_numbers(items, kind: str, flat: str) -> dict | None:
+    """\\counterwithin{figure}{section} alone: "3.1, 3.2, 4.1" by the top section's printed label."""
+    if not re.search(r"\\(?:numberwithin|counterwithin)\*?\s*\{" + kind + r"\}\s*\{section\}", flat) or re.search(
+            r"\\renewcommand\s*\{?\\the" + kind + r"\b|\\(?:setcounter|addtocounter|stepcounter|refstepcounter)\s*\{" + kind + r"\}", flat):
+        return None
+    out, seen = {}, {}
+    for it in items:
+        top, el = None, it.getparent()
+        while el is not None:
+            if local(el) in ("sec", "app") and el.find("label") is not None:
+                top = el
+            el = el.getparent()
+        lab = (top.find("label").text or "").strip().rstrip(".") if top is not None else ""
+        if not lab:
+            return None  # a float outside a numbered section: leave it to the model
+        seen[lab] = seen.get(lab, 0) + 1
+        out[it.get("id")] = f"{lab}.{seen[lab]}"
+    return out
+
+
+def in_figure(el) -> bool:
+    return any(local(a) in ("fig", "fig-group") for a in el.iterancestors())
+
+
+def caption_text(el) -> str:
+    cap = el.find("caption")
+    return "".join(cap.itertext()) if cap is not None else ""
+
+
+def counted_floats(figs: list, tables: list, counters: Counters) -> tuple[list, list, dict]:
+    """The XML floats that take a figure / table number, in document order, the way LaTeX
+    steps its counters (src/float_counters.py): a <table-wrap> inside a <fig> is a tabular
+    placed in a figure environment and takes no table number; one outside a figure without
+    a caption is a bare tabular, unless the source has as many numbered tables as there are
+    table-wraps outside figures (\\caption{} or a longtable without a caption still count).
+    A captioned table-wrap inside a fig whose caption the source gives with
+    \\captionof{figure} is a figure of its own (2005.14165 Figure H.2); with
+    \\captionof{table}, a table. When the XML and source counts disagree, every float is
+    numbered as before (the source is not understood well enough to drop any)."""
+    report = {"source_table_steps": counters.table_steps, "source_figure_steps": counters.figure_steps}
+    fig_set = set(figs)
+    inner_tab, inner_fig = [], []
+    for t, text in inner_captions(figs, tables):
+        m = match_caption(counters, text)
+        if not (m and m.counted):
+            continue
+        host = next((a for a in t.iterancestors() if a in fig_set), None)
+        if host is not None and match_caption(counters, caption_text(host)) is m:
+            continue  # the figure's own caption, repeated on the tabular
+        (inner_tab if m.kind == "table" else inner_fig).append((t, m, host))
+    outside = [t for t in tables if not in_figure(t)]
+    captioned = [t for t in outside if t.find("caption") is not None]
+    steps = counters.table_steps
+    inner_t = [x[0] for x in inner_tab]
+    if len(captioned) + len(inner_t) == steps:
+        chosen, report["tables"] = set(captioned + inner_t), "captioned tables outside figures"
+    elif len(outside) + len(inner_t) == steps:
+        chosen, report["tables"] = set(outside + inner_t), "every table outside figures"
+    else:
+        chosen, report["tables"] = set(tables), f"fallback: every table-wrap (source {steps} numbered, XML {len(tables)})"
+    tab_items = [t for t in tables if t in chosen]
+    fig_items = list(figs)
+    if inner_fig and host_ok(inner_fig) and len(figs) + len(inner_fig) == counters.figure_steps:
+        fig_items = []
+        for f in figs:
+            seq = [(match_caption(counters, caption_text(f)), f)] + [(m, t) for t, m, h in inner_fig if h is f]
+            if len(seq) > 1 and all(m is not None for m, _ in seq):
+                seq.sort(key=lambda x: x[0].pos)  # source order of the captions
+            fig_items.extend(el for _, el in seq)
+        report["figures"] = f"{len(inner_fig)} figure caption(s) on a tabular inside a figure numbered"
+    else:
+        report["figures"] = "every figure float"
+    report["unnumbered_tables"] = [t.get("id") for t in tables if t not in chosen]
+    return fig_items, tab_items, report
+
+
+def inner_captions(figs: list, tables: list) -> list:
+    """(table-wrap inside a figure, caption text) for each caption a tabular in a figure carries:
+    its own <caption>, or a second <caption> of the figure right after a caption-less
+    table-wrap (the converter's rendering of minipage + \\captionof; validate later moves
+    it into that table-wrap)."""
+    out = [(t, caption_text(t)) for t in tables if in_figure(t) and t.find("caption") is not None]
+    for top in figs:
+        for f in top.iter("fig"):
+            caps = [k for k in f if isinstance(k.tag, str) and local(k) == "caption"]
+            for cap in caps[1:]:
+                prev = cap.getprevious()
+                while prev is not None and not isinstance(prev.tag, str):
+                    prev = prev.getprevious()
+                if prev is not None and local(prev) == "table-wrap" and prev.find("caption") is None:
+                    out.append((prev, "".join(cap.itertext())))
+    order = {id(t): n for n, t in enumerate(tables)}
+    return sorted(out, key=lambda x: order.get(id(x[0]), 0))
+
+
+def host_ok(inner_fig) -> bool:
+    return all(h is not None for _, _, h in inner_fig)
+
+
+def strip_kind_prefix(el) -> None:
+    """'<bold>Figure:</bold> Results ...' -> 'Results ...' once the float has its own label."""
+    cap = el.find("caption")
+    p = cap.find("p") if cap is not None else None
+    if p is None:
+        return
+    first = p[0] if len(p) and not (p.text or "").strip() else None
+    if first is not None and local(first) == "bold" and re.fullmatch(r"\s*(Figure|Table)\s*:?\s*", "".join(first.itertext())):
+        p.text = (p.text or "") + (first.tail or "").lstrip()
+        p.remove(first)
+    elif p.text and re.match(r"\s*(Figure|Table)\s*:\s*", p.text):
+        p.text = re.sub(r"^\s*(Figure|Table)\s*:\s*", "", p.text)
+
+
+def text_slots(root):
+    """(element, 'text'|'tail') places holding reader text, in document order."""
+    for el in root.iter():
+        if not isinstance(el.tag, str):
+            continue
+        if el.text and not skipped(el):
+            yield el, "text"
+        if el.tail and el is not root and not skipped(el.getparent()):
+            yield el, "tail"
+
+
+def split_slot(el, where: str, matches: list[tuple[int, int, etree._Element]]) -> None:
+    """Replace spans of el.text / el.tail with the given new elements."""
+    text = el.text if where == "text" else el.tail
+    pieces = []
+    pos = 0
+    for s, e, new in sorted(matches, key=lambda x: x[0]):
+        pieces.append((text[pos:s], new))
+        pos = e
+    rest = text[pos:]
+    if where == "text":
+        el.text = pieces[0][0] if pieces else text
+        insert_at = 0
+        for n, (_, new) in enumerate(pieces):
+            new.tail = pieces[n + 1][0] if n + 1 < len(pieces) else rest
+            el.insert(insert_at, new)
+            insert_at += 1
+    else:
+        parent = el.getparent()
+        el.tail = pieces[0][0] if pieces else text
+        idx = parent.index(el) + 1
+        for n, (_, new) in enumerate(pieces):
+            new.tail = pieces[n + 1][0] if n + 1 < len(pieces) else rest
+            parent.insert(idx, new)
+            idx += 1
+
+
+def xref(ref_type: str, rid: str, text: str):
+    el = etree.Element("xref")
+    el.set("ref-type", ref_type)
+    el.set("rid", rid)
+    el.text = text
+    return el
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("paper_id")
+    parser.add_argument("--update", action="store_true", help="ask the model again")
+    parser.add_argument("--no-model", action="store_true")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--thinking-level", default=DEFAULT_THINKING, choices=THINKING_LEVELS)
+    args = parser.parse_args()
+    pid = args.paper_id
+
+    bdir = stage_dir(pid, "body", create=False)
+    body_xml = need(bdir / "body.xml", "body").read_text(encoding="utf-8")
+    front_parts = read_json(bdir / "front_parts.json")
+    back_parts = read_json(bdir / "back_parts.json")
+    tokens = read_json(stage_dir(pid, "normalize", create=False) / "tokens.json")
+    refs_data = read_json(stage_dir(pid, "references", create=False) / "references.json")
+    refs = refs_data["refs"]
+    flat = (stage_dir(pid, "sources", create=False) / "main_flat.tex").read_text(encoding="utf-8")
+    if not refs_data.get("cite_style"):
+        from src.citestyle import detect as detect_cite_style
+        files_dir = stage_dir(pid, "sources", create=False) / "files"
+        style = detect_cite_style(flat, files_dir if files_dir.is_dir() else None)
+        refs_data["cite_style"] = style.to_dict()
+        write_json(stage_dir(pid, "references", create=False) / "references.json", refs_data)
+    cite_mode = (refs_data.get("cite_style") or {}).get("mode", "numeric")
+    out = stage_dir(pid, "links")
+    cache_path = out / "model_decisions.json"
+
+    # one tree holding everything, so ids and order are global
+    whole = parse(
+        f"<part name=\"body\">{body_xml}</part>"
+        + "".join(f"<part name=\"back-{k}\">{''.join(v)}</part>" for k, v in back_parts.items())
+        + "".join(f"<part name=\"front-{k}\">{v}</part>" for k, v in front_parts.items())
+    )
+
+    # ---------------- equations: tag -> [(id, top section)]
+    eq_targets: dict[str, list[tuple[str, str]]] = {}
+    for f in whole.iter("disp-formula"):
+        lab = f.find("label")
+        if lab is not None and lab.text:
+            eq_targets.setdefault(lab.text.strip(), []).append((f.get("id"), top_sec(f)))
+    # numbered figure floats: a <fig> alone, or a <fig-group> (its sub-figures are not numbered)
+    figs = [f for f in whole.iter("fig", "fig-group") if not (f.tag == "fig" and f.getparent() is not None
+                                                             and f.getparent().tag == "fig-group")]
+    tables = list(whole.iter("table-wrap"))
+
+    sc = source_counters(flat)
+    fig_items, tab_items, numbering = counted_floats(figs, tables, sc)
+
+    def custom_format(kind: str) -> bool:
+        return bool(re.search(r"\\renewcommand\s*\{?\\the" + kind + r"\b|\\(?:numberwithin|counterwithin)\*?\s*\{" + kind + r"\}", flat))
+
+    def custom_counter(kind: str) -> bool:
+        if custom_format(kind):
+            return True
+        has_shift = bool(re.search(r"\\(?:setcounter|addtocounter|stepcounter|refstepcounter)\s*\{" + kind + r"\}", flat))
+        if not has_shift:
+            return False
+        # When source_counters matches the counted XML floats 1-to-1, the exact numbers are known deterministically
+        items_k = fig_items if kind == "figure" else tab_items
+        nums_k = sc.figure_numbers if kind == "figure" else sc.table_numbers
+        return len(items_k) != len(nums_k)
+
+    fig_custom, tab_custom = custom_counter("figure"), custom_counter("table")
+    bib_by_label = (
+        {str(r.get("num") or r["label"]): r["id"] for r in refs}
+        if cite_mode in ("numeric", "super") else {}
+    )
+
+    mentions = []  # ambiguous equation mentions for the model
+    planned: dict[tuple, list] = {}
+    stats = {"equation_links": 0, "figure_mentions": 0, "bib_links": 0, "ambiguous_equations": 0}
+
+    slots_list = list(text_slots(whole))  # fixed once: lxml proxies are not stable otherwise
+    id2sec = {fid: sec for lst in eq_targets.values() for fid, sec in lst}
+    for idx, (el, where) in enumerate(slots_list):
+        text = el.text if where == "text" else el.tail
+        sec = top_sec(el if where == "text" else el.getparent())
+        for m in EQ_RE.finditer(text):
+            tag = f"({m.group(1)})"
+            cands = eq_targets.get(tag) or eq_targets.get(m.group(1))
+            if not cands:
+                continue
+            if enumerator_rule(text, m):
+                continue
+            after = text[m.end():m.end() + 40]
+            nxt = el.getnext() if where == "tail" else (el[0] if len(el) else None)
+            near_cite = bool(re.match(r"\s*(?:in|from|of|see)?\s*\[", after)) or bool(
+                re.match(r"\s*(?:in|from|of)\s*$", after) and nxt is not None and local(nxt) == "xref" and nxt.get("ref-type") == "bibr")
+            local_cands = [c for c in cands if c[1] == sec]
+            if len(cands) == 1 and not near_cite:
+                planned.setdefault(idx, []).append((m.start(), m.end(), ("disp-formula", cands[0][0], m.group(0))))
+            elif len(local_cands) == 1 and not near_cite:
+                planned.setdefault(idx, []).append((m.start(), m.end(), ("disp-formula", local_cands[0][0], m.group(0))))
+            else:
+                mid = f"m{len(mentions) + 1}"
+                mentions.append({"mention_id": mid, "text": m.group(0), "slot": idx, "span": (m.start(), m.end()),
+                                 "before": text[max(0, m.start() - 160):m.start()], "after": text[m.end():m.end() + 160],
+                                 "candidates": [c[0] for c in cands], "section": sec})
+        for m in BIB_RE.finditer(text):
+            nums = [m.group(1)] + re.findall(r"\d+", m.group(2))
+            if not all(n in bib_by_label for n in nums):
+                continue
+            planned.setdefault(idx, []).append((m.start(), m.end(), ("bib", nums, m.group(0))))
+        for m in FIG_RE.finditer(text):
+            stats["figure_mentions"] += 1
+
+    # ---------------- the model: figure numbers + ambiguous mentions
+    cache = {} if args.update or not cache_path.exists() else read_json(cache_path)
+    fig_numbers: dict[str, str] = cache.get("figures", {})
+    tab_numbers: dict[str, str] = cache.get("tables", {})
+    decisions: dict[str, str] = cache.get("mentions", {})
+    # LaTeX's own counters (with any \setcounter/\addtocounter/\stepcounter shifts from source_counters)
+    if not fig_custom:
+        if len(fig_items) == len(sc.figure_numbers):
+            fig_numbers = {f.get("id"): num for f, num in zip(fig_items, sc.figure_numbers)}
+        else:
+            fig_numbers = {f.get("id"): str(n) for n, f in enumerate(fig_items, start=1)}
+    if not tab_custom:
+        if len(tab_items) == len(sc.table_numbers):
+            tab_numbers = {t.get("id"): num for t, num in zip(tab_items, sc.table_numbers)}
+        else:
+            tab_numbers = {t.get("id"): str(n) for n, t in enumerate(tab_items, start=1)}
+    in_sec_figs = within_section_numbers(fig_items, "figure", flat)
+    if fig_custom and not in_sec_figs:
+        fig_items = list(figs)  # numbered by the model, which sees the figure floats only
+    fig_numbers = in_sec_figs or fig_numbers
+    tab_numbers = within_section_numbers(tab_items, "table", flat) or tab_numbers
+    need_model = (figs and any(f.get("id") not in fig_numbers for f in fig_items)) or (
+        tab_items and any(t.get("id") not in tab_numbers for t in tab_items)) or any(
+        m["mention_id"] not in decisions for m in mentions)
+    missing = [m for m in mentions if m["mention_id"] not in decisions]
+    asked_mentions = False
+    if need_model and not args.no_model:
+        from src.llm import Degenerate, ModelFailed, ask
+
+        counters = [line.strip() for line in flat.splitlines() if re.search(
+            r"\\(renewcommand\s*\{?\\the(figure|table)\b|(?:setcounter|addtocounter|stepcounter|refstepcounter)\s*\{(figure|table|section|chapter)\}|(?:numberwithin|counterwithin)\*?\s*\{(figure|table)\})",
+            line)]
+        fig_lines = []
+        for f in figs:
+            cap = "".join(f.find("caption").itertext())[:160] if f.find("caption") is not None else ""
+            sec_labels = []
+            p = f.getparent()
+            while p is not None:
+                if local(p) in ("sec", "app") and p.find("label") is not None:
+                    sec_labels.insert(0, p.find("label").text or "")
+                p = p.getparent()
+            fig_lines.append(f"[{f.get('id')}] in section {' > '.join(sec_labels) or '-'}: {cap}")
+        tab_lines = []
+        for t in tab_items:
+            cap = "".join(t.find("caption").itertext())[:160] if t.find("caption") is not None else ""
+            sec_labels = []
+            p = t.getparent()
+            while p is not None:
+                if local(p) in ("sec", "app") and p.find("label") is not None:
+                    sec_labels.insert(0, p.find("label").text or "")
+                p = p.getparent()
+            tab_lines.append(f"[{t.get('id')}] in section {' > '.join(sec_labels) or '-'}: {cap}")
+        fig_mentions = []
+        for el, where in slots_list:
+            text = el.text if where == "text" else el.tail
+            for m in FIG_RE.finditer(text):
+                fig_mentions.append(f"…{text[max(0, m.start() - 80):m.end() + 40]}…")
+        payload = (
+            "LaTeX lines that set figure/section counters, in document order:\n" + ("\n".join(counters) or "(none)")
+            + "\n\nFIGURES IN DOCUMENT ORDER (id, enclosing section labels, caption start):\n" + "\n".join(fig_lines)
+            + "\n\nHOW THE TEXT MENTIONS FIGURES:\n" + ("\n".join(fig_mentions[:120]) or "(no mentions)")
+            + "\n\nTABLES IN DOCUMENT ORDER (id, enclosing section labels, caption start)"
+            + (" — number them too:\n" + "\n".join(tab_lines) if tab_custom and tab_lines else ": (numbered automatically; leave `tables` empty)")
+            + "\n\nEQUATION MENTIONS TO DECIDE (mention id, text around it, candidate formula ids with the top-level section each sits in):\n"
+            + ("\n".join(
+                f"[{m['mention_id']}] in section {m['section']}: …{m['before'][-120:]}<<{m['text']}>>{m['after'][:120]}… "
+                f"candidates: {', '.join(f'{c} (section {id2sec.get(c)})' for c in m['candidates'])}"
+                for m in mentions) or "(none)")
+        )
+        fig_ids = [f.get("id") for f in figs]
+        mention_ids = {m["mention_id"]: m for m in mentions}
+
+        def check(reply: LinksReply) -> list[str]:
+            problems = []
+            got = [f.fig_id for f in reply.figures]
+            for fid in (fig_ids if fig_custom else []):
+                if got.count(fid) != 1:
+                    problems.append(f"figure {fid} must get exactly one number")
+            got_t = [t.table_id for t in reply.tables]
+            for tid in ([t.get("id") for t in tab_items] if tab_custom else []):
+                if got_t.count(tid) != 1:
+                    problems.append(f"table {tid} must get exactly one number")
+            nums = [f.number.strip() for f in reply.figures]
+            dup = sorted({n for n in nums if nums.count(n) > 1})
+            if dup:
+                problems.append(f"figure numbers used twice: {dup}")
+            for d in reply.mentions:
+                m = mention_ids.get(d.mention_id)
+                if not m:
+                    problems.append(f"unknown mention {d.mention_id}")
+                elif d.target_id and d.target_id not in m["candidates"]:
+                    problems.append(f"{d.mention_id}: target {d.target_id} is not one of its candidates")
+            for mid in mention_ids:
+                if mid not in {d.mention_id for d in reply.mentions}:
+                    problems.append(f"mention {mid} not answered")
+            return problems
+
+        try:
+            if missing:
+                asked_mentions = True
+            reply = ask(pid, item="paper", step=STEP, prompt_stage="links", payload=payload, schema=LinksReply,
+                        check=check, model=args.model, thinking=args.thinking_level)
+            if fig_custom:
+                fig_numbers = {f.fig_id: f.number.strip() for f in reply.figures}
+            if tab_custom:
+                tab_numbers = {t.table_id: t.number.strip() for t in reply.tables}
+            decisions = {d.mention_id: d.target_id for d in reply.mentions}
+            write_json(cache_path, {"figures": fig_numbers, "tables": tab_numbers, "mentions": decisions,
+                                    "mention_texts": {m["mention_id"]: m["before"][-60:] + "<<" + m["text"] + ">>" + m["after"][:60] for m in mentions}})
+        except Degenerate as error:
+            print(f"FAILED: reply degenerated twice in {error.section}.{error.field} (call {error.call_id})", file=sys.stderr)
+            return 1
+        except ModelFailed as error:
+            print(f"  links: model failed ({error}); figures stay unnumbered, ambiguous mentions unlinked")
+
+    for m in mentions:
+        target = decisions.get(m["mention_id"])
+        stats["ambiguous_equations"] += 1
+        if target:
+            planned.setdefault(m["slot"], []).append((*m["span"], ("disp-formula", target, m["text"])))
+
+    # ---------------- figure mentions
+    by_number = {fig_numbers[f.get("id")]: f.get("id") for f in fig_items if fig_numbers.get(f.get("id"))}
+    tab_by_number = {tab_numbers[t.get("id")]: t.get("id") for t in tab_items if tab_numbers.get(t.get("id"))}
+    for idx, (el, where) in enumerate(slots_list):
+        text = el.text if where == "text" else el.tail
+        for m in FIG_RE.finditer(text):
+            # first number
+            items = [(m.start(3), m.end(3), m.group(3))]
+            base = m.end(3)
+            for n in re.finditer(NUM, m.group(4)):
+                items.append((base + n.start(), base + n.end(), n.group(0)))
+            for s, e, num in items:
+                if num in by_number:
+                    planned.setdefault(idx, []).append((s, e, ("fig", by_number[num], num)))
+        for m in TAB_RE.finditer(text):
+            items = [(m.start(3), m.end(3), m.group(3))]
+            base = m.end(3)
+            for n in re.finditer(NUM, m.group(4)):
+                items.append((base + n.start(), base + n.end(), n.group(0)))
+            for s, e, num in items:
+                if num in tab_by_number:
+                    planned.setdefault(idx, []).append((s, e, ("table", tab_by_number[num], num)))
+
+    # ---------------- apply all planned links, slot by slot
+    for key, items in planned.items():
+        el, where = slots_list[key]
+        items = sorted(items, key=lambda x: x[0])
+        clean = []
+        last = -1
+        for s, e, info in items:
+            if s < last:
+                continue
+            clean.append((s, e, info))
+            last = e
+        new = []
+        for s, e, info in clean:
+            if info[0] == "disp-formula":
+                new.append((s, e, xref("disp-formula", info[1], info[2])))
+                stats["equation_links"] += 1
+            elif info[0] == "fig":
+                new.append((s, e, xref("fig", info[1], info[2])))
+            elif info[0] == "table":
+                new.append((s, e, xref("table", info[1], info[2])))
+            elif info[0] == "bib":
+                # keep the bracket text, link each number inside it
+                text = el.text if where == "text" else el.tail
+                inner = text[s:e]
+                for n in re.finditer(r"\d+", inner[:len(inner) - len(re.search(r"((?:,\s*[^\[\]]*?)?)\]$", inner).group(1)) - 1]):
+                    num = n.group(0)
+                    if num in bib_by_label:
+                        new.append((s + n.start(), s + n.end(), xref("bibr", bib_by_label[num], num)))
+                        stats["bib_links"] += 1
+        if new:
+            split_slot(el, where, new)
+
+    # figure labels (after linking, so text slots stayed fixed)
+    for f in fig_items:
+        num = fig_numbers.get(f.get("id"))
+        if num and f.find("label") is None:
+            lab = etree.Element("label")
+            lab.text = f"Figure {num}"
+            f.insert(0, lab)
+            if local(f) == "table-wrap":  # a figure caption on a tabular inside a figure
+                strip_kind_prefix(f)
+
+    for t in tab_items:
+        num = tab_numbers.get(t.get("id"))
+        if num and t.find("label") is None:
+            # Captionless longtable still steps LaTeX's table counter (so later
+            # captions become Table 6 after two bare longtables) but prints no
+            # "Table N" in the PDF — do not emit a <label> the printed check
+            # would look up (2203.02155).
+            if t.find("caption") is None:
+                continue
+            lab = etree.Element("label")
+            lab.text = f"Table {num}"
+            t.insert(0, lab)
+
+    # xrefs to figures and tables made by \ref get the number now
+    for x in whole.iter("xref"):
+        if x.get("ref-type") in ("fig", "table") and (x.text or "").strip() in ("", "?"):
+            num = (fig_numbers if x.get("ref-type") == "fig" else tab_numbers).get(x.get("rid")) or (
+                fig_numbers.get(x.get("rid")) if x.get("rid") in {f.get("id") for f in fig_items if local(f) == "table-wrap"} else None)
+            sub = re.fullmatch(r"(.+)-([a-z])", x.get("rid") or "")
+            if not num and sub and x.get("ref-type") == "fig" and fig_numbers.get(sub.group(1)):
+                num = fig_numbers[sub.group(1)] + sub.group(2)  # sub-figure: "2a"
+            if num:
+                x.text = num
+
+    parts = {p.get("name"): unparse(p) for p in whole.findall("part")}
+    write_text(out / "body.xml", pretty_fragment(parts.pop("body")))  # indented for people; text unchanged
+    write_json(out / "front_parts.json", {k[len("front-"):]: v for k, v in parts.items() if k.startswith("front-")})
+    back = {}
+    for k, v in parts.items():
+        if k.startswith("back-"):
+            frag = parse(v)
+            back[k[len("back-"):]] = [etree.tostring(c, encoding="unicode").replace(f' xmlns:xlink="{XLINK}"', "").replace(f' xmlns:mml="{MML}"', "") for c in frag]
+    write_json(out / "back_parts.json", back)
+    write_json(out / "links.json", {**stats, "figure_numbers": fig_numbers, "table_numbers": tab_numbers, "decisions": decisions,
+                                    "float_numbering": numbering})
+    print(f"OK: {stats['equation_links']} equation links ({mention_summary(mentions, missing, asked_mentions)}), "
+          f"{len(fig_numbers)}/{len(fig_items)} figures and {len(tab_numbers)}/{len(tab_items)} tables numbered "
+          f"({len(tables) - len(tab_items)} tabular(s) take no table number), "
+          f"{stats['figure_mentions']} figure mentions, "
+          f"{stats['bib_links']} hand-typed citations linked -> {rel(out)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

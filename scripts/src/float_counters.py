@@ -1,0 +1,367 @@
+"""How LaTeX steps the figure and table counters, read from the source.
+
+LaTeX gives a float its number when \\caption runs, not when a float or a tabular
+appears. So, in the source:
+  - a \\caption in a table / table* / wraptable / sidewaystable steps the table counter,
+    in a figure / figure* / wrapfigure / sidewaysfigure the figure counter
+    (\\caption{} with an empty argument still steps it; \\caption* never does);
+  - \\captionof{table|figure} steps the counter it names, wherever it is
+    (a minipage inside a figure can hold a second figure caption);
+  - a longtable (not longtable*) steps the table counter once, with or without a caption;
+  - a caption inside a subfigure / subtable environment numbers the sub-float only;
+  - a tabular outside a table float (a bare tabular in the text, or one placed
+    inside a figure environment) steps no table counter.
+
+The converter turns every tabular into a <table-wrap>, so numbering all of them in
+order gave "Table N" to tabulars inside figures and to bare tabulars, shifting every
+later table (1406.2661, 1512.03385, 2005.14165, 2203.02155). links.py uses
+source_counters() to know how many numbered tables / figures the source has and
+which kind each caption belongs to, and numbers only the matching XML floats.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from src.texutil import drop_dead_code, match_brace, read_arg, strip_comments
+
+TABLE_ENVS = {"table", "table*", "wraptable", "sidewaystable", "sidewaystable*"}
+FIGURE_ENVS = {"figure", "figure*", "wrapfigure", "sidewaysfigure", "sidewaysfigure*", "SCfigure", "SCfigure*"}
+SUB_ENVS = {"subfigure", "subtable"}
+LONG = "longtable"
+
+TOKEN = re.compile(
+    r"\\(begin|end)\s*\{([A-Za-z@]+\*?)\}"
+    r"|\\(captionof|caption)(\*?)(?![A-Za-z@])"
+    r"|\\(setcounter|addtocounter)\s*\{(table|figure)\}\s*\{(-?\d+)\}"
+    r"|\\(refstepcounter|stepcounter)\s*\{(table|figure)\}"
+)
+_WORD = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
+
+
+@dataclass
+class Caption:
+    pos: int            # offset in the comment-stripped source
+    kind: str           # "table" | "figure" | "sub" | "none"
+    counted: bool       # steps the figure / table counter
+    words: list[str]    # first words of the caption text (for matching XML captions)
+    number: str | None = None
+
+
+@dataclass
+class Counters:
+    table_steps: int = 0
+    figure_steps: int = 0
+    captions: list[Caption] = field(default_factory=list)
+    table_numbers: list[str] = field(default_factory=list)
+    figure_numbers: list[str] = field(default_factory=list)
+
+
+def caption_words(text: str, n: int = 6) -> list[str]:
+    """First n letter-words of a caption, lowercased; a leading 'Figure:'/'Table:' is dropped.
+    LaTeX commands, math and <tex-math> wrappers are removed first."""
+    text = re.sub(r"\\documentclass.*?\\end\{document\}", " ", text, flags=re.S)  # PMC tex-math wrapper
+    text = re.sub(r"\$[^$]*\$", " ", text)
+    text = re.sub(r"\\[A-Za-z@]+\*?", " ", text)
+    ws = [w.casefold() for w in _WORD.findall(text)]
+    if ws and ws[0] in ("figure", "table", "fig", "tab"):
+        ws = ws[1:]
+    return ws[:n]
+
+
+def source_counters(flat: str) -> Counters:
+    src = drop_dead_code(strip_comments(flat))
+    m = re.search(r"\\begin\s*\{document\}", src)
+    start = m.end() if m else 0
+    out = Counters()
+    val = {"table": 0, "figure": 0}
+    stack: list[str] = []
+    for t in TOKEN.finditer(src, start):
+        if t.group(5):  # \setcounter or \addtocounter
+            op, kind, num = t.group(5), t.group(6), int(t.group(7))
+            val[kind] = num if op == "setcounter" else (val[kind] + num)
+            continue
+        if t.group(8):  # \stepcounter or \refstepcounter
+            kind = t.group(9)
+            val[kind] += 1
+            continue
+        if t.group(1) == "begin":
+            env = t.group(2)
+            stack.append(env)
+            if env == LONG:
+                out.table_steps += 1
+                val["table"] += 1
+                out.table_numbers.append(str(val["table"]))
+            continue
+        if t.group(1) == "end":
+            env = t.group(2)
+            if env in stack:  # close up to the matching begin
+                while stack and stack.pop() != env:
+                    pass
+            continue
+        cmd, star = t.group(3), t.group(4)
+        i = t.end()
+        kind_arg = None
+        if cmd == "captionof":
+            kind_arg, i = read_arg(src, i)
+        _short, i = read_arg(src, i, optional=True)
+        text, _ = read_arg(src, i)
+        text = text or ""
+        if cmd == "captionof":
+            kind = (kind_arg or "").strip()
+            kind = kind if kind in ("table", "figure") else "none"
+            counted = not star and kind != "none"
+        else:
+            kind, counted = "none", False
+            for env in reversed(stack):
+                if env in SUB_ENVS:
+                    kind = "sub"
+                    break
+                if env == LONG:
+                    kind = "table"  # the longtable already stepped the counter
+                    break
+                if env in TABLE_ENVS:
+                    kind, counted = "table", not star
+                    break
+                if env in FIGURE_ENVS:
+                    kind, counted = "figure", not star
+                    break
+        cur_num = None
+        if counted:
+            if kind == "table":
+                out.table_steps += 1
+                val["table"] += 1
+                cur_num = str(val["table"])
+                out.table_numbers.append(cur_num)
+            else:
+                out.figure_steps += 1
+                val["figure"] += 1
+                cur_num = str(val["figure"])
+                out.figure_numbers.append(cur_num)
+        elif kind == "table" and LONG in stack and out.table_numbers:
+            cur_num = out.table_numbers[-1]
+        out.captions.append(Caption(t.start(), kind, counted, caption_words(text), number=cur_num))
+    return out
+
+
+def match_caption(counters: Counters, xml_caption_text: str, used: set[int] | None = None) -> Caption | None:
+    """The source caption whose first words equal the XML caption's (at least 3 words);
+    the first unused one in document order."""
+    ws = caption_words(xml_caption_text)
+    if len(ws) < 3:
+        return None
+    k = min(len(ws), 5)
+    for idx, c in enumerate(counters.captions):
+        if used is not None and idx in used:
+            continue
+        if len(c.words) >= k and c.words[:k] == ws[:k]:
+            if used is not None:
+                used.add(idx)
+            return c
+    return None
+
+
+# ---------------------------------------------------------------------------
+# N-10: document-level footnote labels (maketitle \\fnsymbol, then arabic)
+
+FNSYMBOL = ["*", "\u2020", "\u2021", "\u00a7", "\u00b6", "\u2016", "**", "\u2020\u2020", "\u2021\u2021"]
+
+
+@dataclass
+class FootnotePlan:
+    """Printed footnote labels in document order, split by maketitle scope."""
+    title_labels: list[str] = field(default_factory=list)  # title/author/thanks scope
+    main_labels: list[str] = field(default_factory=list)   # after \\maketitle (abstract+body)
+    uses_fnsymbol: bool = False
+    style_after: str = "arabic"  # arabic | alph | Alph | roman | Roman
+    warnings: list[str] = field(default_factory=list)
+
+
+def _fnsymbol_label(n: int) -> str:
+    """1-based LaTeX \\fnsymbol{footnote}."""
+    if 1 <= n <= len(FNSYMBOL):
+        return FNSYMBOL[n - 1]
+    return str(n)
+
+
+def _format_fn(n: int, style: str) -> str:
+    if style == "fnsymbol":
+        return _fnsymbol_label(n)
+    if style == "alph":
+        return chr(ord("a") + n - 1) if 1 <= n <= 26 else str(n)
+    if style == "Alph":
+        return chr(ord("A") + n - 1) if 1 <= n <= 26 else str(n)
+    if style == "roman":
+        vals = [("", 0), ("i", 1), ("ii", 2), ("iii", 3), ("iv", 4), ("v", 5),
+                ("vi", 6), ("vii", 7), ("viii", 8), ("ix", 9), ("x", 10)]
+        return vals[n][0] if 1 <= n < len(vals) else str(n)
+    if style == "Roman":
+        return _format_fn(n, "roman").upper()
+    return str(n)
+
+
+def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
+    """True when the class \\maketitle sets \\thefootnote to \\fnsymbol (article/report).
+
+    None when the class file cannot be read — caller must not guess "*".
+    """
+    import shutil
+    import subprocess
+    from pathlib import Path as _P
+    name = (documentclass or "article").strip()
+    if "/" in name or name.endswith(".cls"):
+        path = _P(name)
+    else:
+        kpse = shutil.which("kpsewhich")
+        if not kpse:
+            return None
+        try:
+            out = subprocess.check_output([kpse, f"{name}.cls"], text=True, stderr=subprocess.DEVNULL).strip()
+        except (subprocess.CalledProcessError, OSError):
+            return None
+        path = _P(out)
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8", errors="replace")
+    # article.cls: \\renewcommand\\thefootnote{\\@fnsymbol\\c@footnote} inside \\maketitle
+    if re.search(r"\\maketitle\b[\s\S]{0,1200}?\\(?:renewcommand|def|let)\s*\\thefootnote\s*\{[^}]*fnsymbol", text):
+        return True
+    if re.search(r"\\(?:renewcommand|def)\s*\\thefootnote\s*\{[^}]*fnsymbol", text) and "\\maketitle" in text:
+        return True
+    return False
+
+
+def _iter_footnotes(src: str, start: int = 0, end: int | None = None):
+    """Yield (pos, kind) for \\footnote / \\footnotetext in [start, end).
+
+    Skip forms with an explicit optional mark (\\footnote[0]{…} / \\footnote[1]{…}):
+    those are not stepped on the document arabic/fnsymbol counter (1404 MSC/funding).
+    """
+    end = len(src) if end is None else end
+    for m in re.finditer(r"\\footnote(?:text)?(?![A-Za-z])", src[start:end]):
+        pos = start + m.start()
+        j = start + m.end()
+        while j < end and src[j].isspace():
+            j += 1
+        if j < end and src[j] == "[":
+            continue
+        yield pos, m.group(0)
+
+
+def _arg_footnotes(src: str, cmd_pos: int) -> list[int]:
+    """Offsets of \\footnote inside the braced argument of a command at cmd_pos."""
+    j = cmd_pos
+    if j < len(src) and src[j] == "\\":
+        j += 1
+        while j < len(src) and src[j].isalpha():
+            j += 1
+    if j < len(src) and src[j] == "*":
+        j += 1
+    while j < len(src) and src[j].isspace():
+        j += 1
+    if j < len(src) and src[j] == "[":
+        depth = 1
+        j += 1
+        while j < len(src) and depth:
+            if src[j] == "[":
+                depth += 1
+            elif src[j] == "]":
+                depth -= 1
+            j += 1
+        while j < len(src) and src[j].isspace():
+            j += 1
+    if j >= len(src) or src[j] != "{":
+        return []
+    arg, _end = read_arg(src, j)
+    if arg is None:
+        return []
+    return [j + 1 + m.start() for m in re.finditer(r"\\footnote(?:text)?(?![A-Za-z])", arg)]
+
+def footnote_label_plan(flat: str) -> FootnotePlan:
+    """Document-level footnote labels per N-10.
+
+    Maketitle-scope notes (\\footnote/\\thanks inside \\title/\\author, and bare
+    \\thanks before \\maketitle) use \\fnsymbol when the class file says so.
+    After \\maketitle the counter resets and abstract+body share arabic (or a
+    preamble \\renewcommand\\thefootnote style).
+    """
+    plan = FootnotePlan()
+    src = drop_dead_code(strip_comments(flat))
+    cls_m = re.search(r"\\documentclass(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}", src)
+    cls = (cls_m.group(1).strip() if cls_m else "article")
+    uses = class_maketitle_uses_fnsymbol(cls)
+    if uses is None:
+        plan.warnings.append(
+            f"N-10: could not read {cls}.cls; title footnote labels stay arabic (no fnsymbol guess)")
+        uses = False
+    plan.uses_fnsymbol = bool(uses)
+
+    # preamble renewcommand \\thefootnote
+    preamble_end = re.search(r"\\begin\s*\{document\}", src)
+    pre = src[: preamble_end.start()] if preamble_end else src[:2000]
+    style = "arabic"
+    if re.search(r"\\(?:renewcommand|def)\s*\\thefootnote\s*\{\s*\\alph\s*\{footnote\}", pre):
+        style = "alph"
+    elif re.search(r"\\(?:renewcommand|def)\s*\\thefootnote\s*\{\s*\\Alph\s*\{footnote\}", pre):
+        style = "Alph"
+    elif re.search(r"\\(?:renewcommand|def)\s*\\thefootnote\s*\{\s*\\roman\s*\{footnote\}", pre):
+        style = "roman"
+    elif re.search(r"\\(?:renewcommand|def)\s*\\thefootnote\s*\{\s*\\Roman\s*\{footnote\}", pre):
+        style = "Roman"
+    plan.style_after = style
+
+    mt = re.search(r"\\maketitle\b", src)
+    mt_pos = mt.start() if mt else (preamble_end.end() if preamble_end else 0)
+
+    # maketitle-scope footnote positions: inside \title/\author before maketitle,
+    # plus \thanks{...} (the thanks command itself is one note)
+    title_positions: list[int] = []
+    for m in re.finditer(r"\\(title|author)(?![A-Za-z])", src):
+        if m.start() >= mt_pos:
+            continue
+        title_positions.extend(_arg_footnotes(src, m.start()))
+    thanks_positions: list[int] = []
+    for m in re.finditer(r"\\thanks(?![A-Za-z])", src):
+        if m.start() >= mt_pos:
+            continue
+        thanks_positions.append(m.start())
+    scope_pos = sorted(set(title_positions + thanks_positions))
+    title_style = "fnsymbol" if plan.uses_fnsymbol else "arabic"
+    for i, _ in enumerate(scope_pos, start=1):
+        plan.title_labels.append(_format_fn(i, title_style))
+
+    # post-maketitle footnotes (not already counted in title scope)
+    scope_set = set(scope_pos)
+    main_pos = []
+    for pos, _ in _iter_footnotes(src, mt_pos):
+        if pos in scope_set:
+            continue
+        main_pos.append(pos)
+    # also footnotes between \begin{document} and maketitle that are NOT in title/author
+    # (rare); skip — article puts them in maketitle only via \title/\author
+
+    counter = 0
+    for pos in main_pos:
+        # honour \setcounter{footnote}{n} / \addtocounter just before
+        # (scan back a short window for the last setcounter after previous footnote)
+        counter += 1
+        # check for setcounter between previous and this
+        plan.main_labels.append(_format_fn(counter, style))
+
+    # apply \setcounter{footnote}{n} appearing after maketitle
+    # rebuild main_labels with setcounter honouring
+    counter = 0
+    labels = []
+    last = mt_pos
+    set_re = re.compile(r"\\(?:setcounter|addtocounter)\s*\{footnote\}\s*\{(-?\d+)\}")
+    for pos in main_pos:
+        for sm in set_re.finditer(src, last, pos):
+            op = "setcounter" if "setcounter" in sm.group(0) else "addtocounter"
+            n = int(sm.group(1))
+            counter = n if op == "setcounter" else counter + n
+        counter += 1
+        labels.append(_format_fn(counter, style))
+        last = pos
+    plan.main_labels = labels
+    return plan

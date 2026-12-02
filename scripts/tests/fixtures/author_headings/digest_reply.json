@@ -1,0 +1,26 @@
+{
+  "macros": [
+    {"name": "mysection", "kind": "newcommand", "nargs": 1, "default": null, "body": "\\section{#1}", "source": "\\newcommand{\\mysection}[1]{\\section{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "mysubsec", "kind": "newcommand", "nargs": 1, "default": null, "body": "\\subsection{#1}", "source": "\\newcommand{\\mysubsec}[1]{\\subsection{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "topic", "kind": "providecommand", "nargs": 2, "default": "", "body": "\\section{#2}", "source": "\\providecommand{\\topic}[2][]{\\section{#2}}", "location": "main_flat.tex preamble"},
+    {"name": "chain", "kind": "DeclareRobustCommand", "nargs": 1, "default": null, "body": "\\mysection{#1}", "source": "\\DeclareRobustCommand{\\chain}[1]{\\mysection{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "heading", "kind": "let", "nargs": 0, "default": null, "let_target": "section", "body": "", "source": "\\let\\heading\\section", "location": "main_flat.tex preamble"},
+    {"name": "finalsec", "kind": "newcommand", "nargs": 0, "default": null, "body": "", "source": "\\newcommand{\\finalsec}{}", "location": "main_flat.tex preamble"},
+    {"name": "finalsec", "kind": "renewcommand", "nargs": 1, "default": null, "body": "\\section{#1}", "source": "\\renewcommand{\\finalsec}[1]{\\section{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "ssec", "kind": "def", "nargs": 1, "default": null, "body": "\\subsubsection*{#1}", "source": "\\def\\ssec#1{\\subsubsection*{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "acksec", "kind": "newcommand", "nargs": 0, "default": null, "body": "\\ssec{Acknowledgments}", "source": "\\newcommand{\\acksec}{\\ssec{Acknowledgments}}", "location": "main_flat.tex preamble"}
+  ],
+  "heading_commands": [
+    {"name": "mysection", "produces": "section", "nargs": 1, "title_arg": true, "star_from_call": true, "source": "\\newcommand{\\mysection}[1]{\\section{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "mysubsec", "produces": "subsection", "nargs": 1, "title_arg": true, "star_from_call": true, "source": "\\newcommand{\\mysubsec}[1]{\\subsection{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "topic", "produces": "section", "nargs": 2, "default": "", "title_arg": true, "short_arg": true, "source": "\\providecommand{\\topic}[2][]{\\section{#2}}", "location": "main_flat.tex preamble", "star_from_call": true},
+    {"name": "chain", "produces": "section", "nargs": 1, "title_arg": true, "star_from_call": true, "source": "\\DeclareRobustCommand{\\chain}[1]{\\mysection{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "heading", "produces": "section", "nargs": 0, "title_arg": false, "title_after_call": true, "short_arg": true, "star_from_call": true, "source": "\\let\\heading\\section", "location": "main_flat.tex preamble"},
+    {"name": "finalsec", "produces": "section", "nargs": 1, "title_arg": true, "star_from_call": true, "source": "\\renewcommand{\\finalsec}[1]{\\section{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "ssec", "produces": "subsubsection", "starred": true, "star_from_call": false, "title_arg": true, "short_arg": false, "nargs": 1, "default": null, "source": "\\def\\ssec#1{\\subsubsection*{#1}}", "location": "main_flat.tex preamble"},
+    {"name": "acksec", "produces": "subsubsection", "nargs": 0, "title_arg": false, "fixed_title": "Acknowledgments", "starred": true, "star_from_call": false, "source": "\\newcommand{\\acksec}{\\ssec{Acknowledgments}}", "location": "main_flat.tex preamble"}
+  ],
+  "theorems": [],
+  "environments": [],
+  "unresolved": []
+}

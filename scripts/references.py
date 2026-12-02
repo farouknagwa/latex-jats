@@ -1,0 +1,627 @@
+#!/usr/bin/env python3
+"""Tag every bibliography entry into JATS <mixed-citation> fields.
+
+Entries come from `thebibliography` (written by hand, or the inlined .bbl).
+Each entry's LaTeX is turned into plain text deterministically (pandoc), a
+\\cite inside an entry becoming [[ref:KEY]]. The model then cuts that text into
+consecutive segments, each with a field (surname, article-title, source,
+year, ...) or none for punctuation.
+
+The check that keeps the reference whole: the segments joined back together
+must equal the entry's text **exactly**, character for character. The model
+can only *label* the text, never change it.
+
+Entries are sent in batches (default 20) concurrently.
+
+Output: 06_references/references.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Literal
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+
+from pydantic import BaseModel, Field  # noqa: E402
+
+from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, stage_dir, write_json  # noqa: E402
+from src.citestyle import (  # noqa: E402
+    CiteStyle, detect as detect_cite_style, disambiguate_year_labels,
+    format_author_year, labels_from_element, natbib_parts,
+)
+from src.frontclean import fold_sort_key  # noqa: E402
+from src.pandoc_ast import parse_latex, stringify  # noqa: E402
+from src.bibtex import ARXIV_IN_TEXT, DOI_IN_TEXT  # noqa: E402
+from src.texutil import CITE_COMMANDS, find_env, read_arg, split_document  # noqa: E402
+
+from src.config import thinking_for, workers_for  # noqa: E402
+STEP = "references"
+DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
+BATCH = 20
+WORKERS = workers_for("references", 8)  # config.json concurrency.stages.references
+
+FIELDS = (
+    "surname", "given-names", "suffix", "prefix", "collab", "etal",
+    "article-title", "chapter-title", "source", "trans-title", "trans-source",
+    "part-title", "series", "edition", "year", "month", "day", "season", "volume",
+    "issue", "fpage", "lpage", "page-range", "size", "elocation-id",
+    "publisher-name", "publisher-loc", "conf-name", "conf-date", "conf-loc",
+    "institution", "patent", "date-in-citation", "pub-id-doi", "pub-id-arxiv",
+    "pub-id-isbn", "pub-id-pmid", "ext-link", "uri", "comment", "xref", "none",
+)
+PERSON_FIELDS = {"surname", "given-names", "suffix", "prefix"}
+CITE_RE = re.compile(r"\\(" + "|".join(CITE_COMMANDS) + r")\*?\s*(?:\[[^\]]*\]\s*)*\{([^}]*)\}")
+
+
+class Segment(BaseModel):
+    text: str
+    field: Literal[FIELDS]  # type: ignore[valid-type]
+    person: int = Field(default=0, description="for name parts: 1 for the first person, 2 for the second, ...; else 0")
+    role: Literal["author", "editor", "translator", "inventor", "none"] = "none"
+
+
+class TaggedRef(BaseModel):
+    key: str
+    publication_type: Literal["journal", "book", "chapter", "confproc", "thesis", "preprint", "report", "patent", "webpage", "data", "software", "standard", "other"]
+    language: str = Field(default="", description="ISO 639-1 code of the work's language when the entry says so (e.g. '[in Russian]' -> ru); else empty")
+    segments: list[Segment]
+
+
+class RefsReply(BaseModel):
+    refs: list[TaggedRef]
+
+
+def natbib_label(label: str, aysep: str = ", ") -> str:
+    """natbib's \\bibitem[Short(Year)Long]: the reader sees "Short, Year", not the raw triple."""
+    short, year, _full = natbib_parts(label)
+    return format_author_year(short, year, aysep) if year else short
+
+
+def _ref_label_fields(n: int, item: dict, style: CiteStyle) -> dict:
+    author = item.get("author_label", "")
+    year = item.get("year_label", "")
+    full_author = item.get("full_author_label", "") or author
+    printed = format_author_year(author, year, style.aysep) if (author and year) else (item.get("printed_label") or "")
+    label = str(n) if style.mode in ("numeric", "super") else (printed or str(n))
+    return {
+        "label": label,
+        "num": str(n),
+        "author_label": author,
+        "year_label": year,
+        "full_author_label": full_author,
+    }
+
+
+def bib_entries(flat: str) -> list[dict]:
+    _, body, _ = split_document(flat)
+    env = find_env(body, "thebibliography")
+    if not env:
+        return []
+    content = body[env[1]:env[2]]
+    # drop the {widest-label} argument of \begin{thebibliography}
+    _, start = read_arg(content, 0)
+    items = []
+    marks = list(re.finditer(r"\\bibitem\s*(\[[^\]]*\])?\s*\{([^}]*)\}", content))
+    # the .bbl's fallback definitions (\def\burlalt#1#2{\href{#2}{#1}}, \def\urlprefix{URL })
+    # print through; pandoc does not know them. \url and \href are hyperref's own.
+    from src.texutil import collect_macros, expand_macros
+    setup = content[:marks[0].start()] if marks else ""
+    # the author's own macros too (\newcommand{\sll}{\it} used inside thebibliography: 1005.3002)
+    bbl_macros = {k: v for k, v in {**collect_macros(flat)[0], **collect_macros(setup)[0]}.items()
+                  if k not in ("url", "href")}
+    for n, m in enumerate(marks):
+        end = marks[n + 1].start() if n + 1 < len(marks) else len(content)
+        raw_opt = (m.group(1) or "")[1:-1]
+        short, year, full_author = natbib_parts(raw_opt)
+        items.append({
+            "key": m.group(2).strip(),
+            "raw_opt": raw_opt,
+            "printed_label": natbib_label(raw_opt) or None,
+            "author_label": short,
+            "year_label": year,
+            "full_author_label": full_author,
+            "latex": expand_macros(content[m.end():end].strip(), bbl_macros),
+        })
+    return items
+
+
+def tight_href(latex: str) -> str:
+    """\\href {url} {text} (natbib .bbl line breaks): pandoc fails on the spaces between the arguments."""
+    out, pos = [], 0
+    for m in re.finditer(r"\\href(?![A-Za-z])", latex):
+        if m.start() < pos:
+            continue
+        url, i = read_arg(latex, m.end())
+        text, j = read_arg(latex, i) if url is not None else (None, i)
+        if text is None:
+            continue
+        out.append(latex[pos:m.start()] + "\\href{" + url + "}{" + text + "}")
+        pos = j
+    out.append(latex[pos:])
+    return "".join(out)
+
+
+def plain_texts(items: list[dict]) -> list[str]:
+    """All entries' plain text in one pandoc run, \\cite turned into [[ref:KEY]]."""
+    from src.bibtex import strip_tex_residue
+    parts = []
+    for n, item in enumerate(items):
+        latex = CITE_RE.sub(lambda m: " ".join(f"XJATSREFKEY{k.strip()}XEND" for k in m.group(2).split(",")), item["latex"])
+        latex = re.sub(r"\\newblock\b", " ", latex)
+        latex = tight_href(latex)
+        parts.append(f"XJATSBIBSEP{n:04d}\n\n{latex}\n\n")
+    doc = "\\documentclass{article}\n\\begin{document}\n" + "".join(parts) + "\\end{document}\n"
+    ast = parse_latex(doc)
+    texts: list[list] = []
+    for block in ast["blocks"]:
+        plain = stringify(block)
+        if re.fullmatch(r"XJATSBIBSEP\d{4}", plain.strip()):
+            texts.append([])
+            continue
+        if texts:
+            texts[-1].append(plain)
+    out = []
+    for chunks in texts:
+        text = " ".join(" ".join(chunks).split())
+        text = text.replace("\u00a0", " ").replace("\u2006", " ")
+        text = re.sub(r"XJATSREFKEY(.+?)XEND", r"[[ref:\1]]", text)
+        text = " ".join(strip_tex_residue([text])[0].split())  # \penalty0, \begingroup\urlstyle{rm}\Url{..}
+        out.append(text)
+    if len(out) != len(items):
+        raise RuntimeError(f"plain-text split gave {len(out)} entries for {len(items)} bibitems")
+    return out
+
+
+def _bib_sort_key(entry: dict) -> tuple:
+    """Author-year bibliography order: first surname, year, remaining surnames, title."""
+    from src.bibtex import latex_to_text, split_names
+    fields = entry.get("fields") or {}
+    people = (entry.get("people") or {}).get("author")
+    if people is None:
+        people, _ = split_names(fields.get("author") or fields.get("editor") or "")
+    surnames = [(p.get("surname") or p.get("collab") or "") for p in people or []]
+    surnames = [s for s in surnames if s]
+    year = fields.get("year") or (fields.get("date") or "")[:4]
+    title = latex_to_text(fields.get("title") or "")
+    first = fold_sort_key(surnames[0] if surnames else "")
+    rest = tuple(fold_sort_key(s) for s in surnames[1:])
+    return (first, str(year), rest, fold_sort_key(title))
+
+
+def _structured_ref(n: int, key: str, entry: dict, origin: str, style: CiteStyle) -> dict:
+    from src.bibtex import element_from
+    el = element_from(key, entry)
+    short, year, full = labels_from_element(el)
+    item = {
+        "key": key, "id": f"r{n}", "from": origin, "element": el, "raw": entry,
+        "author_label": short, "year_label": year, "full_author_label": full,
+        "printed_label": format_author_year(short, year, style.aysep) if (short and year) else "",
+    }
+    item.update(_ref_label_fields(n, item, style))
+    return item
+
+
+def structured_refs(pid: str, flat: str, style: CiteStyle | None = None) -> list[dict]:
+    """biblatex .bbl (printed order), else .bib (cited keys; author-year styles sorted)."""
+    from src.bibtex import parse_bib, parse_biblatex_bbl
+    from src.common import read_json
+
+    src = stage_dir(pid, "sources", create=False)
+    meta = read_json(src / "sources.json")
+    files = src / "files"
+    if style is None:
+        style = detect_cite_style(flat, files if files.is_dir() else None, [])
+    _, body, _ = split_document(flat)
+    cited = []
+    for m in CITE_RE.finditer(body):
+        for k in m.group(2).split(","):
+            k = k.strip()
+            if k and k not in cited:
+                cited.append(k)
+    entries: list[tuple[str, dict]] = []
+    origin = ""
+    from_bib = False
+    for name in meta.get("biblatex_bbl", []):
+        entries = parse_biblatex_bbl((files / name).read_text(encoding="utf-8", errors="replace"))
+        origin = name
+        break
+    if not entries and meta.get("bib_files"):
+        allbib = {}
+        for name in meta["bib_files"]:
+            allbib.update(parse_bib((files / name).read_text(encoding="utf-8", errors="replace")))
+        nocite_all = re.search(r"\\nocite\s*\{\*\}", body)
+        keys = list(allbib) if nocite_all else [k for k in cited if k in allbib]
+        entries = [(k, allbib[k]) for k in keys]
+        origin = ", ".join(meta["bib_files"])
+        from_bib = True
+    if not entries:  # amsrefs: \bib{key}{type}{..} in a .bbl/.ltb database (\bibselect) or inline in a biblist
+        from src.bibtex import parse_amsrefs
+        pool, names = [], []
+        for path in sorted(files.glob("*.bbl")) + sorted(files.glob("*.ltb")):
+            found = parse_amsrefs(path.read_text(encoding="utf-8", errors="replace"))
+            if found:
+                pool += found
+                names.append(path.name)
+        inline = parse_amsrefs(body)
+        if inline:
+            pool += inline
+            names.append("biblist")
+        seen = set()
+        for key, entry in pool:
+            if key in cited and key not in seen:
+                seen.add(key)
+                entries.append((key, entry))
+        origin = ", ".join(names)
+    if from_bib and style.mode in ("authoryear", "alpha") and entries:
+        entries = sorted(entries, key=lambda kv: _bib_sort_key(kv[1]))
+    refs = [_structured_ref(n, key, entry, origin, style) for n, (key, entry) in enumerate(entries, start=1)]
+    if style.mode == "authoryear":
+        disambiguate_year_labels(refs)
+        for n, ref in enumerate(refs, start=1):
+            ref.update(_ref_label_fields(n, ref, style))
+    return refs
+
+
+def make_check(batch: list[dict]):
+    texts = {item["key"]: item["text"] for item in batch}
+
+    def check(reply: RefsReply) -> list[str]:
+        problems = []
+        got = [r.key for r in reply.refs]
+        for key in texts:
+            if got.count(key) != 1:
+                problems.append(f"entry {key!r} must appear exactly once (found {got.count(key)})")
+        for r in reply.refs:
+            if r.key not in texts:
+                problems.append(f"unknown entry key {r.key!r}")
+                continue
+            joined = "".join(s.text for s in r.segments)
+            if joined != texts[r.key]:
+                i = next((k for k, (a, b) in enumerate(zip(joined, texts[r.key])) if a != b), min(len(joined), len(texts[r.key])))
+                problems.append(
+                    f"{r.key}: segments joined do not equal the entry text; first difference at character {i}: "
+                    f"expected {texts[r.key][max(0, i - 20):i + 30]!r}, got {joined[max(0, i - 20):i + 30]!r}"
+                )
+            for s in r.segments:
+                if (s.field in PERSON_FIELDS) != (s.person > 0):
+                    if s.person > 0:
+                        problems.append(f"{r.key}: segment {s.text!r} has field {s.field} with person {s.person}; only name parts "
+                                        f"(surname, given-names, suffix, prefix) carry a person number - give it person 0"
+                                        + (" (a collab is a group author and takes person 0)" if s.field == "collab" else ""))
+                    else:
+                        problems.append(f"{r.key}: segment {s.text!r} is a name part ({s.field}) and needs the person number "
+                                        f"(1 for the first name in the list, 2 for the second, ...)")
+                if s.field == "xref" and not re.fullmatch(r"\[\[ref:[^\]]+\]\]", s.text):
+                    problems.append(f"{r.key}: field xref is only for a whole [[ref:KEY]] segment, not {s.text!r}")
+                if "[[ref:" in s.text and s.field != "xref":
+                    problems.append(f"{r.key}: [[ref:...]] must be its own segment with field xref")
+                if s.field == "surname" and re.search(r"[,;]|\b[A-ZÀ-ÖØ-ÞА-Я]\.", s.text):
+                    problems.append(f"{r.key}: surname segment {s.text!r} holds more than the surname; "
+                                    "split it into surname, the ', ' between (none) and given-names, all with the same person number")
+                if s.field in ("series", "source", "publisher-name", "conf-name", "institution") and \
+                        not any(x.field == "publisher-loc" for x in r.segments):
+                    tail = re.search(r",\s*([A-ZÀ-ÖØ-ÞА-Я][\w\-]+(?:[ -][A-ZÀ-ÖØ-ÞА-Я][\w\-]+)?)\s*$", s.text)
+                    if tail:
+                        problems.append(f"advice: {r.key}: {s.field} {s.text!r} ends with {tail.group(1)!r}; if that is "
+                                        "a place, make it its own publisher-loc (or conf-loc) segment with the ', ' as none")
+                if s.field == "given-names" and re.search(r"[,;]", s.text):
+                    problems.append(f"{r.key}: given-names segment {s.text!r} holds more than one name part")
+                if s.field == "year" and not re.search(r"\d{4}", s.text):
+                    problems.append(f"{r.key}: year segment {s.text!r} has no 4-digit year")
+                if s.field != "none" and not s.text.strip():
+                    problems.append(f"{r.key}: empty {s.field} segment")
+        return problems
+
+    return check
+
+
+def clean_segments(segments: list[dict], aliases: dict[str, str] | None = None) -> list[dict]:
+    """A tagged entry without the TeX left in its plain text (see strip_tex_residue).
+
+    The pieces are cleaned in order (a brace opened in one is closed in a later
+    one), runs of blanks become one blank across pieces as in plain_texts, and a
+    piece left empty is dropped, so the pieces still join to the entry's text."""
+    from src.bibtex import strip_tex_residue
+    texts = strip_tex_residue([s["text"] for s in segments], aliases)
+    out: list[dict] = []
+    blank = True  # at the start: drop leading blanks
+    for seg, text in zip(segments, texts):
+        text = re.sub(r"\s+", " ", text)
+        if blank:
+            text = text.lstrip(" ")
+        if not text:
+            continue
+        blank = text.endswith(" ")
+        out.append({**seg, "text": text})
+    while out and out[-1]["text"].endswith(" "):
+        out[-1] = {**out[-1], "text": out[-1]["text"].rstrip(" ")}
+        if not out[-1]["text"]:
+            out.pop()
+    return out
+
+
+_ID_FIELDS = {"source", "comment", "none", "elocation-id"}
+
+
+def _only_punct(text: str) -> bool:
+    return bool(text) and not re.search(r"[A-Za-z0-9]", text)
+
+
+def _extract_prefixed_id(segments: list[dict], pattern, id_field: str, validate=None) -> list[dict]:
+    """Split the first prefixed identifier of this type out of source/comment/none/elocation-id."""
+    if any(s.get("field") == id_field for s in segments):
+        return segments
+    for i, seg in enumerate(segments):
+        if seg.get("field") not in _ID_FIELDS:
+            continue
+        m = pattern.search(seg.get("text") or "")
+        if not m:
+            continue
+        ident = m.group(2)
+        if validate is not None and not validate(ident):
+            continue
+        before, prefix, after = seg["text"][:m.start()], m.group(1), seg["text"][m.end():]
+        if before.endswith(" ") or before.endswith("\t"):
+            stripped = before.rstrip(" ")
+            prefix = before[len(stripped):] + prefix
+            before = stripped
+        extra = {k: v for k, v in seg.items() if k not in ("text", "field")}
+        none_extra = {**extra, "person": 0, "role": "none"}
+        parts: list[dict] = []
+        if before:
+            parts.append({**seg, "text": before, "field": "none" if _only_punct(before) else seg["field"]})
+        parts.append({**none_extra, "text": prefix, "field": "none"})
+        parts.append({**none_extra, "text": ident, "field": id_field})
+        if after:
+            field = seg["field"] if re.search(r"[A-Za-z]", after) else "none"
+            parts.append({**seg, "text": after, "field": field})
+        return segments[:i] + parts + segments[i + 1:]
+    return segments
+
+
+# The whole text of a pub-id segment is a prefixed identifier: the model tags the
+# printed "https://doi.org/10.1038/x" or "arXiv:1708.01044" as one pub-id, but the
+# <pub-id> element holds the bare id (assemble prints a "https://..." value as plain
+# text, so the id would stay outside any <pub-id>).
+_PUB_ID_PREFIX = {
+    "pub-id-doi": re.compile(r"(?i)((?:https?://)?(?:dx\.)?doi\.org/|doi:?\s*)(10\.\d{4,9}/\S+)"),
+    "pub-id-arxiv": ARXIV_IN_TEXT,
+}
+
+
+_DOI_SHAPE = re.compile(r"10\.\d{4,9}/")
+_TRAILING_DOI = re.compile(r"(10\.\d{4,9}/\S+)$")
+
+
+def unprefix_pub_ids(segments: list[dict]) -> list[dict]:
+    """A pub-id segment whose text is prefix + id becomes a plain prefix + the bare pub-id.
+
+    A pub-id-doi segment that is not a bare DOI but ends with exactly one valid DOI is split the
+    same way, whatever the text before it: 1801 rerun6 tagged the paper's own typo
+    "https:/doi.org/10.1007/978-3-540-88702-7" (one slash) whole, the known-prefix pattern did not
+    match, and assemble printed the DOI outside any <pub-id>. The joined text never changes."""
+    from assemble import is_doi
+    out: list[dict] = []
+    for seg in segments:
+        pattern = _PUB_ID_PREFIX.get(seg.get("field"))
+        text = seg.get("text") or ""
+        m = pattern.fullmatch(text) if pattern is not None else None
+        extra = {k: v for k, v in seg.items() if k not in ("text", "field")}
+        if m and (seg["field"] != "pub-id-doi" or is_doi(m.group(2))):
+            out.append({**extra, "person": 0, "role": "none", "text": m.group(1), "field": "none"})
+            out.append({**seg, "text": m.group(2)})
+            continue
+        if seg.get("field") == "pub-id-doi" and not is_doi(text) and len(_DOI_SHAPE.findall(text)) == 1:
+            t = _TRAILING_DOI.search(text)
+            if t and t.start() > 0 and is_doi(t.group(1)):
+                out.append({**extra, "person": 0, "role": "none", "text": text[:t.start()], "field": "none"})
+                out.append({**seg, "text": t.group(1)})
+                continue
+        out.append(seg)
+    return out
+
+
+def split_identifiers(segments: list[dict]) -> list[dict]:
+    """Move a prefixed arXiv id / DOI out of source/comment/none/elocation-id into a pub-id.
+
+    Join of segment texts is unchanged; on any mismatch the input is returned as is.
+    Only the first id of each type is split (PMC: one pub-id per type)."""
+    original = "".join(s.get("text", "") for s in segments)
+    from assemble import is_doi
+    out = unprefix_pub_ids([dict(s) for s in segments])
+    out = _extract_prefixed_id(out, ARXIV_IN_TEXT, "pub-id-arxiv")
+    out = _extract_prefixed_id(out, DOI_IN_TEXT, "pub-id-doi", validate=is_doi)
+    if "".join(s.get("text", "") for s in out) != original:
+        return segments
+    return out
+
+
+def refresh_cached(pid: str, out: Path) -> tuple[int, int, int]:
+    """Re-read what is deterministic in a kept references.json; returns (labels, texts) changed.
+
+    The model only labels pieces of the text. The printed label (read from
+    \\bibitem[..]), the citation style and the plain text are ours, so a reply kept
+    from an older run must not keep an older reading of them ("Goodfellow \\em et al., 2013c",
+    "7\\penalty0 (Nov)"). Rewritten only when the source's entries are the same
+    keys in the same order; the pieces still join to the text exactly."""
+    from src.bibtex import single_word_aliases
+    from src.common import read_json
+    from src.texutil import collect_macros
+    data = read_json(out)
+    refs = data.get("refs") or []
+    src_dir = stage_dir(pid, "sources", create=False)
+    flat_path = src_dir / "main_flat.tex"
+    files_dir = src_dir / "files"
+    if not flat_path.exists():
+        return 0, 0, 0
+    flat = flat_path.read_text(encoding="utf-8")
+    if not refs or any(r.get("element") for r in refs):
+        style = detect_cite_style(flat, files_dir if files_dir.is_dir() else None, [])
+        structured = structured_refs(pid, flat, style)
+        changed = int(data.get("cite_style") != style.to_dict())
+        data["cite_style"] = style.to_dict()
+        if structured and (not refs or {r.get("key") for r in refs} == {s["key"] for s in structured}):
+            old = {r.get("key"): r for r in refs}
+            labels = 0
+            compare = ("id", "label", "num", "author_label", "year_label", "full_author_label", "element")
+            for s in structured:
+                prev = old.get(s["key"], {})
+                changed_fields = [k for k in compare if prev.get(k) != s.get(k)]
+                if changed_fields:
+                    labels += 1
+                    print(
+                        f"WARNING: stale references.json for {s['key']}: "
+                        f"{', '.join(changed_fields)} changed "
+                        f"(re-derived from the source, no model call)",
+                        flush=True,
+                    )
+            if labels or [r.get("key") for r in refs] != [s["key"] for s in structured]:
+                data["refs"] = structured
+                changed += labels or 1
+        else:
+            for n, ref in enumerate(refs, start=1):
+                if ref.get("num") != str(n):
+                    ref["num"] = str(n)
+                    changed += 1
+        if changed:
+            write_json(out, data)
+        return changed, 0, 0
+    items = bib_entries(flat)
+    if [i["key"] for i in items] != [r.get("key") for r in refs]:
+        return 0, 0, 0
+    style = detect_cite_style(flat, files_dir if files_dir.is_dir() else None, items)
+    style_changed = data.get("cite_style") != style.to_dict()
+    data["cite_style"] = style.to_dict()
+    aliases = single_word_aliases(collect_macros(flat)[0])
+    labels = texts = ids = 0
+    for n, (item, ref) in enumerate(zip(items, refs), start=1):
+        lf = _ref_label_fields(n, item, style)
+        if any(ref.get(k) != v for k, v in lf.items()):
+            ref.update(lf)
+            labels += 1
+        segs = ref.get("segments") or []
+        if segs and "".join(s["text"] for s in segs) == ref.get("text"):
+            cleaned = clean_segments(segs, aliases)
+            text = "".join(s["text"] for s in cleaned)
+            if text != ref["text"]:
+                ref["segments"], ref["text"] = cleaned, text
+                texts += 1
+                segs = cleaned
+            split = split_identifiers(ref.get("segments") or segs)
+            if split != (ref.get("segments") or segs):
+                ref["segments"] = split
+                ids += 1
+    if style_changed or labels or texts or ids:
+        write_json(out, data)
+    return labels + int(style_changed and not labels), texts, ids
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("paper_id")
+    parser.add_argument("--update", action="store_true")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--thinking-level", default=DEFAULT_THINKING, choices=THINKING_LEVELS)
+    parser.add_argument("--batch", type=int, default=BATCH)
+    parser.add_argument("--workers", type=int, default=WORKERS)
+    args = parser.parse_args()
+
+    out = stage_dir(args.paper_id, "references") / "references.json"
+    src_dir = stage_dir(args.paper_id, "sources", create=False)
+    files_dir = src_dir / "files"
+    existing_tagged: dict[str, dict] = {}
+    if out.exists() and not args.update:
+        from src.common import read_json
+        existing = read_json(out)
+        existing_refs = existing.get("refs") or []
+        if not any(r.get("untagged") for r in existing_refs):
+            labels, texts, ids = refresh_cached(args.paper_id, out)
+            bits = []
+            if labels:
+                bits.append(f"{labels} printed label(s)")
+            if texts:
+                bits.append(f"{texts} entry text(s)")
+            if ids:
+                bits.append(f"{ids} identifier(s)")
+            print(f"OK: {rel(out)} exists (use --update to ask again)"
+                  + (f"; re-read from the source (no model call): {', '.join(bits)}" if bits else ""))
+            return 0
+        existing_tagged = {r["key"]: r for r in existing_refs if r.get("key") and not r.get("untagged")}
+    flat = need(src_dir / "main_flat.tex", "sources").read_text(encoding="utf-8")
+    items = bib_entries(flat)
+    style = detect_cite_style(flat, files_dir if files_dir.is_dir() else None, items)
+    if not items:
+        structured = structured_refs(args.paper_id, flat, style)
+        if structured:
+            write_json(out, {"cite_style": style.to_dict(), "refs": structured})
+            print(f"OK: {len(structured)} references read from {structured[0]['from']} (structured; no model call) -> {rel(out)}")
+            return 0
+        write_json(out, {"cite_style": style.to_dict(), "refs": [], "note": "no thebibliography, .bbl or .bib in the source"})
+        print("OK: no bibliography in the source")
+        return 0
+    for item, text in zip(items, plain_texts(items)):
+        item["text"] = text
+    keys = {item["key"] for item in items}
+
+    from src.llm import Degenerate, ModelFailed, ask
+
+    batches = [items[i:i + args.batch] for i in range(0, len(items), args.batch)]
+    results: dict[str, dict] = dict(existing_tagged)
+    failures = []
+
+    def run(n: int, batch: list[dict]):
+        if all(item["key"] in results for item in batch):
+            return None
+        payload = "Bibliography entries (key, text):\n" + "\n".join(
+            f"[{item['key']}] {item['text']}" for item in batch
+        ) + "\n\nKeys of all entries in this paper (for [[ref:KEY]]): " + ", ".join(sorted(keys))
+        return ask(
+            args.paper_id, item=f"refs_{n:02d}", step=STEP, prompt_stage="references",
+            payload=payload, schema=RefsReply, check=make_check(batch),
+            model=args.model, thinking=args.thinking_level, context={"refs_chunk": n, "entries": len(batch)},
+        )
+
+    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        futures = {pool.submit(run, n, b): n for n, b in enumerate(batches, start=1)}
+        for future in as_completed(futures):
+            n = futures[future]
+            try:
+                reply = future.result()
+                if reply is None:
+                    continue
+                for r in reply.refs:
+                    results[r.key] = r.model_dump()
+                print(f"  refs_{n:02d}: {len(reply.refs)} entries tagged")
+            except Degenerate as error:
+                print(f"FAILED: reply degenerated twice in {error.section}.{error.field} (call {error.call_id})", file=sys.stderr)
+                return 1
+            except ModelFailed as error:
+                failures.append(str(error))
+                print(f"  refs_{n:02d}: FAILED {error}")
+
+    refs = []
+    for n, item in enumerate(items, start=1):
+        tagged = results.get(item["key"])
+        rec = {
+            "key": item["key"], "id": f"r{n}", **_ref_label_fields(n, item, style),
+            "latex": item["latex"], "text": item["text"],
+            **({k: v for k, v in tagged.items() if k != "key"} if tagged else
+               {"publication_type": "other", "language": "", "segments": [{"text": item["text"], "field": "none", "person": 0, "role": "none"}], "untagged": True}),
+        }
+        if rec.get("segments"):
+            rec["segments"] = split_identifiers(rec["segments"])
+        refs.append(rec)
+    write_json(out, {"cite_style": style.to_dict(), "refs": refs})
+    print(f"{'OK' if not failures else 'PARTIAL'}: {len(refs)} references, {len(results)} tagged"
+          f"{f', {len(refs) - len(results)} kept untagged (text intact)' if failures else ''} -> {rel(out)}")
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

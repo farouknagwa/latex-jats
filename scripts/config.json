@@ -1,0 +1,77 @@
+{
+  "_comment": "One place for run settings. Edit here; command-line flags override. Thinking levels: minimal, low, medium, high.",
+  "model": "gemini-3.8-flash",
+  "budget": {
+    "_comment": "Hard cap on model spend per paper, all runs together (data/output/<id>/cost_ledger.jsonl, never reset by the tool; delete that file yourself to start a paper from zero). Override per run: pipeline.py --max-usd 3.0",
+    "max_usd_per_paper": 2.0,
+    "max_usd_per_paper_run": 1.0,
+    "max_usd_run": 50.0,
+    "_run_cap_comment": "Two more caps, only when LATEX_JATS_RUN_ID is set (paid batch runs): max_usd_per_paper_run (spent in this run per paper) and max_usd_run (spent in this run, all papers); both check spent plus the next call's projected cost. Override: LATEX_JATS_MAX_USD_PER_PAPER_RUN / LATEX_JATS_MAX_USD_RUN. The lifetime max_usd_per_paper is raised only via --max-usd."
+  },
+  "thinking": {
+    "default": "medium",
+    "per_call": {
+      "latex_digest": "medium",
+      "structure": "medium",
+      "front": "medium",
+      "references": "medium",
+      "formulas": "medium",
+      "body_raw": "medium",
+      "links": "medium",
+      "validate_fix": "high",
+      "heading_pages": "medium"
+    },
+    "escalate_after_rejections": 2,
+    "escalate_to": "high"
+  },
+  "funding_statement": "keep",
+  "_funding_statement_comment": "keep (option A, allowlist funding-from-ack) | drop_if_in_ack (option B, award-groups only).",
+  "tag_set": "publishing",
+  "journal": {
+    "_comment": "PLACEHOLDER ISSN: 0000-0000 is NOT a real ISSN. Replace it with Augmenta Press's ISSN once issued.",
+    "journal_id": "augmenta-press",
+    "journal_title": "Augmenta Press",
+    "abbrev_title": "Augmenta Press",
+    "publisher_name": "Augmenta Press",
+    "issn_epub": "0000-0000",
+    "issn_is_placeholder": true
+  },
+  "package": {
+    "_comment": "figure_format: png (default; lossless, PMC accepts it, much smaller) or tiff (LZW). Both at 1200 dpi line art / 900 dpi combination, RGB, flattened on white.",
+    "figure_format": "png"
+  },
+  "crossref": {
+    "enabled": true,
+    "mailto": "muhammad.farouk@nagwa.com",
+    "_comment": "min_score 1.0 = the normalized titles must be identical (doi.py norm/match_key); year within +-1; Crossref type guard (books match only book types). rows = Crossref candidates per query.",
+    "min_score": 1.0,
+    "rows": 5,
+    "timeout_seconds": 60,
+    "workers": 6
+  },
+  "concurrency": {
+    "_comment": "max_workers caps model calls in flight per process (shared by every stage thread). On 429/RESOURCE_EXHAUSTED the cap drops temporarily and recovers after successes. Stage counts are thread pools feeding that cap.",
+    "max_workers": 15,
+    "rate_limit_retries": 6,
+    "backoff_base_seconds": 2,
+    "backoff_max_seconds": 60,
+    "stages": {
+      "references": 15,
+      "formulas": 15,
+      "body": 15,
+      "validate": 15,
+      "doi": 6,
+      "package": 8
+    },
+    "batch_size": {
+      "default": 1,
+      "body": 1,
+      "formulas": 1,
+      "validate": 1
+    }
+  },
+  "body_raw_regate_paid": true,
+  "_body_raw_regate_paid_comment": "Paid FIX-14d: raw body nodes the rules cannot decide are sent to the model (open by default, bounded by budget.max_usd_per_paper_run + max_usd_run + max_usd_per_paper). Close it: set false here, or run with --no-model. --approve-paid-regate is no longer needed and does nothing.",
+  "integrity_shadow": false,
+  "_integrity_shadow_comment": "CP3b: CHK-01 words_extras promoted to error (residual 0 on all 13 acceptance papers after root-cause fixes). 1910/2203 N-07 hidden words remain OOS Paid FIX-14d for status; CHK-01 bag residual is 0."
+}

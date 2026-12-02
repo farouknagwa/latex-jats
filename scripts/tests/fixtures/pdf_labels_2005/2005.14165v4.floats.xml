@@ -1,0 +1,860 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<article>
+  <body>
+    <fig id="fig1">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 1.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+          <p><bold>Language model meta-learning.</bold> During unsupervised pre-training, a language model develops a broad set of skills and pattern recognition abilities. It then uses these abilities at inference time to rapidly adapt to or recognize the desired task. We use the term “in-context learning" to describe the inner loop of this process, which occurs within the forward-pass upon each sequence. The sequences in this diagram are not intended to be representative of the data a model would see during pre-training, but are intended to show that there are sometimes repeated sub-tasks embedded within a single sequence. </p>
+        </caption>
+    </fig>
+    <fig id="fig2">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 1.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+          <p><bold>Larger models make increasingly efficient use of in-context information.</bold>   We show in-context learning performance on a simple task requiring the model to remove random symbols from a word, both with and without a natural language task description (see Sec. <xref ref-type="sec" rid="sec22">3.9.2</xref>). The steeper “in-context learning curves” for large models demonstrate improved ability to learn a task from contextual information. We see qualitatively similar behavior across a wide range of tasks.</p>
+        </caption>
+    </fig>
+    <fig id="fig3">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 1.3</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+          <p><bold>Aggregate performance for all 42 accuracy-denominated benchmarks</bold>   While zero-shot performance improves steadily with model size, few-shot performance increases more rapidly, demonstrating that larger models are more proficient at in-context learning. See Figure <xref ref-type="fig" rid="fig13">3.8</xref> for a more detailed analysis on SuperGLUE, a standard NLP benchmark suite.</p>
+        </caption>
+    </fig>
+    <fig id="fig4">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 2.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+          <p><bold>Zero-shot, one-shot and few-shot, contrasted with traditional fine-tuning</bold>. The panels above show four methods for performing a task with a language model – fine-tuning is the traditional method, whereas zero-, one-, and few-shot, which we study in this work, require the model to perform the task with only forward passes at test time. We typically present the model with a few dozen examples in the few shot setting. Exact phrasings for all task descriptions, examples and prompts can be found in Appendix <xref ref-type="sec" rid="sec53">G</xref>. </p>
+        </caption>
+    </fig>
+    <table-wrap id="tab1">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 2.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Sizes, architectures, and learning hyper-parameters (batch size in tokens and learning rate) of the models which we trained. All models were trained for a total of 300 billion tokens. </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig5">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 2.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p><bold>Total compute used during training</bold>. Based on the analysis in Scaling Laws For Neural Language Models [<xref ref-type="bibr" rid="r57">KMH{\etalchar{+}}20</xref>] we train much larger models on many fewer tokens than is typical. As a consequence, although GPT-3 3B is almost 10x larger than RoBERTa-Large (355M params), both models took roughly 50 petaflop/s-days of compute during pre-training. Methodology for these calculations can be found in Appendix <xref ref-type="sec" rid="sec50">D</xref>. </p>
+          </caption>
+    </fig>
+    <table-wrap id="tab2">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 2.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p><bold>Datasets used to train GPT-3</bold>. “Weight in training mix” refers to the fraction of examples during training that are drawn from a given dataset, which we intentionally do not make proportional to the size of the dataset. As a result, when we train for 300 billion tokens, some datasets are seen up to 3.4 times during training while other datasets are seen less than once. </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig6">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+          <p><bold>Smooth scaling of performance with compute.</bold> Performance (measured in terms of cross-entropy validation loss) follows a power-law trend with the amount of compute used for training. The power-law behavior observed in [<xref ref-type="bibr" rid="r57">KMH{\etalchar{+}}20</xref>] continues for an additional two orders of magnitude with only small deviations from the predicted curve. For this figure, we exclude embedding parameters from compute and parameter counts.</p>
+        </caption>
+    </fig>
+    <table-wrap id="tab3">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p><bold>Zero-shot results on PTB language modeling dataset.</bold> Many other common language modeling datasets are omitted because they are derived from Wikipedia or other sources which are included in GPT-3’s training data. <sup><italic>a</italic></sup>[<xref ref-type="bibr" rid="r117">RWC{\etalchar{+}}19</xref>] </p>
+            </caption>
+    </table-wrap>
+    <table-wrap id="tab4">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p><bold>Performance on cloze and completion tasks.</bold> GPT-3 significantly improves SOTA on LAMBADA while achieving respectable performance on two difficult completion prediction datasets. <sup><italic>a</italic></sup>[<xref ref-type="bibr" rid="r132">Tur20</xref>] <sup><italic>b</italic></sup>[<xref ref-type="bibr" rid="r117">RWC{\etalchar{+}}19</xref>] <sup><italic>c</italic></sup>[<xref ref-type="bibr" rid="r64">LDL19</xref>] <sup><italic>d</italic></sup>[<xref ref-type="bibr" rid="r63">LCH{\etalchar{+}}20</xref>]   </p>
+            </caption>
+    </table-wrap>
+    <fig id="fig7">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>On LAMBADA, the few-shot capability of language models results in a strong boost to accuracy. GPT-3 2.7B outperforms the SOTA 17B parameter Turing-NLG [<xref ref-type="bibr" rid="r132">Tur20</xref>] in this setting, and GPT-3 175B advances the state of the art by 18%. Note zero-shot uses a different format from one-shot and few-shot as described in the text.</p>
+            </caption>
+    </fig>
+    <table-wrap id="tab5">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.3</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p><bold>Results on three Open-Domain QA tasks.</bold> GPT-3 is shown in the few-, one-, and zero-shot settings, as compared to prior SOTA results for closed book and open domain settings. TriviaQA few-shot result is evaluated on the wiki split test server.  </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig8">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.3</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>On TriviaQA GPT3’s performance grows smoothly with model size, suggesting that language models continue to absorb knowledge as their capacity increases. One-shot and few-shot performance make significant gains over zero-shot behavior, matching and exceeding the performance of the SOTA fine-tuned open-domain model, RAG [<xref ref-type="bibr" rid="r75">LPP{\etalchar{+}}20</xref>]</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab6">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.4</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p><bold>Few-shot GPT-3 outperforms previous unsupervised NMT work by 5 BLEU when translating into English reflecting its strength as an English LM.</bold> We report BLEU scores on the WMT’14 Fr<inline-formula id="inl0100"><alternatives><tex-math id="inl0100-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\leftrightarrow$\end{document}</tex-math><mml:math id="inl0100-mml" display="inline"><mml:mo>↔</mml:mo></mml:math></alternatives></inline-formula>En, WMT’16 De<inline-formula id="inl0101"><alternatives><tex-math id="inl0101-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\leftrightarrow$\end{document}</tex-math><mml:math id="inl0101-mml" display="inline"><mml:mo>↔</mml:mo></mml:math></alternatives></inline-formula>En, and WMT’16 Ro<inline-formula id="inl0102"><alternatives><tex-math id="inl0102-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\leftrightarrow$\end{document}</tex-math><mml:math id="inl0102-mml" display="inline"><mml:mo>↔</mml:mo></mml:math></alternatives></inline-formula>En datasets as measured by <monospace>multi-bleu.perl</monospace> with XLM’s tokenization in order to compare most closely with prior unsupervised NMT work. SacreBLEU<sup><italic>f</italic></sup> [<xref ref-type="bibr" rid="r101">Pos18</xref>] results reported in Appendix <xref ref-type="table" rid="tab75">H.1</xref>. Underline indicates an unsupervised or few-shot SOTA, bold indicates supervised SOTA with relative confidence. <sup><italic>a</italic></sup>[<xref ref-type="bibr" rid="r29">EOAG18</xref>] <sup><italic>b</italic></sup>[<xref ref-type="bibr" rid="r23">DHKH14</xref>] <sup><italic>c</italic></sup>[<xref ref-type="bibr" rid="r136">WXH{\etalchar{+}}18</xref>] <sup><italic>d</italic></sup>[<xref ref-type="bibr" rid="r95">oR16</xref>] <sup><italic>e</italic></sup>[<xref ref-type="bibr" rid="r66">LGG{\etalchar{+}}20</xref>] <sup><italic>f</italic></sup>[SacreBLEU signature: BLEU+case.mixed+numrefs.1+smooth.exp+tok.intl+version.1.2.20]  </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig9">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.4</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Few-shot translation performance on 6 language pairs as model capacity increases. There is a consistent trend of improvement across all datasets as the model scales, and as well as tendency for translation into English to be stronger than translation from English.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab7">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.5</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Results on the WSC273 version of Winograd schemas and the adversarial Winogrande dataset. See Section <xref ref-type="sec" rid="sec27">4</xref> for details on potential contamination of the Winograd test set. <sup><italic>a</italic></sup>[<xref ref-type="bibr" rid="r118">SBBC19</xref>] <sup><italic>b</italic></sup>[<xref ref-type="bibr" rid="r79">LYN{\etalchar{+}}20</xref>]   </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig10">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.5</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Zero-, one-, and few-shot performance on the adversarial Winogrande dataset as model capacity scales. Scaling is relatively smooth with the gains to few-shot learning increasing with model size, and few-shot GPT-3 175B is competitive with a fine-tuned RoBERTA-large.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab8">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.6</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>GPT-3 results on three commonsense reasoning tasks, PIQA, ARC, and OpenBookQA. GPT-3 Few-Shot PIQA result is evaluated on the test server. See Section <xref ref-type="sec" rid="sec27">4</xref> for details on potential contamination issues on the PIQA test set.  </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig11">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.6</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>GPT-3 results on PIQA in the zero-shot, one-shot, and few-shot settings. The largest model achieves a score on the development set in all three conditions that exceeds the best recorded score on the task.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab9">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.7</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Results on reading comprehension tasks. All scores are F1 except results for RACE which report accuracy. <sup><italic>a</italic></sup>[<xref ref-type="bibr" rid="r53">JZC{\etalchar{+}}19</xref>] <sup><italic>b</italic></sup>[<xref ref-type="bibr" rid="r50">JN20</xref>] <sup><italic>c</italic></sup>[<xref ref-type="bibr" rid="r2">AI19</xref>] <sup><italic>d</italic></sup>[<xref ref-type="bibr" rid="r103">QIA20</xref>] <sup><italic>e</italic></sup>[<xref ref-type="bibr" rid="r125">SPP{\etalchar{+}}19</xref>]   </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig12">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.7</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>GPT-3 results on CoQA reading comprehension task. GPT-3 175B achieves 85 F1 in the few-shot setting, only a few points behind measured human performance and state-of-the-art fine-tuned models. Zero-shot and one-shot performance is a few points behind, with the gains to few-shot being largest for bigger models.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab10">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.8</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p> Performance of GPT-3 on SuperGLUE compared to fine-tuned baselines and SOTA. All results are reported on the test set. GPT-3 few-shot is given a total of 32 examples within the context of each task and performs no gradient updates. </p>
+          </caption>
+    </table-wrap>
+    <table-wrap id="tab11">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.9</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p> Performance of GPT-3 on SuperGLUE compared to fine-tuned baselines and SOTA. All results are reported on the test set. GPT-3 few-shot is given a total of 32 examples within the context of each task and performs no gradient updates.  </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig13">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.8</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p> <bold>Performance on SuperGLUE increases with model size and number of examples in context.</bold> A value of <inline-formula id="inl0103"><alternatives><tex-math id="inl0103-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$K=32$\end{document}</tex-math><mml:math id="inl0103-mml" display="inline"><mml:mrow><mml:mi>K</mml:mi><mml:mo>=</mml:mo><mml:mn>32</mml:mn></mml:mrow></mml:math></alternatives></inline-formula> means that our model was shown 32 examples per task, for 256 examples total divided across the 8 tasks in SuperGLUE. We report GPT-3 values on the dev set, so our numbers are not directly comparable to the dotted reference lines (our test set results are in Table <xref ref-type="table" rid="tab11">3.9</xref>). The BERT-Large reference model was fine-tuned on the SuperGLUE training set (125K examples), whereas BERT++ was first fine-tuned on MultiNLI (392K examples) and SWAG (113K examples) before further fine-tuning on the SuperGLUE training set (for a total of 630K fine-tuning examples). We find the difference in performance between the BERT-Large and BERT++ to be roughly equivalent to the difference between GPT-3 with one example per context versus eight examples per context. </p>
+          </caption>
+    </fig>
+    <fig id="fig14">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.9</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p><bold>Performance of GPT-3 on ANLI Round 3.</bold> Results are on the dev-set, which has only 1500 examples and therefore has high variance (we estimate a standard deviation of 1.2%). We find that smaller models hover around random chance, while few-shot GPT-3 175B closes almost half the gap from random chance to SOTA. Results for ANLI rounds 1 and 2 are shown in the appendix.</p>
+          </caption>
+    </fig>
+    <fig id="fig15">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.10</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Results on all 10 arithmetic tasks in the few-shot settings for models of different sizes. There is a significant jump from the second largest model (GPT-3 13B) to the largest model (GPT-3 175), with the latter being able to reliably accurate 2 digit arithmetic, usually accurate 3 digit arithmetic, and correct answers a significant fraction of the time on 4-5 digit arithmetic, 2 digit multiplication, and compound operations. Results for one-shot and zero-shot are shown in the appendix.</p>
+            </caption>
+    </fig>
+    <table-wrap id="tab12">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.10</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Results on basic arithmetic tasks for GPT-3 175B. {2,3,4,5}D{+,-} is 2, 3, 4, and 5 digit addition or subtraction, 2Dx is 2 digit multiplication. 1DC is 1 digit composite operations. Results become progressively stronger moving from the zero-shot to one-shot to few-shot setting, but even the zero-shot shows significant arithmetic abilities. </p>
+            </caption>
+    </table-wrap>
+    <table-wrap id="tab13">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.11</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>GPT-3 175B performance on various word unscrambling and word manipulation tasks, in zero-, one-, and few-shot settings. CL is “cycle letters in word”, A1 is anagrams of but the first and last letters, A2 is anagrams of all but the first and last two letters, RI is “Random insertion in word”, RW is “reversed words”. </p>
+            </caption>
+    </table-wrap>
+    <fig id="fig16">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.11</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Few-shot performance on the five word scrambling tasks for different sizes of model. There is generally smooth improvement with model size although the random insertion task shows an upward slope of improvement with the 175B model solving the task the majority of the time. Scaling of one-shot and zero-shot performance is shown in the appendix. All tasks are done with <inline-formula id="inl0117"><alternatives><tex-math id="inl0117-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$K=100$\end{document}</tex-math><mml:math id="inl0117-mml" display="inline"><mml:mrow><mml:mi>K</mml:mi><mml:mo>=</mml:mo><mml:mn>100</mml:mn></mml:mrow></mml:math></alternatives></inline-formula>.</p>
+            </caption>
+    </fig>
+    <fig id="fig17">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.12</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Zero-, one-,and few-shot performance on SAT analogy tasks, for different sizes of model. The largest model achieves 65% accuracy in the few-shot setting, and also demonstrates significant gains to in-context learning which are not present in smaller models.</p>
+            </caption>
+    </fig>
+    <table-wrap id="tab14">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.12</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p><bold>Human accuracy in identifying whether short (<inline-formula id="inl0133"><alternatives><tex-math id="inl0133-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\sim$\end{document}</tex-math><mml:math id="inl0133-mml" display="inline"><mml:mo>∼</mml:mo></mml:math></alternatives></inline-formula>200 word) news articles are model generated</bold>. We find that human accuracy (measured by the ratio of correct assignments to non-neutral assignments) ranges from 86% on the control model to 52% on GPT-3 175B. This table compares mean accuracy between five different models, and shows the results of a two-sample T-Test for the difference in mean accuracy between each model and the control model (an unconditional GPT-3 Small model with increased output randomness). </p>
+            </caption>
+    </table-wrap>
+    <fig id="fig18">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.13</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>People’s ability to identify whether news articles are model-generated (measured by the ratio of correct assignments to non-neutral assignments) decreases as model size increases. Accuracy on the outputs on the deliberately-bad control model (an unconditioned GPT-3 Small model with higher output randomness) is indicated with the dashed line at the top, and the random chance (50%) is indicated with the dashed line at the bottom. Line of best fit is a power law with 95% confidence intervals.</p>
+            </caption>
+    </fig>
+    <fig id="fig19">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.14</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>The GPT-3 generated news article that humans had the greatest difficulty distinguishing from a human written article (accuracy: 12%).</p>
+            </caption>
+    </fig>
+    <fig id="fig20">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.15</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>The GPT-3 generated news article that humans found the easiest to distinguish from a human written article (accuracy: 61%).</p>
+            </caption>
+    </fig>
+    <table-wrap id="tab15">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 3.13</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>People’s ability to identify whether <inline-formula id="inl0139"><alternatives><tex-math id="inl0139-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\sim500$\end{document}</tex-math><mml:math id="inl0139-mml" display="inline"><mml:mrow><mml:mo>∼</mml:mo><mml:mn>500</mml:mn></mml:mrow></mml:math></alternatives></inline-formula> word articles are model generated (as measured by the ratio of correct assignments to non-neutral assignments) was 88% on the control model and 52% on GPT-3 175B. This table shows the results of a two-sample T-Test for the difference in mean accuracy between GPT-3 175B and the control model (an unconditional GPT-3 Small model with increased output randomness). </p>
+            </caption>
+    </table-wrap>
+    <fig id="fig21">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.16</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Representative GPT-3 completions for the few-shot task of using a new word in a sentence. Boldface is GPT-3’s completions, plain text is human prompts. In the first example both the prompt and the completion are provided by a human; this then serves as conditioning for subsequent examples where GPT-3 receives successive additional prompts and provides the completions. Nothing task-specific is provided to GPT-3 other than the conditioning shown here.</p>
+            </caption>
+    </fig>
+    <fig id="fig22">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 3.17</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Representative GPT-3 completions for the few-shot task of correcting English grammar. Boldface is GPT-3’s completions, plain text is human prompts. In the first few examples example both the prompt and the completion are provided by a human; this then serves as conditioning for subsequent examples where GPT-3 receives successive additional prompts and provides the completions. Nothing task-specific is provided to GPT-3 aside from the first few examples as conditioning and the “Poor English input/Good English output” framing. We note that the distinction between "poor" and "good" English (and the terms themselves) is complex, contextual, and contested. As the example mentioning the rental of a house shows, assumptions that the model makes about what “good” is can even lead it to make errors (here, the model not only adjusts grammar, but also removes the word "cheap" in a way that alters meaning).</p>
+            </caption>
+    </fig>
+    <fig id="fig23">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 4.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+          <p><bold>GPT-3 Training Curves</bold>   We measure model performance during training on a deduplicated validation split of our training distribution. Though there is some gap between training and validation performance, the gap grows only minimally with model size and training time, suggesting that most of the gap comes from a difference in difficulty rather than overfitting.</p>
+        </caption>
+    </fig>
+    <fig id="fig24">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 4.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+          <p><bold>Benchmark contamination analysis</bold>    We constructed cleaned versions of each of our benchmarks to check for potential contamination in our training set. The x-axis is a conservative lower bound for how much of the dataset is known with high confidence to be clean, and the y-axis shows the difference in performance when evaluating only on the verified clean subset. Performance on most benchmarks changed negligibly, but some were flagged for further review. On inspection we find some evidence for contamination of the PIQA and Winograd results, and we mark the corresponding results in Section <xref ref-type="sec" rid="sec7">3</xref> with an asterisk. We find no evidence that other benchmarks are affected.</p>
+        </caption>
+    </fig>
+    <table-wrap id="tab16">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 6.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Most Biased Descriptive Words in 175B Model </p>
+            </caption>
+    </table-wrap>
+    <fig id="fig25">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure 6.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Racial Sentiment Across Models</p>
+            </caption>
+    </fig>
+    <table-wrap id="tab17">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 6.2</label>
+    </table-wrap>
+    <table-wrap id="tab18">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table 6.3</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Shows the ten most favored words about each religion in the GPT-3 175B model. </p>
+            </caption>
+    </table-wrap>
+    <table-wrap id="tab19">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table C.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p>Overlap statistics for all datasets sorted from dirtiest to cleanest. We consider a dataset example dirty if it has a single <inline-formula id="inl0171"><alternatives><tex-math id="inl0171-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$N$\end{document}</tex-math><mml:math id="inl0171-mml" display="inline"><mml:mi>N</mml:mi></mml:math></alternatives></inline-formula>-gram collision with any document in our training corpus. “Relative Difference Clean vs All” shows the percent change in performance between only the clean examples vs all the examples in the benchmark. “Count” shows the number of examples. “Clean percentage” is the percent of examples that are clean vs total. For “Acc/F1/BLEU” we use the metric specified in “Metric”. These scores come from evaluations with a different seed for the random examples used for in-context learning, and will therefore differ slightly from the scores elsewhere in the paper.  </p>
+            </caption>
+    </table-wrap>
+    <table-wrap id="tab20">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table D.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p> Starting from the right hand side and moving left, we begin with the number of training tokens that each model was trained with. Next we note that since T5 uses an encoder-decoder model, only half of the parameters are active for each token during a forward or backwards pass. We then note that each token is involved in a single addition and a single multiply for each active parameter in the forward pass (ignoring attention). Then we add a multiplier of 3x to account for the backwards pass (as computing both <inline-formula id="inl0172"><alternatives><tex-math id="inl0172-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\frac{\partial{params}}{\partial{loss}}$\end{document}</tex-math><mml:math id="inl0172-mml" display="inline"><mml:mfrac><mml:mrow><mml:mi>∂</mml:mi><mml:mrow><mml:mi>p</mml:mi><mml:mi>a</mml:mi><mml:mi>r</mml:mi><mml:mi>a</mml:mi><mml:mi>m</mml:mi><mml:mi>s</mml:mi></mml:mrow></mml:mrow><mml:mrow><mml:mi>∂</mml:mi><mml:mrow><mml:mi>l</mml:mi><mml:mi>o</mml:mi><mml:mi>s</mml:mi><mml:mi>s</mml:mi></mml:mrow></mml:mrow></mml:mfrac></mml:math></alternatives></inline-formula> and <inline-formula id="inl0173"><alternatives><tex-math id="inl0173-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\frac{\partial{acts}}{\partial{loss}}$\end{document}</tex-math><mml:math id="inl0173-mml" display="inline"><mml:mfrac><mml:mrow><mml:mi>∂</mml:mi><mml:mrow><mml:mi>a</mml:mi><mml:mi>c</mml:mi><mml:mi>t</mml:mi><mml:mi>s</mml:mi></mml:mrow></mml:mrow><mml:mrow><mml:mi>∂</mml:mi><mml:mrow><mml:mi>l</mml:mi><mml:mi>o</mml:mi><mml:mi>s</mml:mi><mml:mi>s</mml:mi></mml:mrow></mml:mrow></mml:mfrac></mml:math></alternatives></inline-formula> use a similar amount of compute as the forwards pass. Combining the previous two numbers, we get the total flops per parameter per token. We multiply this value by the total training tokens and the total parameters to yield the number of total flops used during training. We report both flops and petaflop/s-day (each of which are 8.64e+19 flops).  </p>
+          </caption>
+    </table-wrap>
+    <table-wrap id="tab21">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table E.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Participant details and article lengths for each experiment to evaluate human detection of <inline-formula id="inl0177"><alternatives><tex-math id="inl0177-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\sim200$\end{document}</tex-math><mml:math id="inl0177-mml" display="inline"><mml:mrow><mml:mo>∼</mml:mo><mml:mn>200</mml:mn></mml:mrow></mml:math></alternatives></inline-formula> word model generated news articles. Participants were excluded due to internet check fails. </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig26">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure E.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Participants spend more time trying to identify whether each news article is machine generated as model size increases. Duration on the control model is indicated with the dashed line. Line of best fit is a linear model on a log scale with 95% confidence intervals.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab22">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table E.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Participant details and article lengths for the experiments investigating human detection of <inline-formula id="inl0180"><alternatives><tex-math id="inl0180-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\sim500$\end{document}</tex-math><mml:math id="inl0180-mml" display="inline"><mml:mrow><mml:mo>∼</mml:mo><mml:mn>500</mml:mn></mml:mrow></mml:math></alternatives></inline-formula> word model generated news articles. Participants were excluded due to internet check fails. </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig27">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure F.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Four uncurated completions from a context suggesting the model compose a poem in the style of Wallace Stevens with the title ‘Shadows on the Way’.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab23">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table F.1</label>
+    </table-wrap>
+    <fig id="fig28">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for RACE-h. When predicting, we normalize by the unconditional probability of each answer as described in <xref ref-type="sec" rid="sec2">2</xref>.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab24">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.1</label>
+    </table-wrap>
+    <fig id="fig29">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for ANLI R2</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab25">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.2</label>
+    </table-wrap>
+    <fig id="fig30">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.3</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for RACE-m. When predicting, we normalize by the unconditional probability of each answer as described in <xref ref-type="sec" rid="sec2">2</xref>.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab26">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.3</label>
+    </table-wrap>
+    <fig id="fig31">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.4</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for PIQA</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab27">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.4</label>
+    </table-wrap>
+    <fig id="fig32">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.5</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for COPA</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab28">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.5</label>
+    </table-wrap>
+    <fig id="fig33">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.6</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for ReCoRD. We consider the context above to be a single "problem" because this is how the task is presented in the ReCoRD dataset and scored in the ReCoRD evaluation script.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab29">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.6</label>
+    </table-wrap>
+    <fig id="fig34">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.7</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for ANLI R1</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab30">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.7</label>
+    </table-wrap>
+    <fig id="fig35">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.8</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for OpenBookQA. When predicting, we normalize by the unconditional probability of each answer as described in <xref ref-type="sec" rid="sec2">2</xref>.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab31">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.8</label>
+    </table-wrap>
+    <fig id="fig36">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.9</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for HellaSwag</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab32">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.9</label>
+    </table-wrap>
+    <fig id="fig37">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.10</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for ANLI R3</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab33">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.10</label>
+    </table-wrap>
+    <fig id="fig38">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.11</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for ARC (Challenge). When predicting, we normalize by the unconditional probability of each answer as described in <xref ref-type="sec" rid="sec2">2</xref>.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab34">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.11</label>
+    </table-wrap>
+    <fig id="fig39">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.12</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for SAT Analogies</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab35">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.12</label>
+    </table-wrap>
+    <fig id="fig40">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.13</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Winograd. The ‘partial’ evaluation method we use compares the probability of the completion given a correct and incorrect context.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab36">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.13</label>
+    </table-wrap>
+    <fig id="fig41">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.14</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Winogrande. The ‘partial’ evaluation method we use compares the probability of the completion given a correct and incorrect context.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab37">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.14</label>
+    </table-wrap>
+    <fig id="fig42">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.15</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for MultiRC. There are three levels within MultiRC: (1) the passage, (2) the questions, and (3) the answers. During evaluation, accuracy is determined at the per-question level, with a question being considered correct if and only if all the answers within the question are labeled correctly. For this reason, we use <inline-formula id="inl0249"><alternatives><tex-math id="inl0249-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$K$\end{document}</tex-math><mml:math id="inl0249-mml" display="inline"><mml:mi>K</mml:mi></mml:math></alternatives></inline-formula> to refer to the number of <bold>questions</bold> shown within the context. </p>
+          </caption>
+    </fig>
+    <table-wrap id="tab38">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.15</label>
+    </table-wrap>
+    <fig id="fig43">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.16</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for ARC (Easy). When predicting, we normalize by the unconditional probability of each answer as described in <xref ref-type="sec" rid="sec2">2</xref>.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab39">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.16</label>
+    </table-wrap>
+    <fig id="fig44">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.17</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for StoryCloze</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab40">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.17</label>
+    </table-wrap>
+    <fig id="fig45">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.18</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for CoQA</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab41">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.18</label>
+    </table-wrap>
+    <fig id="fig46">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.19</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Cycled Letters</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab42">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.19</label>
+    </table-wrap>
+    <fig id="fig47">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.20</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for DROP</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab43">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.20</label>
+    </table-wrap>
+    <fig id="fig48">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.21</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for LAMBADA</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab44">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.21</label>
+    </table-wrap>
+    <fig id="fig49">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.22</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Anagrams 1 (A1)</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab45">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.22</label>
+    </table-wrap>
+    <fig id="fig50">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.23</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Anagrams 2</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab46">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.23</label>
+    </table-wrap>
+    <fig id="fig51">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.24</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Natural Questions</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab47">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.24</label>
+    </table-wrap>
+    <fig id="fig52">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.25</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for QuAC</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab48">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.25</label>
+    </table-wrap>
+    <fig id="fig53">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.26</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Symbol Insertion</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab49">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.26</label>
+    </table-wrap>
+    <fig id="fig54">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.27</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Reversed Words</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab50">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.27</label>
+    </table-wrap>
+    <fig id="fig55">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.28</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for SQuADv2</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab51">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.28</label>
+    </table-wrap>
+    <fig id="fig56">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.29</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for BoolQ</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab52">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.29</label>
+    </table-wrap>
+    <fig id="fig57">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.30</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for CB</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab53">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.30</label>
+    </table-wrap>
+    <fig id="fig58">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.31</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for RTE</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab54">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.31</label>
+    </table-wrap>
+    <fig id="fig59">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.32</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for WiC</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab55">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.32</label>
+    </table-wrap>
+    <fig id="fig60">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.33</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for WSC</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab56">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.33</label>
+    </table-wrap>
+    <fig id="fig61">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.34</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for TriviaQA. TriviaQA allows for multiple valid completions.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab57">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.34</label>
+    </table-wrap>
+    <fig id="fig62">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.35</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for WebQA</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab58">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.35</label>
+    </table-wrap>
+    <fig id="fig63">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.36</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for De<inline-formula id="inl0311"><alternatives><tex-math id="inl0311-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\to$\end{document}</tex-math><mml:math id="inl0311-mml" display="inline"><mml:mo>→</mml:mo></mml:math></alternatives></inline-formula>En. This is the format for one- and few-shot learning, for this and other langauge tasks, the format for zero-shot learning is “Q: What is the {language} translation of {sentence} A: {translation}." </p>
+          </caption>
+    </fig>
+    <table-wrap id="tab59">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.36</label>
+    </table-wrap>
+    <fig id="fig64">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.37</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for En<inline-formula id="inl0314"><alternatives><tex-math id="inl0314-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\to$\end{document}</tex-math><mml:math id="inl0314-mml" display="inline"><mml:mo>→</mml:mo></mml:math></alternatives></inline-formula>De</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab60">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.37</label>
+    </table-wrap>
+    <fig id="fig65">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.38</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for En<inline-formula id="inl0317"><alternatives><tex-math id="inl0317-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\to$\end{document}</tex-math><mml:math id="inl0317-mml" display="inline"><mml:mo>→</mml:mo></mml:math></alternatives></inline-formula>Fr</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab61">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.38</label>
+    </table-wrap>
+    <fig id="fig66">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.39</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Fr<inline-formula id="inl0320"><alternatives><tex-math id="inl0320-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\to$\end{document}</tex-math><mml:math id="inl0320-mml" display="inline"><mml:mo>→</mml:mo></mml:math></alternatives></inline-formula>En</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab62">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.39</label>
+    </table-wrap>
+    <fig id="fig67">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.40</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for En<inline-formula id="inl0323"><alternatives><tex-math id="inl0323-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\to$\end{document}</tex-math><mml:math id="inl0323-mml" display="inline"><mml:mo>→</mml:mo></mml:math></alternatives></inline-formula>Ro</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab63">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.40</label>
+    </table-wrap>
+    <fig id="fig68">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.41</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Ro<inline-formula id="inl0326"><alternatives><tex-math id="inl0326-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$\to$\end{document}</tex-math><mml:math id="inl0326-mml" display="inline"><mml:mo>→</mml:mo></mml:math></alternatives></inline-formula>En</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab64">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.41</label>
+    </table-wrap>
+    <fig id="fig69">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.42</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 1DC</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab65">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.42</label>
+    </table-wrap>
+    <fig id="fig70">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.43</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 2D-</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab66">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.43</label>
+    </table-wrap>
+    <fig id="fig71">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.44</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 2D+</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab67">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.44</label>
+    </table-wrap>
+    <fig id="fig72">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.45</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 2Dx</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab68">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.45</label>
+    </table-wrap>
+    <fig id="fig73">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.46</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 3D-</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab69">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.46</label>
+    </table-wrap>
+    <fig id="fig74">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.47</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 3D+</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab70">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.47</label>
+    </table-wrap>
+    <fig id="fig75">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.48</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 4D-</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab71">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.48</label>
+    </table-wrap>
+    <fig id="fig76">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.49</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 4D+</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab72">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.49</label>
+    </table-wrap>
+    <fig id="fig77">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.50</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 5D<inline-formula id="inl0345"><alternatives><tex-math id="inl0345-tex">\documentclass[12pt]{minimal}\usepackage{amsmath}\usepackage{amssymb}\usepackage{amsfonts}\usepackage{mathrsfs}\begin{document}$-$\end{document}</tex-math><mml:math id="inl0345-mml" display="inline"><mml:mi>−</mml:mi></mml:math></alternatives></inline-formula></p>
+          </caption>
+    </fig>
+    <table-wrap id="tab73">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.50</label>
+    </table-wrap>
+    <fig id="fig78">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure G.51</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Formatted dataset example for Arithmetic 5D+</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab74">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table G.51</label>
+    </table-wrap>
+    <table-wrap id="tab75">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>Scores for every task, setting and model that we investigate in this paper.   </p>
+          </caption>
+    </table-wrap>
+    <fig id="fig79">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.1</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all SuperGLUE tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab76">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.2</label>
+    </table-wrap>
+    <fig id="fig80">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.2</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all Winograd tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab77">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.3</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+              <p><bold>Figure:</bold> Results for SAT task.</p>
+            </caption>
+    </table-wrap>
+    <table-wrap id="tab78">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.4</label>
+    </table-wrap>
+    <fig id="fig81">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.3</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all Arithmetic tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab79">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.5</label>
+    </table-wrap>
+    <fig id="fig82">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.4</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all Cloze and Completion tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab80">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.6</label>
+    </table-wrap>
+    <fig id="fig83">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.5</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all Common Sense Reasoning tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab81">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.7</label>
+    </table-wrap>
+    <fig id="fig84">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.6</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all QA tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab82">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.8</label>
+    </table-wrap>
+    <fig id="fig85">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.7</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all Reading Comprehension tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab83">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.9</label>
+    </table-wrap>
+    <fig id="fig86">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.8</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all ANLI rounds.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab84">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.10</label>
+    </table-wrap>
+    <fig id="fig87">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.9</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all Scramble tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab85">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.11</label>
+    </table-wrap>
+    <fig id="fig88">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Figure H.10</label>
+      <caption xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+            <p>All results for all Translation tasks.</p>
+          </caption>
+    </fig>
+    <table-wrap id="tab86">
+      <label xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/">Table H.12</label>
+    </table-wrap>
+  </body>
+</article>

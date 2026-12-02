@@ -1,0 +1,13 @@
+# Python 3.11 (3.10 also works). No virtual environment needed.
+# Optional: PyMuPDF (`pymupdf`) for --pdf tests (import pymupdf, never fitz). Not added as a pip dependency.
+# External tools: pandoc 3 (brew install pandoc); librsvg + cairo (scripts/setup.py installs them). Optional: LaTeXML
+# (brew install latexml) — `math` tries latexmlmath for formulas pandoc cannot convert.
+#
+google-genai==2.25.0      # every model call (Gemini)
+pydantic==2.13.4          # model response schemas
+lxml>=5.2                 # XML building, DTD/XSD validation
+pillow>=10               # package: image checks and TIFF output
+cairosvg>=2.7             # package: SVG figures -> PNG/TIFF (needs cairo: setup.py installs it)
+ntplib==0.4.0             # network time for API call-log timestamps (optional)
+# dev / tests
+pytest>=8

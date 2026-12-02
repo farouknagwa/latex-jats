@@ -1,0 +1,269 @@
+# latex-jats (PoC)
+
+Convert an arXiv LaTeX paper into **JATS 1.4 Publishing (MathML 3)** (tag set in `config.json`) XML, with a
+proof that nothing of the content was lost.
+
+A deterministic pipeline does the bulk; the model (Gemini) is called only
+where a script would guess: heading structure, front matter, reference fields,
+LaTeX pandoc cannot read, figure numbering, ambiguous hand-typed references,
+and schema errors. The model never rewrites content: it returns decisions
+as JSON, and every reply is checked (words, formulas, ids kept) and asked
+again with the problems when it fails a check.
+
+## Quick start (new user)
+
+1. **Set up once** (see *Requirements* below for the details):
+   `pip install -r requirements.txt`, `brew install pandoc`, then `python3 -B scripts/setup.py`.
+   Check with `python3 -B scripts/setup.py --check`, which installs nothing.
+2. **Optional: test for free first.** Put the arXiv source in `data/input/<id>.tar.gz` (the PDF is optional) and run
+   with the kill switch on. Nothing can be spent; stages that need the model stop with `MODEL BLOCKED` (exit 3):
+   ```bash
+   LATEX_JATS_NO_MODEL=1 python3 -B scripts/pipeline.py <id> --tar data/input/<id>.tar.gz --no-model
+   ```
+3. **Real run.** `export GOOGLE_API_KEY=...`, then `python3 -B scripts/pipeline.py <id> --tar <archive>`.
+   - **Each paper has a lifetime cap of $2.00** (`budget.max_usd_per_paper` in `scripts/config.json`). It counts everything the paper has ever spent, over all runs together, as recorded in `data/output/<id>/cost_ledger.jsonl`; the tool never resets it (delete that file by hand to start a paper from zero). Before every model call the tool compares the total spent so far with the cap: once the total has **reached** the cap, no further call is sent and the run stops with `BUDGET STOP`. Because the check is made before a call, the last call can take the total slightly above the cap (by at most that one call). `--max-usd 3.00` raises this lifetime cap to $3.00 for that invocation only: it is not a fresh $3.00 for the run (a paper that has already spent $0.40 can spend about $2.60 more). Two more caps apply only when `LATEX_JATS_RUN_ID` is set (paid batch runs): $1.00 per paper for that run (`max_usd_per_paper_run`) and $50.00 for the whole run (`max_usd_run`); these check spent-in-this-run plus the next call's projected cost, so they stop *before* crossing.
+4. **Read the verdict** in `data/output/<id>/17_status/status.json`:
+   - `ACCEPTED`: the XML and the PMC zip are ready.
+   - `QUARANTINED`: see the listed reasons.
+   - `SOURCE_ERROR`: the LaTeX source itself is broken. Nothing was spent; fix the archive and rerun.
+
+   Open `data/output/<id>/19_preview/index.html` to compare the result with the PDF.
+5. **Money.**
+   - `data/output/<id>/cost_ledger.jsonl` records every call the paper ever made. The tool never clears it.
+   - A paper whose calls predate the ledger gets one `"event": "seed"` line with `"historical": true` and `"source": "from call logs"` (priced from `00_api_call_logs`; `"from run_history"` only when no call log survives). `17_status/status.json` shows it under `cost` (`historical_usd`, `historical_source`, `new_calls_usd`) and the overview labels the figure with its source.
+   - `data/output/run_history.jsonl` records the cost of each run (follows `LATEX_JATS_OUTPUT`).
+   - Batch-API rates apply only to a call log with `"batch_api": true` (a real Batch-API request; the tool sends none today). Until 2026-11-01, `cost.py` read references' chunk number (then logged as `"batch"`, now `"refs_chunk"`) as a Batch-API flag and priced those calls at half rate. The fix only appends: each affected ledger gets one `"event": "correction"`, `"kind": "batch_rate_fix"` line (the difference; `status.json` shows it as `cost.historical_corrections_usd`), and each run whose recorded cost the old rule reproduces from its surviving call logs gets one `"event": "cost_correction"` line in both run histories. `cost.py` adds any that are missing.
+   - To reset a paper's budget count, rename or delete its `cost_ledger.jsonl` yourself. This is the only way.
+6. **Stop.** Ctrl-C or SIGTERM stops a run, and the stop is still recorded in `run_history.jsonl`.
+   `LATEX_JATS_NO_MODEL=1` blocks every model call from that shell.
+
+## Requirements
+
+```bash
+pip install -r requirements.txt        # python 3.11 (3.10 works)
+brew install pandoc                    # pandoc 3.x (parser only); outputs were made with pandoc 3.12.1: another version can write different MathML
+brew install latexml                   # optional: latexmlmath fallback for formulas
+python3 -B scripts/setup.py            # downloads the JATS 1.4 DTD + XSD, MathJax 3.2.2, pdf.js 3.11.174 (checksums pinned) and the PMC Style Checker into scripts/vendor/, brew-installs librsvg + cairo (SVG figures) only if missing, checks tools and key
+python3 -B scripts/setup.py --check    # report only: downloads and installs nothing; exit 1 if anything is missing
+```
+
+API key: `GOOGLE_API_KEY` or `GEMINI_API_KEY`, read only from the environment
+(e.g. `export GOOGLE_API_KEY=...` in `~/.zshrc`). No `.env` file is read.
+
+## Run
+
+```bash
+python3 -B scripts/pipeline.py <id> --tar ~/Downloads/arXiv-<id>.tar.gz
+python3 -B scripts/pipeline.py <id>                # downloads source + PDF from arXiv
+python3 -B scripts/pipeline.py <id> --from body    # resume after a fix
+python3 -B scripts/pipeline.py <id> --only fidelity cost preview
+python3 -B scripts/pipeline.py --list
+```
+
+**Run several papers one after another, not in parallel.** Each `doi` stage sends up to 6 Crossref queries at once, and separate runs do not share a rate limit. On 1 Dec 2026 seven papers started at the same time got 14 lookups refused (HTTP 429) even after the retries; nothing was lost, and `pipeline.py <id> --from doi --no-model` ($0, one paper at a time) found them all. See `Issues/crossref-throttling-when-papers-run-in-parallel.md`.
+
+Then open `data/output/<paper_id>/19_preview/index.html` (works offline from file://): the JATS rendered beside the
+arXiv PDF, with search over the article and the PDF text, and with fidelity / schema / PMC / cost on top. `data/20_overview/index.html` is the one overview page for all papers (numbers + links).
+Stage 19 (`preview`, also `python3 -B scripts/preview.py <paper_id>`) also re-typesets the XML with pandoc + LuaLaTeX by default (`19_preview/article.pdf`, the "pandoc PDF" button, and its text in the search). If that cannot be built (pandoc or lualatex missing, a LaTeX error) a `warning:` line says why, the HTML preview is still written without the button, and the stage does not fail. The PDF loads the LaTeX packages the paper's own preamble loads (e.g. `stmaryrd` for `\llbracket`), minus those that clash with the pandoc template or only shape the paper's layout (fonts, geometry, hyperref, journal styles, `src/pdf_packages.py`). A package that breaks the build is isolated (named in the LaTeX error, else the packages are tested one by one) and only the culprits are dropped, every package that works stays; a safety cap of 2N+8 builds, then the build runs without any of them; `19_preview/pdf_packages.json` lists what was loaded, dropped and filtered out. `--no-pdf` skips it; `--pdf` is still accepted and does nothing.
+
+`latex_digest`, `structure`, `front` and `references` skip work already on disk unless `--update` is given, which asks (and pays) again. `body` and `links` always run; `--update` discards their cached model decisions. `formulas`, `validate` and `fidelity` take no `--update`: formulas and validate recompute on every run and reuse the earlier accepted answer per formula / block; fidelity replays an identical request (a new PDF, prompt or mode asks again). Every model call first looks for an identical earlier request (replay) and pays only when there is none; replay finds nothing when that stage's old call logs are cleared (`--update` and the stage accepts it, or its output folder is missing or empty).
+`--no-model` runs without any call (raw nodes stay marked, figures unnumbered).
+Stage 10 (`body`) sends the raw nodes that neither pandoc nor the $0 rules can decide (a run-in heading, a custom box, an unknown environment) to the model, one decision per node, checked by the same word/formula-token rules. This paid re-ask is **open by default** (`config.json` `body_raw_regate_paid: true`) and bounded by `budget.max_usd_per_paper_run` (1.0), `budget.max_usd_run` (50.0) and `budget.max_usd_per_paper` (2.0; raise per run with `--max-usd`). Close it with `"body_raw_regate_paid": false` (nodes are quarantined: `10_body/paid_lock_quarantine.json`, stage 10 exits 1) or run with `--no-model` (nodes stay `unconverted-latex` markers, exit 0). `body.py --approve-paid-regate` and `LATEX_JATS_APPROVE_PAID_REGATE` were the old second key: they are still accepted and do nothing.
+Cost shows the latest run only: before running, `pipeline.py` moves the old call logs (`00_api_call_logs/*_<step>`) of each model stage that will call the model again (with `--update` or when its output folder is empty) to `data/output/<id>/00_api_call_logs_archive/<UTC time>_<stage>/` and prints ``archived N old `<stage>` call logs to …: cost shows this run only (nothing deleted)``. No reader looks in the archive, so those calls are neither counted nor replayed, but nothing is lost (until 1 Dec 2026 they were deleted). A stage that reuses its cached output keeps its logs, so the report still shows what that output cost; a note says so.
+
+## Cost guard, kill switch, early stop
+
+- **Per-paper cap.** Every model call is checked against the paper's total spend in
+  `data/output/<id>/cost_ledger.jsonl` *before* it is sent. At or above the cap the call is
+  not sent: the stage prints `BUDGET STOP`, exits 3, and the run is recorded as stopped.
+  The cap is $2.00 by default (`budget.max_usd_per_paper` in `scripts/config.json`). To raise it for one run, use
+  `pipeline.py <id> --max-usd 3.00` (or env `LATEX_JATS_MAX_USD_PER_PAPER`).
+- **The ledger is never wiped by the tool.** It holds one `start` line before and one `done` line after each call.
+  A call with a `start` and no `done` (the run was killed or crashed) is charged an estimate.
+  Clearing call logs, `--update` and reruns all keep it.
+  To start a paper's count again, delete or rename `cost_ledger.jsonl` yourself.
+  `18_cost/cost_report.html` shows the ledger total next to the cost of the latest run.
+- **Kill switch.** With `LATEX_JATS_NO_MODEL=1` in the environment, every model call is refused
+  (`MODEL BLOCKED`, exit 3). Combined with `--no-model`, a rerun can only replay cached replies and costs nothing:
+  ```bash
+  LATEX_JATS_NO_MODEL=1 python3 -B scripts/pipeline.py <id> --from inventory --no-model
+  ```
+- **Killed runs count.** Ctrl-C/SIGTERM on `pipeline.py` still appends to `run_history.jsonl`, with `stopped: killed ...`.
+- **validate stops on a plateau.** The schema-fix loop stops when a round does not reduce the error count.
+- **validate reuses its earlier fixes.** Before asking, a block whose request (prompt + block + errors) is
+  identical to an earlier accepted call in `00_api_call_logs` gets that reply again, if today's checks still
+  pass, for $0. A block that differs only by renumbered table/figure ids (`tabN`, `figN`) also reuses its earlier fix, with the ids renamed. This also works with `--no-model`. Its logs are kept, like every other cached stage, unless you pass `--update`.
+- **SOURCE_ERROR.** `inventory` checks the LaTeX source itself and writes `02_inventory/source_check.json`.
+  It flags these cases:
+  - `\begin{document}` or `\end{document}` is missing;
+  - an environment is opened but not closed;
+  - a `}` closes nothing;
+  - a figure file is missing from the archive;
+  - an `\input` file is missing.
+
+  On any of them the paper gets status `SOURCE_ERROR` with the reason, and no model stage runs. **Nothing is spent.**
+  Fix the source (`data/input/<id>.tar.gz`), then rerun from `sources`.
+  Weaker signals (no `.bbl`, an unclosed `{` that LaTeX tolerates) are printed as warnings only.
+
+`--model` / `--thinking-level` are forwarded to every model stage and override `scripts/config.json`.
+
+## Configuration (`scripts/config.json`)
+
+- `model`; `thinking.default` (`medium`) and `thinking.per_call` (`latex_digest` medium, `validate_fix` `high`). A call rejected `escalate_after_rejections` (2) times is retried at `escalate_to` (`high`).
+- `tag_set`: `publishing` (JATS 1.4 Publishing, MathML3) or `archiving`; `validate` uses that DTD + XSD.
+- `journal`: journal-meta written by `assemble`. **The ISSN `0000-0000` is a placeholder, not a real ISSN** (`issn_is_placeholder: true`); replace it once the journal's ISSN is issued.
+- `crossref`: DOI lookup for references. `min_score` 1.0 = exact title match after normalisation (TeX/HTML/MathML markup, accents, Greek letters, punctuation, hyphen vs space and case ignored; a value below 1 falls back to similarity), year within ±1, titles under 3 words skipped. Type guard: a book reference (no article/chapter title, so its `source` is the title) matches only Crossref book types (book, monograph, edited-book, reference-book, book-set); no reference matches component, peer-review, other, journal/series/issue records or grants. `rows` candidates per query are cached and re-judged each run. `mailto` optional, for Crossref's polite pool.
+API keys are read from the machine environment only; there is no `.env` file.
+
+## Stages
+
+| # | stage | model | what it does |
+|---|---|---|---|
+| 01 | `sources` | – | unpack (safely), find main file, inline `\input`, inline `.bbl`, fetch arXiv PDF |
+| 01 | (sources) | – | also: TikZ / circuitikz / tikz-cd / chemfig drawings compiled to PDF figures (`src/drawings.py`); a drawing that fails to compile stays as LaTeX and is logged |
+| 02 | `inventory` | – | count everything in the source: words, formulas, citations, references, figures, tables, footnotes, headings |
+| 03 | `latex_digest` | ✓ | the model reads the whole paper (every call sends the whole paper; split = the answer list only) and returns the macro table, author heading commands, theorems, environments, `other_definitions` and `external_names`; code verifies every row: verbatim source, arguments, each definition site of a name defined twice (`superseded_rows`), heading coverage, theorem counters (shared, `\newaliascnt` aliases, wrapper-made theorems), and that every command/environment the body uses is covered. If more than 100 required macro sites, call `paper` (non-macro sections) then `digest_01`… (`ROWS_PER_CALL` 100). A/B calls (`paper`, `digest_*`) use `ask()` up to 4 attempts; fix rounds are one-shot. A stored digest is re-verified with the current code every time it is reused (no model call); if it no longer passes, the stage stops: `FAILED: stored latex_digest.json no longer verifies under current code …; rerun with --update`. Schema version 4 is not reused from a schema-3 file |
+| 04 | `structure` | ✓ | each heading: role (section/appendix/ack/drop), level, printed label, title — words checked against the source |
+| 05 | `front` | ✓ | title, authors, affiliations, e-mails, date, abstract, keywords — copied verbatim; every front-matter word accounted for. Affiliation parts (institution, department, city, postal_code, country) are each defined in the prompt and all required in the schema; a misfiled part (`src/affparts.py`: more than one line, not a country, a digit in city, no digit in postal code) or a printed piece in no part gets an `advice:` asked once (kept answer = accepted); misfiled and unprinted parts are blanked in the kept output, with a `note:`. An e-mail must be printed whole or come from a grouped list (`\{ann, bob\}@x.org` = `ann@x.org`, `bob@x.org`; `printed_emails()` in `src/texutil.py`, also used by CHK-01) |
+| 06 | `references` | ✓ | each bibliography entry cut into `<mixed-citation>` fields; segments must rejoin to the entry text exactly; citation style (`numeric`/`authoryear`/`super`/`alpha`, brackets and separators) detected via `src/citestyle.py` |
+| 07 | `doi` | – | Crossref lookup of each reference's DOI: exact normalised title, year ±1, Crossref type guard (cached in `07_doi/doi.json`). HTTP 429/500/502/503/504, timeouts and connection errors are retried in the same run, up to 6 attempts, waiting 2, 4, 8, 16, 32 s (+ up to 1 s jitter) or the server's `Retry-After`, each wait at most 60 s; when they run out the error is recorded with `(after N attempts)`, a `warning:` line is printed, the paper is built without that DOI and the entry is asked again next run; a match is added as `<pub-id pub-id-type="doi" assigning-authority="crossref">` |
+| 08 | `normalize` | – | headings rewritten, every formula / `\cite` / `\ref` / `\label` replaced by a token, user macros expanded (a hard check stops the stage if an admitted macro is still in the text: `FAILED: \<name> was admitted for expansion but N use(s) remain after normalize`), TOC copies dropped (recorded); `algorithmic`/`algpseudocode` turned into nested unnumbered lists (`list-content="algorithm"`, line numbers only with `[n]`, `algorithm2e` fails loud) and `\ce{}` (mhchem) into text (`src/latexfix.py`) |
+| 09 | `formulas` | fallback | MathML for each formula: pandoc → latexmlmath → model rewrite (only for the converter); tex-math always the original TeX |
+| 10 | `body` | for raw nodes | pandoc parses (`latex+raw_tex`), our walker writes every JATS element; raw LaTeX: layout (`src/layout.py`) dropped by rule, the rest decided by the model under word/token checks |
+| 11 | `links` | ✓ | figure numbers; hand-typed "(1.3)", "Fig. 5.1", "[10]" turned into links; ambiguous ones decided by the model |
+| 12 | `assemble` | – | `<front>`, `<body>`, `<back>` (ack, appendices, footnotes, ref-list) into one article |
+| 13 | `validate` | on errors | official JATS 1.4 MathML3 (tag set from `config.json`) **DTD and XSD**; errors fixed block by block under text/formula/id checks |
+| 14 | `fidelity` | ✓ (PDF pages) | source inventory vs final XML, check by check (`words`, `words_extras`, `order`, `float_units`, `mathml_numbers`, `sec_membership`, `funding_ack`, `formulas`, `citations`, `references`, `unicode`, `ref_ids`, `cite_style`, `figures`, `tables`, `footnotes`, `headings`, `heading_commands`, `titles`, `raw`, `sty_macros`, `label_kind`, `algorithm`, `placement`, `front_dupes`, `unused_excuses`, `authors`, `tex_leaks`, `enumerator_xrefs`, `printed`, `pdf_labels`, `xref_form`, `pdf_outline`, `pdf_heading_recall`, `schema`; CHK-nn integrity checks run inside it); anything dropped on purpose is listed with its reason. `words` counts the text of a reference's `<comment>` like every printed field. `pdf_heading_recall` sends every PDF page as an image by default (8 per call); `--unsure-pages-only` sends only the pages code is unsure about. Check `pdf_labels` (`scripts/src/pdf_labels.py`) compares the XML's table/figure labels with the caption lines of the arXiv PDF (`pdftotext`): it fails **only** on a confirmed mismatch, i.e. an XML label the PDF neither captions nor prints, in a series the PDF numbers 1..n once each, explained by a float the XML repeats (same caption twice, PDF prints it once), or a caption shift. Anything ambiguous (no/short PDF text, PDF numbering with repeats, appendix series the PDF does not caption, extra labels with no duplicated float) is an informational note in `fidelity.json` (`data.level: info`) and never stops a paper |
+| 15 | `pmc_style` | – | PMC's official Style Checker (XSLT from pmc.ncbi.nlm.nih.gov/pub/stylechecker-info, vendored by `setup.py` into `scripts/vendor/nlm-style/`) run locally: exits 1 on any PMC **error**, lists warnings; `15_pmc_style/pmc_style.json` + `pmc_style_report.html`. Same rules as the web Style Checker, no upload needed. Errors PMC reports that we accept on purpose are listed in `ACCEPTED_ERRORS` at the top of `scripts/pmc_style.py` (currently empty: the ISSN comes from `scripts/config.json`): listed as "accepted", they do not fail the check. Does not stop the pipeline (like `fidelity`) |
+| 16 | `package` | – | PMC delivery folder `16_package/`: XML with flat graphic names, the PDF, figures converted to PMC formats, PNG by default or LZW TIFF via `config.json` → `package.figure_format` (PDF → PNG via pdftoppm at PMC's best resolution: 1200 dpi line art when the PDF has no embedded raster, else 900 dpi combination, long edge capped at 16000 px; SVG → PNG via CairoSVG (rsvg-convert fallback) at 1200/900 dpi; `\includesvg` is read as an SVG graphic; EPS → PNG via Ghostscript at 1200/900 dpi, transparent PNG → flattened on white; all RGB, lossless, other rasters kept), `manifest.json`, `checksums.sha256`, and `<id>.zip`. Then re-reads the package (`verify()`): every checksum, no extra or missing file, every `xlink:href` a flat PMC-format file in the package, built from the current XML, zip = folder; exits 1 and lists `problems` in the manifest otherwise. Runs before `status`, which stamps its verdict into the manifest and zip |
+| 17 | `status` | – | final verdict, `17_status/status.json`: **ACCEPTED** only if all hold: the final `<id>.xml` exists; schema valid; fidelity ran checks and all passed (a check that could not run, e.g. printed numbers without the PDF, fails); PMC checker ran with 0 errors outside `ACCEPTED_ERRORS`; validation, fidelity and PMC results carry the SHA-256 of the current XML; the package verifies with no problems; every model call (one chain per call, by `call_id`) succeeded, or its content is provably produced later (formulas: MathML from the current TeX by a deterministic engine, or by a later successful call; other steps: the same request later succeeded) and listed in `resolved_calls`; the pipeline did not stop. Otherwise **QUARANTINED** with every reason listed. A failed call reads `model call exhausted U of A attempts: <item>`. A failed `latex_digest` A/B call (`paper`, `digest_*`, up to 4 attempts) uses that same exhausted wording. A failed fix-round call (`max_attempts` 1) reads `model call rejected on its only attempt (latex_digest fix rounds use one attempt; A/B paper and digest_* calls use up to 4; in the call logs: N latex_digest call(s), R rejected, F fix round(s)): <item>`. If a stage stops the run, status is written as QUARANTINED ("pipeline stopped at …") |
+| 18 | `cost` | – | price of every call from `scripts/prices.json` |
+| 19 | `preview` | – | our JATS rendered by `scripts/src/jats_html.py` (MathML via MathJax 3) beside the arXiv PDF (pdf.js), with search over the article and the PDF text and review overlays: `19_preview/index.html`; also builds pandoc's re-typeset PDF `19_preview/article.pdf` by default (a failure only warns; `preview.py --no-pdf` skips it) |
+| 20 | `overview` | – | `data/20_overview/index.html`, the one overview page: one row per paper (paper name opens its preview; status, schema, PMC, fidelity, MathML, figures, DOIs, cost, preview time, links to XML/reports/zip). Also `python3 -B scripts/overview.py`; preview.py rebuilds it too |
+
+The final XML is indented for reading wherever whitespace does not matter
+(element-only content); paragraphs and other mixed content are left on one line,
+because a newline there would add a visible space. MathML stays one line per formula.
+
+Section numbers: `structure` keeps the number the PDF prints (`printed_label`,
+checked against the PDF) verbatim in JATS (`label`), with only a trailing full
+stop removed (`§ 1.` → `§ 1`).
+
+
+## Sample results (fresh run from scratch, 1 Dec 2026)
+
+Every earlier output was moved to `../latex-jats_backup/outputs_before_fresh_rerun_20261201_1353/` first, so each paper's ledger started at $0 and nothing was replayed. All seven papers were **ACCEPTED on the first try**: 35/35 fidelity checks, schema valid, 0 PMC errors, 0 integrity errors, no admitted macro left in the text.
+
+| paper | model calls | cost (ledger) |
+|---|---|---|
+| 1406.2661v1 | 7 | $0.1621 |
+| 1406.2661v1_authorheads | 8 (1 rejected) | $0.2060 |
+| 1409.0473v7 | 9 (2 rejected) | $0.3717 |
+| 1801.00862v3 | 13 (1 rejected) | $0.3967 |
+| 2106.09685v2 | 27 (2 rejected); `latex_digest` 7 requests (6 accepted, 1 rejected then accepted on attempt 2), $0.8513, no fix round | $1.3730 |
+| 2610.35037v1 | 12 (3 rejected) | $0.1833 |
+| 2610.35187v1 | 14 (2 rejected) | $0.1529 |
+| **total** | **90** | **$2.8457** |
+
+The seven ran in parallel; Crossref then refused 14 DOI lookups even after the retries, and a $0 `--from doi --no-model` rerun, one paper at a time, recovered all of them. Compared with the moved outputs no paper is worse (2610.35187v1 is byte-identical; the others differ only in some reference-field wording, same reference count). The Manual (`Manual/MANUAL.html`, chapter 1 and the appendix) has the details.
+
+## Project layout
+
+```text
+latex-jats/
+  README.md  requirements.txt
+  Manual/          MANUAL.html (the full manual) + assets/ (its screenshots)
+  Issues/          one file per known gap the tool does not cover yet (Issues_README.md there is the index)
+  prompts/<stage>/*.md   the model prompts
+  scripts/         pipeline.py + one script per stage, config.json, prices.json
+    src/           shared code (walker, checks, ledger, xmlpretty, ...)
+    tests/         the test suite (tests/fixtures/: small source copies some tests need)
+    vendor/        JATS DTD/XSD, PMC Style Checker, MathJax, pdf.js (filled by setup.py)
+  data/
+    input/<id>.tar.gz + <id>.pdf   arXiv sources
+    output/<id>/   everything the pipeline writes for a paper (below)
+    20_overview/   overview page
+    output/run_history.jsonl   all runs (also per paper under output/<id>/)
+    spend/<date>/  spend report of paid calls (created on the first paid call)
+```
+
+Old backups and scratch folders live outside the project in `../latex-jats_backup/`.
+
+## Output
+
+```text
+data/output/<paper_id>/
+  00_api_call_logs/       one folder per model call: call.json, request.json, contents_*, response.json, problems.json
+  00_api_call_logs_archive/<UTC time>_<stage>/   old call logs moved aside when a stage is asked again (never read, never deleted)
+  01_sources/ … 19_preview/   one folder per stage, numbered in pipeline order (see the table); 19_preview/index.html = the preview page
+  <paper_id>.xml          the JATS (written only when DTD and XSD both accept it)
+  14_fidelity/fidelity_report.html   every check, and every intentional drop with its reason
+  18_cost/cost_report.html
+  17_status/status.json   ACCEPTED / QUARANTINED / SOURCE_ERROR + reasons, xml_sha256, cost_usd_total, cost{historical_usd, historical_source, new_calls_usd}
+  cost_ledger.jsonl       every call this paper ever made (start/done); never cleared by the tool
+  16_package/ + <paper_id>.zip   PMC delivery (see `package`)
+data/20_overview/index.html   the one overview page over all papers
+data/output/run_history.jsonl       one line per run: stages, seconds, status, cost of THIS run's calls only
+```
+
+Every XML file a stage writes (`10_body/body.xml`, `11_links/body.xml`, the article XML in `12_assemble`, `13_validate`, `16_package` and `<paper_id>.xml`) is indented for reading (`scripts/src/xmlpretty.py`); whitespace is added only between children of element-only content, never inside text, MathML, `<tex-math>` or `<preformat>`.
+
+Run history survives call-log clearing: at the end of every run (also a stopped
+one) the pipeline appends to `data/output/<id>/run_history.jsonl` and
+`data/output/run_history.jsonl` the cost of the calls made during that run (logs dated
+at or after its start), so cached stages are not counted again.
+
+## Tests
+
+Full suite (run from `scripts/`; the log also goes to your Desktop):
+
+```bash
+cd /Users/user/work/WORK_SCRIPTS/latex-jats/scripts && python3 -B -m pytest tests -q -p no:cacheprovider 2>&1 | tee ~/Desktop/pytest_full.log
+```
+
+Full suite with the three opt-in groups on (no skips; about 7 minutes; the CHK-11 corpus is read from the backup folder):
+
+```bash
+cd /Users/user/work/WORK_SCRIPTS/latex-jats/scripts && LATEX_JATS_PDF_TESTS=1 LATEX_JATS_FIND_TESTS=1 LATEX_JATS_CHK11_CORPUS=/Users/user/work/WORK_SCRIPTS/latex-jats_backup/data/output python3 -B -m pytest tests -q -p no:cacheprovider 2>&1 | tee ~/Desktop/pytest_full.log
+```
+
+Latest full result (1 Dec 2026, after the fresh rerun of the seven sample papers, opt-in groups off): `1196 passed, 17 skipped, 43 subtests passed in 413.79s` (0 failed; the 17 skips are the opt-in groups). New that day: `test_finish_reason_enum.py`, `test_rerun6_admission.py`, `test_rerun6_duplicate_defs.py`, `test_rerun6_theorem_counters.py`, `test_rerun7_ref_comment_words.py`, `test_rerun7_digest_reuse.py`, `test_doi_retry.py`, `test_rerun7_log_archive.py`; `conftest.py` restores every environment variable after each test module.
+
+Latest full no-skip result (23 Nov 2026, 6 papers then in `data/output`): `1016 passed, 114 subtests passed in 476.37s` (0 failed, 0 skipped); the mutation harness caught 306 of 306 mutations (100%, 20 kinds). Named tests for `latex_digest` were added after that count (`test_latex_digest_v84.py`, `test_latex_digest_v85.py`, `test_spend_isolation.py`, `test_heading_finder.py`, `test_order_short_titles.py`, and others listed in the handover). `data/output` holds the seven sample papers converted from scratch on 1 Dec 2026: the six arXiv samples and `1406.2661v1_authorheads`, a test variant of 1406.2661v1 whose headings are written through author commands.
+
+One file, e.g. while working on one stage:
+
+```bash
+cd /Users/user/work/WORK_SCRIPTS/latex-jats/scripts && python3 -B -m pytest tests/test_xml_pretty.py -q -p no:cacheprovider
+```
+
+What it covers: every stage's rules on small LaTeX/JATS samples (macros, structure, front, references,
+formulas, body walker, links, assemble, validate, fidelity and the integrity checks CHK-00..15, PMC
+package, cost ledger, preview), XML pretty-printing, and the release mutation harness
+(`tests/test_mutations.py`): it mutates the final XML of every paper present in `data/output`
+(final `<id>.xml` + PDF in `data/input`; found automatically) — inserted/duplicated/swapped text, moved
+footnotes, altered numbers, swapped authors/references, ... — and requires fidelity to catch 100% of them.
+A paper that already fails a check (QUARANTINED) still takes part: its own base failures are subtracted.
+
+Takes about 7 minutes with the seven sample papers (413.79 s on 1 Dec 2026; most of the time is the mutation harness, which grows with each paper added).
+No model call, no network, no cost. Nothing outside the project is read (except the CHK-11 corpus folder when that variable is set), and nothing is written to `data/`:
+tests work in temporary folders (the mutation harness copies the papers into one and removes it at the end).
+
+Three groups of tests are opt-in and show as skipped unless their variable is set: `LATEX_JATS_PDF_TESTS=1` (pandoc/LuaLaTeX `--pdf` and stage-19 PDF tests), `LATEX_JATS_FIND_TESTS=1` (Chrome find-bar tests), `LATEX_JATS_CHK11_CORPUS=<dir of outputs>` (CHK-11 over a folder of old outputs). A clean run is `0 failed`. Named skips (printed at the end via `-rsfE`) are allowed when an optional tool or a paper is missing from this checkout, for example `pdftotext not installed`, `pandoc not installed`, `no pdflatex`, `Style Checker not vendored; run scripts/setup.py`, or `nips14submit_e.sty not in the 1406 output`. `MISS <mutation> <paper> s<seed>: ...` means that mutation was not caught. `SKIP <mutation>: no applicable cases` means the mutation could not be applied to the papers present.
+
+Optional: `pymupdf` (PDF outline comparison in `src/pdf_outline.py`, informational). Not required by `setup.py --check`.
+
+Scratch copies should set both `LATEX_JATS_OUTPUT` and `LATEX_JATS_OVERVIEW`. `run_history.jsonl` follows `LATEX_JATS_OUTPUT`; a remaining leak is `data/20_overview` when `LATEX_JATS_OVERVIEW` is unset.
+
+## Prompts
+
+`prompts/<stage>/*.md`, joined in name order (`core.md` first). Every call log
+keeps the exact prompt files it used. `python3 -B scripts/src/prompting.py`
+lists them.
+
+## Rules of the code
+
+- The model labels and decides; code writes the XML and checks every reply.
+- Text that leaves the pipeline is either source text or a recorded decision.
+- Never edit generated output by hand as a fix: fix the stage or prompt and
+  rerun from that stage.

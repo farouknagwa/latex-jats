@@ -1,0 +1,1393 @@
+"""Write JATS from pandoc's AST, node by node.
+
+Every pandoc node type has one branch here; a node type this walker does not
+know is recorded as a problem (never silently skipped). Tokens placed by
+`normalize` are expanded into JATS elements:
+
+  XJATSDISPnnnnX  -> <disp-formula id><label/><alternatives><tex-math/><mml:math/></alternatives>
+  XJATSINLnnnnX   -> <inline-formula id><alternatives>...</alternatives>
+  XJATSCITEnnnnX  -> <xref ref-type="bibr" rid="rN">N</xref>
+  XJATSREFnnnnX   -> <xref> to the element whose \\label it names (resolved at the end)
+  XJATSLABELnnnnX -> sets the id of the enclosing sec / fig / table-wrap / fn
+  XJATSHEADnnnnX  -> the label and role of a heading
+
+Raw LaTeX that pandoc kept (RawInline / RawBlock) is replaced by the decision
+found in `raw_decisions` (from body.py); undecided raw nodes are collected and
+left as a marker so a second pass can fill them in.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from typing import Iterable
+from xml.sax.saxutils import escape, quoteattr
+
+from src.layout import is_panel_marker, layout_only
+from src.texutil import MATH_ENVS, drop_dead_code, split_document, strip_comments
+
+TOKEN_RE = re.compile(r"XJATS(DISP|INL|CITE|REF|LABEL|HEAD)(\d{4})X")
+RAW_MARK = "\x00RAW:{}\x00"
+
+
+def esc(text: str) -> str:
+    # XML 1.0 forbids most control characters
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+    return escape(fold_dotless(text))
+
+
+def fold_dotless(text: str) -> str:
+    """An accent on a dotless i/j (Mart\\'{\\i}n) is the accented letter: ı + U+0301 -> í."""
+    if "\u0131" in text or "\u0237" in text:
+        text = unicodedata.normalize("NFC", re.sub(r"[\u0131\u0237](?=[\u0300-\u036f])",
+                                                   lambda m: "i" if m.group(0) == "\u0131" else "j", text))
+    return text
+
+
+def attr(value: str) -> str:
+    return quoteattr(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", value))
+
+
+def raw_key(kind: str, fmt: str, text: str) -> str:
+    return hashlib.sha1(f"{kind}\x1f{fmt}\x1f{text}".encode("utf-8")).hexdigest()[:16]
+
+
+def safe_id(text: str) -> str:
+    s = re.sub(r"[^A-Za-z0-9_.-]", "_", text)
+    return s if re.match(r"[A-Za-z_]", s) else f"x{s}"
+
+
+ITEM_LABEL_RE = re.compile(r"\\jatsitemlabel\{(.*)\}", re.S)
+ALG_LINE_RE = re.compile(r"\\jatsalgline\{([^{}]*)\}")
+# a block element of the walker's output (what may stand in a list-item without a <p>)
+BLOCK_START_RE = re.compile(r"<(?:p|list|def-list|disp-quote|disp-formula|disp-formula-group|table-wrap|fig|fig-group|"
+                            r"boxed-text|preformat|statement|code|graphic|media|verse-group|speech|array|alternatives|sec)[\s>/]")
+
+
+
+STRAY_CAPTION_RE = re.compile(r"(?:<p>\s*)?<caption>((?:(?!</?caption>).)*)</caption>(?:\s*</p>)?", re.S)
+
+
+LONE_CAPTION_RE = re.compile(r"\s*(?:<p>\s*)?(<caption>(?:(?!</?caption>).)*</caption>)(?:\s*</p>)?\s*", re.S)
+TABLE_WRAP_OPEN_RE = re.compile(r"<table-wrap\b[^>]*>")
+
+
+def place_stray_captions(pieces: list[str]) -> list[str]:
+    """A float's content pieces with its stray captions placed. minipage + tabular +
+    \\captionof{figure} (2005.14165 Figure H.2): the caption belongs to the caption-less
+    table-wrap right before it, and goes inside it (table-wrap: label?, caption?, table);
+    links.py then numbers that table-wrap as a figure of its own. Any other stray caption
+    becomes the float's text (stray_caption_text)."""
+    out: list[str] = []
+    for x in pieces:
+        m = LONE_CAPTION_RE.fullmatch(x)
+        prev = out[-1] if out else ""
+        if m and prev.lstrip().startswith("<table-wrap") and "<caption>" not in prev:
+            out[-1] = TABLE_WRAP_OPEN_RE.sub(lambda o: o.group(0) + m.group(1), prev, count=1)
+            continue
+        out.append(stray_caption_text(x))
+    return out
+
+
+def stray_caption_text(xml: str) -> str:
+    """A <caption> among a float's other content (\\captionof{figure} in a minipage beside
+    the float's own \\caption, 2005.14165) is not the float's caption: a fig has its
+    captions first (JATS: label*, caption*, then content). Its paragraphs stay where they
+    are, as the float's text, words unchanged. Only a caption of the piece itself: a
+    table-wrap's own caption stays."""
+    if not xml.lstrip().startswith(("<caption>", "<p>")):
+        return xml
+    return STRAY_CAPTION_RE.sub(lambda m: m.group(1).strip(), xml)
+
+@dataclass
+class Context:
+    """What a walk needs from earlier stages."""
+    tokens: dict
+    formulas: dict
+    ref_ids: dict          # bib key -> {"id": "r3", "label": "3"}
+    raw_decisions: dict    # raw_key -> {"action", "value"}
+    image_names: dict      # path as written in \includegraphics -> file in the archive
+    image_has_alt: dict = field(default_factory=dict)  # target -> True when source has alt=/\svgdesc (N-15)
+    converted: dict = field(default_factory=dict)  # archive file (pdf/eps) -> png made by `sources`
+    theorems: dict = field(default_factory=dict)   # env -> {printed_name, counter, within, numbered} (03_latex_digest)
+    # label token -> True when the \label sits inside a table float in the source (label_scopes);
+    # empty = unknown: every label-only paragraph beside a table is taken as the table's
+    label_in_table: dict = field(default_factory=dict)
+    cite_style: object = None
+    # N-10: document-level footnote labels (consumed by Walker Note handler)
+    fn_title_labels: list = field(default_factory=list)
+    fn_main_labels: list = field(default_factory=list)
+    fn_label_warnings: list = field(default_factory=list)
+
+
+TABLE_SCOPE_RE = re.compile(
+    r"\\(begin|end)\s*\{([^{}]+)\}|\\captionof\*?\s*\{(\w+)\}|\\label\s*\{([^{}]*)\}|(XJATSLABEL\d{4}X)"
+)
+_MATH_BASES = {e.rstrip("*") for e in MATH_ENVS} | {"subequations"}
+
+
+def _scope_kind(stack: list[list], thm_set: set[str]) -> str | None:
+    for env, cap_kind in reversed(stack):
+        if cap_kind:
+            return cap_kind
+        low = env.lower()
+        base = env.rstrip("*")
+        if "table" in low:
+            return "table"
+        if "figure" in low:
+            return "fig"
+        if base in _MATH_BASES:
+            return "disp-formula"
+        if env in thm_set or base in thm_set or base == "algorithm":
+            return "statement"
+    return None
+
+
+def _scan_label_kinds(tex: str, theorem_envs: Iterable[str] = ()) -> dict[str, str | None]:
+    thm_set = set(theorem_envs or ())
+    out: dict[str, str | None] = {}
+    stack: list[list] = [["", None]]  # [environment, captionof kind seen in this group]
+    for m in TABLE_SCOPE_RE.finditer(tex):
+        if m.group(1) == "begin":
+            stack.append([m.group(2).strip(), None])
+        elif m.group(1) == "end":
+            name = m.group(2).strip()
+            for k in range(len(stack) - 1, 0, -1):
+                if stack[k][0] == name:
+                    del stack[k:]
+                    break
+        elif m.group(3):
+            ck = m.group(3).lower()
+            if "table" in ck:
+                stack[-1][1] = "table"
+            elif "figure" in ck:
+                stack[-1][1] = "fig"
+        else:
+            key = (m.group(4) if m.group(4) is not None else m.group(5)).strip()
+            if key:
+                out[key] = _scope_kind(stack, thm_set)
+    return out
+
+
+def label_kinds(tex: str, theorem_envs: Iterable[str] = ()) -> dict[str, str | None]:
+    """For each \\label{key} (or XJATSLABEL token) in `tex`: the enclosing float/math/statement
+    kind ('table' | 'fig' | 'disp-formula' | 'statement'), or None for section/top-level scope."""
+    body = split_document(tex)[1] if re.search(r"\\begin\s*\{document\}", tex) else tex
+    clean = drop_dead_code(strip_comments(body))
+    return _scan_label_kinds(clean, theorem_envs)
+
+
+def label_scopes(tex: str) -> dict:
+    """For each \\label token of a normalized source: does it name a table?
+
+    In LaTeX a \\label takes the number of the last \\refstepcounter in its group. Inside a
+    table float (table, table*, longtable, sidewaystable, ... any environment whose name
+    holds "table") that is the table, or after \\captionof{table}; anywhere else it is the
+    enclosing section, even when the label stands right before \\begin{longtable} or
+    right after \\end{table}. pandoc drops that distinction (the label becomes a paragraph
+    beside the Table node), so the walker asks this map before moving a label into a table."""
+    return {k: (v == "table") for k, v in _scan_label_kinds(tex).items() if k.startswith("XJATSLABEL")}
+
+
+# Known post-appendix / declarations titles -> @sec-type (FIX-07).
+_SEC_TYPE_BY_TITLE = {
+    "statements and declarations": "statements-and-declarations",
+    "declarations": "declarations",
+    "data availability": "data-availability",
+    "data availability statement": "data-availability",
+    "conflict of interest": "conflict",
+    "conflicts of interest": "conflict",
+    "competing interests": "competing-interests",
+    "author contributions": "author-contributions",
+    "funding": "funding",
+    "ethics approval": "ethics",
+    "code availability": "code-availability",
+}
+
+
+@dataclass
+class WalkResult:
+    body: str = ""
+    back_ack: list[str] = field(default_factory=list)
+    back_app: list[str] = field(default_factory=list)
+    back_sec: list[str] = field(default_factory=list)  # post-appendix secs (FIX-07)
+    footnotes: list[str] = field(default_factory=list)
+    raw: list[dict] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+    labels: dict = field(default_factory=dict)       # latex label -> {"id", "type", "text"}
+    used_tokens: set = field(default_factory=set)
+    unknown_cites: list[str] = field(default_factory=list)
+    dropped_layout: list[str] = field(default_factory=list)
+
+
+class Walker:
+    def __init__(self, ctx: Context, result: WalkResult | None = None, id_prefix: str = ""):
+        self.ctx = ctx
+        self.r = result or WalkResult()
+        self.prefix = id_prefix
+        self.sec_count = 0
+        self.fig_count = 0
+        self.tab_count = 0
+        self.fn_count = 0
+        self.container: list[dict] = []   # stack of {"type", "id", "pending_labels"}
+        self.thm_count = 0                 # statement ids
+        self.counters: dict = {}           # theorem counter -> value
+        self.top_label = ""                # printed label of the current level-1 section (for [section] numbering)
+        self._context_text = ""
+        self._label_token: dict[str, str] = {}
+
+    # ------------------------------------------------------------------ blocks
+    @staticmethod
+    def _attach_float_labels(blocks: list, in_table: dict | None = None) -> list:
+        """A \\label written after \\caption{...} in a table float becomes a paragraph
+        of its own beside the Table node (pandoc). Move it into that table's
+        caption so it names the table, not the enclosing section.
+
+        `in_table` (label_scopes of the source) keeps a label that stands outside any
+        table float where it is, e.g. \\subsection{..}\\label{s} right before an uncaptioned
+        \\begin{longtable}: in LaTeX it names the subsection (2203.02155 A.2.1)."""
+        in_table = in_table or {}
+
+        def label_only(b):
+            if b.get("t") not in ("Para", "Plain"):
+                return False
+            # a RawInline is noise when it is layout only (\normalsize, \vspace{-2mm}, \centering ...)
+            words = [n for n in b["c"] if n.get("t") not in ("Space", "SoftBreak", "LineBreak")
+                     and not (n.get("t") == "RawInline" and layout_only(n["c"][1]))]
+            return (bool(words) and all(n.get("t") == "Str" and re.fullmatch(r"XJATSLABEL\d{4}X", n["c"]) for n in words)
+                    and not any(in_table.get(n["c"]) is False for n in words))
+
+        def is_layout_block(b):
+            return b.get("t") == "RawBlock" and layout_only(b["c"][1])
+
+        def table_in(b):
+            """the Table a block is, or a Div (center/minipage) holding only layout and one Table"""
+            if b.get("t") == "Table":
+                return b
+            if b.get("t") == "Div":
+                rest = [x for x in b["c"][1] if not is_layout_block(x)]
+                if len(rest) == 1:
+                    return table_in(rest[0])
+            return None
+
+        def near_table(seq, i, step):
+            j = i + step
+            while 0 <= j < len(seq) and seq[j].get("t") == "RawBlock":  # \vspace, \hfill and the like
+                j += step
+            return table_in(seq[j]) if 0 <= j < len(seq) else None
+
+        def has_label(tab):
+            return any(
+                n.get("t") == "Str" and re.fullmatch(r"XJATSLABEL\d{4}X", n["c"])
+                for blk in (tab["c"][1][1] if len(tab["c"]) == 6 else [])
+                for n in (blk.get("c") or []) if isinstance(n, dict)
+            )
+
+        def attach_marks(tab, marks):
+            cap_blocks = tab["c"][1][1]
+            if cap_blocks and cap_blocks[-1].get("t") in ("Para", "Plain"):
+                cap_blocks[-1]["c"] = cap_blocks[-1]["c"] + [{"t": "Space"}] + marks
+            else:
+                cap_blocks.append({"t": "Plain", "c": marks})
+
+        def label_div_marks(b):
+            """Label Str nodes of a Div whose children are only label_only paras and layout RawBlocks,
+            and at least one label token is inside a table float in the source (label_scopes)."""
+            if b.get("t") != "Div":
+                return []
+            paras = []
+            for x in b["c"][1]:
+                if is_layout_block(x):
+                    continue
+                if label_only(x):
+                    paras.append(x)
+                else:
+                    return []
+            marks = [n for p in paras for n in p["c"] if n.get("t") == "Str" and re.fullmatch(r"XJATSLABEL\d{4}X", n["c"])]
+            if not marks or not any(in_table.get(m["c"]) is True for m in marks):
+                return []
+            return marks
+
+        out = list(blocks)
+        for b in out:
+            if b.get("t") == "Div":
+                b["c"][1] = Walker._attach_float_labels(b["c"][1], in_table)
+        out = Walker._merge_shared_captions(out, table_in)  # before labels: a \\label after the float names it all
+        # Sibling-Div pass (1409.0473v7): a minipage holding only a table \label beside the minipage holding the Table
+        i = 0
+        while i < len(out):
+            marks = label_div_marks(out[i])
+            if marks:
+                cands = [t for step in (-1, 1)
+                         if (t := near_table(out, i, step)) is not None and len(t["c"]) == 6 and t["c"][1][1]]
+                unlabelled = [t for t in cands if not has_label(t)]
+                tab = (unlabelled or cands or [None])[0]
+                if tab is not None:
+                    attach_marks(tab, marks)
+                    out[i]["c"][1] = [x for x in out[i]["c"][1] if not label_only(x)]
+                    if all(is_layout_block(x) for x in out[i]["c"][1]):
+                        out.pop(i)
+                        continue
+            i += 1
+        i = 0
+        while i < len(out):
+            b = out[i]
+            if label_only(b):
+                cands = [t for step in (1, -1)
+                         if (t := near_table(out, i, step)) is not None and len(t["c"]) == 6]
+                unlabelled = [t for t in cands if not has_label(t)]
+                tab = (unlabelled or cands or [None])[0]
+                if tab is not None:
+                    marks = [n for n in b["c"] if n.get("t") == "Str"]  # spacing commands are layout
+                    attach_marks(tab, marks)
+                    out.pop(i)
+                    continue
+            i += 1
+        return out
+
+    @staticmethod
+    def _merge_shared_captions(out: list, table_in) -> list:
+        """One table float holding several tabulars and ONE \\caption: pandoc copies that caption
+        (and its formulas, citations and \\label) onto every tabular, so the JATS had the same
+        caption, formula ids and label 2-5 times (1910.10683: "ID inl1146 already defined",
+        2112.10752). The float is one table: one <table-wrap>, one caption, all its <table>s."""
+        import json as _json  # noqa: PLC0415
+        i = 0
+        while i < len(out):
+            first = table_in(out[i])
+            if first is None or len(first["c"]) != 6 or not first["c"][1][1]:
+                i += 1
+                continue
+            key = _json.dumps(first["c"][1][1], sort_keys=True)
+            div_id = out[i]["c"][0][0] if out[i].get("t") == "Div" else None
+            j = i + 1
+            while j < len(out):
+                k = j
+                while k < len(out) and out[k].get("t") == "RawBlock":  # \\vspace and the like
+                    k += 1
+                nxt = table_in(out[k]) if k < len(out) else None
+                same_div = (out[k]["c"][0][0] if k < len(out) and out[k].get("t") == "Div" else None) == div_id
+                if nxt is None or len(nxt["c"]) != 6 or not same_div \
+                        or _json.dumps(nxt["c"][1][1], sort_keys=True) != key:
+                    break
+                first.setdefault("_more", []).append(nxt)
+                out.pop(k)  # the layout RawBlocks between stay (dropped as layout)
+                j = k
+            i += 1
+        return out
+
+
+    @staticmethod
+    def _foot_blocks_from(node: dict) -> list | None:
+        """Div.jatstablefoot children, or RawBlock \\begin{jatstablefoot}… reparsed (FIX-06)."""
+        if node.get("t") == "Div":
+            classes = (node["c"][0][1] if node.get("c") else []) or []
+            if "jatstablefoot" in classes:
+                return node["c"][1]
+            return None
+        if node.get("t") == "RawBlock":
+            c = node.get("c") or ["", ""]
+            text = c[1] if isinstance(c, list) and len(c) > 1 else ""
+            if not isinstance(text, str):
+                return None
+            m = re.search(r"\\begin\s*\{jatstablefoot\}(.*?)\\end\s*\{jatstablefoot\}", text, re.S)
+            if not m:
+                return None
+            from src.pandoc_ast import parse_latex
+            inner = m.group(1).strip()
+            return parse_latex(inner).get("blocks") or [] if inner else []
+        return None
+
+    @staticmethod
+    def _attach_table_feet(blocks: list) -> list:
+        """Merge a following Div/RawBlock jatstablefoot into the preceding Table as _foot (FIX-06)."""
+        out = []
+        i = 0
+        while i < len(blocks):
+            b = blocks[i]
+            if b.get("t") == "Div":
+                b = {**b, "c": [b["c"][0], Walker._attach_table_feet(b["c"][1])]}
+
+            def table_of(node):
+                if node.get("t") == "Table":
+                    return node
+                if node.get("t") == "Div":
+                    rest = [x for x in node["c"][1] if not (x.get("t") == "RawBlock")]
+                    if len(rest) == 1:
+                        return table_of(rest[0])
+                return None
+
+            tab = table_of(b)
+            attached = False
+            if tab is not None and i + 1 < len(blocks):
+                j = i + 1
+                while j < len(blocks):
+                    foot = Walker._foot_blocks_from(blocks[j])
+                    if foot is not None:
+                        tab["_foot"] = foot
+                        out.append(b)
+                        i = j + 1
+                        attached = True
+                        break
+                    if blocks[j].get("t") == "RawBlock":
+                        j += 1
+                        continue
+                    break
+            if attached:
+                continue
+            out.append(b)
+            i += 1
+        return out
+
+
+    def body(self, blocks: list) -> str:
+        """Top-level blocks with section nesting; ack/appendix go to the back."""
+        blocks = self._attach_float_labels(blocks, self.ctx.label_in_table)
+        blocks = self._attach_table_feet(blocks)
+        out_main: list[str] = []
+        stack: list[dict] = []  # open sections: {"level", "parts", "role", "id", "label", "title"}
+        seen_appendix = False
+
+        def close_to(level: int):
+            while stack and stack[-1]["level"] >= level:
+                sec = stack.pop()
+                xml = self._sec_xml(sec)
+                if stack:
+                    stack[-1]["parts"].append(xml)
+                elif sec["role"] == "ack":
+                    self.r.back_ack.append(xml)
+                elif sec["role"] == "appendix":
+                    self.r.back_app.append(xml)
+                elif sec.get("post_appendix"):
+                    self.r.back_sec.append(xml)
+                else:
+                    out_main.append(xml)
+
+        for block in blocks:
+            if block.get("t") == "Header":
+                level, attrs, inlines = block["c"]
+                info, title_inlines = self._head_info(inlines)
+                close_to(level)
+                if level == 1:
+                    self.top_label = info.get("label", "")
+                    for t in self.ctx.theorems.values():  # \newtheorem{x}{X}[section] restarts here
+                        if t.get("within") in ("section", "chapter"):
+                            self.counters[t["counter"]] = 0
+                self.sec_count += 1
+                sec_id = f"{self.prefix}sec{self.sec_count}"
+                role = info.get("role", "section")
+                if stack and role in ("ack", "appendix") and stack[-1]["role"] == "section":
+                    role = "section"  # a nested "appendix" stays where it is
+                if stack and stack[-1]["role"] in ("ack", "appendix"):
+                    role = stack[-1]["role"]
+                if role == "appendix":
+                    seen_appendix = True
+                post_appendix = (role == "section" and seen_appendix and not stack)
+                sec = {"level": level, "parts": [], "role": role, "id": sec_id,
+                       "label": info.get("label", ""), "title": "",
+                       "post_appendix": post_appendix}
+                self.container.append({"type": "sec", "id": sec_id, "labels": []})
+                sec["title"] = self.inlines(title_inlines)
+                frame = self.container.pop()
+                for key in frame["labels"]:
+                    self._register(key, "sec", sec_id, sec["label"])
+                sec["latex_labels"] = frame["labels"]
+                sec["frame"] = {"type": "sec", "id": sec_id, "labels": []}
+                stack.append(sec)
+                continue
+            target = stack[-1]["parts"] if stack else out_main
+            if stack:
+                self.container.append(stack[-1]["frame"])
+            xml = self.block(block)
+            if stack:
+                frame = self.container.pop()
+                for key in frame["labels"]:
+                    self._register(key, "sec", stack[-1]["id"], stack[-1]["label"])
+                frame["labels"] = []
+            if xml:
+                target.append(xml)
+        close_to(0)
+        # JATS: body paragraphs may not follow a sec — wrap stray trailing text
+        return self._order_sec_content(out_main)
+
+    def _sec_xml(self, sec: dict) -> str:
+        label = f"<label>{esc(sec['label'])}</label>" if sec["label"] else ""
+        title = f"<title>{sec['title']}</title>"
+        # only a top-level appendix is <app>; its subsections are <sec> (an <app> may not nest)
+        parts = [f"<sec {p[5:-6]}</sec>" if p.startswith("<app ") and p.endswith("</app>") else p
+                 for p in sec["parts"]]
+        content = self._order_sec_content(parts)
+        if sec["role"] == "ack":
+            return f"<ack id={attr(sec['id'])}>{label}{title}{content}</ack>"
+        if sec["role"] == "appendix":
+            return f"<app id={attr(sec['id'])}>{label}{title}{content}</app>"
+        plain_title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", sec["title"])).strip().casefold()
+        sec_type = _SEC_TYPE_BY_TITLE.get(plain_title)
+        st = f' sec-type="{sec_type}"' if sec_type else ""
+        return f"<sec id={attr(sec['id'])}{st}>{label}{title}{content}</sec>"
+
+    @staticmethod
+    def _order_sec_content(parts: list[str]) -> str:
+        """In JATS a <sec> holds its paragraphs before its sub-<sec>s. Text that
+        follows a subsection in LaTeX is wrapped in an untitled <sec> so its
+        order and position are kept."""
+        out = []
+        seen_sec = False
+        pending: list[str] = []
+        for part in parts:
+            is_sec = part.startswith("<sec ") or part.startswith("<app ") or part.startswith("<ack ")
+            if is_sec:
+                if pending:
+                    out.append("<sec>" + "".join(pending) + "</sec>")
+                    pending = []
+                seen_sec = True
+                out.append(part)
+            elif seen_sec:
+                pending.append(part)
+            else:
+                out.append(part)
+        if pending:
+            out.append("<sec>" + "".join(pending) + "</sec>")
+        return "".join(out)
+
+    def _head_info(self, inlines: list) -> tuple[dict, list]:
+        """Pull the XJATSHEAD token off the front of a heading."""
+        for n, node in enumerate(inlines):
+            if node.get("t") == "Str":
+                m = TOKEN_RE.search(node["c"])
+                if m and m.group(1) == "HEAD":
+                    token = m.group(0)
+                    self.r.used_tokens.add(token)
+                    rest = node["c"].replace(token, "", 1)
+                    new = list(inlines)
+                    if rest:
+                        new[n] = {"t": "Str", "c": rest}
+                    else:
+                        new.pop(n)
+                    while new and new[0].get("t") in ("Space", "SoftBreak"):
+                        new.pop(0)
+                    return self.ctx.tokens.get(token, {}), new
+                break
+            if node.get("t") not in ("Space", "SoftBreak"):
+                break
+        return {}, inlines
+
+    def blocks(self, blocks: list) -> str:
+        return "".join(self.block(b) for b in blocks)
+
+    def block(self, b: dict) -> str:
+        t = b.get("t")
+        c = b.get("c")
+        if t in ("Para", "Plain"):
+            fig = self._legacy_figure(c)
+            if fig is not None:
+                return fig
+            inner = self.inlines(c).strip()
+            return f"<p>{inner}</p>" if inner else ""
+        if t == "Header":  # only reached inside non-body walks (abstract)
+            return f"<p><bold>{self.inlines(c[2])}</bold></p>"
+        if t == "Figure":
+            return self._figure(c)
+        if t == "Table":
+            return self._table(c, b.get("_more"), b.get("_foot"))
+        if t in ("BulletList", "OrderedList"):
+            items = c if t == "BulletList" else c[1]
+            extracted = [self._item_label(item, with_alg=True) for item in items]
+            labels = [lab for lab, _ in extracted]
+            is_alg = any(alg for _, alg in extracted)
+            kind = "simple" if is_alg or (labels and all(labels)) else ("bullet" if t == "BulletList" else "order")
+            extra = " list-content=\"algorithm\"" if is_alg else ""
+            return f"<list list-type=\"{kind}\"{extra}>" + "".join(
+                f"<list-item>{lab}{self._item_content(item)}</list-item>" for lab, item in zip(labels, items)) + "</list>"
+        if t == "DefinitionList":
+            items = []
+            for term, defs in c:
+                d = "".join(f"<def>{self._def_content(x)}</def>" for x in defs)
+                items.append(f"<def-item><term>{self.inlines(term)}</term>{d}</def-item>")
+            return "<def-list>" + "".join(items) + "</def-list>"
+        if t == "BlockQuote":
+            return f"<disp-quote>{self._wrap_p(self.blocks(c))}</disp-quote>"
+        if t == "CodeBlock":
+            return f"<preformat>{esc(c[1])}</preformat>"
+        if t == "LineBlock":
+            return "".join(f"<p>{self.inlines(line)}</p>" for line in c)
+        if t == "Div":
+            attrs, inner = c
+            ident = attrs[0]
+            classes = attrs[1]
+            env = next((k for k in classes if k in self.ctx.theorems), None)
+            if env or "proof" in classes:
+                return self._statement(env, inner)
+            return self.blocks(inner)
+        if t == "RawBlock":
+            return self._raw("block", c[0], c[1])
+        if t == "HorizontalRule":
+            self.r.dropped_layout.append("horizontal rule")
+            return ""
+        if t == "Null":
+            return ""
+        self.r.problems.append(f"unknown block type {t}")
+        return ""
+
+    # ------------------------------------------------------------- statements
+    def _statement(self, env: str | None, inner: list) -> str:
+        """Theorem-like environment (pandoc Div with the env class) -> <statement>.
+
+        pandoc prints the head as Strong "Proposition 1" (its own numbering, which
+        ignores [section] and starred envs) and wraps plain-style text in Emph.
+        The head is replaced by the number from the theorem table; the Emph
+        wrapper (styling only) is removed."""
+        self.thm_count += 1
+        sid = f"{self.prefix}st{self.thm_count}"
+        blocks = [dict(b) for b in inner]
+        label_text, title = "", ""
+        first = blocks[0] if blocks and blocks[0].get("t") in ("Para", "Plain") else None
+        inl = list(first["c"]) if first else []
+        if env:
+            t = self.ctx.theorems[env]
+            # head: Strong (plain/definition style) or Emph (remark style)
+            if inl and (inl[0].get("t") == "Strong" or (inl[0].get("t") == "Emph" and t.get("style") == "remark")):
+                inl = inl[1:]
+            number = ""
+            if t.get("numbered", True):
+                counter = t.get("counter") or env
+                self.counters[counter] = self.counters.get(counter, 0) + 1
+                number = str(self.counters[counter])
+                # \newtheorem{teo}[definition]{Theorem}: a sharer prints the owner's [section] prefix
+                within = t.get("within") or (self.ctx.theorems.get(counter) or {}).get("within")
+                if within in ("section", "chapter") and self.top_label:
+                    number = f"{self.top_label}.{number}"
+            name = t.get("printed_name", env)
+            label_text = esc(name) + (f" {number}" if number else "")
+            label_text = re.sub(r"\\ref\s*\{([^}]*)\}", lambda m: f"\x00REF:{m.group(1)}:labelref\x00", label_text)  # <label> takes no <xref>: number only
+            # optional note "(Main result)." right after the head
+            while inl and inl[0].get("t") in ("Space", "SoftBreak"):
+                inl = inl[1:]
+            if inl and inl[0].get("t") == "Str" and inl[0]["c"].startswith("("):
+                # Balanced scan: title ends at the ) that closes the opening (, so a nested
+                # "(AEVB)" inside an algorithm caption is not treated as the end (FIX-04).
+                j, depth = None, 0
+                for k, n in enumerate(inl):
+                    if n.get("t") == "Str":
+                        depth += n["c"].count("(") - n["c"].count(")")
+                        if depth == 0 and re.search(r"\)\.?$", n["c"]):
+                            j = k
+                            break
+                if j is not None:
+                    note = inl[:j + 1]
+                    inl = inl[j + 1:]
+                    title = self.inlines(note).strip()
+                    title = re.sub(r"^\(|\)\.?$", "", title)
+            elif inl and inl[0].get("t") == "Str" and inl[0]["c"] == ".":
+                inl = inl[1:]
+        else:  # proof: Emph "Proof." (or the optional title) first, a QED box last
+            if inl and inl[0].get("t") == "Emph":
+                label_text = self.inlines(inl[0]["c"]).strip().rstrip(".")
+                # "Proof of Proposition \\ref{p}": <label> takes no <xref>, the number prints as text
+                # (2610.27405, 2610.36548 failed validation on it)
+                label_text = re.sub(r"\x00REF:([^\x00]*):([A-Za-z]+)\x00",
+                                    lambda m: m.group(0) if m.group(2) == "labelref" or m.group(2).startswith("inlabel")
+                                    else f"\x00REF:{m.group(1)}:inlabel{m.group(2)}\x00", label_text)
+                inl = inl[1:]
+            if blocks:
+                last = blocks[-1] if blocks[-1] is not first else None
+                target = inl if last is None else list(last.get("c") or [])
+                if target and target[-1].get("t") == "Str":
+                    target[-1] = {"t": "Str", "c": target[-1]["c"].replace("\u00a0\u25fb", "").replace("\u25fb", "")}
+                if last is not None and last.get("t") in ("Para", "Plain"):
+                    blocks[-1] = {**last, "c": target}
+                elif last is None:
+                    inl = target
+        if first is not None:
+            while inl and inl[0].get("t") in ("Space", "SoftBreak"):
+                inl = inl[1:]
+            blocks[0] = {**first, "c": inl}
+        # plain style: the whole paragraph is Emph (styling) -> unwrap
+        for k, b in enumerate(blocks):
+            if b.get("t") in ("Para", "Plain"):
+                real = [n for n in b["c"] if n.get("t") not in ("Space", "SoftBreak")]
+                if len(real) == 1 and real[0].get("t") == "Emph":
+                    blocks[k] = {**b, "c": real[0]["c"]}
+        self.container.append({"type": "statement", "id": sid, "labels": []})
+        # <statement> takes only <p>/<statement> after its head: a list, formula, ... goes inside a <p>
+        content = "".join(x if re.match(r"<(p|statement)[\s>/]", x) or not x else f"<p>{x}</p>"
+                          for x in (self.blocks([blk]) for blk in blocks))
+        frame = self.container.pop()
+        if env:
+            t = self.ctx.theorems[env]
+            num = label_text[len(esc(t.get("printed_name", env))):].strip()
+            for key in frame["labels"]:
+                self._register(key, "statement", sid, num)
+                self.r.labels[key]["name"] = t.get("printed_name", env)
+        elif self.container:  # a \label inside a proof belongs to what encloses it
+            self.container[-1]["labels"] += frame["labels"]
+        kind = env or "proof"
+        head = (f"<label>{label_text}</label>" if label_text else "") + (f"<title>{title}</title>" if title else "")
+        return f"<statement id={attr(sid)} content-type={attr(kind)}>{head}{content or '<p/>'}</statement>"
+
+    def _item_label(self, item: list, with_alg: bool = False):
+        """\\item[ii)] (normalize writes \\jatsitemlabel{ii)}) or \\jatsalgline{n:}: pandoc drops the
+        optional label, so it is carried as a raw command at the start of the item; it becomes the
+        item's <label> (and is removed from the item, in place). pandoc puts the command where the
+        item starts: a RawBlock of its own (the item opens with a display), the first inline of the
+        first paragraph, or the first inline inside an emphasis/strong/span that opens it (an item in
+        an italic theorem body, 1404.3149)."""
+        def ret(xml: str, is_alg: bool = False):
+            return (xml, is_alg) if with_alg else xml
+
+        if not item:
+            return ret("")
+        first_block = item[0]
+        if first_block.get("t") == "RawBlock":
+            raw_txt = first_block["c"][1].strip()
+            m_alg = ALG_LINE_RE.fullmatch(raw_txt)
+            m = m_alg or ITEM_LABEL_RE.fullmatch(raw_txt)
+            if not m:
+                return ret("")
+            item.pop(0)
+            return ret(self._label_xml(m.group(1)), bool(m_alg))
+        if first_block.get("t") not in ("Para", "Plain") or not first_block["c"]:
+            return ret("")
+        holder = first_block["c"]  # the inline list whose first element may be the label
+        chain = [first_block["c"]]
+        while holder and holder[0].get("t") in ("Emph", "Strong", "Span", "Underline", "SmallCaps"):
+            inner = holder[0]["c"] if holder[0]["t"] != "Span" else holder[0]["c"][1]
+            if not inner:
+                break
+            holder = inner
+            chain.append(holder)
+        first = holder[0] if holder else {}
+        raw_txt = first["c"][1] if first.get("t") == "RawInline" else ""
+        m_alg = ALG_LINE_RE.fullmatch(raw_txt) if raw_txt else None
+        m = m_alg or (ITEM_LABEL_RE.fullmatch(raw_txt) if raw_txt else None)
+        if not m:
+            return ret("")
+        del holder[0]
+        while holder and holder[0].get("t") in ("Space", "SoftBreak"):
+            del holder[0]
+        # an emphasis left empty by the removal goes too (from the innermost outwards)
+        for outer, inner in reversed(list(zip(chain, chain[1:]))):
+            if not inner:
+                del outer[0]
+                while outer and outer[0].get("t") in ("Space", "SoftBreak"):
+                    del outer[0]
+        if not first_block["c"]:
+            item.pop(0)
+        return ret(self._label_xml(m.group(1)), bool(m_alg))
+
+    def _label_xml(self, raw: str) -> str:
+        text = re.sub(r"\\[A-Za-z]+\*?|[{}]", "", raw).strip()
+        return f"<label>{self._text(text)}</label>" if text else ""
+
+    def _item_content(self, blocks: list) -> str:
+        """A list item's blocks as <list-item> content. Text that is not in a <p> goes into
+        one; a paragraph, list or def-list stays as it is, never inside another <p> (1404.3149:
+        an item's raw text wrapped around the next paragraph gave <p> in <p>)."""
+        pieces = [x for x in (self.block(b) for b in blocks) if x.strip()]
+        if not pieces:
+            return "<p></p>"
+        loose = [not BLOCK_START_RE.match(x.lstrip()) for x in pieces]
+        if not any(loose):
+            return "".join(pieces)
+        if all(loose):
+            return f"<p>{''.join(pieces)}</p>"
+        out, run = [], []
+        for x, is_loose in zip(pieces, loose):
+            if is_loose:
+                run.append(x)
+                continue
+            if run:
+                out.append(f"<p>{''.join(run)}</p>")
+                run = []
+            out.append(x)
+        if run:
+            out.append(f"<p>{''.join(run)}</p>")
+        return "".join(out)
+
+    def _def_content(self, blocks: list) -> str:
+        """<def> holds only <p>s (JATS 1.4): a nested list, def-list or other block in a
+        description item goes inside a <p> (1910.10683: 15 "def ... got (def-list)" errors)."""
+        out, loose = [], []
+        for b in blocks:
+            xml = self.block(b)
+            if not xml.strip():
+                continue
+            if xml.startswith("<p>") and xml.endswith("</p>"):
+                if loose:
+                    out.append(f"<p>{''.join(loose)}</p>")
+                    loose = []
+                out.append(xml)
+            else:
+                loose.append(xml)
+        if loose:
+            out.append(f"<p>{''.join(loose)}</p>")
+        return "".join(out) or "<p></p>"
+
+    @staticmethod
+    def _wrap_p(xml: str) -> str:
+        return xml if xml.startswith("<") else f"<p>{xml}</p>"
+
+    # ---------------------------------------------------------- figures/tables
+    def _graphic(self, target: str, inline: bool = False) -> str:
+        name = self.ctx.image_names.get(target, target)
+        tag = "inline-graphic" if inline else "graphic"
+        png = self.ctx.converted.get(name)
+        if png and not inline:
+            # PNG for the web, the author's original (PDF/EPS) kept beside it
+            return (f"<alternatives><graphic xlink:href={attr(png)} specific-use=\"web\"/>"
+                    f"<graphic xlink:href={attr(name)} specific-use=\"original\"/></alternatives>")
+        return f"<{tag} xlink:href={attr(name)}/>"
+
+    def _figure_xml(self, fig_id: str, caption_xml: str, graphics: list[str], labels: list[str]) -> str:
+        for key in labels:
+            self._register(key, "fig", fig_id, "")
+        cap = f"<caption><p>{caption_xml}</p></caption>" if caption_xml.strip() else ""
+        return f"<fig id={attr(fig_id)}>{cap}{''.join(graphics)}</fig>"
+
+    def _legacy_figure(self, inlines: list):
+        """pandoc 2.x: a figure is a paragraph holding one Image titled 'fig:'."""
+        real = [n for n in inlines if n.get("t") not in ("Space", "SoftBreak")]
+        if len(real) == 1 and real[0].get("t") == "Image":
+            attrs, caption, (target, title) = real[0]["c"]
+            if title.startswith("fig:"):
+                self.fig_count += 1
+                fig_id = f"{self.prefix}fig{self.fig_count}"
+                self.container.append({"type": "fig", "id": fig_id, "labels": []})
+                cap = self.inlines(caption)
+                frame = self.container.pop()
+                return self._figure_xml(fig_id, cap, [self._graphic(target)], frame["labels"])
+        return None
+
+    def _images_in(self, nodes: list) -> tuple[list[str], list]:
+        """Images anywhere in inlines (also inside Span: {\\includegraphics..}); returns (targets, other inlines)."""
+        targets, rest = [], []
+        for n in nodes:
+            if n.get("t") == "Image":
+                targets.append(n["c"][2][0])
+            elif n.get("t") == "Span":
+                t2, r2 = self._images_in(n["c"][1])
+                targets += t2
+                if any(x.get("t") not in ("Space", "SoftBreak", "LineBreak") for x in r2):
+                    rest.append({"t": "Span", "c": [n["c"][0], r2]})
+            else:
+                rest.append(n)
+        return targets, rest
+
+    def _has_image(self, blocks: list) -> bool:
+        for b in blocks:
+            t = b.get("t")
+            if t in ("Para", "Plain") and self._images_in(b["c"])[0]:
+                return True
+            if t == "Div" and self._has_image(b["c"][1]):
+                return True
+            if t == "Figure":
+                return True
+        return False
+
+    def _panel_label_div(self, b: dict) -> str | None:
+        """If `b` is a text-only Div whose content is a single panel marker like '(a)' or 'a)',
+        return that marker string; else None."""
+        if b.get("t") != "Div" or self._has_image(b["c"][1]):
+            return None
+        rest = [x for x in b["c"][1] if not (x.get("t") == "RawBlock" and layout_only(x["c"][1]))]
+        if len(rest) != 1 or rest[0].get("t") not in ("Para", "Plain"):
+            return None
+        inls = [n for n in rest[0]["c"] if not (n.get("t") == "RawInline" and layout_only(n["c"][1]))]
+        if any(n.get("t") == "RawInline" for n in inls):
+            return None
+        txt = self.inlines(inls).strip()
+        if is_panel_marker(txt):
+            return txt
+        return None
+
+    def _panel(self, content: list, sub_id: str, caption_xml: str = "", label_text: str = "") -> str:
+        """One sub-figure: its images; text beside the image in a minipage is its caption."""
+        graphics, texts = [], []
+
+        def collect(blocks):
+            for b in blocks:
+                if b.get("t") in ("Para", "Plain"):
+                    targets, rest = self._images_in(b["c"])
+                    graphics.extend(self._graphic(t) for t in targets)
+                    text = self.inlines(rest).strip()
+                    if text:
+                        texts.append(text)
+                elif b.get("t") == "Div":
+                    collect(b["c"][1])
+                else:
+                    xml = self.block(b)
+                    if xml:
+                        texts.append(re.sub(r"^<p>|</p>$", "", xml))
+        collect(content)
+        cap = caption_xml.strip() or " ".join(texts)
+        lab_xml = f"<label>{esc(label_text.strip())}</label>" if label_text.strip() else ""
+        cap_xml = f"<caption><p>{cap}</p></caption>" if cap else ""
+        return f"<fig id={attr(sub_id)} fig-type=\"subfigure\">{lab_xml}{cap_xml}{''.join(graphics)}</fig>"
+
+    def _figure(self, c) -> str:
+        attrs, (short, cap_blocks), content = c
+        self.fig_count += 1
+        fig_id = f"{self.prefix}fig{self.fig_count}"
+        self.container.append({"type": "fig", "id": fig_id, "labels": []})
+        cap = " ".join(self.inlines(b["c"]) for b in cap_blocks if b.get("t") in ("Para", "Plain"))
+
+        # sub-figures: nested Figures (subcaption/subfig) or 2+ minipage/Div panels holding images
+        flat = []
+        for b in content:  # a centering Div around the panels is layout
+            if b.get("t") == "Div" and not any(k in ("minipage", "subfigure") for k in b["c"][0][1]) \
+                    and sum(1 for x in b["c"][1] if x.get("t") in ("Figure", "Div")) >= 2:
+                flat.extend(b["c"][1])
+            else:
+                flat.append(b)
+        panels = [b for b in flat if (b.get("t") == "Figure") or (b.get("t") == "Div" and self._has_image(b["c"][1]))]
+        if len(panels) >= 2 or any(b.get("t") == "Figure" for b in panels):
+            label_divs = []
+            for b in flat:
+                if b not in panels:
+                    lbl = self._panel_label_div(b)
+                    if lbl:
+                        label_divs.append((b, lbl))
+            paired_labels = [lbl for _, lbl in label_divs] if len(label_divs) == len(panels) else [""] * len(panels)
+            paired_div_set = {id(b) for b, _ in label_divs} if len(label_divs) == len(panels) else set()
+            subs, extra = [], []
+            for k, (b, p_lbl) in enumerate(zip(panels, paired_labels)):
+                sub_id = f"{fig_id}-{chr(97 + k)}"
+                if b.get("t") == "Figure":
+                    s_attrs, (_s, s_cap), s_content = b["c"]
+                    self.container.append({"type": "fig", "id": sub_id, "labels": []})
+                    s_xml = " ".join(self.inlines(x["c"]) for x in s_cap if x.get("t") in ("Para", "Plain"))
+                    subs.append(self._panel(s_content, sub_id, s_xml, p_lbl))
+                    frame = self.container.pop()
+                    for key in frame["labels"] + ([s_attrs[0]] if s_attrs[0] else []):
+                        self._register(key, "fig", sub_id, "")
+                else:
+                    subs.append(self._panel(b["c"][1], sub_id, label_text=p_lbl))
+            for b in flat:  # text outside the panels (rare): keep it in the group caption
+                if b in panels or id(b) in paired_div_set:
+                    continue
+                xml = self.block(b)
+                if xml.strip():
+                    extra.append(xml if xml.startswith("<p>") else f"<p>{xml}</p>")
+            frame = self.container.pop()
+            for key in frame["labels"] + ([attrs[0]] if attrs[0] else []):
+                self._register(key, "fig", fig_id, "")
+            cap_xml = f"<caption>{f'<p>{cap}</p>' if cap.strip() else ''}{''.join(extra)}</caption>" if cap.strip() or extra else ""
+            return f"<fig-group id={attr(fig_id)}>{cap_xml}{''.join(subs)}</fig-group>"
+
+        graphics, extra = [], []
+
+        def collect(blocks):
+            for b in blocks:
+                if b.get("t") in ("Para", "Plain"):
+                    targets, rest = self._images_in(b["c"])
+                    graphics.extend(self._graphic(t) for t in targets)
+                    text = self.inlines(rest).strip()
+                    if text:
+                        extra.append(f"<p>{text}</p>")
+                elif b.get("t") == "Div":
+                    collect(b["c"][1])
+                else:
+                    extra.append(self.block(b))
+
+        collect(content)
+        frame = self.container.pop()
+        labels = frame["labels"] + ([attrs[0]] if attrs[0] else [])
+        fig = self._figure_xml(fig_id, cap, graphics, labels)
+        if extra:  # text inside the float: keep it, in order, after the image(s)
+            fig = fig.replace("</fig>", "".join(place_stray_captions(extra)) + "</fig>")
+        return fig
+
+    def _cell_blocks(self, blocks) -> str:
+        """A cell's blocks as cell content. Paragraphs (a blank line in a p{} cell) are
+        separate lines: <break/> between them, so their words do not run together."""
+        parts = [self.inlines(b["c"]) if b.get("t") in ("Para", "Plain")
+                 else self._cell_table(b["c"]) if b.get("t") == "Table" else self.block(b) for b in blocks]
+        out = ""
+        for prev, (blk, part) in zip([None] + list(blocks), zip(blocks, parts)):
+            if prev is not None and prev.get("t") in ("Para", "Plain") and blk.get("t") in ("Para", "Plain") \
+                    and out.strip() and part.strip():
+                out += "<break/>"
+            out += part
+        return out
+
+    def _cell_table(self, c) -> str:
+        """A tabular inside a table cell (LaTeX's way to break a cell's lines) is cell text:
+        its rows become lines (<break/>), its cells are joined by a space. Not a table of its own."""
+        if len(c) != 6:
+            return self._raw("block", "pandoc-table", str(c))
+        _, _, _, head, bodies, foot = c
+        row_lists = [head[1]] + [r for b in bodies for r in (b[2], b[3])] + [foot[1]]
+        lines = []
+        for row_list in row_lists:
+            for row in row_list:
+                parts = []
+                for cell in row[1]:
+                    t = self._cell_blocks(cell[4]).strip()
+                    if t:
+                        parts.append(t)
+                if parts:
+                    lines.append(" ".join(parts))
+        return "<break/>".join(lines)
+
+    def _table(self, c, more: list | None = None, foot_blocks: list | None = None) -> str:
+        if len(c) != 6:
+            self.r.problems.append("table in an old pandoc AST layout; upgrade pandoc to 3.x")
+            return self._raw("block", "pandoc-table", str(c))
+        attrs, (short, cap_blocks), colspecs, head, bodies, foot = c
+        self.tab_count += 1
+        tab_id = f"{self.prefix}tab{self.tab_count}"
+        self.container.append({"type": "table-wrap", "id": tab_id, "labels": []})
+        cap = " ".join(self.inlines(b["c"]) for b in cap_blocks if b.get("t") in ("Para", "Plain"))
+
+        def cell_empty(cell) -> bool:
+            from src.pandoc_ast import stringify
+            return not stringify(cell[4]).strip()
+
+        def rows(row_list, cell_tag):
+            """Cells to <tr>. A \\multirow (marked XJATSRSnnX by normalize) becomes
+            rowspan, and the empty cells LaTeX needs below it are removed."""
+            out = []
+            pending: dict[int, int] = {}  # column -> rows still covered by a rowspan above
+            for row in row_list:
+                cells = []
+                col = 0
+                queue = list(row[1])
+                while queue:
+                    if pending.get(col, 0) > 0:
+                        pending[col] -= 1
+                        if cell_empty(queue[0]):
+                            queue.pop(0)
+                        col += 1
+                        continue
+                    cell = queue.pop(0)
+                    _, align, rowspan, colspan, blocks = cell
+                    content = self._cell_blocks(blocks)
+                    m = re.search(r"XJATSRS(\d{2})X\s*", content)
+                    if m:
+                        rowspan = max(rowspan, int(m.group(1)))
+                        content = content[:m.start()] + content[m.end():]
+                    if rowspan > 1:
+                        for k in range(col, col + max(colspan, 1)):
+                            pending[k] = rowspan - 1
+                    a = ""
+                    if rowspan > 1:
+                        a += f" rowspan=\"{rowspan}\""
+                    if colspan > 1:
+                        a += f" colspan=\"{colspan}\""
+                    al = {"AlignLeft": "left", "AlignRight": "right", "AlignCenter": "center"}.get(align.get("t") if isinstance(align, dict) else "", "")
+                    if al:
+                        a += f" align=\"{al}\""
+                    cells.append(f"<{cell_tag}{a}>{content.strip()}</{cell_tag}>")
+                    col += max(colspan, 1)
+                out.append("<tr>" + "".join(cells) + "</tr>")
+            return "".join(out)
+
+        def table_xml(head, bodies, foot) -> str:
+            thead = rows(head[1], "th")
+            tbody = "".join(rows(b[2], "th") + rows(b[3], "td") for b in bodies)
+            tfoot = rows(foot[1], "td")
+            # <tbody> needs a row (JATS: (tr)+). pandoc reads a tabular whose rows all come
+            # before its first \\midrule-less line, or a one-row tabular of images, as a header
+            # only (2005.14165: 6 empty bodies): those rows are the body, header cells kept as th
+            if not tbody:
+                if thead:
+                    tbody, thead = thead, ""
+                elif tfoot:
+                    tbody, tfoot = tfoot, ""
+                else:
+                    tbody = "<tr><td></td></tr>"
+            return "<table frame=\"hsides\" rules=\"groups\">" + (f"<thead>{thead}</thead>" if thead else "") \
+                + f"<tbody>{tbody}</tbody>" + (f"<tfoot>{tfoot}</tfoot>" if tfoot else "") + "</table>"
+
+        table = table_xml(head, bodies, foot)
+        ids = [attrs[0]] if attrs[0] else []
+        for extra in more or []:  # further tabulars of the same float (one shared caption)
+            e_attrs, _cap, _cols, e_head, e_bodies, e_foot = extra["c"]
+            table += table_xml(e_head, e_bodies, e_foot)
+            if e_attrs[0] and e_attrs[0] not in ids:
+                ids.append(e_attrs[0])
+        frame = self.container.pop()
+        for key in frame["labels"] + ids:
+            self._register(key, "table", tab_id, "")
+        cap_xml = f"<caption><p>{cap}</p></caption>" if cap.strip() else ""
+        foot_xml = ""
+        if foot_blocks:
+            # Div.jatstablefoot children -> <table-wrap-foot><p>…</p>…
+            inner = self.blocks(foot_blocks)
+            if inner.strip():
+                foot_xml = (
+                    "<table-wrap-foot>"
+                    + (self._wrap_p(inner) if not inner.lstrip().startswith("<") else inner)
+                    + "</table-wrap-foot>"
+                )
+                # Prefer leaving already-wrapped <p> as-is
+                if "<p>" in inner:
+                    foot_xml = f"<table-wrap-foot>{inner}</table-wrap-foot>"
+        return f"<table-wrap id={attr(tab_id)}>{cap_xml}{table}{foot_xml}</table-wrap>"
+
+    # ----------------------------------------------------------------- inlines
+    def inlines(self, nodes: list) -> str:
+        return "".join(self.inline(n) for n in nodes)
+
+    def inline(self, n: dict) -> str:
+        t = n.get("t")
+        c = n.get("c")
+        if t == "Str":
+            return self._text(c)
+        if t in ("Space", "SoftBreak", "LineBreak"):
+            return " "
+        if t == "Emph":
+            return f"<italic>{self.inlines(c)}</italic>"
+        if t == "Strong":
+            return f"<bold>{self.inlines(c)}</bold>"
+        if t == "Underline":
+            return f"<underline>{self.inlines(c)}</underline>"
+        if t == "Strikeout":
+            return f"<strike>{self.inlines(c)}</strike>"
+        if t == "Superscript":
+            return f"<sup>{self.inlines(c)}</sup>"
+        if t == "Subscript":
+            return f"<sub>{self.inlines(c)}</sub>"
+        if t == "SmallCaps":
+            return f"<sc>{self.inlines(c)}</sc>"
+        if t == "Quoted":
+            q = ("“", "”") if c[0]["t"] == "DoubleQuote" else ("‘", "’")
+            return q[0] + self.inlines(c[1]) + q[1]
+        if t == "Code":
+            return f"<monospace>{self._text(c[1])}</monospace>"  # tokens inside \\tt text are still content
+        if t == "Math":
+            # should not happen (normalize tokenizes all math); keep it anyway
+            self.r.problems.append(f"untokenized formula kept as tex-math: {c[1][:80]}")
+            tag = "disp-formula" if c[0]["t"] == "DisplayMath" else "inline-formula"
+            return f"<{tag}><tex-math>{esc(c[1])}</tex-math></{tag}>"
+        if t == "RawInline":
+            return self._raw("inline", c[0], c[1])
+        if t == "Link":
+            attrs, text, (url, title) = c
+            inner = self.inlines(text)
+            if url.startswith("#"):
+                return f"<xref rid={attr(url[1:])}>{inner}</xref>"
+            return f"<ext-link ext-link-type=\"uri\" xlink:href={attr(url)}>{inner or esc(url)}</ext-link>"
+        if t == "Image":
+            attrs, caption, (target, title) = c
+            if title.startswith("fig:"):  # pandoc 2.x figure sharing a paragraph with layout nodes
+                self.fig_count += 1
+                fig_id = f"{self.prefix}fig{self.fig_count}"
+                self.container.append({"type": "fig", "id": fig_id, "labels": []})
+                cap = self.inlines(caption)
+                frame = self.container.pop()
+                return self._figure_xml(fig_id, cap, [self._graphic(target)], frame["labels"])
+            # N-15: omit placeholder alt "image" when the source has no alt=/\svgdesc.
+            # A non-"image" caption/title is kept even without a source alt key.
+            alt = self.inlines(caption).strip()
+            if not alt and title and not title.startswith("fig:"):
+                alt = title.strip()
+            name = self.ctx.image_names.get(target, target)
+            has_src_alt = bool(self.ctx.image_has_alt.get(target) or self.ctx.image_has_alt.get(name))
+            if not has_src_alt:
+                from pathlib import Path as _P
+                for key in (target, name, _P(target).name, _P(target).stem, _P(name).name, _P(name).stem):
+                    if self.ctx.image_has_alt.get(key):
+                        has_src_alt = True
+                        break
+            if alt == "image" and not has_src_alt:
+                alt = ""
+            if alt:
+                return f"<inline-graphic xlink:href={attr(name)}><alt-text>{alt}</alt-text></inline-graphic>"
+            return self._graphic(target, inline=True)
+        if t == "Note":
+            self.fn_count += 1
+            fn_id = f"{self.prefix}fn{self.fn_count}"
+            # N-10: printed label from document plan (ids stay prefix+fnN)
+            if self.prefix.startswith(("title", "subtitle")):
+                queue = self.ctx.fn_title_labels
+            else:
+                queue = self.ctx.fn_main_labels
+            if queue:
+                fn_label = str(queue.pop(0))
+            else:
+                fn_label = str(self.fn_count)
+            self.container.append({"type": "fn", "id": fn_id, "labels": []})
+            content = self.blocks(c)
+            frame = self.container.pop()
+            for key in frame["labels"]:
+                self._register(key, "fn", fn_id, fn_label)
+            self.r.footnotes.append(
+                f"<fn id={attr(fn_id)}><label>{esc(fn_label)}</label>{self._wrap_p(content)}</fn>")
+            return f"<xref ref-type=\"fn\" rid={attr(fn_id)}>{esc(fn_label)}</xref>"
+        if t == "Span":
+            return self.inlines(c[1])
+        if t == "Cite":
+            # pandoc-native citation (only if a \cite escaped normalize)
+            out = []
+            for cit in c[0]:
+                out.append(self._cite_xref(cit["citationId"]))
+            return "[" + ", ".join(out) + "]"
+        self.r.problems.append(f"unknown inline type {t}")
+        return ""
+
+    def _text(self, s: str) -> str:
+        out = []
+        pos = 0
+        for m in TOKEN_RE.finditer(s):
+            out.append(esc(s[pos:m.start()]))
+            out.append(self._token(m.group(0), m.group(1)))
+            pos = m.end()
+        out.append(esc(s[pos:]))
+        return "".join(out)
+
+    def _token(self, token: str, kind: str) -> str:
+        data = self.ctx.tokens.get(token)
+        if data is None:
+            self.r.problems.append(f"unknown token {token}")
+            return esc(token)
+        self.r.used_tokens.add(token)
+        if kind in ("DISP", "INL"):
+            mathml = (self.ctx.formulas.get(token) or {}).get("mathml")
+            alt = f"<tex-math><![CDATA[{data['tex'].replace(']]>', ']]]]><![CDATA[>')}]]></tex-math>" + (mathml or "")
+            body = f"<alternatives>{alt}</alternatives>" if mathml else alt
+            fid = f"{self.prefix}{token[5:-1].lower()}"
+            if kind == "INL":
+                return f"<inline-formula id={attr(fid)}>{body}</inline-formula>"
+            tags = data.get("tags", [])
+            label = f"<label>{esc(', '.join(tags))}</label>" if tags else ""
+            for key in data.get("labels", []):
+                tag = data.get("label_tags", {}).get(key) or (tags or [""])[0]
+                number = data.get("label_numbers", {}).get(key) or bare_eq_number(tag)
+                self._register(key, "disp-formula", fid, number, tag=tag)
+            return f"<disp-formula id={attr(fid)}>{label}{body}</disp-formula>"
+        if kind == "CITE":
+            return self._cite_xref(
+                data["key"],
+                form=data.get("form", ""),
+                pre=data.get("pre", ""),
+                post=data.get("post", ""),
+            )
+        if kind == "REF":
+            return f"\x00REF:{data['key']}:{data['command']}\x00"
+        if kind == "LABEL":
+            self._label_token[data["key"]] = token
+            if self.container:
+                self.container[-1]["labels"].append(data["key"])
+            else:
+                self.r.problems.append(f"\\label{{{data['key']}}} outside any section, figure, table or statement")
+            return ""
+        if kind == "HEAD":
+            return ""
+        return esc(token)
+
+    def _cite_xref(self, key: str, form: str = "", pre: str = "", post: str = "") -> str:
+        ref = self.ctx.ref_ids.get(key)
+        if not ref:
+            self.r.unknown_cites.append(key)
+            return esc(f"{key}?")
+        if not form or self.ctx.cite_style is None:
+            return f"<xref ref-type=\"bibr\" rid={attr(ref['id'])}>{esc(ref['label'])}</xref>"
+        from src.citestyle import render_cite_xref
+        return render_cite_xref(self.ctx.cite_style, ref, form, pre=pre, post=post, attr_fn=attr, esc_fn=esc)
+
+    def _register(self, key: str, kind: str, ident: str, text: str, tag: str = "") -> None:
+        tok = self._label_token.get(key)
+        if kind == "sec" and tok and self.ctx.label_in_table.get(tok):
+            self.r.problems.append(f"table label {key} fell through to section {ident}: not attached to its table")
+        self.r.labels[key] = {"id": ident, "type": kind, "text": text, **({"tag": tag} if tag else {})}
+
+    # --------------------------------------------------------------------- raw
+    def _raw(self, kind: str, fmt: str, text: str) -> str:
+        key = raw_key(kind, fmt, text)
+        decision = self.ctx.raw_decisions.get(key)
+        if decision is None:
+            self.r.raw.append({"key": key, "kind": kind, "format": fmt, "text": text})
+            return RAW_MARK.format(key)
+        action = decision["action"]
+        if action == "drop":
+            self.r.dropped_layout.append(text)
+            return ""
+        if action == "text":
+            return self._text(decision["value"])
+        if action == "latex":
+            # the model rewrote it as standard LaTeX: walk it here (not the xml body.py cached
+            # while checking), so its \\label's and tokens count in this walk's result
+            try:
+                from src.pandoc_ast import parse_latex
+                ast = parse_latex("\\documentclass{article}\\begin{document}\n" + decision["value"] + "\n\\end{document}")
+            except RuntimeError:
+                ast = None
+            if ast is not None:
+                sub = Walker(self.ctx, self.r, id_prefix=f"raw{key[:6]}-")
+                if kind == "block":
+                    return sub.blocks(self._attach_float_labels(ast["blocks"], self.ctx.label_in_table))
+                return " ".join(sub.inlines(b["c"]) for b in ast["blocks"] if b.get("t") in ("Para", "Plain"))
+            value = decision.get("xml", "")
+        else:
+            value = decision["value"]  # "xml": a checked JATS fragment
+        return TOKEN_RE.sub(lambda m: self._token(m.group(0), m.group(1)), value)
+
+
+_EQREF_CMDS = {"eqref", "inlabeleqref"}
+_EQ_TAG_CMDS = {"eqref", "cref", "Cref", "labelcref"}
+
+
+def bare_eq_number(tag: str) -> str:
+    """Strip one outer pair of parentheses from a printed equation tag."""
+    t = (tag or "").strip()
+    if len(t) >= 2 and t[0] == "(" and t[-1] == ")":
+        return t[1:-1]
+    return t
+
+
+def _eq_forms(target: dict) -> tuple[str, str]:
+    """(bare number, printed tag) for a disp-formula label, including legacy text='(n)'."""
+    text = target.get("text") or "?"
+    tag = target.get("tag") or ""
+    if not tag and text.startswith("(") and text.endswith(")") and len(text) > 2:
+        tag, text = text, text[1:-1]
+    if not tag:
+        tag = f"({text})" if not text.startswith("(") else text
+    return text, tag
+
+
+def resolve_refs(xml: str, labels: dict, problems: list[str]) -> str:
+    def rest_command(command: str, key: str) -> str:
+        if command == "eqref":
+            return "eqref"
+        target = labels.get(key) or {}
+        if command in ("cref", "Cref", "labelcref") and target.get("type") == "disp-formula":
+            return command
+        return "ref"
+
+    def sub(m: re.Match) -> str:
+        key, command = m.group(1), m.group(2)
+        if "," in key and key not in labels:  # \cref{a,b,c}: one link per key; a label may hold commas itself
+            keys = [k.strip() for k in key.split(",") if k.strip()]
+            return ", ".join(one(k, command if i == 0 else rest_command(command, k)) for i, k in enumerate(keys))
+        return one(key, command)
+
+    def one(key: str, command: str) -> str:
+        target = labels.get(key)
+        if not target:
+            problems.append(f"\\{command}{{{key}}} points to no \\label")
+            return esc(f"[{key}?]")
+        text = target["text"] or "?"
+        inside_label = command == "labelref" or command.startswith("inlabel")
+        base = command[7:] if command.startswith("inlabel") else command
+        if target.get("type") == "disp-formula":
+            number, tag = _eq_forms(target)
+            if base in _EQ_TAG_CMDS or command in _EQREF_CMDS:
+                text = tag if tag.startswith("(") else f"({tag})"
+            else:
+                text = number
+        elif command in _EQREF_CMDS and not text.startswith("("):
+            text = f"({text})"
+        if target.get("name") and base.lower() in ("autoref", "cref", "nameref"):
+            text = f"{target['name']} {text}".strip()  # \autoref prints "Proposition 3"
+        if inside_label:  # inside a <label> (no <xref> allowed): the printed text only
+            return esc(text)
+        ref_type = {"disp-formula": "disp-formula", "fig": "fig", "table": "table", "sec": "sec", "fn": "fn",
+                    "statement": "statement"}.get(target["type"], "other")
+        return f"<xref ref-type=\"{ref_type}\" rid={attr(target['id'])}>{esc(text)}</xref>"
+
+    # the key may itself contain ':' (sec:intro); the command is the last part
+    return re.sub(r"\x00REF:([^\x00]*):([A-Za-z]+)\x00", sub, xml)
