@@ -39,6 +39,7 @@ class ExcuseReason(str, Enum):
     LABEL_WORD = "label-word"
     REF_LABEL = "ref-label"
     XREF_LABEL = "xref-label"
+    AUTOREF_NAME = "autoref-name"
     CITET_AUTHOR = "citet-author"
     STATEMENT_LABEL = "statement-label"
     ALGORITHMIC_KEYWORD = "algorithmic-keyword"
@@ -1408,6 +1409,44 @@ def allowed_bag_for_zone(excuses: list[Excuse], zone: str) -> Counter:
     return bag
 
 
+_AUTOREF_RE = re.compile(r"\\autoref\*?\s*\{([^{}]*)\}")
+
+
+def autoref_name_excuses(root, flat: str) -> list[Excuse]:
+    """Table A autoref-name: \\autoref prints the counter's name before the number
+    ("Section 2", "Equation 3", "Appendix A"), so the xref holds a name word its target's
+    <label> lacks. Excused only when the xref text is exactly one of the paper's autoref
+    names (src/refnames.py: hyperref defaults + the source's own definitions) followed by
+    words of the target's label, and never for more xrefs than the source has \\autoref keys."""
+    from src.refnames import autoref_names  # noqa: PLC0415
+
+    budget = sum(len([k for k in m.group(1).split(",") if k.strip()]) for m in _AUTOREF_RE.finditer(flat or ""))
+    if not budget:
+        return []
+    names = sorted({tuple(word_list(v)) for v in autoref_names(flat).values() if word_list(v)}, key=len, reverse=True)
+    labels_by_id: dict[str, list[str]] = {}
+    for el in root.xpath("//*[@id]"):
+        lab = next((ch for ch in el if _local(ch) == "label"), None)
+        if lab is not None:
+            labels_by_id[el.get("id")] = word_list("".join(lab.itertext()))
+    out: list[Excuse] = []
+    for xref in root.xpath("//*[local-name()='xref']"):
+        if len(out) >= budget:
+            break
+        rid0 = (xref.get("rid") or "").split()[0] if xref.get("rid") else ""
+        words = word_list("".join(xref.itertext()))
+        target = labels_by_id.get(rid0)
+        if not words or target is None:
+            continue
+        for name in names:
+            rest = words[len(name):]
+            if tuple(words[:len(name)]) == name and rest and Counter(rest) <= Counter(target):
+                out.append(Excuse("body", ExcuseReason.AUTOREF_NAME, f"xref@{xref.get('ref-type') or '?'}",
+                                  words, f"{' '.join(name)} + label of {rid0}"))
+                break
+    return out
+
+
 def citet_author_excuses(root, refs: list[dict] | None, flat: str) -> list[Excuse]:
     """Table A citet-author: author part before bibr xref when source has \\citet/\\citeauthor."""
     excuses: list[Excuse] = []
@@ -1612,6 +1651,7 @@ def check_words_extras(
         funding_mode=funding_mode,
     )
     allow.extend(citet_author_excuses(root, refs, flat_tex))
+    allow.extend(autoref_name_excuses(root, flat_tex))
 
     got_zones = xml_zone_bags(root)
 

@@ -1044,52 +1044,15 @@ def check_enumerator_xrefs(root) -> dict:
     if root is None:
         return check("enumerator_xrefs", True, "no root", {"level": "info"})
     for xref in root.findall(".//{*}xref[@ref-type='disp-formula']"):
-        # paragraph context: nearest parent that is p/td/th/li/title
-        parent = xref
-        while parent is not None and isinstance(parent.tag, str):
-            ln = etree.QName(parent).localname
-            if ln in ("p", "td", "th", "li", "title", "sec"):
-                break
-            parent = parent.getparent()
-        if parent is None:
+        # the same block text links.py judged when it made (or skipped) the link
+        context = links_mod.block_context(xref, "element")
+        if context is None:
             continue
-        # Build paragraph text with a placeholder for this xref's visible text
-        parts = []
-        def walk(node, target):
-            if node is target:
-                parts.append("\x00XREF\x00")
-                return
-            if node.text:
-                parts.append(node.text)
-            for ch in node:
-                walk(ch, target)
-                if ch.tail:
-                    parts.append(ch.tail)
-        walk(parent, xref)
-        para = "".join(parts)
-        # Replace placeholder with the xref's printed text for rule matching on (n)
-        xref_text = "".join(xref.itertext())
-        para_for_rule = para.replace("\x00XREF\x00", xref_text)
-        for m in links_mod.EQ_RE.finditer(para_for_rule):
-            # only the match that coincides with this xref's text span
-            if xref_text.strip() and m.group(0) not in xref_text and m.group(0) != xref_text:
-                # also allow when placeholder position equals match
-                pass
-            # Check matches whose span overlaps the xref placeholder region
-            # Simpler: if the xref's full text equals the match, or contains it uniquely
-            if m.group(0) == xref_text.strip() or (xref_text.strip() and xref_text.strip() in m.group(0)):
-                if links_mod.enumerator_rule(para_for_rule, m):
-                    rid = xref.get("rid") or ""
-                    bad.append(f"{m.group(0)} -> {rid}")
-            elif "\x00XREF\x00" in para:
-                # locate placeholder index
-                ph = para.index("\x00XREF\x00")
-                # approximate: if match start aligns with ph in replaced string
-                # After replace, ph maps to start of xref_text
-                if m.start() == ph or (m.start() >= ph and m.end() <= ph + len(xref_text)):
-                    if links_mod.enumerator_rule(para_for_rule, m):
-                        rid = xref.get("rid") or ""
-                        bad.append(f"{m.group(0)} -> {rid}")
+        # "(3)" as the xref text, or "(<xref>3</xref>)" with the brackets around it
+        m = links_mod.EQ_RE.match(context[0], context[1]) or (
+            links_mod.EQ_RE.match(context[0], context[1] - 1) if context[1] else None)
+        if m and links_mod.enumerator_rule(context[0], m):
+            bad.append(f"{m.group(0)} -> {xref.get('rid') or ''}")
     # Dedup
     bad = sorted(set(bad))
     # warn level (error only after shadow — CP4)

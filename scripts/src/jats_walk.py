@@ -26,6 +26,7 @@ from typing import Iterable
 from xml.sax.saxutils import escape, quoteattr
 
 from src.layout import is_panel_marker, layout_only
+from src.refnames import autoref_name
 from src.texutil import MATH_ENVS, drop_dead_code, split_document, strip_comments
 
 TOKEN_RE = re.compile(r"XJATS(DISP|INL|CITE|REF|LABEL|HEAD)(\d{4})X")
@@ -120,6 +121,8 @@ class Context:
     fn_title_labels: list = field(default_factory=list)
     fn_main_labels: list = field(default_factory=list)
     fn_label_warnings: list = field(default_factory=list)
+    # counter -> name \autoref prints ("Table", "Section"); None = hyperref's defaults (src/refnames.py)
+    autoref_names: dict | None = None
 
 
 TABLE_SCOPE_RE = re.compile(
@@ -492,7 +495,7 @@ class Walker:
                 sec["title"] = self.inlines(title_inlines)
                 frame = self.container.pop()
                 for key in frame["labels"]:
-                    self._register(key, "sec", sec_id, sec["label"])
+                    self._register(key, "sec", sec_id, sec["label"], level=level, role=role)
                 sec["latex_labels"] = frame["labels"]
                 sec["frame"] = {"type": "sec", "id": sec_id, "labels": []}
                 stack.append(sec)
@@ -504,7 +507,8 @@ class Walker:
             if stack:
                 frame = self.container.pop()
                 for key in frame["labels"]:
-                    self._register(key, "sec", stack[-1]["id"], stack[-1]["label"])
+                    self._register(key, "sec", stack[-1]["id"], stack[-1]["label"],
+                                   level=stack[-1]["level"], role=stack[-1]["role"])
                 frame["labels"] = []
             if xml:
                 target.append(xml)
@@ -1288,11 +1292,15 @@ class Walker:
         from src.citestyle import render_cite_xref
         return render_cite_xref(self.ctx.cite_style, ref, form, pre=pre, post=post, attr_fn=attr, esc_fn=esc)
 
-    def _register(self, key: str, kind: str, ident: str, text: str, tag: str = "") -> None:
+    def _register(self, key: str, kind: str, ident: str, text: str, tag: str = "",
+                  level: int | None = None, role: str = "") -> None:
         tok = self._label_token.get(key)
         if kind == "sec" and tok and self.ctx.label_in_table.get(tok):
             self.r.problems.append(f"table label {key} fell through to section {ident}: not attached to its table")
         self.r.labels[key] = {"id": ident, "type": kind, "text": text, **({"tag": tag} if tag else {})}
+        name = autoref_name(kind, self.ctx.autoref_names, level=level, role=role)
+        if name:
+            self.r.labels[key]["autoref"] = name  # \autoref prints "<name> <number>" (hyperref)
 
     # --------------------------------------------------------------------- raw
     def _raw(self, kind: str, fmt: str, text: str) -> str:
@@ -1381,8 +1389,9 @@ def resolve_refs(xml: str, labels: dict, problems: list[str]) -> str:
                 text = number
         elif command in _EQREF_CMDS and not text.startswith("("):
             text = f"({text})"
-        if target.get("name") and base.lower() in ("autoref", "cref", "nameref"):
-            text = f"{target['name']} {text}".strip()  # \autoref prints "Proposition 3"
+        name = target.get("name") or (target.get("autoref") if base.lower() == "autoref" else "")
+        if name and base.lower() in ("autoref", "cref", "nameref") and not text.lower().startswith(name.lower()):
+            text = f"{name} {text}".strip()  # \autoref prints "Proposition 3", "Table 5", "Section 2.1"
         if inside_label:  # inside a <label> (no <xref> allowed): the printed text only
             return esc(text)
         ref_type = {"disp-formula": "disp-formula", "fig": "fig", "table": "table", "sec": "sec", "fn": "fn",

@@ -513,9 +513,17 @@ def build(pid: str) -> str:
     except Exception:
         title_fn_labels = []
     title_fns = []
+    # A note the model already gave an author is printed there once: a revtex \thanks after
+    # \author is that author's note, not a title note (1801.00862v3 printed it twice before 2 Dec 2026).
+    from src.bibtex import latex_to_text as _note_text
+
+    def _note_norm(s: str) -> str:
+        return re.sub(r"\s+", " ", _note_text(s or "")).strip().casefold()
+
+    author_note_norms = {_note_norm(n) for a in front.get("authors", []) for n in (a.get("notes") or [])}
     for i, note in enumerate(front.get("title_notes") or [], start=1):
         text = note if isinstance(note, str) else note.get("text", "")
-        if not text.strip():
+        if not text.strip() or _note_norm(text) in author_note_norms:
             continue
         fn_id = f"title-note{i}"
         if isinstance(note, dict) and note.get("label"):
@@ -622,6 +630,9 @@ def build(pid: str) -> str:
     # abstract). Do not use the raw front source — a brace-group email that appears only
     # there is NOT yet printed (1512) and must stay as custom-meta Email.
     printed_parts = [body]
+    # a \footnotetext between the abstract and the first heading is a body footnote already
+    # (back fn-group); the front model may copy it into other_metadata too (2106.09685v2)
+    printed_parts.extend(bparts.get("footnotes") or [])
     for part in (fparts.get("abstract"), fparts.get("title"), fparts.get("subtitle")):
         if part:
             printed_parts.append(part)

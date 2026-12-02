@@ -91,3 +91,53 @@ class PrettyFragmentTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MixedContentModel(unittest.TestCase):
+    """A mixed element (JATS #PCDATA) is never indented, even when it holds only elements:
+    a newline between <bold> and <sub> is a visible space (2106.09685v2: "90.6 ±.2")."""
+
+    def test_cell_and_paragraph_of_only_elements_stay_on_one_line(self):
+        for xml in ('<table><tbody><tr><td><bold>90.6</bold><sub>±.2</sub></td></tr></tbody></table>',
+                    '<p><italic>x</italic><sup>2</sup></p>',
+                    '<title><bold>A</bold><italic>B</italic></title>',
+                    '<kwd><italic>a</italic><sub>b</sub></kwd>'):
+            out = pretty_fragment(xml)
+            inner = re.search(r"<(td|p|title|kwd)>.*?</\1>", out, re.S).group(0)
+            self.assertNotIn("\n", inner, out)
+            tag = re.match(r"<(td|p|title|kwd)>", inner).group(1)
+            text = [next(etree.fromstring(x).iter(tag)).xpath("string()") for x in (out, xml)]
+            self.assertEqual(text[0], text[1])
+
+    def test_element_only_containers_still_indented(self):
+        out = pretty_fragment('<sec><title>T</title><p>a</p><disp-formula id="d"><label>(1)</label>'
+                              '<alternatives><tex-math>x</tex-math></alternatives></disp-formula></sec>')
+        self.assertIn("\n  <p>a</p>", out)
+        self.assertIn("\n    <label>(1)</label>", out)  # disp-formula keeps its indented insides
+
+    def test_mixed_list_matches_the_dtd(self):
+        from src.xmlpretty import MIXED
+        vendor = Path(__file__).resolve().parents[1] / "vendor"
+        dtds = sorted(vendor.glob("jats-*-1.4-mathml3/dtd/*/JATS-*1-4-mathml3.dtd"))
+        if not dtds:
+            self.skipTest("JATS DTDs not vendored; run scripts/setup.py")
+        names = set()
+        for path in dtds:
+            names |= {e.name for e in etree.DTD(str(path)).elements() if e.type == "mixed" and not e.prefix}
+        self.assertEqual(set(MIXED), names)
+
+
+class StructuredCitation(unittest.TestCase):
+    def test_person_group_in_element_citation_keeps_its_indent(self):
+        out = pretty_fragment('<ref-list><ref id="r1"><element-citation><person-group person-group-type="author">'
+                              '<name><surname>Bissiri</surname><given-names>Pier</given-names></name>'
+                              '<name><surname>Holmes</surname><given-names>Chris</given-names></name></person-group>'
+                              '<year>2016</year></element-citation></ref></ref-list>')
+        self.assertIn("<person-group person-group-type=\"author\">\n", out)
+        self.assertIn("<surname>Bissiri</surname>\n", out)
+
+    def test_person_group_in_mixed_citation_untouched(self):
+        xml = ('<ref-list><ref id="r1"><mixed-citation><person-group><string-name>A</string-name>'
+               '<string-name>B</string-name></person-group></mixed-citation></ref></ref-list>')
+        self.assertIn("<person-group><string-name>A</string-name><string-name>B</string-name></person-group>",
+                      pretty_fragment(xml))

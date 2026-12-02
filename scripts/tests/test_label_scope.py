@@ -54,7 +54,7 @@ class Binding(unittest.TestCase):
     def test_section_label_before_uncaptioned_longtable(self):
         tex = ("\\section{XJATSHEAD0001X A}\n\\subsection{XJATSHEAD0002X Prompts}\nXJATSLABEL0003X\n\n\n"
                "\\begin{longtable}{ll}\na & b \\\\\n\\end{longtable}\n")
-        self.assertEqual(self.walk(tex, ["apdx:p"])["apdx:p"], {"id": "sec2", "type": "sec", "text": "A.1"})
+        self.assertEqual(self.walk(tex, ["apdx:p"])["apdx:p"], {"id": "sec2", "type": "sec", "text": "A.1", "autoref": "subsection"})
 
     def test_section_label_before_captioned_table_float(self):
         tex = ("\\section{XJATSHEAD0001X A}\nXJATSLABEL0003X\n\n\\begin{table}\n\\caption{C}\n"
@@ -88,7 +88,7 @@ class Binding(unittest.TestCase):
                "\\caption{\\small Challenges in generative modeling.}\n"
                "XJATSLABEL0003X\n\\normalsize\n\\end{table}\n")
         r = self.walk_result(tex, ["table:comparison"])
-        self.assertEqual(r.labels["table:comparison"], {"id": "tab1", "type": "table", "text": ""})
+        self.assertEqual(r.labels["table:comparison"], {"id": "tab1", "type": "table", "text": "", "autoref": "Table"})
         self.assertEqual(r.problems, [])
 
     def test_label_in_sibling_minipage_names_table(self):
@@ -98,7 +98,7 @@ class Binding(unittest.TestCase):
                "\\begin{minipage}[t]{0.53\\textwidth}\n\\vspace{-2mm}\n\\caption{BLEU scores.}\nXJATSLABEL0003X\n\\end{minipage}\n"
                "\\hfill\n\\end{table}\n")
         r = self.walk_result(tex, ["tab:bleu"])
-        self.assertEqual(r.labels["tab:bleu"], {"id": "tab1", "type": "table", "text": ""})
+        self.assertEqual(r.labels["tab:bleu"], {"id": "tab1", "type": "table", "text": "", "autoref": "Table"})
         self.assertEqual(r.problems, [])
 
     def test_two_minipage_figure_still_fig(self):
@@ -108,7 +108,7 @@ class Binding(unittest.TestCase):
                "\\begin{minipage}[t]{0.48\\textwidth}\n\\caption{BLEU vs length.}\nXJATSLABEL0003X\n\\end{minipage}\n"
                "\\end{figure}\n")
         r = self.walk_result(tex, ["fig:bleu_length"])
-        self.assertEqual(r.labels["fig:bleu_length"], {"id": "fig1", "type": "fig", "text": ""})
+        self.assertEqual(r.labels["fig:bleu_length"], {"id": "fig1", "type": "fig", "text": "", "autoref": "Figure"})
         self.assertEqual(r.problems, [])
 
     def test_label_with_words_not_attached_from_sibling_div(self):

@@ -77,11 +77,15 @@ def enumerator_rule(paragraph_text: str, match: re.Match) -> bool:
         return False
     if _EQ_CUE.search(before40.rstrip()):
         return False
+    # a cue before the first member covers the run: "formulas (26) and (27) below"
+    run_start = re.sub(r"(?:\(\d+[a-z]?\)\s*(?:,|and|or|&)?\s*)+$", "", before.rstrip() + " ")
+    if run_start != before.rstrip() + " " and _EQ_CUE.search(run_start[-40:].rstrip()):
+        return False
     n = int(mnum.group(0))
     has_sib = bool(re.search(rf"\({n + 1}\)", paragraph_text)) or (
         n > 1 and bool(re.search(rf"\({n - 1}\)", paragraph_text))
     )
-    starts = re.search(r"(?:^|[:;.]|\b(?:and|or)|,)\s*$", before40) is not None
+    starts = re.search(r"(?:^|[:;.]|\b(?:and|or|either|both|namely)|,)\s*$", before40) is not None
     follows_word = bool(re.match(r"\s*[A-Za-z]", after))
     return bool(has_sib and starts and follows_word)
 
@@ -91,6 +95,52 @@ NUM = r"(?:[A-Z]\.?)?\d+(?:\.\d+)*[a-z]?"
 TAB_RE = re.compile(rf"\b(Tables?|Tabs?\.)(\s*)({NUM})((?:\s*(?:,|and|&|–|--|-)\s*{NUM})*)")
 FIG_RE = re.compile(rf"\b(Figs?\.|Figures?)(\s*)({NUM})((?:\s*(?:,|and|&|–|--|-)\s*{NUM})*)")
 BIB_RE = re.compile(r"\[(\d+)((?:\s*[,–-]\s*\d+)*)((?:,\s*[^\[\]]*?)?)\]")
+
+
+# The text a reader sees as one run: enumerator_rule judges "(n)" against the whole block, not
+# against the piece of text between two formulas ("either (1) $x$, (2) $y$, or (3) a random
+# matrix" is three pieces; 2106.09685v2 linked all three to equations before 2 Dec 2026).
+CONTEXT_BLOCKS = {"p", "td", "th", "title", "caption", "label", "list-item", "def", "term", "kwd", "attrib"}
+MATH_ELEMENTS = {"inline-formula", "disp-formula", "tex-math", "math", "inline-graphic", "chem-struct"}
+MATH_PLACEHOLDER = "X"  # a formula reads as a word: "(1) $W_q$," is an enumerator followed by a word
+
+
+def block_context(el, where: str) -> tuple[str, int] | None:
+    """(plain text of the block holding a slot, offset of the slot in it).
+
+    `where` is "text" or "tail" (a text slot of `el`) or "element" (the start of `el` itself).
+    Formulas count as one placeholder word; every other element's text is kept. None when
+    the slot is in no paragraph-like block."""
+    holder = el.getparent() if where == "tail" else el
+    block = holder
+    while block is not None and (not isinstance(block.tag, str) or local(block) not in CONTEXT_BLOCKS):
+        block = block.getparent()
+    if block is None:
+        return None
+    parts: list[str] = []
+    found: list[int] = []
+
+    def size() -> int:
+        return sum(len(x) for x in parts)
+
+    def walk(node) -> None:
+        if node is el and where == "element":
+            found.append(size())
+        if node is not block and isinstance(node.tag, str) and local(node) in MATH_ELEMENTS:
+            parts.append(MATH_PLACEHOLDER)
+        else:
+            if node is el and where == "text":
+                found.append(size())
+            parts.append(node.text or "")
+            for child in node:
+                if isinstance(child.tag, str):
+                    walk(child)
+                if child is el and where == "tail":
+                    found.append(size())
+                parts.append(child.tail or "")
+
+    walk(block)
+    return ("".join(parts), found[0]) if found else None
 
 
 def mention_summary(mentions: list, missing: list, asked_mentions: bool) -> str:
@@ -313,6 +363,19 @@ def split_slot(el, where: str, matches: list[tuple[int, int, etree._Element]]) -
             idx += 1
 
 
+def pending_number_prefix(x) -> str | None:
+    """None when the xref already shows its number; else the text before the missing number:
+    "" for a bare \\ref ("?" or empty), "Table" for an \\autoref written by body as "Table ?"."""
+    text = (x.text or "").strip()
+    if text in ("", "?"):
+        return ""
+    if len(x) == 0:
+        m = re.fullmatch(r"(.*\S)\s+\?", text)
+        if m:
+            return m.group(1)
+    return None
+
+
 def xref(ref_type: str, rid: str, text: str):
     el = etree.Element("xref")
     el.set("ref-type", ref_type)
@@ -399,12 +462,14 @@ def main() -> int:
     for idx, (el, where) in enumerate(slots_list):
         text = el.text if where == "text" else el.tail
         sec = top_sec(el if where == "text" else el.getparent())
+        context = block_context(el, where)
         for m in EQ_RE.finditer(text):
             tag = f"({m.group(1)})"
             cands = eq_targets.get(tag) or eq_targets.get(m.group(1))
             if not cands:
                 continue
-            if enumerator_rule(text, m):
+            in_block = EQ_RE.match(context[0], context[1] + m.start()) if context else None
+            if enumerator_rule(*(context[0], in_block) if in_block else (text, m)):
                 continue
             after = text[m.end():m.end() + 40]
             nxt = el.getnext() if where == "tail" else (el[0] if len(el) else None)
@@ -627,16 +692,17 @@ def main() -> int:
             lab.text = f"Table {num}"
             t.insert(0, lab)
 
-    # xrefs to figures and tables made by \ref get the number now
+    # xrefs to figures and tables made by \ref get the number now; an \autoref keeps its name ("Table ?")
     for x in whole.iter("xref"):
-        if x.get("ref-type") in ("fig", "table") and (x.text or "").strip() in ("", "?"):
+        prefix = pending_number_prefix(x)
+        if x.get("ref-type") in ("fig", "table") and prefix is not None:
             num = (fig_numbers if x.get("ref-type") == "fig" else tab_numbers).get(x.get("rid")) or (
                 fig_numbers.get(x.get("rid")) if x.get("rid") in {f.get("id") for f in fig_items if local(f) == "table-wrap"} else None)
             sub = re.fullmatch(r"(.+)-([a-z])", x.get("rid") or "")
             if not num and sub and x.get("ref-type") == "fig" and fig_numbers.get(sub.group(1)):
                 num = fig_numbers[sub.group(1)] + sub.group(2)  # sub-figure: "2a"
             if num:
-                x.text = num
+                x.text = f"{prefix} {num}" if prefix else num
 
     parts = {p.get("name"): unparse(p) for p in whole.findall("part")}
     write_text(out / "body.xml", pretty_fragment(parts.pop("body")))  # indented for people; text unchanged

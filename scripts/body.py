@@ -41,6 +41,7 @@ from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
+from src.refnames import autoref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan  # noqa: E402
 from src.layout import LAYOUT, LAYOUT_ARGS, REGISTER_RE, SPACING_SYMBOL_RE, layout_only, strip_layout_args  # noqa: E402
@@ -75,6 +76,13 @@ _HIDDEN_STYLED_RE = re.compile(
     r"""<styled-content\s+style\s*=\s*['"][^'"]*(?:display\s*:\s*none|visibility\s*:\s*hidden)[^'"]*['"]\s*>[^<]*</styled-content>""",
     re.I,
 )
+
+
+
+def _flat_source(pid: str) -> str:
+    """The flattened LaTeX source (01_sources/main_flat.tex), or "" when it is missing."""
+    path = stage_dir(pid, "sources", create=False) / "main_flat.tex"
+    return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
 def sanitize_hidden_markup(value: str) -> str:
@@ -791,7 +799,8 @@ def main() -> int:
                   cite_style=cite_style,
                   fn_title_labels=list(fn_title),
                   fn_main_labels=list(fn_main),
-                  fn_label_warnings=list(fn_warn))
+                  fn_label_warnings=list(fn_warn),
+                  autoref_names=autoref_names(_flat_source(pid)))
 
     fn_title_master, fn_main_master = list(fn_title), list(fn_main)
     ctx.fn_title_labels = list(fn_title_master)
