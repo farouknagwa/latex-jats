@@ -31,6 +31,21 @@ def esc(text) -> str:
     return html.escape(text or "", quote=True)
 
 
+def safe_href(href: str) -> str:
+    """http(s)/mailto/ftp/# paths only; javascript: and data: stay visible text, not a link."""
+    h = (href or "").strip()
+    if not h:
+        return ""
+    low = h.casefold()
+    if low.startswith(("javascript:", "data:", "vbscript:")):
+        return ""
+    if h.startswith("#") or re.match(r"^(?:https?|mailto|ftp):", h, re.I):
+        return h
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", h):
+        return ""
+    return h
+
+
 def local(el) -> str:
     return etree.QName(el).localname if isinstance(el.tag, str) else ""
 
@@ -202,7 +217,11 @@ class Renderer:
                     f'data-ref-type="{esc(el.get("ref-type"))}">{self.children(el)}</a>')
         if name in ("ext-link", "uri"):
             href = el.get(f"{{{XLINK}}}href") or "".join(el.itertext())
-            return f'<a class="ext" href="{esc(href)}" rel="noreferrer" target="_blank">{self.children(el)}</a>'
+            safe = safe_href(href)
+            inner = self.children(el)
+            if not safe:
+                return f'<span class="ext">{inner}</span>'
+            return f'<a class="ext" href="{esc(safe)}" rel="noreferrer" target="_blank">{inner}</a>'
         if name == "funding-group":
             return self.funding_group(el)
         if name == "award-group":
@@ -292,11 +311,12 @@ class Renderer:
         cap = el.find("caption")
         capt = self.children(cap) if cap is not None else ""
         panels = ""
-        for k, f in enumerate(x for x in el if isinstance(x.tag, str) and local(x) == "fig"):
-            sub = self.label_of(f) or f"({chr(97 + k)})"
+        for f in (x for x in el if isinstance(x.tag, str) and local(x) == "fig"):
+            sub = self.label_of(f)
             scap = f.find("caption")
+            lab_html = f'<span class="label">{esc(sub)}</span> ' if sub else ""
             panels += (f'<figure class="subfig"{self.attrs(f)}>{self.graphics_in(f, sub)}<figcaption>'
-                       f'<span class="label">{esc(sub)}</span> {self.children(scap) if scap is not None else ""}</figcaption></figure>')
+                       f'{lab_html}{self.children(scap) if scap is not None else ""}</figcaption></figure>')
         if el.get("id"):
             self.nav.append({"id": el.get("id"), "kind": "fig", "label": lab,
                              "title": " ".join("".join(cap.itertext()).split())[:80] if cap is not None else "", "level": 0})
@@ -393,6 +413,8 @@ class Renderer:
                 out += f'<h1 class="article-title">{self.children(t)}</h1>'
             for st in tg.findall("subtitle"):
                 out += f'<p class="subtitle">{self.children(st)}</p>'
+            for fg in tg.findall("fn-group"):
+                out += f'<div class="title-fn-group"{self.attrs(fg)}>{self.children(fg)}</div>'
         for cg in am.findall("contrib-group"):
             names = []
             for c in cg.findall("contrib"):
@@ -432,8 +454,16 @@ class Renderer:
         for ab in am.findall("abstract") + am.findall("trans-abstract"):
             out += f'<section class="abstract"{self.attrs(ab)}><h2>Abstract</h2>{self.children(ab, skip=("title",))}</section>'
         for kg in am.findall("kwd-group"):
+            title = kg.find("title")
+            head = " ".join("".join(title.itertext()).split()) if title is not None else "Keywords"
             kws = [" ".join("".join(k.itertext()).split()) for k in kg.findall("kwd")]
-            out += f'<p class="kwd"><b>Keywords:</b> {esc("; ".join(kws))}</p>'
+            out += f'<p class="kwd"><b>{esc(head)}:</b> {esc("; ".join(kws))}</p>'
+        for ra in am.findall("related-article"):
+            href = ra.get(f"{{{XLINK}}}href") or ra.get("href") or ""
+            inner = self.children(ra) or esc(" ".join("".join(ra.itertext()).split()) or href)
+            safe = safe_href(href)
+            body = f'<a class="ext" href="{esc(safe)}" rel="noreferrer" target="_blank">{inner}</a>' if safe else inner
+            out += f'<p class="related-article"{self.attrs(ra)}>{body}</p>'
         for fg in am.findall("funding-group"):
             out += self.funding_group(fg)
         known = {"title-group", "contrib-group", "aff", "author-notes", "pub-date", "pub-history", "history",
@@ -446,8 +476,13 @@ class Renderer:
         return f'<header class="front">{out}</header>'
 
 
+def _collapse_blank_outside_pre(text: str) -> str:
+    """Drop extra blank lines in HTML, but keep them inside <pre>."""
+    parts = re.split(r"(<pre\b[^>]*>.*?</pre>)", text, flags=re.I | re.S)
+    return "".join(p if p[:4].lower() == "<pre" else re.sub(r"\n\s*\n", "\n", p) for p in parts)
+
+
 def render(root, image_map: dict) -> RenderResult:
     r = Renderer(image_map)
-    body = r.node(root)
-    body = re.sub(r"\n\s*\n", "\n", body)
+    body = _collapse_blank_outside_pre(r.node(root))
     return RenderResult(html=f'<article id="jats">{body}</article>', nav=r.nav, blocks=r.blocks)

@@ -29,11 +29,15 @@ local function load_sidecar(meta)
 end
 
 local function tex_escape(s)
+  -- specials first, then backslash: escaping `\` first turns `\{` into
+  -- `\textbackslash{}{` whose braces then get a second `\`.
   s = tostring(s or "")
-  s = s:gsub("\\", "\\textbackslash{}")
+  s = s:gsub("\1", "") -- drop any leftover placeholder
+  s = s:gsub("\\", "\1")
   s = s:gsub("([%%$&#_{}])", "\\%1")
   s = s:gsub("~", "\\textasciitilde{}")
   s = s:gsub("%^", "\\textasciicircum{}")
+  s = s:gsub("\1", "\\textbackslash{}")
   return s
 end
 
@@ -233,8 +237,7 @@ function Link(el)
   end
   local id = t:match("^#(.*)$")
   if not id or id == "" then return nil end
-  local body = stringify(el.content)
-  body = body:gsub("\\", "\\textbackslash{}"):gsub("([%%$&#_{}])", "\\%1")
+  local body = tex_escape(stringify(el.content))
   return pandoc.RawInline("latex", "\\hyperlink{" .. id .. "}{" .. body .. "}")
 end
 
@@ -562,16 +565,13 @@ function Div(el)
 end
 
 function BulletList(el)
-  -- HTML list-type="simple" is <ul style="list-style:none">. Pandoc maps
-  -- simple to OrderedList unless prepare rewrites it to bullet.
-  local parts = {
-    "\\begin{list}{}{\\leftmargin=1.5em\\itemsep=1pt\\parsep=0pt"
-      .. "\\topsep=2pt\\partopsep=0pt\\labelwidth=0pt\\labelsep=0pt}"
-  }
+  -- prepare maps JATS simple -> bullet so pandoc does not emit OrderedList.
+  -- real bullet lists (and those remapped simple lists) print as itemize.
+  local parts = {"\\begin{itemize}"}
   for _, item in ipairs(el.content) do
-    parts[#parts + 1] = "\\item[] " .. blocks_to_latex(item)
+    parts[#parts + 1] = "\\item " .. blocks_to_latex(item)
   end
-  parts[#parts + 1] = "\\end{list}"
+  parts[#parts + 1] = "\\end{itemize}"
   return pandoc.RawBlock("latex", table.concat(parts, "\n"))
 end
 
