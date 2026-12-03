@@ -479,6 +479,16 @@ _FUNDING_WORDS = re.compile(
     r"\b(?:fund|grant|award|nsf|nih|erc|horizon|fellowship|supported by|financed)\b", re.I)
 
 
+def next_fn_mark(labels: list[str]) -> str:
+    """Next planned title/thanks mark, or empty when the source prints none (REVIEW 1.7).
+    Never invent '1' or '*'."""
+    return str(labels.pop(0)) if labels else ""
+
+
+def _fn_with_label(label: str) -> str:
+    return f"<label>{esc(str(label))}</label>" if str(label).strip() else ""
+
+
 def _title_fn_type(text: str) -> str:
     return "financial-disclosure" if _FUNDING_WORDS.search(text) else "other"
 
@@ -596,13 +606,11 @@ def build(pid: str) -> str:
         fn_id = f"title-note{i}"
         if isinstance(note, dict) and note.get("label"):
             label = note["label"]
-        elif title_fn_labels:
-            label = title_fn_labels.pop(0)
         else:
-            label = str(i)
+            label = next_fn_mark(title_fn_labels)
         title_fns.append(
             f"<fn id={attr(fn_id)} fn-type={attr(_title_fn_type(text))}>"
-            f"<label>{esc(str(label))}</label><p>{front_text_xml(text, body_labels)}</p></fn>")
+            f"{_fn_with_label(label)}<p>{front_text_xml(text, body_labels)}</p></fn>")
 
     contribs = []
     author_notes = []
@@ -636,12 +644,9 @@ def build(pid: str) -> str:
             key = " ".join(note.split())
             if key not in note_ids:
                 note_ids[key] = f"an{len(note_ids) + 1}"
-                if title_fn_labels:
-                    note_labels[key] = str(title_fn_labels.pop(0))
-                else:
-                    note_labels[key] = str(len(note_ids))
+                note_labels[key] = next_fn_mark(title_fn_labels)
                 author_notes.append(
-                    f"<fn id={attr(note_ids[key])}><label>{esc(note_labels[key])}</label>"
+                    f"<fn id={attr(note_ids[key])}>{_fn_with_label(note_labels[key])}"
                     f"<p>{front_text_xml(note, body_labels)}</p></fn>")
             parts.append(
                 f"<xref ref-type=\"author-notes\" rid={attr(note_ids[key])}>"
@@ -778,13 +783,10 @@ def build(pid: str) -> str:
             # (2106 Version note from \footnotetext).
             fn_i = len(title_fns) + 1
             fn_id = f"title-note{fn_i}"
-            if title_fn_labels:
-                label_txt = title_fn_labels.pop(0)
-            else:
-                label_txt = str(fn_i)
+            label_txt = next_fn_mark(title_fn_labels)
             title_fns.append(
                 f"<fn id={attr(fn_id)} fn-type={attr(_title_fn_type(text))}>"
-                f"<label>{esc(str(label_txt))}</label>"
+                f"{_fn_with_label(label_txt)}"
                 f"<p>{front_text_xml(text, body_labels)}</p></fn>")
         else:
             custom_items.append(

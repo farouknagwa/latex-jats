@@ -229,11 +229,15 @@ def check_footnotes_identity(inv: dict, root, front: dict,
             # maketitle-scope ids: title-fn*, title-note*, author-notes an*
             title_xml = []
             for fn in root.findall(".//author-notes/fn"):
-                title_xml.append(_lab(fn))
+                lab = _lab(fn)
+                if lab:
+                    title_xml.append(lab)
             for fn in root.findall(".//fn"):
                 fid = _fid(fn)
                 if fid.startswith("title-fn") or fid.startswith("title-note"):
-                    title_xml.append(_lab(fn))
+                    lab = _lab(fn)
+                    if lab:
+                        title_xml.append(lab)
             # main: abstract-fn* then body fn* in document order (fn-group)
             main_xml = []
             for fn in root.findall(".//fn-group/fn"):
@@ -1065,6 +1069,33 @@ def check_tex_leaks(root) -> dict:
                  {"level": "error" if problems else "info", "problems": problems[:20]})
 
 
+def check_author_note_marks(root, pdf_text: str | None) -> dict:
+    """REVIEW 1.7: a visible author-note xref mark must sit next to that author's name
+    in the PDF. A mark with no neighbour was invented (* or 1 when the class prints none)."""
+    if not pdf_text:
+        return check("author_note_marks", True, "no PDF text", {"level": "info"})
+    head = re.sub(r"\s+", " ", pdf_text[:12000])
+    bad = []
+    for contrib in root.findall(".//{*}contrib"):
+        if (contrib.get("contrib-type") or "author") != "author":
+            continue
+        surname = " ".join("".join(s.itertext()) for s in contrib.findall(".//{*}surname")).strip()
+        marks = ["".join(x.itertext()).strip() for x in contrib.findall("{*}xref")
+                 if x.get("ref-type") == "author-notes"]
+        marks = [m for m in marks if m]
+        if not marks or not surname:
+            continue
+        for m in marks:
+            alts = ("*", "∗") if m in ("*", "∗") else (m,)
+            if any(re.search(re.escape(surname) + r".{0,16}" + re.escape(a), head) for a in alts):
+                continue
+            bad.append(f"{surname} mark {m!r} is not next to the name in the PDF")
+    return check("author_note_marks", not bad,
+                 f"{len(bad)} invented author-note mark(s)"
+                 + (f": {'; '.join(bad[:6])}" if bad else ""),
+                 {"level": "error" if bad else "info", "bad": bad})
+
+
 def check_enumerator_xrefs(root, source_counts: dict | None = None) -> dict:
     """CHK-10: same links.enumerator_rule on disp-formula xrefs of the final XML (warn).
 
@@ -1418,6 +1449,7 @@ def main() -> int:
     _flat_tex_fn = _flat_for_fn.read_text(encoding="utf-8") if _flat_for_fn.exists() else ""
     results.append(check_footnotes_identity(
         inv, root, front, flat_tex=_flat_tex_fn, pdf_text=pdf_txt_for_cite))
+    results.append(check_author_note_marks(root, pdf_txt_for_cite))
     secs = (len(root.findall(".//body//sec[title]")) + len(root.findall(".//back//app"))
             + len(root.findall(".//back//app//sec[title]")) + len(root.findall(".//back/ack"))
             + sum(1 for s in root.findall(".//back//sec[title]") if not s.xpath("ancestor::app")))  # FIX-07 post-appendix <back><sec>

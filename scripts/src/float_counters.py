@@ -175,6 +175,7 @@ class FootnotePlan:
     title_labels: list[str] = field(default_factory=list)  # title/author/thanks scope
     main_labels: list[str] = field(default_factory=list)   # after \\maketitle (abstract+body)
     uses_fnsymbol: bool = False
+    thanks_prints_mark: bool = True  # False: class stores \\thanks with no mark (quantumarticle)
     style_after: str = "arabic"  # arabic | alph | Alph | roman | Roman
     warnings: list[str] = field(default_factory=list)
 
@@ -202,11 +203,8 @@ def _format_fn(n: int, style: str) -> str:
     return str(n)
 
 
-def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
-    """True when the class \\maketitle sets \\thefootnote to \\fnsymbol (article/report).
-
-    None when the class file cannot be read — caller must not guess "*".
-    """
+def _class_file_text(documentclass: str) -> str | None:
+    """Contents of `{documentclass}.cls`, or of a path the source named, or None."""
     import shutil
     import subprocess
     from pathlib import Path as _P
@@ -224,13 +222,77 @@ def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
         path = _P(out)
     if not path.is_file():
         return None
-    text = path.read_text(encoding="utf-8", errors="replace")
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
+    """True when the class \\maketitle sets \\thefootnote to \\fnsymbol (article/report).
+
+    None when the class file cannot be read — caller must not guess "*".
+    """
+    text = _class_file_text(documentclass)
+    if text is None:
+        return None
     # article.cls: \\renewcommand\\thefootnote{\\@fnsymbol\\c@footnote} inside \\maketitle
     if re.search(r"\\maketitle\b[\s\S]{0,1200}?\\(?:renewcommand|def|let)\s*\\thefootnote\s*\{[^}]*fnsymbol", text):
         return True
     if re.search(r"\\(?:renewcommand|def)\s*\\thefootnote\s*\{[^}]*fnsymbol", text) and "\\maketitle" in text:
         return True
     return False
+
+
+def _macro_body(text: str, i: int) -> str | None:
+    """Replacement text of a \\def/\\newcommand whose name ended at `i`."""
+    j = i
+    while j < len(text) and text[j] not in "{[":
+        if text[j] == "%":
+            nl = text.find("\n", j)
+            j = len(text) if nl < 0 else nl + 1
+            continue
+        if text[j] in " \t\n":
+            j += 1
+            continue
+        if text[j] == "#":
+            j += 1
+            while j < len(text) and text[j].isdigit():
+                j += 1
+            continue
+        break
+    while True:
+        arg, k = read_arg(text, j, optional=True)
+        if arg is None:
+            break
+        j = k
+    body, _ = read_arg(text, j)
+    return body
+
+
+def class_thanks_prints_mark(documentclass: str) -> bool | None:
+    """True when \\thanks prints a footnote mark (latex.ltx uses \\footnotemark).
+
+    False when the class stores thanks as unmarked extra info (quantumarticle).
+    None when the class file cannot be read.
+    """
+    text = _class_file_text(documentclass)
+    if text is None:
+        return None
+    bodies: list[str] = []
+    for rx in (r"\\(?:re)?newcommand\*?\s*\{\\thanks\}",
+               r"\\(?:e|g|x|long)?def\\thanks(?![A-Za-z@])"):
+        for m in re.finditer(rx, text):
+            b = _macro_body(text, m.end())
+            if b is not None:
+                bodies.append(b)
+    if not bodies:
+        return True
+    blob = "\n".join(bodies)
+    for name in ("@thanks", "@addthanks"):
+        if re.search(r"\\" + name + r"(?![A-Za-z@])", blob):
+            for m in re.finditer(r"\\(?:e|g|x|long)?def\\" + name + r"(?![A-Za-z@])", text):
+                b = _macro_body(text, m.end())
+                if b:
+                    blob += "\n" + b
+    return bool(re.search(r"\\(?:footnotemark|footnotetext|@makefnmark)(?![A-Za-z@])", blob))
 
 
 def _arg_footnotes(src: str, cmd_pos: int) -> list[int]:
@@ -280,6 +342,8 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
             f"N-10: could not read {cls}.cls; title footnote labels stay arabic (no fnsymbol guess)")
         uses = False
     plan.uses_fnsymbol = bool(uses)
+    prints_mark = class_thanks_prints_mark(cls)
+    plan.thanks_prints_mark = True if prints_mark is None else bool(prints_mark)
 
     # preamble renewcommand \\thefootnote
     preamble_end = re.search(r"\\begin\s*\{document\}", src)
@@ -312,8 +376,9 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
         thanks_positions.append(m.start())
     scope_pos = sorted(set(title_positions + thanks_positions))
     title_style = "fnsymbol" if plan.uses_fnsymbol else "arabic"
-    for i, _ in enumerate(scope_pos, start=1):
-        plan.title_labels.append(_format_fn(i, title_style))
+    if plan.thanks_prints_mark:
+        for i, _ in enumerate(scope_pos, start=1):
+            plan.title_labels.append(_format_fn(i, title_style))
 
     # post-maketitle footnotes (not already counted in title scope), as LaTeX numbers them:
     # \footnote and \footnotemark step the counter, \footnotetext prints the current value
