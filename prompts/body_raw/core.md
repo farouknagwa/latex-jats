@@ -10,9 +10,10 @@ Decide, for each, what the reader of the PDF sees there, and return one action:
 - `text`: it prints plain words or characters; `value` is exactly what it
   prints (e.g. `\textls{word}` → `word`, `\ldots` → `…`).
 - `latex`: it prints structured content that standard LaTeX can express;
-  `value` is that standard LaTeX (e.g. a custom theorem environment →
-  `\textbf{Theorem 1.} ...` paragraphs, a custom list → `itemize`). It is parsed
-  and converted automatically.
+  `value` is that standard LaTeX (e.g. a custom list → `itemize` with the
+  same items, a custom box around paragraphs → those paragraphs). It is parsed
+  and converted automatically. Keep every `XJATSLABEL…X` token in it, where
+  the `\label` stood.
 - `xml`: a small JATS fragment, only with these elements: inline — italic,
   bold, sup, sub, sc, monospace, underline, overline, ext-link, named-content,
   styled-content; block — also p, list/list-item, disp-quote, preformat,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from src.texutil import read_arg
+from src.texutil import read_arg, scan_math
 
 # command -> (line template, args, indent change before, indent change after)
 # {0},{1} are the arguments; ** marks bold keywords.
@@ -226,9 +226,14 @@ def ce_to_text(expr: str) -> str:
 
 
 def mhchem(text: str) -> str:
+    """\\ce{..} / \\pu{..} in text -> text. Inside a formula they stay: tex-math keeps the
+    author's TeX, and the MathML converters read \\ce themselves."""
+    if "\\ce" not in text and "\\pu" not in text:
+        return text
+    math = [(s.start, s.end) for s in scan_math(text)]
     out, i = [], 0
     for m in re.finditer(r"\\(ce|pu)(?![A-Za-z])\s*", text):
-        if m.start() < i:
+        if m.start() < i or any(a <= m.start() < b for a, b in math):
             continue
         arg, j = read_arg(text, m.end())
         if arg is None:
@@ -923,27 +928,40 @@ def page_layout(text: str) -> str:
     return "".join(out) + text[last:]
 
 
-FOOTNOTE_PART_RE = re.compile(r"\\footnote(mark|text)(?![A-Za-z])\s*(?:\[[^\]]*\])?")
+FOOTNOTE_PART_RE = re.compile(r"\\footnote(mark|text)(?![A-Za-z])\s*(?:\[([^\]]*)\])?")
 
 
-def footnote_text(text: str) -> str:
-    r"""\footnotemark ... \footnotetext{X} is one footnote that pandoc drops: the text
-    moves to the latest unpaired mark as \footnote{X}; a \footnotetext with no mark
-    before it becomes \footnote{X} where it stands."""
-    parts = list(FOOTNOTE_PART_RE.finditer(text))
-    if not any(m.group(1) == "text" for m in parts):
-        return text
-    edits = []  # (start, end, replacement)
-    marks = []
-    for m in parts:
+def footnote_parts(text: str) -> list[tuple[re.Match, re.Match | None, str, int]]:
+    r"""Each \footnotetext{X} with its \footnotemark: (text match, mark match or None, X, end of
+    the \footnotetext). Marks and texts pair in order, first mark with first text (the idiom
+    `A\footnotemark B\footnotemark \footnotetext{a}\footnotetext{b}`, with or without the
+    \addtocounter set-up between); a text with an optional [n] takes the open mark with the same
+    [n] when there is one. A text with no open mark before it stands alone (None)."""
+    open_marks: list[re.Match] = []
+    out = []
+    for m in FOOTNOTE_PART_RE.finditer(text):
         if m.group(1) == "mark":
-            marks.append(m)
+            open_marks.append(m)
             continue
         arg, end = read_arg(text, m.end())
         if arg is None:
             continue
-        if marks:
-            mark = marks.pop()
+        mark = None
+        if open_marks:
+            same = [k for k in open_marks if m.group(2) is not None and k.group(2) == m.group(2)]
+            mark = same[0] if same else open_marks[0]
+            open_marks.remove(mark)
+        out.append((m, mark, arg, end))
+    return out
+
+
+def footnote_text(text: str) -> str:
+    r"""\footnotemark ... \footnotetext{X} is one footnote that pandoc drops: the text
+    moves to its mark (footnote_parts) as \footnote{X}; a \footnotetext with no mark
+    before it becomes \footnote{X} where it stands."""
+    edits = []  # (start, end, replacement)
+    for m, mark, arg, end in footnote_parts(text):
+        if mark is not None:
             edits.append((mark.start(), mark.end(), "\\footnote{" + arg + "}"))
             edits.append((m.start(), end, ""))
         else:

@@ -69,7 +69,7 @@ class LabelRef(unittest.TestCase):
         out = resolve_refs("\x00REF:thm:a, thm:b:Cref\x00", labels, problems)
         self.assertEqual(problems, [])
         self.assertEqual(out.count("<xref"), 2)
-        self.assertIn(">Theorem 13<", out)
+        self.assertIn(">Theorems 13</xref> and <", out)  # cleveref: one plural name, "and" (1.6)
         self.assertIn(">14<", out)
 
 

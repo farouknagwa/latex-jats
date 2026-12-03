@@ -40,8 +40,8 @@ from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa:
 from src.latexfix import after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
 from src.texutil import (  # noqa: E402
-    CITE_COMMANDS, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, expand_delim_macros, expand_macros, find_env,
-    read_arg, scan_math, split_document, tex_text,
+    CITE_COMMANDS, FRONT_COMMANDS, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, expand_delim_macros, expand_macros, find_env,
+    mask_verbatim, read_arg, scan_math, skip_ws, split_document, substitute_args, tex_text,
 )
 
 LEVEL_COMMANDS = {1: "section", 2: "subsection", 3: "subsubsection", 4: "paragraph", 5: "subparagraph", 6: "subparagraph"}
@@ -89,6 +89,7 @@ class Tokens:
         self.count = 0
         self.auto_eq = 0
         self.subeq = None  # [number, next letter] inside subequations
+        self.subeq_labels: list[str] = []  # \label keys naming the open subequations group
         self.eq_within = 0   # \numberwithin{equation}{section}: 1 (section) or 2 (subsection)
         self.eq_prefix = ""  # "3" -> equations print (3.1), (3.2), ...
         self.eq_by_section = False  # \\renewcommand{\\theequation}{\\thesection.\\arabic{equation}}: prefix follows sections, reset only by \\setcounter
@@ -140,6 +141,7 @@ class Tokens:
                 continue
             if mark.startswith("\x00"):
                 self.subeq = [None, 0] if mark == SUBEQ_BEGIN else None
+                self.subeq_labels = []
                 continue
             h = self.items.get(mark, {})
             if h.get("level") == 1 and h.get("label"):
@@ -151,6 +153,21 @@ class Tokens:
                 self.eq_prefix = h["label"]
                 self.auto_eq = 0
 
+    def group_labels(self, chunk: str) -> str:
+        """track() one piece of text between formulas, and take out each \\label that stands in an
+        open subequations group before its first formula: it names the whole group ((5), not
+        (5a)) and goes on that first formula's token. A group with no numbered formula keeps them."""
+        out = []
+        for part in re.split(f"({re.escape(SUBEQ_BEGIN)}|{re.escape(SUBEQ_END)})", chunk):
+            if part == SUBEQ_END and self.subeq_labels:
+                out.append("".join(f"\\label{{{k}}}" for k in self.subeq_labels))
+                self.subeq_labels = []
+            self.track(part)
+            if part not in (SUBEQ_BEGIN, SUBEQ_END) and self.subeq is not None and self.subeq[0] is None:
+                part = LABEL_RE.sub(lambda m: self.subeq_labels.append(m.group(1).strip()) or "", part)
+            out.append(part)
+        return "".join(out)
+
     def add(self, kind: str, data: dict) -> str:
         self.count += 1
         token = f"XJATS{kind}{self.count:04d}X"
@@ -158,6 +175,22 @@ class Tokens:
         return token
 
 
+
+
+TAG_REF_RE = re.compile(r"\\(?:eqref|ref)\s*\{([^{}]*)\}")
+
+
+def tag_text(tag: str, tokens: Tokens) -> str:
+    """What a \\tag{..} prints: written as is, except LaTeX inside it (\\tag{\\ref{e1}$'$}): a
+    \\ref to an earlier equation becomes its number, math its text (' -> ′)."""
+    if "\\" not in tag and "$" not in tag:
+        return tag
+    numbers = {}
+    for item in tokens.items.values():
+        numbers.update(item.get("label_numbers") or {})
+    tag = TAG_REF_RE.sub(lambda m: numbers.get(m.group(1).strip(), m.group(0)), tag)
+    tag = re.sub(r"\$([^$]*)\$", lambda m: m.group(1).replace("\\prime", "′").replace("'", "′"), tag)
+    return tex_text(tag).strip() if "\\" in tag else tag.replace("{", "").replace("}", "")
 
 
 FLOAT_MACRO = re.compile(r"\\(?:label|cite[a-zA-Z]*|ref|eqref|autoref|cref|Cref)\s*[\[{]|\\begin\s*\{(?:figure|table|equation|align)")
@@ -193,6 +226,8 @@ def expand_float_macros(text: str, macros) -> str:
 def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | None = None) -> str:
     """Steps 3-5 on one piece of LaTeX."""
     style = style or CiteStyle()
+    # code (verbatim, lstlisting, minted, \verb) is not LaTeX to read: its $, \cite, \ref stay as typed
+    text, unmask = mask_verbatim(text)
     for pattern, repl in PRE_REPLACE:
         text = pattern.sub(repl, text)
     # \be ... \ee (\newcommand{\be}{\begin{equation}}): math delimiters must exist before the scan
@@ -207,19 +242,33 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
         inner_exp = expand_macros(span.inner, macros)
         expanded = type(span)(span.start, span.end, span.display, span.env, inner_exp, span.tags, span.labels, span.numbered)
         tex = clean_formula(expanded)
-        tokens.track(text[pos:span.start])
+        out[-1] = tokens.group_labels(out[-1])
         tokens.track(inner_exp)
         if span.display:
-            tags = list(span.tags)
+            tags = [tag_text(t, tokens) for t in span.tags]
             label_tags = {}
             label_numbers = {}
-            if span.numbered:
+            labels = list(span.labels)
+            if span.rows:
                 tags = []
-                for row_labels in (span.rows or [span.labels]):
+                for row_labels, explicit in span.rows:
+                    if explicit is not None:  # the row's own \tag{..}: printed as written, no number used
+                        tag = tag_text(explicit, tokens)
+                        tags.append(tag)
+                        label_tags.update({k: tag for k in row_labels})
+                        number = tag[1:-1] if len(tag) > 2 and tag[0] == "(" and tag[-1] == ")" else tag  # \eqno (1.1)
+                        label_numbers.update({k: number for k in row_labels})
+                        continue
                     if tokens.subeq is not None:  # inside subequations: 5a, 5b, ...
                         if tokens.subeq[0] is None:
                             tokens.auto_eq += 1
                             tokens.subeq[0] = tokens.auto_eq
+                            # a \label before the first formula names the whole group: (5), not (5a)
+                            for k in tokens.subeq_labels:
+                                labels.append(k)
+                                label_tags[k] = tokens.eq_tag(tokens.subeq[0])
+                                label_numbers[k] = tokens.eq_number(tokens.subeq[0])
+                            tokens.subeq_labels = []
                         letter = chr(97 + tokens.subeq[1] % 26)
                         number = tokens.eq_number(tokens.subeq[0], letter)
                         tag = tokens.eq_tag(tokens.subeq[0], letter)
@@ -233,7 +282,7 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
                     label_numbers.update({k: str(number) for k in row_labels})
             token = tokens.add("DISP", {
                 "tex": tex, "source": text[span.start:span.end], "env": span.env,
-                "tags": tags, "auto_number": span.numbered, "labels": span.labels, "where": where,
+                "tags": tags, "auto_number": span.numbered, "labels": labels, "where": where,
                 "label_tags": label_tags, "label_numbers": label_numbers,
             })
             out.append(f" {token} ")
@@ -245,7 +294,7 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
             out.append(token)
         pos = span.end
     out.append(text[pos:])
-    tokens.track(text[pos:])
+    out[-1] = tokens.group_labels(out[-1])
     text = "".join(out).replace(SUBEQ_BEGIN, "").replace(SUBEQ_END, "")
 
     # citations
@@ -301,7 +350,7 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
     text = resolve_onedot(text)
     # \footnote[3]{...}: pandoc does not read the optional mark; keep it in the token table
     text = re.sub(r"\\footnote\s*\[[^\]]*\]", r"\\footnote", text)
-    return text
+    return unmask(text)
 
 
 LT_MARK = re.compile(r"\\(endfirsthead|endhead|endfoot|endlastfoot)(?![A-Za-z])")
@@ -350,11 +399,7 @@ def expand_environments(body: str, envs: list[dict]) -> str:
             for _ in range(int(env.get("nargs", 0))):
                 arg, i = read_arg(body, i)
                 args.append(arg or "")
-            begin = re.sub(
-                r"#([1-9])",
-                lambda m_arg: args[int(m_arg.group(1)) - 1] if int(m_arg.group(1)) <= len(args) else m_arg.group(0),
-                env.get("begin", ""),
-            )
+            begin = substitute_args(env.get("begin", ""), args)
             out.append(body[pos:m.start()] + "{" + begin)
             pos = i
         out.append(body[pos:])
@@ -379,6 +424,28 @@ def apply_edits(body: str, edits: list[tuple[int, int, str]]) -> str:
 FLOAT_BEGIN = re.compile(r"\\begin\s*\{(figure|table|wrapfigure|wraptable)(\*?)\}")
 
 
+FRONT_ARG_RE = re.compile(r"\\(" + "|".join(FRONT_COMMANDS) + r")(?![A-Za-z@])\*?")
+
+
+def front_command_args(text: str) -> list[tuple[int, int]]:
+    """Spans of the arguments of \\title, \\author, \\thanks, ... (FRONT_COMMANDS): a note inside
+    one belongs to the title block (front / assemble), not to the body."""
+    spans = []
+    for m in FRONT_ARG_RE.finditer(text):
+        i = m.end()
+        while True:
+            opt, j = read_arg(text, i, optional=True)
+            if opt is None:
+                break
+            i = j
+        j = skip_ws(text, i)
+        if j < len(text) and text[j] == "{":
+            arg, end = read_arg(text, j)
+            if arg is not None:
+                spans.append((j, end))
+    return spans
+
+
 def front_region_footnotes(front: str, already: str = "") -> str:
     """Rescue orphaned front-region \footnote / \footnotetext into body.tex.
 
@@ -389,14 +456,17 @@ def front_region_footnotes(front: str, already: str = "") -> str:
     Skip notes whose body text already appears in title/abstract/subtitle latex --
     those are handled via front_*.tex and would otherwise duplicate (1910/1512).
     """
-    from src.texutil import read_arg
     out = []
     i = 0
+    inside = front_command_args(front)
     while True:
         m = re.search(r"\\footnote(?:text)?(?![A-Za-z])\s*(?:\[[^\]]*\])?", front[i:])
         if not m:
             break
         abs_start = i + m.start()
+        if any(a <= abs_start < b for a, b in inside):  # \author{A\footnote{..}}: the title block's note
+            i = abs_start + 1
+            continue
         arg, end = read_arg(front, i + m.end())
         if arg is None:
             i = abs_start + 1
@@ -468,6 +538,18 @@ def leftover_macro_problems(mac: dict, texts: list[str], token_items: dict) -> l
     return problems
 
 
+def model_macro(row: dict) -> Macro:
+    """A 03_latex_digest model_macros row as a Macro. An empty optional default ([] in
+    \\newcommand\\x[1][]{..}) stays "" (an optional argument); only a missing one is None."""
+    return Macro(row["name"], int(row["nargs"]), row.get("default"), row["body"], row["source"])
+
+
+def wrap_document(content: str, preamble: str = "") -> str:
+    """A pandoc input document around normalized LaTeX. The content is placed, not substituted
+    into a template: a "{}" in the preamble (\\newtheorem{x}{}) must not receive it."""
+    return "\\documentclass{article}\n" + preamble + "\\begin{document}\n" + content + "\n\\end{document}\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
@@ -490,7 +572,7 @@ def main() -> int:
     for name in mac.get("complex_macros", []):
         macros.pop(name, None)
     for m in mac.get("model_macros", []):
-        macros[m["name"]] = Macro(m["name"], int(m["nargs"]), m["default"] or None, m["body"], m["source"])
+        macros[m["name"]] = model_macro(m)
     not_expanded_names = {
         (x.get("name") if isinstance(x, dict) else x)
         for x in (mac.get("not_expanded") or [])
@@ -561,6 +643,8 @@ def main() -> int:
     text = (front_floats(text[:body_start])
             + front_region_footnotes(text[:body_start], already=_already)
             + (text[body_start:] if body_start <= len(text) else ""))
+    # code (verbatim, lstlisting, minted, \verb) stays as typed through every rewrite below
+    text, unmask = mask_verbatim(text)
     text = expand_environments(text, mac.get("environments", []))  # after the offset-based edits
     text = longtable_heads(text, drops)
     # a float kept in a macro body (\newcommand{\fids}{\begin{table}..}) must be expanded before the
@@ -599,7 +683,7 @@ def main() -> int:
             write_json(refs_path, refs_json)
     body_tex = protect(text, tokens, macros, "body", style=cite_style)
     # macro bodies expanded by protect() may carry register set-up (\vskip-\lastskip in a table macro)
-    body_tex = after_expansion(body_tex)  # register set-up / caption blank lines a macro body brought
+    body_tex = unmask(after_expansion(body_tex))  # register set-up / caption blank lines a macro body brought
 
     title_src = strip_wrapping_font(front.get("title_latex", ""))
     subtitle_src = strip_wrapping_font(front.get("subtitle_latex", ""))
@@ -618,14 +702,12 @@ def main() -> int:
         return 1
 
     out = stage_dir(pid, "normalize")
-    doc = "\\documentclass{article}\n\\begin{document}\n{}\n\\end{document}\n"
     # standard \newtheorem preamble (03_latex_digest) so pandoc reads theorems as theorems
     pre = re.sub(r"\\ref\s*\{[^}]*\}", "", mac.get("preamble", ""))
-    body_doc = doc.replace("\\begin{document}", pre + "\\begin{document}", 1) if pre else doc
-    write_text(out / "body.tex", body_doc.replace("{}", body_tex, 1))
-    write_text(out / "front_title.tex", doc.replace("{}", title_tex, 1))
-    write_text(out / "front_subtitle.tex", doc.replace("{}", subtitle_tex, 1))
-    write_text(out / "front_abstract.tex", doc.replace("{}", abstract_tex, 1))
+    write_text(out / "body.tex", wrap_document(body_tex, pre))
+    write_text(out / "front_title.tex", wrap_document(title_tex))
+    write_text(out / "front_subtitle.tex", wrap_document(subtitle_tex))
+    write_text(out / "front_abstract.tex", wrap_document(abstract_tex))
     unsupported_alg = detect_unsupported_pseudocode(flat)
     write_json(out / "tokens.json", tokens.items)
     write_json(out / "drops.json", {"drops": drops, "skipped_macros": skipped,

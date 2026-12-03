@@ -24,6 +24,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from src.latexfix import footnote_parts
 from src.texutil import drop_dead_code, match_brace, read_arg, strip_comments
 
 TABLE_ENVS = {"table", "table*", "wraptable", "sidewaystable", "sidewaystable*"}
@@ -232,23 +233,6 @@ def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
     return False
 
 
-def _iter_footnotes(src: str, start: int = 0, end: int | None = None):
-    """Yield (pos, kind) for \\footnote / \\footnotetext in [start, end).
-
-    Skip forms with an explicit optional mark (\\footnote[0]{…} / \\footnote[1]{…}):
-    those are not stepped on the document arabic/fnsymbol counter (1404 MSC/funding).
-    """
-    end = len(src) if end is None else end
-    for m in re.finditer(r"\\footnote(?:text)?(?![A-Za-z])", src[start:end]):
-        pos = start + m.start()
-        j = start + m.end()
-        while j < end and src[j].isspace():
-            j += 1
-        if j < end and src[j] == "[":
-            continue
-        yield pos, m.group(0)
-
-
 def _arg_footnotes(src: str, cmd_pos: int) -> list[int]:
     """Offsets of \\footnote inside the braced argument of a command at cmd_pos."""
     j = cmd_pos
@@ -331,37 +315,46 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
     for i, _ in enumerate(scope_pos, start=1):
         plan.title_labels.append(_format_fn(i, title_style))
 
-    # post-maketitle footnotes (not already counted in title scope)
+    # post-maketitle footnotes (not already counted in title scope), as LaTeX numbers them:
+    # \footnote and \footnotemark step the counter, \footnotetext prints the current value
+    # and steps nothing. A paired \footnotetext is emitted at its mark (latexfix.footnote_text),
+    # so it takes the mark's number at the mark's place.
     scope_set = set(scope_pos)
-    main_pos = []
-    for pos, _ in _iter_footnotes(src, mt_pos):
+    tail = src[mt_pos:]
+    paired = {m.start() + mt_pos: (mark.start() + mt_pos if mark else None)
+              for m, mark, _arg, _end in footnote_parts(tail)}
+    events = []  # (pos, kind, explicit [n] or None, match)
+    for m in re.finditer(r"\\footnote(mark|text)?(?![A-Za-z])\s*(?:\[([^\]]*)\])?", tail):
+        events.append((mt_pos + m.start(), m.group(1) or "note", m.group(2), m))
+    for m in re.finditer(r"\\(setcounter|addtocounter)\s*\{footnote\}\s*\{(-?\d+)\}"
+                         r"|\\(?:ref)?stepcounter\s*\{footnote\}", tail):
+        events.append((mt_pos + m.start(), "counter", None, m))
+    counter = 0
+    placed = []  # (position the note is emitted at, label)
+    mark_labels = {}
+    for pos, kind, opt, m in sorted(events, key=lambda e: e[0]):
+        if kind == "counter":
+            if m.group(1) == "setcounter":
+                counter = int(m.group(2))
+            elif m.group(1) == "addtocounter":
+                counter += int(m.group(2))
+            else:
+                counter += 1
+            continue
         if pos in scope_set:
             continue
-        main_pos.append(pos)
-    # also footnotes between \begin{document} and maketitle that are NOT in title/author
-    # (rare); skip — article puts them in maketitle only via \title/\author
-
-    counter = 0
-    for pos in main_pos:
-        # honour \setcounter{footnote}{n} / \addtocounter just before
-        # (scan back a short window for the last setcounter after previous footnote)
-        counter += 1
-        # check for setcounter between previous and this
-        plan.main_labels.append(_format_fn(counter, style))
-
-    # apply \setcounter{footnote}{n} appearing after maketitle
-    # rebuild main_labels with setcounter honouring
-    counter = 0
-    labels = []
-    last = mt_pos
-    set_re = re.compile(r"\\(?:setcounter|addtocounter)\s*\{footnote\}\s*\{(-?\d+)\}")
-    for pos in main_pos:
-        for sm in set_re.finditer(src, last, pos):
-            op = "setcounter" if "setcounter" in sm.group(0) else "addtocounter"
-            n = int(sm.group(1))
-            counter = n if op == "setcounter" else counter + n
-        counter += 1
-        labels.append(_format_fn(counter, style))
-        last = pos
-    plan.main_labels = labels
+        if kind == "note":
+            if opt is not None:
+                continue  # \footnote[n]{..}: its own mark, the counter does not move (1404 MSC/funding)
+            counter += 1
+            placed.append((pos, _format_fn(counter, style)))
+        elif kind == "mark":
+            if opt is None:
+                counter += 1
+            mark_labels[pos] = opt.strip() if opt is not None else _format_fn(counter, style)
+        elif pos in paired and paired[pos] is not None:
+            placed.append((paired[pos], mark_labels.get(paired[pos], _format_fn(counter, style))))
+        elif opt is None:
+            placed.append((pos, _format_fn(counter, style)))
+    plan.main_labels = [label for _pos, label in sorted(placed)]
     return plan
