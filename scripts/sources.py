@@ -34,7 +34,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from src.common import rel, INPUT_DIR, PROJECT_ROOT, is_arxiv_id, stage_dir, write_json, write_text  # noqa: E402
 from src.pubdate import local_publication_dates, placeholder_message  # noqa: E402
-from src.texutil import drop_dead_code, resolve_toggles, strip_comments  # noqa: E402
+from src.texutil import drop_dead_code, read_arg, resolve_toggles, strip_comments  # noqa: E402
 from src.drawings import render_drawings  # noqa: E402
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".eps", ".svg", ".tif", ".tiff", ".ps"}
@@ -62,14 +62,26 @@ def is_macos_metadata(name: str) -> bool:
     return any(part.startswith("._") or part == "__MACOSX" for part in parts)
 
 
-def safe_extract(archive: Path, target: Path) -> list[str]:
+MAX_UNPACKED_BYTES = 1 << 30  # 1 GiB: an arXiv source is at most a few hundred MB unpacked
+
+
+def _gunzip_capped(data: bytes, limit: int) -> bytes:
+    """A single gzipped file, refused when it unpacks to more than `limit` bytes (a gzip bomb)."""
+    with gzip.GzipFile(fileobj=io.BytesIO(data)) as gz:
+        out = gz.read(limit + 1)
+    if len(out) > limit:
+        sys.exit(f"FAILED: the archive unpacks to more than {limit >> 20} MB; refused")
+    return out
+
+
+def safe_extract(archive: Path, target: Path, limit: int = MAX_UNPACKED_BYTES) -> list[str]:
     data = archive.read_bytes()
     try:
         tar = tarfile.open(fileobj=io.BytesIO(data), mode="r:*")
     except tarfile.ReadError:
         # arXiv serves a single-file submission as a gzipped .tex
         try:
-            text = gzip.decompress(data)
+            text = _gunzip_capped(data, limit)
         except OSError:
             text = data
         (target / "main.tex").write_bytes(text)
@@ -78,7 +90,11 @@ def safe_extract(archive: Path, target: Path) -> list[str]:
     skipped_macos = 0
     root = target.resolve()
     with tar:
-        for member in tar.getmembers():
+        members = tar.getmembers()
+        total = sum(m.size for m in members if m.isfile())
+        if total > limit:
+            sys.exit(f"FAILED: the archive unpacks to {total >> 20} MB, more than {limit >> 20} MB; refused")
+        for member in members:
             if member.issym() or member.islnk() or member.isdev():
                 print(f"note: skipped link/device in archive: {member.name}")
                 continue
@@ -86,7 +102,8 @@ def safe_extract(archive: Path, target: Path) -> list[str]:
                 skipped_macos += 1
                 continue
             dest = (target / member.name).resolve()
-            if not str(dest).startswith(str(root)) or member.name.startswith("/"):
+            # is_relative_to, not a string prefix: "../files_evil/x" starts with ".../files" too
+            if member.name.startswith("/") or not dest.is_relative_to(root):
                 sys.exit(f"FAILED: unsafe path in archive: {member.name}")
             if member.isdir():
                 dest.mkdir(parents=True, exist_ok=True)
@@ -100,40 +117,102 @@ def safe_extract(archive: Path, target: Path) -> list[str]:
     return names
 
 
+def inside(path: Path, root: Path) -> bool:
+    """True when `path` (links resolved) lies inside the folder `root`."""
+    try:
+        return path.resolve().is_relative_to(root.resolve())
+    except (OSError, RuntimeError):
+        return False
+
+
+STANDALONE_CLASS_RE = re.compile(r"\\documentclass\s*(?:\[[^\]]*\])?\s*\{\s*(?:subfiles|standalone)\s*\}")
+
+
+def _pick(candidates: list[Path]) -> Path:
+    preferred = [p for p in candidates if p.stem.lower() in ("main", "ms", "paper", "article")]
+    return (preferred or sorted(candidates, key=lambda p: -p.stat().st_size))[0]
+
+
 def find_main(folder: Path, names: list[str]) -> Path:
     readme = folder / "00README.json"
     if readme.is_file():
+        tops = []
         try:
             for source in json.loads(readme.read_text(encoding="utf-8")).get("sources", []):
                 if source.get("usage") == "toplevel":
-                    return folder / source["filename"]
-        except (ValueError, KeyError):
+                    path = folder / source["filename"]
+                    if inside(path, folder) and path.is_file():
+                        tops.append(path)
+                    else:
+                        print(f"note: 00README toplevel {source['filename']!r} is not a file in the archive; ignored")
+        except (ValueError, KeyError, TypeError, AttributeError):
             pass
+        if len(tops) > 1:
+            pick = _pick(tops)
+            print(f"note: 00README lists {len(tops)} toplevel files; using {pick.relative_to(folder)}")
+            return pick
+        if tops:
+            return tops[0]
     candidates = []
     for name in names:
         path = folder / name
         if path.suffix.lower() != ".tex":
             continue
-        text = read_tex(path)
+        text = strip_comments(read_tex(path))  # a commented-out \documentclass does not make a main file
         if re.search(r"\\documentclass", text) and re.search(r"\\begin\s*\{document\}", text):
             candidates.append(path)
     if not candidates:
         sys.exit("FAILED: no .tex file with \\documentclass and \\begin{document}")
-    preferred = [p for p in candidates if p.stem.lower() in ("main", "ms", "paper", "article")]
-    return (preferred or sorted(candidates, key=lambda p: -p.stat().st_size))[0]
+    # a \subfile (\documentclass[../main.tex]{subfiles}) or standalone figure compiles alone but is not the paper
+    whole = [p for p in candidates if not STANDALONE_CLASS_RE.search(strip_comments(read_tex(p)))]
+    return _pick(whole or candidates)
 
 
-def read_tex(path: Path) -> str:
+# inputenc option -> Python codec
+INPUTENC = {"utf8": "utf-8", "utf8x": "utf-8", "latin1": "latin-1", "latin9": "iso8859-15", "latin2": "iso8859-2",
+            "cp1252": "cp1252", "ansinew": "cp1252", "cp1250": "cp1250", "cp1251": "cp1251", "koi8-r": "koi8_r",
+            "applemac": "mac_roman", "cp850": "cp850", "cp437": "cp437", "decmulti": "latin-1"}
+INPUTENC_RE = re.compile(rb"^[^%\n]*\\usepackage\s*\[([^\]]*)\]\s*\{inputenc\}", re.M)
+CYRILLIC_HINT_RE = re.compile(rb"\{T2A\}|russian|ukrainian|bulgarian|serbianc", re.I)
+
+
+def declared_encoding(raw: bytes) -> str | None:
+    """The codec \\usepackage[...]{inputenc} names (the last known option), else None."""
+    m = INPUTENC_RE.search(raw)
+    if not m:
+        return None
+    opts = [o.strip().decode("ascii", "replace").lower() for o in m.group(1).split(b",")]
+    known = [INPUTENC[o] for o in opts if o in INPUTENC]
+    return known[-1] if known else None
+
+
+def read_tex(path: Path, log: list[str] | None = None, hint: str | None = None) -> str:
+    """Decode a source file: the encoding its own inputenc names (else `hint`, the main file's),
+    then UTF-8, then cp1252 / latin-1. cp1251 only for a file that asks for Cyrillic (T2A, babel
+    russian ...) and is not UTF-8. A guess is reported in `log`."""
     raw = path.read_bytes()
-    for encoding in ("utf-8", "cp1251", "latin-1"):
+    declared = declared_encoding(raw) or hint
+    tries = [declared] if declared else []
+    tries.append("utf-8")
+    if CYRILLIC_HINT_RE.search(raw):
+        tries.append("cp1251")
+    tries += ["cp1252", "latin-1"]
+    for encoding in dict.fromkeys(tries):
         try:
-            return raw.decode(encoding)
-        except UnicodeDecodeError:
+            text = raw.decode(encoding)
+        except (UnicodeDecodeError, LookupError):
             continue
+        if encoding not in (declared, "utf-8") and log is not None:
+            log.append(f"warning: {path.name} is not UTF-8 and names no inputenc: read as {encoding} "
+                       "(check accented letters)")
+        return text
     return raw.decode("utf-8", errors="replace")
 
 
-INPUT_RE = re.compile(r"\\(input|include|subfile)\s*\{([^}]+)\}|\\input\s+([^\s{}\\]+)")
+INPUT_RE = re.compile(r"\\(input|include|subfile)\s*\{([^}]+)\}|\\input\s+([^\s{}\\]+)"
+                      r"|\\(import|subimport|inputfrom|subinputfrom|includefrom|subincludefrom)\*?\s*\{([^}]*)\}\s*\{([^}]+)\}")
+IFFILEEXISTS_RE = re.compile(r"\\IfFileExists(?![A-Za-z@])")
+DOC_BODY_RE = re.compile(r"\\begin\s*\{document\}(.*?)\\end\s*\{document\}", re.S)
 
 
 def _in_dead_code(text: str, pos: int) -> bool:
@@ -141,28 +220,76 @@ def _in_dead_code(text: str, pos: int) -> bool:
     return mark not in drop_dead_code(text[:pos] + mark + text[pos:])
 
 
-def flatten(path: Path, root: Path, seen: set[Path], log: list[str]) -> str:
-    text = strip_comments(read_tex(path))
+def iffileexists_spans(text: str) -> list[tuple[int, int]]:
+    """Spans of each \\IfFileExists{file}{yes}{no}: only one branch is read, so a missing file
+    named inside one is not an error."""
+    spans = []
+    for m in IFFILEEXISTS_RE.finditer(text):
+        i = m.end()
+        for _ in range(3):
+            arg, j = read_arg(text, i)
+            if arg is None:
+                break
+            i = j
+        spans.append((m.start(), i))
+    return spans
+
+
+def standalone_body(text: str) -> str | None:
+    """The document body of an inlined file that is a whole document itself (\\subfile, a standalone
+    section), else None: its preamble and \\end{document} must not reach the paper."""
+    if not re.search(r"\\documentclass", text):
+        return None
+    m = DOC_BODY_RE.search(text)
+    return m.group(1) if m else None
+
+
+def flatten(path: Path, root: Path, seen: set[Path], log: list[str],
+            stack: tuple[Path, ...] | None = None, encoding: str | None = None) -> str:
+    """Inline \\input / \\include / \\subfile / \\import / \\subimport recursively. `seen` collects every
+    file inlined; a cycle is found on the include `stack`, so a file input twice is kept twice."""
+    if stack is None:  # the main file: its inputenc decides for the files it inputs
+        stack = (path.resolve(),)
+        encoding = encoding or declared_encoding(path.read_bytes())
+    text = strip_comments(read_tex(path, log, encoding))
+    if len(stack) > 1:
+        body = standalone_body(text)
+        if body is not None:
+            log.append(f"{path.resolve().relative_to(root.resolve())} is a whole document: only its body inlined")
+            text = body
+    optional = iffileexists_spans(text)
 
     def replace(m: re.Match) -> str:
-        name = (m.group(2) or m.group(3)).strip()
+        if m.group(4):  # \import{dir}{file} (from the main folder) / \subimport{dir}{file} (from this file's)
+            folder = m.group(5).strip()
+            name = (folder.rstrip("/") + "/" if folder else "") + m.group(6).strip()
+            bases = [path.parent] if m.group(4).startswith("sub") else [root]
+            kind = "include" if "include" in m.group(4) else "input"
+        else:
+            name = (m.group(2) or m.group(3)).strip()
+            bases = [path.parent, root]
+            kind = m.group(1) or "input"
         if "#" in name or "\\" in name or _in_dead_code(text, m.start()):
             return m.group(0)
-        base = path.parent
-        candidates = [base / name, base / f"{name}.tex", root / name, root / f"{name}.tex"]
-        for candidate in candidates:
+        for candidate in (c for base in bases for c in (base / name, base / f"{name}.tex")):
+            if not inside(candidate, root):  # an absolute or ../ path: never read outside the archive
+                log.append(f"input outside the archive refused, kept as is: {name}")
+                return m.group(0)
             if candidate.is_file() and candidate.suffix.lower() not in IMAGE_EXT:
                 resolved = candidate.resolve()
-                if resolved in seen:
+                if resolved in stack:
                     log.append(f"cyclic input skipped: {name}")
                     return ""
                 if candidate.suffix in (".sty", ".cls"):
                     return m.group(0)
                 seen.add(resolved)
-                log.append(f"inlined {candidate.relative_to(root)}")
-                inner = flatten(candidate, root, seen, log)
-                return ("\\clearpage\n" if m.group(1) == "include" else "") + inner
-        log.append(f"input not found, kept as is: {name}")
+                log.append(f"inlined {resolved.relative_to(root.resolve())}")
+                inner = flatten(candidate, root, seen, log, stack + (resolved,), encoding)
+                return ("\\clearpage\n" if kind == "include" else "") + inner
+        if any(a <= m.start() < b for a, b in optional):
+            log.append(f"optional input not found (\\IfFileExists), kept as is: {name}")
+        else:
+            log.append(f"input not found, kept as is: {name}")
         return m.group(0)
 
     return INPUT_RE.sub(replace, text)
@@ -299,15 +426,23 @@ def load_paper_meta(pid: str, old_meta: dict | None = None) -> dict:
 def convert_figures(files_dir: Path, assets: list[str], log: list[str]) -> dict[str, str]:
     """PDF/EPS figures -> PNG beside them (the original stays and is kept in the JATS too)."""
     converted = {}
+    taken = {(files_dir / a).resolve() for a in assets}  # the author's files: never written over
     for name in assets:
         src = files_dir / name
         ext = src.suffix.lower()
         if ext not in (".pdf", ".eps", ".ps"):
             continue
         png = src.with_suffix(".png")
-        if png.exists() and png.name not in [Path(a).name for a in assets if a != name]:
+        if png.resolve() in taken:  # fig.pdf beside the author's own fig.png (or fig.eps -> fig.png already made)
+            png = src.with_name(f"{src.stem}-{ext[1:]}.png")
+            n = 2
+            while png.resolve() in taken or png.exists():
+                png = src.with_name(f"{src.stem}-{ext[1:]}-{n}.png")
+                n += 1
+        elif png.exists():
             converted[name] = str(png.relative_to(files_dir))
             continue
+        taken.add(png.resolve())
         try:
             if ext == ".pdf" and shutil.which("pdftoppm"):
                 from package import capped_dpi, page_inches  # same pixel cap as the package renders

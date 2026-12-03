@@ -123,6 +123,21 @@ def counter_value(part: str) -> int | None:
     return None
 
 
+_ROMAN = r"M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})"
+_PART = (r"(?:\d+|(?=[IVXLCDM])" + _ROMAN + r"(?![A-Za-z])|(?=[ivxlcdm])" + _ROMAN.lower()
+         + r"(?![A-Za-z])|[A-Za-z](?![A-Za-z])|[A-Z]\d+)")
+# a hand-typed number: "3", "4.1.", "IV", "A.2", "§ 1.", "\\S2", "(a)", "Appendix B", "S1"
+LABEL_LIKE_RE = re.compile(
+    r"^\(?\s*(?:(?:§|\\S|¶)\s*)*(?:(?:Appendix|Chapter|Part|Section|Annex|Supplement(?:ary)?)\s+)?"
+    + _PART + r"(?:\s*[.\-–]\s*" + _PART + r")*\s*[.:)]?\s*$")
+
+
+def label_like(label: str) -> bool:
+    """True when a printed label looks like a number (digits, roman, a letter, §, 'Appendix X'):
+    title words moved into the label of a starred heading are not a number."""
+    return bool(LABEL_LIKE_RE.match(" ".join(label.split())))
+
+
 def clean_label(label: str) -> str:
     return " ".join(label.split()).rstrip(". ").strip()
 
@@ -329,6 +344,9 @@ def make_check(headings: list[dict]):
             if lost_math and d.role != "drop":
                 problems.append(f"{d.id}: title_latex dropped the formula(s) {lost_math} of the source title "
                                 f"{h['title']!r}; keep every $...$ of the title")
+            if h["starred"] and d.printed_label.strip() and not label_like(d.printed_label):
+                problems.append(f"{d.id}: printed_label {d.printed_label!r} is not a number (digits, roman numeral, "
+                                "letter, §, 'Appendix X'); title words belong in title_latex")
             if d.role == "drop" and not d.reason.strip():
                 problems.append(f"{d.id}: role 'drop' needs a reason")
         repair_levels(reply.headings)  # a skipped level is repaired, not asked again
