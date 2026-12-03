@@ -194,14 +194,105 @@ def _bib_sort_key(entry: dict) -> tuple:
     return (first, str(year), rest, fold_sort_key(title))
 
 
-def _structured_ref(n: int, key: str, entry: dict, origin: str, style: CiteStyle) -> dict:
+def _sortify(text: str) -> str:
+    """BibTeX's sortify: accents folded, lower case, hyphens and ties as spaces, other punctuation gone."""
+    folded = fold_sort_key(text).replace("-", " ").replace("~", " ")
+    return re.sub(r"[^\w\s]|_", "", folded)
+
+
+def _entry_people(key: str, entry: dict) -> tuple[list[dict], bool]:
+    from src.bibtex import element_from
+    el = element_from(key, entry)
+    return (el.get("authors") or el.get("editors") or []), bool(el.get("etal"))
+
+
+def _plain_sort_key(key: str, entry: dict, abbreviate: bool = False) -> str:
+    """plain.bst / abbrv.bst presort: every name "von Last  First" (abbrv: initials), then year, then
+    title without a leading article; no name: the key field, else the citation key."""
+    from src.bibtex import latex_to_text
+    fields = entry.get("fields") or {}
+    people, etal = _entry_people(key, entry)
+    names = []
+    for p in people:
+        if p.get("collab"):
+            names.append(_sortify(p["collab"]))
+            continue
+        given = p.get("given") or ""
+        if abbreviate:
+            given = " ".join(w[0] for w in re.split(r"[\s.~-]+", given) if w)
+        bits = [_sortify(p.get("surname") or "")]
+        if given:
+            bits.append(_sortify(given))
+        if p.get("suffix"):
+            bits.append(_sortify(p["suffix"]))
+        names.append("  ".join(bits))
+    if etal:
+        names.append("et al")
+    who = "   ".join(names) if names else _sortify(latex_to_text(fields.get("key") or key))
+    year = _sortify(fields.get("year") or (fields.get("date") or "")[:4])
+    title = re.sub(r"^(?:a|an|the)\s+", "", _sortify(latex_to_text(fields.get("title") or "")))
+    return f"{who}    {year}    {title}"
+
+
+def alpha_label(key: str, entry: dict) -> str:
+    """alpha.bst's label: one author -> first three letters of the last name ("Abe"; a von part gives
+    its initials, "vdW"); 2-4 authors -> their initials ("AB"); more, or "and others" -> three initials
+    and "+"; then the last two digits of the year (Abe02, ABC+10, Alp03 for {Alphabet Collaboration})."""
+    from src.bibtex import latex_to_text
+    fields = entry.get("fields") or {}
+    people, etal = _entry_people(key, entry)
+
+    def initials(p: dict) -> str:
+        if p.get("collab"):
+            return p["collab"][:1]
+        return "".join(w[0] for w in (p.get("surname") or "").split() if w)
+
+    if not people:
+        names = latex_to_text(fields.get("key") or key)[:3]
+    elif len(people) == 1 and not etal:
+        p = people[0]
+        names = initials(p)
+        if len(names) < 2:
+            last = p.get("collab") or " ".join(w for w in (p.get("surname") or "").split() if not w[:1].islower())
+            names = (last or p.get("surname") or "")[:3]
+    else:
+        shown = people[:3] if len(people) > 4 else people
+        names = "".join(initials(p) for p in shown) + ("+" if len(people) > 4 or etal else "")
+    year = re.sub(r"\W", "", latex_to_text(fields.get("year") or (fields.get("date") or "")[:4]))
+    return names + year[-2:]
+
+
+def bib_order(entries: list[tuple[str, dict]], order: str, bst: str) -> list[tuple[str, dict]]:
+    """.bib entries in the order BibTeX prints them for a known style (review 5.5)."""
+    if order == "alpha":
+        return sorted(entries, key=lambda kv: (_sortify(alpha_label(*kv)), _plain_sort_key(*kv)))
+    if order == "sorted":
+        from src.citestyle import ABBREVIATED_BST
+        return sorted(entries, key=lambda kv: _plain_sort_key(*kv, abbreviate=bst in ABBREVIATED_BST))
+    return entries
+
+
+def alpha_labels(entries: list[tuple[str, dict]]) -> dict[str, str]:
+    """key -> printed alpha label, with a, b, ... when two sorted entries get the same label (Abe02a)."""
+    base = {k: alpha_label(k, e) for k, e in entries}
+    out = {}
+    for k, _e in entries:
+        same = [k2 for k2, _ in entries if base[k2] == base[k]]
+        out[k] = base[k] + (chr(ord("a") + same.index(k)) if len(same) > 1 else "")
+    return out
+
+
+def _structured_ref(n: int, key: str, entry: dict, origin: str, style: CiteStyle,
+                    printed: str = "") -> dict:
     from src.bibtex import element_from
     el = element_from(key, entry)
     short, year, full = labels_from_element(el)
+    if printed:  # an alpha label is the printed label itself, as for \bibitem[Abe02] (natbib_parts)
+        short, year, full = printed, "", ""
     item = {
         "key": key, "id": f"r{n}", "from": origin, "element": el, "raw": entry,
         "author_label": short, "year_label": year, "full_author_label": full,
-        "printed_label": format_author_year(short, year, style.aysep) if (short and year) else "",
+        "printed_label": printed or (format_author_year(short, year, style.aysep) if (short and year) else ""),
     }
     item.update(_ref_label_fields(n, item, style))
     return item
@@ -258,9 +349,29 @@ def structured_refs(pid: str, flat: str, style: CiteStyle | None = None) -> list
                 seen.add(key)
                 entries.append((key, entry))
         origin = ", ".join(names)
-    if from_bib and style.mode in ("authoryear", "alpha") and entries:
-        entries = sorted(entries, key=lambda kv: _bib_sort_key(kv[1]))
-    refs = [_structured_ref(n, key, entry, origin, style) for n, (key, entry) in enumerate(entries, start=1)]
+    printed: dict[str, str] = {}
+    if from_bib and entries:
+        from src.citestyle import bib_style, bst_order
+        order = bst_order(flat)
+        if style.mode == "authoryear" and order != "citation":
+            entries = sorted(entries, key=lambda kv: _bib_sort_key(kv[1]))
+        elif order in ("alpha", "sorted"):
+            entries = bib_order(entries, order, bib_style(flat))
+        elif order is None and style.mode == "alpha":
+            entries = bib_order(entries, "alpha", "")
+        if style.mode == "alpha":
+            printed = alpha_labels(entries)
+    elif style.mode == "alpha" and entries:
+        # biblatex alphabetic: \field{labelalpha}{Abe02} + \field{extraalpha}{1} -> Abe02a
+        from src.bibtex import latex_to_text
+        for key, entry in entries:
+            f = entry.get("fields") or {}
+            if f.get("labelalpha"):
+                extra = f.get("extraalpha") or ""
+                printed[key] = latex_to_text(f["labelalpha"]) + (
+                    chr(ord("a") + int(extra) - 1) if extra.isdigit() and int(extra) > 0 else "")
+    refs = [_structured_ref(n, key, entry, origin, style, printed.get(key, ""))
+            for n, (key, entry) in enumerate(entries, start=1)]
     if style.mode == "authoryear":
         disambiguate_year_labels(refs)
         for n, ref in enumerate(refs, start=1):
@@ -522,6 +633,42 @@ def refresh_cached(pid: str, out: Path) -> tuple[int, int, int]:
     return labels + int(style_changed and not labels), texts, ids
 
 
+TAGGED_FIELDS = ("publication_type", "language", "segments")  # what the model decided for an entry
+
+
+def reusable_tagged(refs: list[dict], items: list[dict]) -> dict[str, dict]:
+    """Earlier tagged entries that may be kept: same key AND same entry text (review 5.7: an edited
+    .bbl entry kept its old segments, which no longer spelled its text). Only the model's decisions
+    are kept; id, label and text are always today's, so a partial rerun cannot repeat an rN id."""
+    texts = {item["key"]: item.get("text") for item in items}
+    out = {}
+    for r in refs:
+        key = r.get("key")
+        segs = r.get("segments") or []
+        if (not key or r.get("untagged") or key not in texts or r.get("text") != texts[key]
+                or "".join(x.get("text", "") for x in segs) != texts[key]):
+            continue
+        out[key] = {k: r[k] for k in TAGGED_FIELDS if k in r}
+    return out
+
+
+def stale_entries(flat: str, refs: list[dict]) -> list[str]:
+    """Keys of today's thebibliography entries a kept references.json cannot answer for (new key, or
+    a changed text); ["(entry order)"] when only the order changed. [] for structured references."""
+    if any(r.get("element") for r in refs):
+        return []
+    items = bib_entries(flat)
+    if not items:
+        return []
+    for item, text in zip(items, plain_texts(items)):
+        item["text"] = text
+    kept = reusable_tagged(refs, items)
+    stale = [i["key"] for i in items if i["key"] not in kept]
+    if not stale and [r.get("key") for r in refs] != [i["key"] for i in items]:
+        stale = ["(entry order)"]
+    return stale
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
@@ -535,13 +682,19 @@ def main() -> int:
     out = stage_dir(args.paper_id, "references") / "references.json"
     src_dir = stage_dir(args.paper_id, "sources", create=False)
     files_dir = src_dir / "files"
-    existing_tagged: dict[str, dict] = {}
+    existing_refs: list[dict] = []
     if out.exists() and not args.update:
         from src.common import read_json
-        existing = read_json(out)
-        existing_refs = existing.get("refs") or []
+        existing_refs = read_json(out).get("refs") or []
+        stale: list[str] = []
         if not any(r.get("untagged") for r in existing_refs):
             labels, texts, ids = refresh_cached(args.paper_id, out)
+            existing_refs = read_json(out).get("refs") or []
+            stale = stale_entries(need(src_dir / "main_flat.tex", "sources").read_text(encoding="utf-8"), existing_refs)
+            if stale:
+                print(f"note: {len(stale)} bibliography entr{'y' if len(stale) == 1 else 'ies'} changed since the "
+                      f"kept reply ({', '.join(stale[:5])}{', ...' if len(stale) > 5 else ''}); tagging again")
+        if not stale and not any(r.get("untagged") for r in existing_refs):
             bits = []
             if labels:
                 bits.append(f"{labels} printed label(s)")
@@ -552,7 +705,6 @@ def main() -> int:
             print(f"OK: {rel(out)} exists (use --update to ask again)"
                   + (f"; re-read from the source (no model call): {', '.join(bits)}" if bits else ""))
             return 0
-        existing_tagged = {r["key"]: r for r in existing_refs if r.get("key") and not r.get("untagged")}
     flat = need(src_dir / "main_flat.tex", "sources").read_text(encoding="utf-8")
     items = bib_entries(flat)
     style = detect_cite_style(flat, files_dir if files_dir.is_dir() else None, items)
@@ -567,6 +719,7 @@ def main() -> int:
         return 0
     for item, text in zip(items, plain_texts(items)):
         item["text"] = text
+    existing_tagged = reusable_tagged(existing_refs, items)
     keys = {item["key"] for item in items}
 
     from src.llm import Degenerate, ModelFailed, ask
@@ -611,7 +764,7 @@ def main() -> int:
         rec = {
             "key": item["key"], "id": f"r{n}", **_ref_label_fields(n, item, style),
             "latex": item["latex"], "text": item["text"],
-            **({k: v for k, v in tagged.items() if k != "key"} if tagged else
+            **({k: v for k, v in tagged.items() if k in TAGGED_FIELDS} if tagged else
                {"publication_type": "other", "language": "", "segments": [{"text": item["text"], "field": "none", "person": 0, "role": "none"}], "untagged": True}),
         }
         if rec.get("segments"):

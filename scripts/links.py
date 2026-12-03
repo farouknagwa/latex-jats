@@ -384,6 +384,52 @@ def xref(ref_type: str, rid: str, text: str):
     return el
 
 
+def mention_key(m: dict) -> str:
+    """A mention's identity across runs: its text and the words around it (review 5.2). Ids m1, m2...
+    are positions; after a body change they name other mentions, so a decision is never reused by id."""
+    return m["before"][-60:] + "<<" + m["text"] + ">>" + m["after"][:60]
+
+
+def reused_decisions(cache: dict, mentions: list[dict]) -> dict[str, str]:
+    """Cached mention decisions mapped to today's mention ids by mention_key; a decision whose target is
+    not among today's candidates of that mention is dropped (asked again)."""
+    by_key = {}
+    texts = cache.get("mention_texts") or {}
+    for mid, target in (cache.get("mentions") or {}).items():
+        if mid in texts:
+            by_key[texts[mid]] = target
+    out = {}
+    for m in mentions:
+        key = mention_key(m)
+        if key in by_key and (not by_key[key] or by_key[key] in m["candidates"]):
+            out[m["mention_id"]] = by_key[key]
+    return out
+
+
+def reused_numbers(cached: dict, captions: dict, items: list) -> dict[str, str]:
+    """Cached float numbers kept only for today's floats (same id and, when recorded, same caption)."""
+    out = {}
+    for el in items:
+        fid = el.get("id")
+        if fid in cached and (fid not in captions or captions[fid] == caption_text(el)[:80]):
+            out[fid] = cached[fid]
+    return out
+
+
+def unique_numbers(numbers: dict[str, str], kind: str) -> dict[str, str]:
+    """number -> id for the numbers given to one float only. A number two floats share (review 5.8:
+    the dict used to keep the last one silently) is reported and links nothing."""
+    seen: dict[str, list[str]] = {}
+    for fid, num in numbers.items():
+        if num:
+            seen.setdefault(num, []).append(fid)
+    dups = {n: ids for n, ids in seen.items() if len(ids) > 1}
+    for n, ids in sorted(dups.items()):
+        print(f"WARNING: {kind} number {n} is given to {len(ids)} floats ({', '.join(ids)}); "
+              f"hand-typed \"{kind.title()} {n}\" mentions are not linked")
+    return {n: ids[0] for n, ids in seen.items() if len(ids) == 1}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
@@ -495,9 +541,10 @@ def main() -> int:
 
     # ---------------- the model: figure numbers + ambiguous mentions
     cache = {} if args.update or not cache_path.exists() else read_json(cache_path)
-    fig_numbers: dict[str, str] = cache.get("figures", {})
-    tab_numbers: dict[str, str] = cache.get("tables", {})
-    decisions: dict[str, str] = cache.get("mentions", {})
+    captions = cache.get("captions") or {}
+    fig_numbers: dict[str, str] = reused_numbers(cache.get("figures", {}), captions, figs)
+    tab_numbers: dict[str, str] = reused_numbers(cache.get("tables", {}), captions, tab_items)
+    decisions: dict[str, str] = reused_decisions(cache, mentions)
     # LaTeX's own counters (with any \setcounter/\addtocounter/\stepcounter shifts from source_counters)
     if not fig_custom:
         if len(fig_items) == len(sc.figure_numbers):
@@ -579,6 +626,10 @@ def main() -> int:
             dup = sorted({n for n in nums if nums.count(n) > 1})
             if dup:
                 problems.append(f"figure numbers used twice: {dup}")
+            nums_t = [t.number.strip() for t in reply.tables]
+            dup_t = sorted({n for n in nums_t if nums_t.count(n) > 1})
+            if dup_t:
+                problems.append(f"table numbers used twice: {dup_t}")
             for d in reply.mentions:
                 m = mention_ids.get(d.mention_id)
                 if not m:
@@ -601,7 +652,8 @@ def main() -> int:
                 tab_numbers = {t.table_id: t.number.strip() for t in reply.tables}
             decisions = {d.mention_id: d.target_id for d in reply.mentions}
             write_json(cache_path, {"figures": fig_numbers, "tables": tab_numbers, "mentions": decisions,
-                                    "mention_texts": {m["mention_id"]: m["before"][-60:] + "<<" + m["text"] + ">>" + m["after"][:60] for m in mentions}})
+                                    "mention_texts": {m["mention_id"]: mention_key(m) for m in mentions},
+                                    "captions": {el.get("id"): caption_text(el)[:80] for el in [*figs, *tab_items]}})
         except Degenerate as error:
             print(f"FAILED: reply degenerated twice in {error.section}.{error.field} (call {error.call_id})", file=sys.stderr)
             return 1
@@ -615,8 +667,8 @@ def main() -> int:
             planned.setdefault(m["slot"], []).append((*m["span"], ("disp-formula", target, m["text"])))
 
     # ---------------- figure mentions
-    by_number = {fig_numbers[f.get("id")]: f.get("id") for f in fig_items if fig_numbers.get(f.get("id"))}
-    tab_by_number = {tab_numbers[t.get("id")]: t.get("id") for t in tab_items if tab_numbers.get(t.get("id"))}
+    by_number = unique_numbers({f.get("id"): fig_numbers.get(f.get("id")) for f in fig_items}, "figure")
+    tab_by_number = unique_numbers({t.get("id"): tab_numbers.get(t.get("id")) for t in tab_items}, "table")
     for idx, (el, where) in enumerate(slots_list):
         text = el.text if where == "text" else el.tail
         for m in FIG_RE.finditer(text):

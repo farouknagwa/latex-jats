@@ -43,6 +43,55 @@ AUTHORYEAR_BST = {
     "apalike", "chicago", "astron", "authordate1", "authordate2", "authordate3", "authordate4",
     "harvard", "kluwer", "dcu", "agsm", "jmr", "jphysicsb", "named", "newapa", "acmsiggraph",
 }
+# How BibTeX orders the entries of a .bib (review 5.5): sorted styles by author, year, title (alpha: by
+# its label first); citation-order styles as cited. A style in neither set keeps the old rule.
+SORTED_BST = {
+    "plain", "abbrv", "acm", "siam", "amsplain", "plainnat", "abbrvnat", "hplain", "habbrv",
+    "apalike", "chicago", "astron", "named", "agsm", "dcu", "kluwer", "jmr", "newapa", "harvard",
+    "authordate1", "authordate2", "authordate3", "authordate4", "jphysicsb", "acmsiggraph",
+}
+CITATION_ORDER_BST = {
+    "unsrt", "unsrtnat", "ieeetr", "ieeetran", "hunsrt", "apsrev", "apsrev4-1", "apsrev4-2",
+    "naturemag", "nature", "vancouver", "elsarticle-num", "elsarticle-num-names",
+}
+ABBREVIATED_BST = {"abbrv", "abbrvnat", "habbrv", "acm", "siam"}  # first names sorted as initials
+
+
+def bib_style(flat: str) -> str:
+    """The \\bibliographystyle name (lower case, no .bst), or ''."""
+    m = re.search(r"\\bibliographystyle\s*\{([^{}]*)\}", strip_comments(flat or ""))
+    return Path(m.group(1).strip()).stem.lower() if m else ""
+
+
+def bst_order(flat: str) -> str | None:
+    """'alpha', 'sorted' or 'citation' for a known BibTeX style; None when unknown."""
+    bst = bib_style(flat)
+    if bst in ALPHA_BST:
+        return "alpha"
+    if bst in SORTED_BST:
+        return "sorted"
+    if bst in CITATION_ORDER_BST:
+        return "citation"
+    return None
+
+
+def biblatex_family(style_val: str) -> str:
+    """biblatex style -> mode. Contributed styles are read by family: ext-numeric-comp and
+    trad-plain are numeric, trad-alpha / ext-alphabetic alpha, ext-authoryear authoryear."""
+    v = style_val.lower()
+    if v.startswith("ext-"):
+        v = v[len("ext-"):]
+    if v.startswith("trad-"):
+        return "alpha" if v.startswith("trad-alpha") else "numeric"
+    if v.startswith(("numeric", "ieee", "nature", "vancouver", "chem-", "phys", "science", "lncs", "springer")):
+        return "numeric"
+    if v.startswith(("authoryear", "apa", "chicago-authordate", "harvard", "authortitle", "mla")):
+        return "authoryear"
+    if v.startswith("alphabetic"):
+        return "alpha"
+    return "unknown"
+
+
 CITESTYLE_PRESETS = {
     "plain": ("numeric", "[", "]", ", ", ", ", ", "),
     "plainnat": ("numeric", "[", "]", ", ", ", ", ", "),
@@ -329,13 +378,14 @@ def detect(flat: str, files_dir: Path | None = None, bibitems: list[dict] | None
                     style_val = _unbrace(v).lower()
                     if k.lower() == "citestyle":
                         break
-        if style_val.startswith(("numeric", "ieee", "nature", "vancouver", "chem-", "phys")):
+        family = biblatex_family(style_val)
+        if family == "numeric":
             mode = "numeric"
             open_b, close_b, sep = "[", "]", ", "
-        elif style_val.startswith(("authoryear", "apa", "chicago-authordate", "harvard", "authortitle")):
+        elif family == "authoryear":
             mode = "authoryear"
             open_b, close_b, sep, aysep, yysep = "(", ")", "; ", ", ", ", "
-        elif style_val.startswith("alphabetic"):
+        elif family == "alpha":
             mode = "alpha"
             open_b, close_b, sep = "[", "]", ", "
         else:

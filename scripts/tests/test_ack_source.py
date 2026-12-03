@@ -117,7 +117,10 @@ class CacheKey(unittest.TestCase):
     def test_front_records_and_compares_ack_words(self):
         src = (Path(__file__).resolve().parents[1] / "front.py").read_text(encoding="utf-8")
         self.assertIn('"ack_words": ack_words', src)
-        self.assertIn('cached.get("ack_words") in (None, ack_words)', src)
+        # review 5.7 (3 Dec 2026): the acknowledgements are compared by content hash; the word count
+        # only judges a reply recorded before the hash existed
+        self.assertIn('"ack_sha256": content_hash(ack or "")', src)
+        self.assertIn('cached.get("ack_sha256") in (None, content_hash(ack or ""))', src)
 
 
 if __name__ == "__main__":
