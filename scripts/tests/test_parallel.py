@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import random
 import sys
 import tempfile
@@ -14,7 +13,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.parallel import ordered_map  # noqa: E402
-os.environ.pop("LATEX_JATS_NO_MODEL", None)  # these tests mock the client; the kill switch must not refuse them
+import pytest  # noqa: E402
+
+# these tests stub the network call: the kill switch is lifted per test (conftest), never for the session
+pytestmark = pytest.mark.usefixtures("model_calls_allowed")
 
 
 _OUT = None
@@ -194,7 +196,7 @@ class OneItemPerCall(unittest.TestCase):
             raise llm.ModelFailed("rejected twice")
 
         with mock.patch.object(llm, "ask", fake_ask):
-            out = body.decide_raw("p", raw, ctx=None, model="m", thinking="low")
+            out = body.decide_raw("p", raw, ctx=None, model="gemini-3.8-flash", thinking="low")
         self.assertEqual(list(out), [r["key"] for r in raw])            # merged in item order
         self.assertEqual(sorted(k for k, a in calls if a == 2), ["k05"])  # only the rejected item retried
         self.assertEqual(len(calls), 13)

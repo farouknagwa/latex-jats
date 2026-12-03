@@ -1,6 +1,5 @@
 """Regression (1807.06209): at thinking=high the front reply was cut at MAX_TOKENS
 (55k thinking tokens); the retry must think less, never more."""
-import os
 import sys
 import types as pytypes
 import unittest
@@ -11,7 +10,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pydantic import BaseModel  # noqa: E402
 
 from src import llm  # noqa: E402
-os.environ.pop("LATEX_JATS_NO_MODEL", None)  # these tests mock the client; the kill switch must not refuse them
+import pytest  # noqa: E402
+
+# these tests stub the network call: the kill switch is lifted per test (conftest), never for the session
+pytestmark = pytest.mark.usefixtures("model_calls_allowed")
 
 
 _OUT = None
@@ -57,7 +59,7 @@ class Truncated(unittest.TestCase):
              mock.patch.object(llm, "logger_for", lambda p: None), \
              mock.patch.object(llm, "assemble", lambda s: pytypes.SimpleNamespace(text="p", paths=[])):
             out = llm.ask("x", item="i", step="s", prompt_stage="front", payload="q", schema=R,
-                          check=lambda r: [], model="m", thinking="high", report=None)
+                          check=lambda r: [], model="gemini-3.8-flash", thinking="high", report=None)
         self.assertEqual(out.a, 1)
         self.assertEqual(str(levels[0]).lower().split(".")[-1], "high")
         self.assertEqual(str(levels[1]).lower().split(".")[-1], "medium")

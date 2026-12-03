@@ -19,7 +19,10 @@ from src import ledger, llm  # noqa: E402
 from src.llm import Degenerate, ModelFailed, Truncated, degenerate_loop  # noqa: E402
 from test_handover_fixes import MODEL, TempPaper  # noqa: E402
 
-os.environ.pop("LATEX_JATS_NO_MODEL", None)
+import pytest  # noqa: E402
+
+# these tests stub the network call: the kill switch is lifted per test (conftest), never for the session
+pytestmark = pytest.mark.usefixtures("model_calls_allowed")
 
 FIXTURE_55CA = (
     Path(__file__).resolve().parent / "fixtures" / "latex_digest" / "degenerate_reply_55cad0cabdaa.txt"

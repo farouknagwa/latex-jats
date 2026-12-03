@@ -23,7 +23,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from cost import PRICES_PATH, summarize  # noqa: E402
+from cost import PRICES_PATH, summarize_logs  # noqa: E402
 from src.common import OUTPUT_DIR, OVERVIEW_DIR, STAGE_DIRS, read_json, rel, status_file, write_text  # noqa: E402
 
 
@@ -49,8 +49,9 @@ def row(pid: str, prices: dict) -> dict:
     n_mml = len(re.findall(r"<mml:math\b", xml))
     refs = xml.count("<ref ")
     dois = len(re.findall(r'<pub-id pub-id-type="doi"', xml))
+    skipped: list[str] = []
     try:
-        _steps, usd = summarize(pid, prices)
+        _steps, usd, skipped = summarize_logs(pid, prices)  # unreadable / unpriced logs are listed, never fatal
     except Exception:  # noqa: BLE001
         usd = None
     pmc = st.get("pmc") or {}
@@ -76,7 +77,7 @@ def row(pid: str, prices: dict) -> dict:
             "fidelity_failed": [c.get("check") for c in checks if not c.get("ok", True)],
             "math": n_math, "mathml": n_mml, "figs": xml.count("<fig ") + xml.count("<fig>"),
             "groups": xml.count("<fig-group"), "tables": xml.count("<table-wrap"),
-            "refs": refs, "dois": dois, "usd": usd, "usd_source": usd_source,
+            "refs": refs, "dois": dois, "usd": usd, "usd_source": usd_source, "cost_skipped": skipped,
             "preview": f"{BASE}/{pid}/{STAGE_DIRS['preview']}/index.html" if (d / STAGE_DIRS["preview"] / "index.html").exists() else None,
             "built": (datetime.datetime.fromtimestamp((d / STAGE_DIRS["preview"] / "index.html").stat().st_mtime).strftime("%Y-%m-%d %H:%M")
                       if (d / STAGE_DIRS["preview"] / "index.html").exists() else ""),
@@ -109,10 +110,13 @@ def write_overview() -> Path:
             f"<td>{e(', '.join(r['fidelity_failed'])) or '—'}</td>"
             f"<td>{r['mathml']}/{r['math']}</td><td>{r['figs']} ({r['groups']} groups)</td><td>{r['tables']}</td>"
             f"<td>{r['dois']}/{r['refs']}</td>"
-            f"<td>{usd}" + (f"<div class=r>{e(r['usd_source'])}</div>" if r.get("usd_source") else "") + "</td>"
+            f"<td>{usd}" + (f"<div class=r>{e(r['usd_source'])}</div>" if r.get("usd_source") else "")
+            + (f"<div class=r>{len(r['cost_skipped'])} call log(s) not priced or unreadable: see the cost report</div>"
+               if r.get("cost_skipped") else "") + "</td>"
             f"<td>{e(r['built'])}</td><td>{links}</td></tr>")
     total = sum(r["usd"] or 0 for r in rows)
     ok = sum(r["status"] == "ACCEPTED" for r in rows)
+    data = json.dumps(rows).replace("</", "<\\/")  # a "</script>" inside a reason must not end the script
     page = f"""<!doctype html><html><head><meta charset="utf-8"><title>latex-jats: all papers</title>
 <style>body{{font-family:system-ui,sans-serif;margin:2rem}}table{{border-collapse:collapse;width:100%}}
 td,th{{border-bottom:1px solid #ddd;padding:.45rem .6rem;text-align:left;vertical-align:top;font-size:14px}}
@@ -121,7 +125,7 @@ th{{background:#f6f8fa}}tr.bad td{{background:#fff0f0}}.r{{color:#666;font-size:
 <p>Paper name opens its preview (JATS beside the arXiv PDF). {len(rows)} papers · {ok} accepted · {len(rows) - ok} not accepted · model cost ${total:.4f}</p>
 <table><tr><th>paper</th><th>status</th><th>schema</th><th>PMC err / accepted / warn</th><th>fidelity failed</th>
 <th>MathML</th><th>figures</th><th>tables</th><th>DOIs / refs</th><th>cost</th><th>preview built (local time)</th><th>open</th></tr>
-{''.join(body)}</table><script>window.DATA={json.dumps(rows)}</script></body></html>"""
+{''.join(body)}</table><script>window.DATA={data}</script></body></html>"""
     out = OVERVIEW_DIR / "index.html"
     write_text(out, page)
     for old in (OUTPUT_DIR / "dashboard.html", OUTPUT_DIR / "index.html"):  # former overview locations

@@ -28,7 +28,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from src.common import STAGE_DIRS, final_xml_sha256, is_arxiv_id, paper_dir, read_json, status_file, write_json  # noqa: E402
+from src.common import STAGE_DIRS, final_xml_sha256, is_arxiv_id, paper_dir, read_call_logs, read_json, status_file, write_json  # noqa: E402
 from src.pubdate import placeholder_message  # noqa: E402
 
 MAX_ATTEMPTS = 4  # same as src/llm.py
@@ -45,8 +45,7 @@ def call_chains(pid: str) -> list[dict]:
     new chain starts whenever the attempt number does not go up."""
     logs = paper_dir(pid) / "00_api_call_logs"
     rows = []
-    for path in sorted(logs.glob("*/call.json")) if logs.is_dir() else []:
-        call = json.loads(path.read_text(encoding="utf-8"))
+    for path, call in read_call_logs(logs)[0]:  # unreadable logs: unreadable_logs(), a reason of their own
         payload = path.parent / "contents_02_text.txt"
         text = payload.read_text(encoding="utf-8", errors="replace") if payload.exists() else ""
         sha = call.get("payload_sha256") or hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
@@ -297,6 +296,26 @@ def failed_calls(pid: str) -> tuple[list[str], list[dict]]:
     return bad, resolved
 
 
+def unreadable_logs(pid: str) -> list[str]:
+    """One reason per call.json that cannot be read (cut by a kill mid-write): that call's outcome
+    is unknown, so it cannot be proved to have succeeded."""
+    return [f"call log {p.parent.name}/call.json is unreadable (cut by a kill?): the outcome of that "
+            "model call is unknown; rerun the stage" for p in read_call_logs(paper_dir(pid) / "00_api_call_logs")[1]]
+
+
+def not_compared(fid: dict | None) -> list[str]:
+    """A PDF check that could not run is not a pass (README: a check that cannot run fails):
+    pdf_heading_recall "not compared" (model calls off, no PDF, no pdftotext/pdftoppm, nothing
+    to compare) is a reason of its own."""
+    out = []
+    for c in (fid or {}).get("checks") or []:
+        detail = str(c.get("detail") or "")
+        if c.get("check") == "pdf_heading_recall" and c.get("ok") and detail.startswith("not compared:"):
+            out.append("fidelity check pdf_heading_recall could not run: " + detail[len("not compared:"):].strip()
+                       + " (rerun `fidelity` with the PDF, pdftoppm and model calls on, or replay its logged calls)")
+    return out
+
+
 def exhausted_calls(pid: str) -> list[str]:  # kept for callers/tests
     return failed_calls(pid)[0]
 
@@ -345,6 +364,8 @@ def decide(pid: str, stopped: str | None = None) -> dict:
         reasons += [f"package: {p}" for p in sorted(set(verify(pid)) | set(read_json(out / STAGE_DIRS["package"] / "manifest.json").get("problems") or []))]
     bad_calls, resolved_calls = failed_calls(pid)
     reasons += bad_calls
+    reasons += unreadable_logs(pid)
+    reasons += not_compared(fid)
     status = "QUARANTINED" if reasons else "ACCEPTED"
     # the input LaTeX itself is broken: say so first, so nobody pays to "fix" a tool that is fine
     source = load("inventory", "source_check.json")
@@ -354,7 +375,7 @@ def decide(pid: str, stopped: str | None = None) -> dict:
     from src import ledger  # noqa: PLC0415
     ledger.seed_if_missing(pid)  # a paper with old call logs but no ledger gets its historical cost
     spent = ledger.summary(pid)
-    if status != "ACCEPTED" and spent["usd"] >= spent["cap_usd"] and (
+    if status != "ACCEPTED" and spent.get("cap_usd") is not None and spent["usd"] >= spent["cap_usd"] and (
         spent.get("calls", 0) > 0 or spent.get("lost_calls", 0) > 0 or (stopped and "budget" in str(stopped).lower())
     ):
         reasons.append(f"budget cap reached: ${spent['usd']:.4f} of ${spent['cap_usd']:.2f} (cost_ledger.jsonl); "
@@ -377,12 +398,6 @@ def decide(pid: str, stopped: str | None = None) -> dict:
         )
     elif not is_arxiv_id(pid) and arxiv.get("source") == "local" and arxiv.get("published"):
         warnings.append(placeholder_message(pid, arxiv["published"]))
-    if fid is not None:
-        for c in fid.get("checks") or []:
-            if c.get("check") == "pdf_heading_recall":
-                detail = str(c.get("detail") or "")
-                if detail.startswith("not compared:"):
-                    warnings.append("pdf heading recall not compared: " + detail[len("not compared:"):].strip())
 
     result = {
         "paper_id": pid,
@@ -412,9 +427,10 @@ def main() -> int:
     parser.add_argument("--stopped", help="stage where the pipeline stopped")
     args = parser.parse_args()
     result = decide(args.paper_id, args.stopped)
-    write_json(status_file(args.paper_id), result)
     from package import stamp  # noqa: PLC0415
     stamp(args.paper_id, result["status"])
+    # written last: a fresh status.json means status.py finished (pipeline.py checks its date)
+    write_json(status_file(args.paper_id), result)
     print(f"{result['status']}: {args.paper_id}")
     for r in result["reasons"]:
         print(f"  - {r}")

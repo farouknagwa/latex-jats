@@ -12,7 +12,7 @@
 * A rejected reply is asked for again with the problems appended as a third
   part (`feedback`), so the model corrects itself instead of guessing again.
   Problems starting with "advice:" are only raised once: a reply that keeps
-  its choice after seeing them is accepted.
+  its choice after seeing that same advice in the feedback is accepted.
 * Every attempt — accepted or not — is logged under 00_api_call_logs/ with the
   exact contents sent, the raw response, and the problems found.
 """
@@ -303,10 +303,13 @@ def logger_for(paper_id: str) -> ApiLogger:
 
 
 def replay(paper_id: str, step: str, payload_sha: str, prompt_text: str, schema, check,
-           payload: str | None = None, renumber=None, adapt=None, reuse_rejected: bool = False):
-    """The accepted reply of an earlier call with the same step, prompt and payload, if today's
-    checks still accept it (newest first); else None. Source: 00_api_call_logs (kept by
-    pipeline.py unless --update), so a rerun of an unchanged paper costs nothing.
+           payload: str | None = None, renumber=None, adapt=None, reuse_rejected: bool = False,
+           model: str | None = None):
+    """The accepted reply of an earlier call with the same step, model, prompt and payload, if
+    today's checks still accept it (newest first); else None. Source: 00_api_call_logs (kept by
+    pipeline.py unless --update), so a rerun of an unchanged paper costs nothing. `model` (when
+    given) must equal the logged model: a reply of another model is never reused (every log the
+    ApiLogger writes names its model; a hand-made log without the field is not filtered).
 
     `renumber` (a regex of generated ids, with `payload`): an earlier request that differs only by
     a consistent renaming of those ids is also reused, with the same renaming applied to its reply.
@@ -320,7 +323,10 @@ def replay(paper_id: str, step: str, payload_sha: str, prompt_text: str, schema,
 
     `reuse_rejected`: a reply that was rejected then (same step, prompt and payload) is reused too
     when today's checks accept it: the checks were wrong, not the reply (2610.36326 front: a reply
-    rejected for an ORCID list naming the authors twice). Accepted replies are still preferred."""
+    rejected for an ORCID list naming the authors twice). Accepted replies are still preferred.
+
+    The prompt must match whenever the payload hash matches exactly; only a request carried over
+    by `renumber`/`adapt` (a different payload) tolerates prompt-template drift (FIX-10)."""
     import json  # noqa: PLC0415
     logs = paper_dir(paper_id) / "00_api_call_logs"
     if not logs.is_dir():
@@ -339,11 +345,14 @@ def replay(paper_id: str, step: str, payload_sha: str, prompt_text: str, schema,
             call = json.loads((d / "call.json").read_text(encoding="utf-8"))
             if call.get("status") != "success" and not (reuse_rejected and call.get("status") == "error"):
                 continue
+            if model is not None and call.get("model", model) != model:  # (a log without "model" predates the field)
+                continue
             # the logger ends each text file with one newline
             # Prompt-template drift (e.g. front core.md wording) must not block a
-            # caller-supplied adapt/renumber that rebuilds the payload match (FIX-10).
+            # caller-supplied adapt/renumber that rebuilds the payload match (FIX-10);
+            # an identical payload with another prompt is another request.
             if (d / "contents_01_prompt.txt").read_text(encoding="utf-8").rstrip("\n") != prompt_text.rstrip("\n"):
-                if adapt is None and renumber is None:
+                if (adapt is None and renumber is None) or call.get("payload_sha256") == payload_sha:
                     continue
             reply = (d / "response_text.txt").read_text(encoding="utf-8")
             if call.get("payload_sha256") != payload_sha:
@@ -449,7 +458,7 @@ def ask(
         payload_sha = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
     REUSED.pop((paper_id, step), None)
     cached = replay(paper_id, step, payload_sha, prompt.text, schema, check, payload=payload, renumber=renumber,
-                    adapt=adapt, reuse_rejected=reuse_rejected)
+                    adapt=adapt, reuse_rejected=reuse_rejected, model=model)
     if cached is not None:  # same request answered before and the reply still passes: no call, no cost
         if report:
             then = (REUSED.get((paper_id, step)) or {}).get("status_then")
@@ -503,23 +512,23 @@ def ask(
         result = None
         problems: list[str] = []
         error_message = None
-        # cost ledger: refuse past the budget cap; record the request before it is sent, so a
-        # run killed mid-call still shows (an estimate of) what it cost
+        # cost ledger: refuse past the budget cap (or an unpriced model); check the caps and
+        # record the request in one lock before it is sent, so parallel calls see each other and
+        # a run killed mid-call still shows (an estimate of) what it cost
         from src import ledger  # noqa: PLC0415
         text_parts = [x for x in parts if isinstance(x, str)]
         est_in = (len(prompt.text) + sum(len(x) for x in text_parts)) // 3 + IMAGE_TOKENS * len(attachments)
-        projected = ledger.project_call_usd(model, est_in, out_tokens)
         try:
-            ledger.check_budget(paper_id, projected=projected, model=model)
+            projected = ledger.project_call_usd(model, est_in, out_tokens)
+            ledger.reserve(paper_id, {"call_id": call_id, "attempt": attempt, "step": step,
+                                      "item": item, "model": model, "thinking": thinking,
+                                      "est_input_tokens": est_in, "max_output_tokens": out_tokens}, projected)
         except ledger.BudgetExceeded as error:
             try:
                 ledger.write_spend_report_md()
             except Exception:
                 pass
-            raise BudgetStop(str(error)) from None
-        ledger.append(paper_id, {"event": "start", "call_id": call_id, "attempt": attempt, "step": step,
-                                 "item": item, "model": model, "thinking": thinking,
-                                 "est_input_tokens": est_in, "projected_usd": round(projected, 6)})
+            raise BudgetStop(f"{item}: {error}" if isinstance(error, ledger.Unpriced) else str(error)) from None
         started = time.perf_counter()
         try:
             response = generate(model, [prompt.text, *parts], config, report)
@@ -545,9 +554,10 @@ def ask(
             last_degenerated = False
         duration = time.perf_counter() - started
         # "advice:" problems are asked about once; if the model keeps its answer
-        # after seeing them, it is accepted (the model may know better)
+        # after seeing that same advice in the feedback, it is accepted (the model may know better)
         hard = [p for p in problems if not p.startswith("advice:")]
-        accepted = result is not None and (not problems or (not hard and feedback is not None))
+        accepted = result is not None and (not problems or (
+            not hard and feedback is not None and all(("- " + p) in feedback for p in problems)))
 
         def files(captured=response, sent=parts, found=problems):
             out = genai_request_files(
@@ -584,19 +594,24 @@ def ask(
             },
         )
         usage = genai_usage(response) if response is not None else {}
-        call_usd = ledger.usd_for({"model": model, "timestamp": ledger._now(), "usage": usage}) if usage else 0.0
+        unpriced = False
+        try:
+            call_usd = ledger.usd_for({"model": model, "timestamp": ledger._now(), "usage": usage}) if usage else 0.0
+        except ValueError:  # cost.PriceMissing (the date left the price period mid-call): charge the projection
+            call_usd, unpriced = projected, True
         done_entry = {"event": "done", "call_id": call_id, "attempt": attempt, "step": step,
                       "item": item, "model": model, "status": "success" if accepted else "error",
-                      "usage": usage, "usd": round(call_usd, 6), "projected_usd": round(projected, 6)}
+                      "usage": usage, "usd": round(call_usd, 6), "projected_usd": round(projected, 6),
+                      **({"unpriced": True} if unpriced else {})}
         ledger.append(paper_id, done_entry)
-        if call_usd > 0 and ledger.run_id():
+        if ledger.run_id():  # every reservation gets its done line, paid or not (it ends the in-flight charge)
             tokens = (usage.get("input_tokens") or 0) + (usage.get("output_tokens") or 0) + (usage.get("thinking_tokens") or 0)
             reason = __import__("os").environ.get("LATEX_JATS_PAID_REASON", "fix-14d-regate")
             if reason not in ("fix-14d-regate", "changed-payload-no-replay"):
                 reason = "fix-14d-regate"
             ledger.append_spend_report({
-                "run_id": ledger.run_id(), "paper": paper_id, "stage": prompt_stage,
-                "batch": item, "attempt": attempt,
+                "event": "done", "run_id": ledger.run_id(), "paper": paper_id, "stage": prompt_stage,
+                "batch": item, "attempt": attempt, "call_id": call_id,
                 "reason": reason,
                 "projected_usd": round(projected, 6), "usd": round(call_usd, 6), "tokens": tokens,
             })
@@ -631,7 +646,8 @@ def ask(
                 thinking = lower
                 config = make_config(thinking)
         if error_message and response is None:
-            time.sleep(2 ** attempt)  # transport trouble: back off without polluting feedback
+            if attempt < max_attempts:  # no wait before giving up
+                time.sleep(2 ** attempt)  # transport trouble: back off without polluting feedback
             continue
         feedback = cumulative_feedback(problems, earlier)
         earlier += [p for p in problems if p not in earlier]
