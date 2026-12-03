@@ -242,7 +242,7 @@ def main() -> int:
     cache = read_json(cache_path) if cache_path.exists() else {}
     refs = read_json(stage_dir(args.paper_id, "references", create=False) / "references.json")["refs"]
     if not CFG.get("enabled", True):
-        write_json(cache_path, cache)
+        write_json(cache_path, {**cache, "_disabled": True})
         print("SKIPPED: crossref.enabled is false")
         return 0
     asked = found = errors = 0

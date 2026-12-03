@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from normalize import Tokens, protect  # noqa: E402
-from src.citestyle import CiteStyle, detect, render_cite_xref, render_group, token_form_for  # noqa: E402
+from src.citestyle import CiteStyle, alpha_label, detect, render_cite_xref, render_group, token_form_for  # noqa: E402
 from src.jats_walk import Context, WalkResult, Walker  # noqa: E402
 from src.pandoc_ast import parse_latex  # noqa: E402
 
@@ -73,6 +73,24 @@ class CiteStyleDetector(unittest.TestCase):
         )
         st = detect(tex)
         self.assertEqual((st.mode, st.open, st.close), ("alpha", "[", "]"))
+
+    def test_plain_bst_is_sorted_numeric(self):
+        st = detect("\\documentclass{article}\\bibliographystyle{plain}\\begin{document}\\end{document}")
+        self.assertEqual(st.mode, "numeric")
+        self.assertTrue(st.sort)
+
+    def test_unsrt_bst_is_not_sorted(self):
+        st = detect("\\documentclass{article}\\bibliographystyle{unsrt}\\begin{document}\\end{document}")
+        self.assertEqual(st.mode, "numeric")
+        self.assertFalse(st.sort)
+
+    def test_unknown_biblatex_style_is_numeric(self):
+        st = detect("\\usepackage[style=foobar]{biblatex}")
+        self.assertEqual(st.mode, "numeric")
+
+    def test_alpha_label_from_surnames(self):
+        el = {"authors": [{"surname": "Smith"}, {"surname": "Jones"}], "year": "2019"}
+        self.assertEqual(alpha_label(el), "SJ19")
 
 
 class CiteRendering(unittest.TestCase):

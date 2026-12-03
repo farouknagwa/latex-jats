@@ -28,7 +28,7 @@ from src.jats_walk import attr, esc, resolve_refs  # noqa: E402
 from src.affparts import valid_parts  # noqa: E402
 from src.texutil import TEX_DOC_HEAD, TEX_DOC_TAIL, scan_math, tex_delims  # noqa: E402
 from src.xmlpretty import indent  # noqa: E402
-from src.config import JOURNAL, SCHEMA  # noqa: E402
+from src.config import CONFIG, JOURNAL, SCHEMA  # noqa: E402
 from src.float_counters import footnote_label_plan  # noqa: E402
 
 DOCTYPE = f'<!DOCTYPE article PUBLIC "{SCHEMA["public"]}" "{SCHEMA["dtd"]}">'
@@ -45,6 +45,15 @@ DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
 
 def is_doi(text: str) -> bool:
     return bool(DOI_RE.match(text.strip()))
+
+
+def keep_crossref_doi(ref: dict, ent: dict, enabled: bool = True) -> bool:
+    """Attach a cached Crossref DOI only when lookup is on and the title still matches."""
+    if not enabled or not ent.get("doi"):
+        return False
+    from doi import norm as _doi_norm, ref_fields as _doi_fields  # noqa: PLC0415
+    title, _year, _has, _book = _doi_fields(ref)
+    return _doi_norm(ent.get("query_title") or "") == _doi_norm(title or "")
 
 
 def journal_names(jm: dict) -> tuple[str, str, str]:
@@ -101,8 +110,27 @@ def ref_math_inners(latex: str) -> list[str]:
     return [s.inner for s in scan_math(latex) if s.env == "$" and s.inner]
 
 
+def _math_inner_index(text: str, inner: str, pos: int) -> int:
+    """Index of a TeX math inner as a whole token at/after pos, not a substring of a word.
+
+    `$k$` must not match the `k` in Mackay (REVIEW 5.1).
+    """
+    start = pos
+    n = len(inner)
+    while True:
+        i = text.find(inner, start)
+        if i < 0:
+            return -1
+        before = text[i - 1] if i else ""
+        after = text[i + n] if i + n < len(text) else ""
+        if before.isalnum() or after.isalnum():
+            start = i + 1
+            continue
+        return i
+
+
 def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: list[int]) -> str:
-    """Replace each pending math inner (exact substring, in order) with inline-formula/tex-math.
+    """Replace each pending math inner (whole token, in order) with inline-formula/tex-math.
 
     N-14: tex-math only (no MathML). counter is a one-element list mutated for unique ids.
     """
@@ -113,7 +141,7 @@ def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: li
     for inner in inners:
         if not inner:
             continue
-        i = text.find(inner, pos)
+        i = _math_inner_index(text, inner, pos)
         if i < 0:
             break  # keep source order; remaining inners belong to later segments
         out.append(esc(text[pos:i]))
@@ -463,15 +491,25 @@ def meta_label(text: str, reason: str = "") -> str:
         return "Email"
     if re.search(r"https?://|www\.|\burl\b|\brepository\b|\bwebsite\b", blob):
         return "URL"
-    if re.search(r"\beditor\b", blob):
+    if re.search(r"\beditor\b", reason.casefold()):
         return "Editor"
     if re.search(r"\bversion\b", blob):
         return "Version"
     return "Front-matter note"
 
 
-def _split_kwds(text: str) -> list[str]:
-    parts = re.split(r"\s*[,;]\s*", text.strip())
+_MSC_HEAD = re.compile(
+    r"^(?:(?:\d{4}\s+)?(?:mathematics subject classification|msc)(?:\s*\d{4})?\s*:?\s*)", re.I)
+_PACS_HEAD = re.compile(r"^(?:pacs(?:\s+numbers)?\s*:?\s*)", re.I)
+
+
+def _split_kwds(text: str, kind: str = "") -> list[str]:
+    t = text.strip()
+    if kind == "MSC":
+        t = _MSC_HEAD.sub("", t, count=1)
+    elif kind == "PACS":
+        t = _PACS_HEAD.sub("", t, count=1)
+    parts = re.split(r"\s*[,;]\s*", t)
     return [p for p in parts if p]
 
 
@@ -546,9 +584,12 @@ def build(pid: str) -> str:
     cite_close = cstyle.get("close") or "]"
     doi_file = stage_dir(pid, "doi", create=False) / "doi.json"
     found = read_json(doi_file) if doi_file.exists() else {}
+    cr = CONFIG.get("crossref") or {}
+    enabled = bool(cr.get("enabled", True)) and not found.get("_disabled")
     for r in refs:
-        if (found.get(r["id"]) or {}).get("doi"):
-            r["crossref_doi"] = found[r["id"]]["doi"]
+        ent = found.get(r["id"]) or {}
+        if keep_crossref_doi(r, ent, enabled=enabled):
+            r["crossref_doi"] = ent["doi"]
     ref_ids = {r["key"]: {"id": r["id"], "label": r["label"]} for r in refs}
     walk_path = stage_dir(pid, "body", create=False) / "walk_report.json"
     body_labels = (read_json(walk_path).get("labels") or {}) if walk_path.exists() else {}
@@ -752,10 +793,10 @@ def build(pid: str) -> str:
         label = meta_label(text, reason)
         if label == "MSC":
             extra_kwds.append(
-                f"<kwd-group kwd-group-type=\"MSC\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text))}</kwd-group>")
+                f"<kwd-group kwd-group-type=\"MSC\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text, 'MSC'))}</kwd-group>")
         elif label == "PACS":
             extra_kwds.append(
-                f"<kwd-group kwd-group-type=\"PACS\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text))}</kwd-group>")
+                f"<kwd-group kwd-group-type=\"PACS\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text, 'PACS'))}</kwd-group>")
         elif label == "Running title":
             alt_titles.append(f"<alt-title alt-title-type=\"running-head\">{esc(text)}</alt-title>")
         elif label == "Running author":
