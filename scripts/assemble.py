@@ -130,6 +130,72 @@ def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: li
     return "".join(out)
 
 
+def _href_display_matches(display: str, text: str) -> bool:
+    def norm(s: str) -> str:
+        s = (s or "").replace("\u2019", "'").replace("\u2018", "'")
+        s = s.replace("\u201c", '"').replace("\u201d", '"')
+        return " ".join(s.split()).casefold()
+    a, b = norm(display), norm(text)
+    return bool(a and b and (a in b or b in a))
+
+
+def _wrap_children_in_ext_link(el, url: str) -> None:
+    link = etree.Element("ext-link")
+    link.set("ext-link-type", "uri")
+    link.set("{http://www.w3.org/1999/xlink}href", url)
+    link.text = el.text
+    el.text = None
+    for child in list(el):
+        link.append(child)
+    el.append(link)
+
+
+def _apply_source_hrefs(inner: str, latex: str, segs: list | None = None) -> str:
+    """REVIEW 2.8: a .bbl \\href{url}{title} is an ext-link on that title.
+
+    pandoc stringify keeps the title and drops the URL, so the model never tags it.
+    Wrapping adds no visible words."""
+    from src.integrity import canonical_url, source_hrefs  # noqa: PLC0415
+    hrefs = source_hrefs(latex)
+    if not hrefs or not inner:
+        return inner
+    have: set[str] = set()
+    for s in segs or []:
+        if s.get("field") == "ext-link":
+            have.add(canonical_url(s.get("text") or ""))
+        elif s.get("field") in PUB_ID:
+            typ = PUB_ID[s["field"]]
+            val = (s.get("text") or "").strip()
+            have.add(f"{typ}:{val.lower() if typ == 'doi' else val}")
+    pending = [(u, d) for u, d in hrefs if canonical_url(u) not in have]
+    if not pending:
+        return inner
+    try:
+        root = etree.fromstring(
+            f'<r xmlns:xlink="http://www.w3.org/1999/xlink">{inner}</r>'.encode("utf-8"))
+    except etree.XMLSyntaxError:
+        return inner
+    xl = "{http://www.w3.org/1999/xlink}href"
+    for e in root.iter("ext-link", "uri"):
+        have.add(canonical_url(e.get(xl) or "".join(e.itertext())))
+    for e in root.iter("pub-id"):
+        typ = e.get("pub-id-type")
+        if typ in ("doi", "arxiv"):
+            val = "".join(e.itertext()).strip()
+            have.add(f"{typ}:{val.lower() if typ == 'doi' else val}")
+    pending = [(u, d) for u, d in hrefs if canonical_url(u) not in have]
+    for el in root.iter("article-title", "chapter-title", "source"):
+        if el.find("ext-link") is not None or not pending:
+            continue
+        text = " ".join("".join(el.itertext()).split())
+        for i, (url, display) in enumerate(pending):
+            if _href_display_matches(display, text):
+                pending.pop(i)
+                _wrap_children_in_ext_link(el, url)
+                break
+    return (root.text or "") + "".join(etree.tostring(child, encoding="unicode") for child in root)
+
+
 def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: str = "]") -> str:
     segs = ref.get("segments") or [{"text": ref["text"], "field": "none", "person": 0}]
     segs = merge_given_names(segs)
@@ -242,7 +308,8 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
         out.append(f" <pub-id pub-id-type=\"doi\" assigning-authority=\"crossref\">{esc(ref['crossref_doi'])}</pub-id>")
     lang = f" xml:lang={attr(ref['language'])}" if ref.get("language") else ""
     ptype = ref.get("publication_type") or "other"
-    return f"<mixed-citation publication-type={attr(ptype)}{lang}>{''.join(out)}</mixed-citation>"
+    inner = _apply_source_hrefs("".join(out), ref.get("latex") or "", segs)
+    return f"<mixed-citation publication-type={attr(ptype)}{lang}>{inner}</mixed-citation>"
 
 
 def element_citation(ref: dict) -> str:
@@ -286,7 +353,8 @@ def element_citation(ref: dict) -> str:
         out.append(f"<ext-link ext-link-type=\"uri\" xlink:href={attr(e['url'])}>{esc(e['url'])}</ext-link>")
     if e.get("comment"):
         out.append(f"<comment>{esc(e['comment'])}</comment>")
-    return f"<element-citation publication-type={attr(e.get('publication_type') or 'other')}>{''.join(out)}</element-citation>"
+    inner = _apply_source_hrefs("".join(out), ref.get("latex") or "")
+    return f"<element-citation publication-type={attr(e.get('publication_type') or 'other')}>{inner}</element-citation>"
 
 
 def aff_xml(aff: dict, label: str | None = None) -> str:

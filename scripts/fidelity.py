@@ -82,11 +82,12 @@ def _fn_norm(t: str) -> str:
 
 
 def _fn_soft_match(src: str, xml: str) -> bool:
-    """True when src equals xml, one contains the other, or src words are an
-    in-order subsequence of xml words (cite/fig numbers and TeX dumps may insert)."""
+    """True when src equals xml, xml contains src, or src words are an in-order subsequence of
+    xml words (cite/fig numbers and TeX dumps may insert). An XML note that is only a part of
+    the source note is not a match: words were lost (REVIEW 2.8)."""
     if not src or not xml:
         return False
-    if src == xml or src in xml or xml in src:
+    if src == xml or src in xml:
         return True
     sw, xw = src.split(), xml.split()
     i = 0
@@ -184,11 +185,12 @@ def check_footnotes_identity(inv: dict, root, front: dict,
         else:
             missing.append(s[:80])
     # extras: allowlist documented rules (\url→fn already in source; \thanks in author-notes)
-    extras = []
+    extras_full = []
     for x in pool:
         if x in front_texts:
             continue
-        extras.append(x[:80])
+        extras_full.append(x)
+    extras = [x[:80] for x in extras_full]
     # Count path (legacy detail) still reported
     fns_body = [fn for fn in root.findall(".//fn-group/fn")
                 if not any((a.tag.split("}")[-1] if "}" in (a.tag or "") else a.tag) == "title-group"
@@ -199,12 +201,15 @@ def check_footnotes_identity(inv: dict, root, front: dict,
               + (f"; missing {len(missing)}" if missing else "")
               + (f"; extra {len(extras)}" if extras else ""))
     ok = not missing and not extras
-    # count-explained pass: if identity soft-failed but counts match, keep prior behaviour as warn-ish
+    # count-explained pass: extras that might be \\thanks author-notes duplication.
+    # A truncated extra (a proper part of a front note) is a lost word (REVIEW 2.8).
     count_ok = len(fns_body) + in_front == inv.get("footnotes")
     if not ok and count_ok and not missing:
-        # only extras that might be \thanks author-notes duplication — treat as ok with detail
-        ok = True
-        detail += " (extras excused by count match)"
+        truncated = [x for x in extras_full
+                     if any(x != ft and _fn_soft_match(x, ft) for ft in front_texts)]
+        if not truncated:
+            ok = True
+            detail += " (extras excused by count match)"
     data = {"missing": missing[:10], "extra": extras[:10]}
     label_mismatches = []
     pdf_warn = []
@@ -342,9 +347,29 @@ def check_footnotes_identity(inv: dict, root, front: dict,
             data["label_id_mismatches"] = label_id_problems
             detail += "; LABEL/ID mismatch " + ", ".join(label_id_problems[:5])
 
+    # Mark vs note: the mark printed at a callout (<xref> text) is the label of the note it opens.
+    # Two labels swapped, or a note relabelled, leaves the marks in the text behind (REVIEW 2.10).
+    mark_problems = []
+    if root is not None:
+        fn_labels = {}
+        for fn in root.iter("{*}fn", "fn"):
+            lab_el = fn.find("{*}label")
+            if fn.get("id") and lab_el is not None:
+                fn_labels[fn.get("id")] = " ".join("".join(lab_el.itertext()).split())
+        for xref in root.iter("{*}xref", "xref"):
+            if xref.get("ref-type") not in ("fn", "author-notes"):
+                continue
+            mark = " ".join("".join(xref.itertext()).split())
+            rids = (xref.get("rid") or "").split()
+            if mark and len(rids) == 1 and rids[0] in fn_labels and fn_labels[rids[0]] != mark:
+                mark_problems.append(f"mark {mark!r} opens {rids[0]} labelled {fn_labels[rids[0]]!r}")
+    if mark_problems:
+        data["mark_label_mismatches"] = mark_problems[:20]
+        detail += "; MARK/LABEL mismatch " + ", ".join(mark_problems[:5])
+
     data["missing"] = missing[:10]
     data["extra"] = extras[:10]
-    hard_fn = (not ok) or bool(callout_problems) or bool(label_id_problems)
+    hard_fn = (not ok) or bool(callout_problems) or bool(label_id_problems) or bool(mark_problems)
     if hard_fn:
         ok = False
         data["level"] = "error"
@@ -373,7 +398,7 @@ def check_placement(flat_tex: str, root) -> dict:
     # also: every top-level back sec after app is fine; we only fail body misplacement
     ok = not body_bad
     detail = ("ok" if ok else f"declaration sec(s) still in body: {body_bad}")
-    return check("placement", ok, detail)
+    return check("placement", ok, detail, {"level": "info" if ok else "error", "problems": body_bad})
 
 
 
@@ -532,7 +557,9 @@ def _citation_text_outside_ids(cite) -> str:
             parent = parent.getparent()
         if not skip:
             bits.append(str(t))
-    return "".join(bits)
+    # element-citation fields are separate words (REVIEW 1.9); mixed-citation is printed text
+    tag = cite.tag.split("}")[-1] if isinstance(cite.tag, str) else ""
+    return (" " if tag == "element-citation" else "").join(bits)
 
 
 def check_ref_ids(root) -> dict:
@@ -1038,12 +1065,20 @@ def check_tex_leaks(root) -> dict:
                  {"level": "error" if problems else "info", "problems": problems[:20]})
 
 
-def check_enumerator_xrefs(root) -> dict:
-    """CHK-10: same links.enumerator_rule on disp-formula xrefs of the final XML (warn)."""
+def check_enumerator_xrefs(root, source_counts: dict | None = None) -> dict:
+    """CHK-10: same links.enumerator_rule on disp-formula xrefs of the final XML (warn).
+
+    source_counts (target id → how many \\ref/\\eqref the source writes to it): a target linked no
+    more often than the source links it has only source links, which are not hand-typed numbers
+    and are never judged (REVIEW 1.8: "(28) and (29) hold trivially" written with \\eqref)."""
     bad = []
     if root is None:
         return check("enumerator_xrefs", True, "no root", {"level": "info"})
-    for xref in root.findall(".//{*}xref[@ref-type='disp-formula']"):
+    xrefs = root.findall(".//{*}xref[@ref-type='disp-formula']")
+    if source_counts is not None:
+        per_rid = Counter(x.get("rid") or "" for x in xrefs)
+        xrefs = [x for x in xrefs if per_rid[x.get("rid") or ""] > source_counts.get(x.get("rid") or "", 0)]
+    for xref in xrefs:
         # the same block text links.py judged when it made (or skipped) the link
         context = links_mod.block_context(xref, "element")
         if context is None:
@@ -1201,10 +1236,10 @@ def main() -> int:
         _structure = None
     results.append(integrity_mod.check_order(
         root, flat_tex, macros=_macros, shadow=_shadow, labels=_labels, as_error=True,
-        structure=_structure or {}, heading_commands=heading_commands,
+        structure=_structure or {}, heading_commands=heading_commands, refs=refs,
     ))
     results.append(integrity_mod.check_float_units(
-        root, flat_tex, inv, shadow=_shadow, cells_as_error=True,
+        root, flat_tex, inv, shadow=_shadow, cells_as_error=True, labels=_labels,
     ))
     results.append(integrity_mod.check_mathml_numbers(
         root, shadow=_shadow, ordered_as_error=True,
@@ -1244,6 +1279,13 @@ def main() -> int:
         + (f" + {marks} author/affiliation marks read by the front stage" if marks else "") + "; "
         f"{len(absent)} absent, {len(changed)} changed, {len(duplicated)} placed twice; {mathml} with MathML, {len(formula_tokens) - mathml} tex-math only",
         {"absent": absent, "changed": changed, "duplicated": duplicated}))
+    _formulas_path = stage_dir(pid, "formulas", create=False) / "formulas.json"
+    if _formulas_path.exists():
+        results.append(integrity_mod.check_formula_mathml(
+            root, tokens, read_json(_formulas_path), call_logs_dir=paper_dir(pid) / "00_api_call_logs"))
+    else:
+        results.append(check("formula_mathml", False, f"NOT CHECKED: no {rel(_formulas_path)}"))
+    results.append(integrity_mod.check_disp_labels(root, tokens, flat_tex))
 
     # ---- citations
     cite_tokens = [d for d in tokens.values() if d["kind"] == "CITE"]
@@ -1259,6 +1301,8 @@ def main() -> int:
                          f" + {math_cites} inside formulas; "
                          f"{xref_bibr} bibr links in JATS; {len(unknown)} keys with no reference",
                          {"unknown": unknown}))
+    _xref_check = integrity_mod.check_xref_targets(root, flat_tex, refs, walk.get("labels") or {})
+    results.append(_xref_check)
 
     # ---- references (CHK-05 / FIX-14h / CHK-13 / N-14)
     ref_els = root.findall(".//ref-list/ref")
@@ -1266,6 +1310,7 @@ def main() -> int:
     els_by_id = {el.get("id"): el for el in ref_els if el.get("id")}
     src_entries = integrity_mod.load_structured_entries(pid, refs)
     mismatched = []
+    ref_field_problems: dict[str, list[str]] = {}
     unicode_lost = []
     for rid, r in refs_by_id.items():
         el = els_by_id.get(rid)
@@ -1276,8 +1321,11 @@ def main() -> int:
             # FIX-14h / CHK-05: independent oracle (texutil.tex_text), not latex_to_text
             entry = src_entries.get(r.get("key"))
             lost = integrity_mod.structured_ref_lost(r, entry, el)
-            if lost:
+            field_problems = integrity_mod.structured_ref_field_problems(entry, el)
+            if lost or field_problems:
                 mismatched.append(r["key"])
+            if field_problems:
+                ref_field_problems[r["key"]] = field_problems
             # CHK-13: non-ASCII letters from source must appear in the XML ref
             if entry is not None:
                 from src.texutil import tex_text as _tex_text
@@ -1334,7 +1382,7 @@ def main() -> int:
     results.append(check("references", id_join_ok and not mismatched,
                          f"{expected_refs} entries in source, {len(ref_els)} <ref> in JATS, {tagged} tagged into fields; "
                          f"{len(mismatched)} with text differing from the source",
-                         {"mismatched": mismatched}))
+                         {"mismatched": mismatched, "field_problems": ref_field_problems}))
     results.append(check("unicode", not unicode_lost,
                          f"{len(unicode_lost)} references lost non-ASCII letters from the source",
                          {"lost": unicode_lost}))
@@ -1362,6 +1410,7 @@ def main() -> int:
                          f"{inv.get('subfigures', 0)} sub-figures; "
                          f"JATS: {len(figs)} figures ({len(groups)} fig-group with {len(subs)} sub-figures), {len(graphics)} graphics, "
                          f"{len(captions)} captions; {sum(1 for f in figs if f.find('label') is not None)} numbered"))
+    results.append(integrity_mod.check_graphics(root, flat_tex))
     tables = root.findall(".//table")
     results.append(check("tables", len(tables) >= inv["tabulars"], f"source: {inv['tabulars']} tabular, JATS: {len(tables)} <table>"))
     # CHK-08 (+N-11): identity of footnote texts; labels vs N-10 plan; PDF marks warn
@@ -1424,11 +1473,13 @@ def main() -> int:
                          {"level": "error" if not hc_ok else "info",
                           "unlocated": unlocated_h, "unused": unused_h, "used_missing": used_missing}))
     src_front = front_mod.front_source(flat_tex, structure_json)
+    results.append(integrity_mod.check_urls(root, flat_tex, src_front["preamble_commands"]))
     results.append(check_front_dupes(root, "\n".join(src_front["preamble_commands"]) + "\n" + src_front["region"]))
     results.append(check_unused_excuses(front, flat_tex, root))
     results.append(check_authors(front, flat_tex, root))
+    results.append(integrity_mod.check_front_order(root, front, flat_tex))
     results.append(check_tex_leaks(root))
-    results.append(check_enumerator_xrefs(root))
+    results.append(check_enumerator_xrefs(root, _xref_check["data"]["source_counts"]))
     for h in structure_json.get("headings", []):
         if h.get("printed_label") and h.get("label") and clean(h["printed_label"]) != clean(h["label"]):
             excused_list.append({"stage": "structure", "text": f"section number {h['printed_label']} → {h['label']}",
@@ -1485,10 +1536,8 @@ def main() -> int:
         # not checked is not passed: the printed numbers were never compared
         results.append(check("printed", False, "NOT CHECKED: no arXiv PDF in data/input/ or no pdftotext"))
         # the caption-label comparison never stops a paper on its own when there is nothing to compare
-        results.append(check("pdf_labels", True, "not compared: no arXiv PDF in data/input/ or no pdftotext",
-                             {"level": "info", "confirmed": [], "notes": ["no PDF text"], "per_type": {}}))
-        results.append(check("xref_form", True, "not compared: no arXiv PDF in data/input/ or no pdftotext",
-                             {"level": "info", "confirmed": [], "notes": ["no PDF text"]}))
+        results.append(check("pdf_labels", False, "NOT CHECKED: no arXiv PDF in data/input/ or no pdftotext"))
+        results.append(check("xref_form", False, "NOT CHECKED: no arXiv PDF in data/input/ or no pdftotext"))
 
     # ---- heading levels vs the PDF outline: informational, never fails a paper (src/pdf_outline.py)
     oc = pdf_outline.compare(structure_json.get("headings", []), pdf_outline.read_outline(pdf) if pdf.exists() else None)
@@ -1515,9 +1564,8 @@ def main() -> int:
         except Exception:
             n_pages = 0
         n_calls = (n_pages + heading_pages.PAGES_PER_CALL - 1) // heading_pages.PAGES_PER_CALL if n_pages else 0
-        results.append(check("pdf_heading_recall", True,
-                             f"not compared: model calls off ({n_pages} pages, {n_calls} calls)",
-                             {"level": "info"}))
+        results.append(check("pdf_heading_recall", False,
+                             f"not compared: model calls off ({n_pages} pages, {n_calls} calls)"))
     except (llm.ModelFailed, llm.Degenerate) as err:
         results.append(check("pdf_heading_recall", False, str(err)))
 
@@ -1534,7 +1582,7 @@ def main() -> int:
     # CHK-15 integrity_report.json
     irep = integrity_mod.build_integrity_report(
         pid, root, flat_tex, results,
-        xml_sha256=report["xml_sha256"], shadow=_shadow,
+        xml_sha256=report["xml_sha256"], shadow=_shadow, excused=excused_list,
     )
     write_json(stage_dir(pid, "fidelity") / "integrity_report.json", irep)
     for r in results:
