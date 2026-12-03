@@ -36,6 +36,7 @@ Usage:
 
 import json
 import mimetypes
+import os
 import shutil
 import sys
 import threading
@@ -185,38 +186,47 @@ class ApiLogger:
         if extra:
             call_data.update(extra)
 
-        with open(folder_path / "call.json", "w", encoding="utf-8") as f:
-            json.dump(call_data, f, indent=2, ensure_ascii=False)
-            f.write("\n")
-
-        if files:
-            for filename, content in files.items():
-                file_path = folder_path / filename
-
-                if content is None:
-                    continue
-
-                file_path.parent.mkdir(parents=True, exist_ok=True)
-
-                if isinstance(content, (dict, list)):
-                    with open(file_path, "w", encoding="utf-8") as f:
-                        json.dump(content, f, indent=2, ensure_ascii=False)
-                        f.write("\n")
-
-                elif isinstance(content, str) and _is_existing_file(content):
-                    shutil.copy2(content, file_path)
-
-                elif isinstance(content, str):
-                    with open(file_path, "w", encoding="utf-8") as f:
-                        f.write(content)
-                        if not content.endswith("\n"):
-                            f.write("\n")
-
-                elif isinstance(content, bytes):
-                    with open(file_path, "wb") as f:
-                        f.write(content)
+        # call.json is written last and atomically (temporary file + os.replace): a log that has
+        # one is complete, and a kill mid-write never leaves a cut call.json behind. It is
+        # written even when one of the other files fails, so the call is never invisible.
+        try:
+            self._write_files(folder_path, files)
+        finally:
+            tmp = folder_path / f".call.json.{os.getpid()}.{threading.get_ident()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(call_data, f, indent=2, ensure_ascii=False)
+                f.write("\n")
+            os.replace(tmp, folder_path / "call.json")
 
         return folder_path
+
+    @staticmethod
+    def _write_files(folder_path, files):
+        for filename, content in (files or {}).items():
+            file_path = folder_path / filename
+
+            if content is None:
+                continue
+
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+
+            if isinstance(content, (dict, list)):
+                with open(file_path, "w", encoding="utf-8") as f:
+                    json.dump(content, f, indent=2, ensure_ascii=False)
+                    f.write("\n")
+
+            elif isinstance(content, str) and _is_existing_file(content):
+                shutil.copy2(content, file_path)
+
+            elif isinstance(content, str):
+                with open(file_path, "w", encoding="utf-8") as f:
+                    f.write(content)
+                    if not content.endswith("\n"):
+                        f.write("\n")
+
+            elif isinstance(content, bytes):
+                with open(file_path, "wb") as f:
+                    f.write(content)
 
 
 def safe_log(logger, files_builder=None, **kwargs):

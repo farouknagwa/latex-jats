@@ -281,6 +281,96 @@ def structured_ref_lost(ref: dict, entry: dict | None, ref_el) -> list[str]:
     return sorted(lost.elements())
 
 
+def _fold_name(s: str) -> str:
+    s = unicodedata.normalize("NFKD", tex_text(s or ""))
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "", s.casefold())
+
+
+def _split_bib_names(field: str) -> tuple[list[str], bool]:
+    """Folded surnames of a .bib author/editor field, in order, and whether it ends in "and others".
+
+    Read here from the raw field ("Last, First and First Last"), not from the converter's people."""
+    names, depth, cur, i, s = [], 0, [], 0, field or ""
+    while i < len(s):
+        c = s[i]
+        depth += c == "{"
+        depth -= c == "}"
+        if depth == 0 and re.match(r"\s+and\s+", s[i:]) and s[i].isspace():
+            m = re.match(r"\s+and\s+", s[i:])
+            names.append("".join(cur))
+            cur = []
+            i += m.end()
+            continue
+        cur.append(c)
+        i += 1
+    names.append("".join(cur))
+    names = [n.strip() for n in names if n.strip()]
+    etal = bool(names) and names[-1].strip().lower() == "others"
+    if etal:
+        names = names[:-1]
+    out = []
+    for n in names:
+        if "," in n:
+            out.append(_fold_name(n.split(",", 1)[0]))
+        else:
+            toks = re.findall(r"\{[^{}]*\}|\S+", n)
+            out.append(_fold_name(toks[-1] if toks else n))
+    return out, etal
+
+
+def structured_ref_field_problems(entry: dict | None, ref_el) -> list[str]:
+    """REVIEW 2.7: a structured (.bib / biblatex) reference field by field against its source entry:
+    author / editor surnames in order, year, volume, issue, first and last page. A word bag
+    cannot see two surnames swapped or the year and volume exchanged."""
+    if entry is None or ref_el is None:
+        return []
+    fields = entry.get("fields") or {}
+    people = entry.get("people") or {}
+    problems: list[str] = []
+
+    def xml_text(tag: str) -> str | None:
+        el = ref_el.find(f".//{{*}}{tag}")
+        if el is None:
+            el = ref_el.find(f".//{tag}")
+        return None if el is None else " ".join("".join(el.itertext()).split())
+
+    for role in ("author", "editor"):
+        if people.get(role):
+            src = [_fold_name(p.get("surname") or p.get("collab") or "") for p in people[role]]
+            etal = False
+        elif fields.get(role):
+            src, etal = _split_bib_names(fields[role])
+        else:
+            continue
+        groups = [g for g in ref_el.iter("{*}person-group", "person-group")
+                  if (g.get("person-group-type") or "author") == role]
+        got = [_fold_name("".join(n.itertext())) for g in groups
+               for n in g.iter("{*}surname", "surname")]
+        if not got:
+            continue
+        n = min(len(src), len(got))
+        if not etal and len(got) != len(src) or any(
+                not (g == s or (s and g.endswith(s))) for g, s in zip(got[:n], src[:n])):
+            problems.append(f"{role} surnames {got} vs source {src}")
+    year = re.sub(r"[^0-9A-Za-z]", "", tex_text(fields.get("year") or ""))
+    got_year = xml_text("year")
+    if year and got_year is not None and not re.fullmatch(re.escape(year) + r"[a-z]?",
+                                                          re.sub(r"[^0-9A-Za-z]", "", got_year)):
+        problems.append(f"year {got_year!r} vs source {year!r}")
+    for tag, key in (("volume", "volume"), ("issue", "number"), ("issue", "issue")):
+        val = " ".join(tex_text(fields.get(key) or "").split())
+        got = xml_text(tag)
+        if val and got is not None and got != val:
+            problems.append(f"{tag} {got!r} vs source {key} {val!r}")
+    pages = [p for p in re.split(r"\s*(?:-+|–|—)\s*", tex_text(fields.get("pages") or "").strip()) if p]
+    for tag, val in zip(("fpage", "lpage"), pages):
+        got = xml_text(tag)
+        if got is not None and got != val:
+            problems.append(f"{tag} {got!r} vs source pages {fields.get('pages')!r}")
+    return problems
+
+
 def load_structured_entries(pid: str, refs: list[dict] | None = None) -> dict[str, dict]:
     """Re-parse .bib / biblatex .bbl from 01_sources (independent of element_from)."""
     from src.bibtex import parse_bib, parse_biblatex_bbl
@@ -824,7 +914,11 @@ def xml_zone_bags(root) -> dict[str, Counter]:
             " and not(ancestor::*[namespace-uri()=$m])]",
             m=MML_NS,
         )
-        joined = "".join(str(x) for x in texts)
+        # mixed-citation is printed text: a tag inside it splits no word ("2018<comment>a</comment>").
+        # element-citation has no printed text between its fields: each field is its own words, so
+        # join with a separator, never rely on the indent between <surname> and <given-names> (REVIEW 1.9).
+        sep = " " if _local(cite.tag) == "element-citation" else ""
+        joined = sep.join(str(x) for x in texts)
         if (chr(92) in joined) or ("$" in joined):
             try:
                 joined = tex_text(joined)
@@ -1679,7 +1773,12 @@ def check_words_extras(
         else:
             per_ref_src[rid] = bag_from_text(re.sub(r"\[\[ref:[^\]]+\]\]", " ", r.get("text") or ""))
 
-    report = diff(src, got_zones, allow, per_ref_src=per_ref_src)
+    # REVIEW 2.4: the bibliography's words are its own references' (per-ref zones below); they are
+    # no allowance for words inserted into the body, abstract or notes.
+    bib_bag: Counter = Counter()
+    for bag in per_ref_src.values():
+        bib_bag += bag
+    report = diff(src - bib_bag, got_zones, allow, per_ref_src=per_ref_src)
     report.shadow = shadow
 
     # Build first-50 sample
@@ -1999,8 +2098,12 @@ def _overlap_score(sw: list[str], gw: list[str]) -> float:
     return sum((Counter(sw) & Counter(gw)).values()) / max(len(sw), 1)
 
 
-def _pair_float_units(src: list[dict], xml: list[dict]) -> list[tuple[int, int | None, str]]:
-    """Label-first, then score-first caption pairing (threshold 0.75)."""
+def _pair_float_units(src: list[dict], xml: list[dict],
+                      label_ids: dict | None = None) -> list[tuple[int, int | None, str]]:
+    """Label-first, then score-first caption pairing (threshold 0.75).
+
+    label_ids (\\label key → XML id, walk_report): a source float pairs with the XML float its
+    \\label names, whatever caption that one holds (REVIEW 2.9: swapped captions or images)."""
     used_s: set[int] = set()
     used_x: set[int] = set()
     pairs: list[tuple[int, int | None, str]] = []
@@ -2009,7 +2112,8 @@ def _pair_float_units(src: list[dict], xml: list[dict]) -> list[tuple[int, int |
             for j, x in enumerate(xml):
                 if j in used_x:
                     continue
-                if _label_match_float(lab, x.get("id") or ""):
+                if _label_match_float(lab, x.get("id") or "") or (
+                        label_ids and x.get("id") and label_ids.get(lab) == x.get("id")):
                     used_s.add(i)
                     used_x.add(j)
                     pairs.append((i, j, "label"))
@@ -2144,6 +2248,93 @@ def _source_table_cell_sigs(flat_tex: str) -> list[str]:
     return sigs
 
 
+_LAYOUT_LETTERS_RE = re.compile(r"^[lcrp]$", re.I)  # a stray column-spec letter; numbers are content
+
+
+def _source_table_word_seqs(flat_tex: str) -> list[list[str]]:
+    """Per tabular / longtable, in source order: its words with numbers, row after row.
+
+    \\multirow / \\multicolumn spans and widths are layout; their content stays."""
+    from src.texutil import drop_dead_code, read_arg, tex_text as _tt  # noqa: PLC0415
+
+    text = drop_dead_code(flat_tex or "")
+    seqs: list[list[str]] = []
+    for m in re.finditer(r"\\begin\{(tabular\*?|tabularx|longtable|tabulary)\}", text):
+        env = m.group(1)
+        end = _find_env_end(text, env, m.start())
+        body = re.sub(r"\\end\{" + re.escape(env) + r"\}$", "", text[m.end():end])
+        j = 0
+        if env in ("tabularx", "tabulary", "tabular*"):
+            _, j = read_arg(body, j)
+        _, j = read_arg(body, j, optional=True)
+        _, j = read_arg(body, j)
+        body = _longtable_body_keep(body[j:])
+        body = re.sub(r"\\(?:hline|toprule|midrule|bottomrule|addlinespace)\*?(?:\[[^\]]*\])?"
+                      r"|\\cline\s*\{[^}]*\}|\\cmidrule\s*(?:\[[^\]]*\])?\s*(?:\([^)]*\))?\s*\{[^}]*\}", " ", body)
+        body = re.sub(r"\\multirow\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*(?:\[[^\]]*\])?", " ", body)
+        body = re.sub(r"\\multicolumn\s*\{[^{}]*\}\s*\{(?:[^{}]|\{[^{}]*\})*\}", " ", body)
+        plain = _tt(_mark_math_and_images(body))
+        seqs.append([w for w in word_list(plain.replace("&", " ")) if not _LAYOUT_LETTERS_RE.match(w)])
+    return seqs
+
+
+def _image_token(path: str) -> str:
+    return "qqimg" + re.sub(r"[^a-z0-9]", "", _stem_ext(path)[0].lower())
+
+
+def _mark_math_and_images(tex: str) -> str:
+    """Each formula becomes " qqmath " and each \\includegraphics " qqimg<stem> ": their places
+    count in an order check like words (a row of images swapped with a row of labels)."""
+    from src.texutil import scan_math  # noqa: PLC0415
+    parts, pos = [], 0
+    for span in scan_math(tex or ""):
+        parts.append(tex[pos:span.start] + " qqmath ")
+        pos = span.end
+    parts.append((tex or "")[pos:])
+    return _GRAPHIC_CMD_RE.sub(lambda m: " " + _image_token(m.group(2)) + " ", "".join(parts))
+
+
+def _xml_order_tokens(el) -> list[str]:
+    """Words of `el` in document order, with "qqmath" for a formula and "qqimg<stem>" for an image."""
+    out: list[str] = []
+    XL = "{http://www.w3.org/1999/xlink}href"
+
+    def walk(node):
+        if not isinstance(node.tag, str) or node.tag.startswith("{" + _MML_NS):
+            return
+        tag = _local(node.tag)
+        if tag in ("inline-formula", "disp-formula"):
+            out.append("qqmath")
+            return
+        if tag in ("graphic", "inline-graphic"):
+            if node.get("specific-use") != "web":
+                out.append(_image_token(node.get(XL) or ""))
+            return
+        if tag == "tex-math":
+            return
+        if node.text:
+            out.extend(word_list(node.text))
+        for child in node:
+            walk(child)
+            if child.tail:
+                out.extend(word_list(child.tail))
+
+    walk(el)
+    return out
+
+
+def _xml_table_word_seqs(root) -> list[list[str]]:
+    seqs: list[list[str]] = []
+    if root is None:
+        return seqs
+    for table in root.xpath("//*[local-name()='table']"):
+        words: list[str] = []
+        for cell in table.xpath(".//*[local-name()='td' or local-name()='th']"):
+            words.extend(w for w in _xml_order_tokens(cell) if not _LAYOUT_LETTERS_RE.match(w))
+        seqs.append(words)
+    return seqs
+
+
 def _xml_table_cell_sigs(root) -> list[str]:
     sigs: list[str] = []
     if root is None:
@@ -2239,8 +2430,203 @@ def _xml_ack_words(root) -> list[str]:
     return out
 
 
+_REF_CMD_RE = re.compile(r"\\(?:eq|auto|c|C|page|name|v)?ref\*?(?![A-Za-z])\s*(?=\{)")
+
+
+def _xref_token(target_id: str) -> str:
+    return "qqx" + re.sub(r"[^A-Za-z0-9]", "", target_id or "").lower()
+
+
+def source_xref_targets(tex: str, xref_ids: dict) -> list[tuple[int, int, list[str]]]:
+    """(start, end, target ids) of each \\cite / \\ref-family command in `tex`, in source order.
+
+    xref_ids = {"cite": {bib key: ref id}, "label": {\\label key: element id}}; keys with no
+    target (an unknown key, a \\nocite) give no id. Commands inside math are the caller's to skip."""
+    from src.texutil import CITE_COMMANDS, read_arg  # noqa: PLC0415
+    cite_re = re.compile(r"\\(" + "|".join(CITE_COMMANDS) + r")\*?(?![A-Za-z])")
+    cites = (xref_ids or {}).get("cite") or {}
+    labels = (xref_ids or {}).get("label") or {}
+    found = [(m.start(), "c", m) for m in cite_re.finditer(tex)] + [(m.start(), "r", m) for m in _REF_CMD_RE.finditer(tex)]
+    out = []
+    for _, kind, m in sorted(found, key=lambda x: x[0]):
+        i = m.end()
+        if kind == "c":
+            if m.group(1) == "nocite":
+                continue
+            while True:
+                opt, j = read_arg(tex, i, optional=True)
+                if opt is None:
+                    break
+                i = j
+        arg, j = read_arg(tex, i)
+        if arg is None:
+            continue
+        ids = []
+        for k in arg.split(","):
+            k = k.strip()
+            tid = (cites if kind == "c" else labels).get(k) if k else None
+            if tid:
+                ids.append(tid)
+        out.append((m.start(), j, ids))
+    return out
+
+
+def _xref_target_tokens(tex: str, xref_ids: dict) -> str:
+    """`tex` with " qqx<id> ..." written right after each \\cite / \\ref command."""
+    parts, pos = [], 0
+    for _, end, ids in source_xref_targets(tex, xref_ids):
+        parts.append(tex[pos:end])
+        parts.append(" " + " ".join(_xref_token(t) for t in ids) + " ")
+        pos = end
+    parts.append(tex[pos:])
+    return "".join(parts)
+
+
+def xref_ids_for(refs: list[dict] | None, labels: dict | None) -> dict:
+    """Target maps for source_xref_targets: references.json key→id, walk_report label→id."""
+    return {
+        "cite": {r.get("key"): r.get("id") for r in refs or [] if r.get("key") and r.get("id")},
+        "label": {k: (v or {}).get("id") for k, v in (labels or {}).items()
+                  if isinstance(v, dict) and v.get("id")},
+    }
+
+
+def _algo_words(words: list[str]) -> list[str]:
+    """Words compared inside an algorithm: keywords (for, do, then, ...) and line numbers are
+    printed by the converter, not written by the author, so they are left out on both sides; only
+    "end" stays (every \\EndFor / \\ENDIF closes a block: the steps around it keep their place)."""
+    return [w for w in words if w == "end" or (w not in ALGORITHMIC_KEYWORDS and not w.isdigit())]
+
+
+_ALGO_END_RE = re.compile(r"\\(?:END|End)(?:FOR|For|IF|If|WHILE|While|LOOP|Loop|FUNCTION|Function|PROCEDURE|Procedure|ALL|All)(?![A-Za-z])")
+
+
+def source_algorithm_words(flat_tex: str) -> list[list[str]]:
+    """Per \\begin{algorithm} float, in source order: the author's words (caption and steps),
+    formulas and \\label/\\ref keys left out; read from the source with texutil only."""
+    from src.texutil import drop_dead_code, scan_math, split_document, strip_comments  # noqa: PLC0415
+    text = flat_tex or ""
+    if re.search(r"\\begin\s*\{document\}", text):
+        text = split_document(text)[1]
+    text = drop_dead_code(strip_comments(text))
+    out = []
+    for m in re.finditer(r"\\begin\s*\{(algorithm\*?)\}\s*(?:\[[^\]]*\])?", text):
+        end = _find_env_end(text, m.group(1), m.start())
+        body = re.sub(r"\\end\s*\{algorithm\*?\}$", "", text[m.end():end])
+        parts, pos = [], 0
+        for span in scan_math(body):
+            parts.append(body[pos:span.start] + " qqmath ")
+            pos = span.end
+        parts.append(body[pos:])
+        body = re.sub(r"\\(?:label|(?:eq|auto|c|C)?ref)\s*\{[^}]*\}", " ", "".join(parts))
+        body = _ALGO_END_RE.sub(" end ", body)
+        out.append(_algo_words(word_list(tex_text(body, keep_urls=True))))
+    return out
+
+
+def xml_algorithm_words(root) -> list[list[str]]:
+    out = []
+    if root is None:
+        return out
+    for st in root.iter("{*}statement", "statement"):
+        if st.get("content-type") != "algorithm":
+            continue
+        st = copy.deepcopy(st)
+        for lab in st.findall("{*}label") + list(st.iter("{*}list-item")):
+            if _local(lab.tag) == "list-item":
+                for ln in [c for c in lab if isinstance(c.tag, str) and _local(c.tag) == "label"]:
+                    lab.remove(ln)  # line numbers
+                continue
+            lab.getparent().remove(lab)
+        out.append(_algo_words(_xml_order_tokens(st)))
+    return out
+
+
+def algorithm_order_deletions(flat_tex: str, root) -> int:
+    """REVIEW 2.6: words of each algorithm in source order (both ways: a step moved, dropped or
+    added counts). Floats pair in order; different counts compare the concatenation."""
+    src, xml = source_algorithm_words(flat_tex), xml_algorithm_words(root)
+    if len(src) != len(xml):
+        src, xml = [[w for a in src for w in a]], [[w for a in xml for w in a]]
+    return sum(_seq_source_deletions(s, x) + _seq_source_deletions(x, s) for s, x in zip(src, xml))
+
+
+def source_xref_target_counts(flat_tex: str, xref_ids: dict) -> Counter:
+    """How many times the source links each target: \\cite keys and \\ref labels of the document
+    body outside math and outside thebibliography (those stay TeX or belong to the references)."""
+    import bisect  # noqa: PLC0415
+    from src.texutil import drop_dead_code, find_env, scan_math, split_document, strip_comments  # noqa: PLC0415
+    text = flat_tex or ""
+    if re.search(r"\\begin\s*\{document\}", text):
+        text = split_document(text)[1]
+    text = drop_dead_code(strip_comments(text))
+    bib = find_env(text, "thebibliography")
+    if bib:
+        text = text[:bib[0]] + " " * (bib[3] - bib[0]) + text[bib[3]:]
+    spans = [(s.start, s.end) for s in scan_math(text)]
+    starts = [a for a, _ in spans]
+    out: Counter = Counter()
+    for start, _, ids in source_xref_targets(text, xref_ids):
+        k = bisect.bisect_right(starts, start) - 1
+        if k >= 0 and spans[k][0] <= start < spans[k][1]:
+            continue
+        out.update(ids)
+    return out
+
+
+def xml_xref_target_counts(root) -> Counter:
+    """Link targets of the article's <xref>s (each rid once per xref; footnote marks and links
+    inside the reference list left out)."""
+    out: Counter = Counter()
+    if root is None:
+        return out
+    for x in root.iter("{*}xref", "xref"):
+        if x.get("ref-type") == "fn" or any(_local(a.tag) == "ref-list" for a in x.iterancestors()):
+            continue
+        out.update((x.get("rid") or "").split())
+    return out
+
+
+def check_xref_targets(root, flat_tex: str, refs: list[dict] | None, labels: dict | None) -> dict:
+    """REVIEW 2.2: every source \\cite key and \\ref label is a link to its own target.
+
+    The source names the target (references.json key → id, walk_report label → id); the XML must
+    hold at least as many links to each target as the source has (links adds links for hand-typed
+    numbers, never removes one). A retargeted link loses one from its old target. Order inside the
+    running text is CHK-02's (qqx tokens)."""
+    xref_ids = xref_ids_for(refs, labels)
+    # Independent of the walker's label registry: a figure/table \label belongs to the float whose
+    # caption is that float's caption in the source (pairing by caption words only).
+    wrong_float: list[str] = []
+    src_units, xml_units = _source_float_units(flat_tex), _xml_float_units(root)
+    for i, j, how in _pair_float_units(src_units, xml_units):
+        if j is None or not how.startswith("cap"):
+            continue
+        cap_id = xml_units[j].get("id")
+        for lab in src_units[i].get("labels") or []:
+            reg = xref_ids["label"].get(lab)
+            if cap_id and reg and reg != cap_id and reg.rstrip("0123456789") == cap_id.rstrip("0123456789"):
+                wrong_float.append(f"\\label{{{lab}}} is registered as {reg}, but its caption is {cap_id}'s")
+                xref_ids["label"][lab] = cap_id
+    src = source_xref_target_counts(flat_tex, xref_ids)
+    got = xml_xref_target_counts(root)
+    lost = src - got
+    ok = not lost and not wrong_float
+    return {
+        "check": "xref_targets",
+        "ok": ok,
+        "detail": (f"{sum(src.values())} source \\cite/\\ref target(s), {sum(got.values())} xref target(s) in JATS; "
+                   f"{sum(lost.values())} source link(s) missing"
+                   + (f": {', '.join(f'{k}×{v}' for k, v in sorted(lost.items())[:10])}" if lost else "")
+                   + (f"; {len(wrong_float)} label(s) on the wrong float: {'; '.join(wrong_float[:4])}" if wrong_float else "")),
+        "data": {"level": "info" if ok else "error", "lost": dict(lost), "wrong_float": wrong_float,
+                 "source_counts": dict(src)},
+    }
+
+
 def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = None,
-                              heading_commands: list | None = None
+                              heading_commands: list | None = None,
+                              xref_ids: dict | None = None, info: dict | None = None,
                               ) -> tuple[int, int]:
     """CHK-02 main + ack prose streams.
 
@@ -2355,6 +2741,20 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
                 out.append(f" qqfn{qqfn_i} ")
                 i = j3 if j3 else j2
     src_tex = "".join(out)
+    if xref_ids is not None:
+        # Formula positions (REVIEW 2.5): every formula is one "qqmath" token on both sides, so a
+        # formula dropped or moved between words is a deletion; its \cite / \ref (no link in math) go with it.
+        from src.texutil import scan_math as _scan_math  # noqa: PLC0415
+        parts, pos = [], 0
+        for span in _scan_math(src_tex):
+            parts.append(src_tex[pos:span.start])
+            parts.append(" qqmath ")
+            pos = span.end
+        parts.append(src_tex[pos:])
+        src_tex = "".join(parts)
+        # Cross-reference targets (REVIEW 2.2): each \cite key / \ref label becomes "qqx<target id>"
+        # right after its command, so a link pointing at another target is a deletion.
+        src_tex = _xref_target_tokens(src_tex, xref_ids)
     src_tex = _strip_inline_math_tex(src_tex)
     src_tex = re.sub(
         r"\\begin\{(?:equation|align|gather|multline|eqnarray|flalign|displaymath)\*?\}"
@@ -2395,10 +2795,16 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
                 main.append(f"qqfn{m.group(1)}" if m else "qqfn")
             else:
                 main.extend(word_list("".join(el.itertext())))
+                if xref_ids is not None:
+                    main.extend(_xref_token(r) for r in (el.get("rid") or "").split())
             return
         if tag in ("fn-group", "ref-list", "fn"):
             return
         if tag in ("disp-formula", "inline-formula"):
+            if xref_ids is not None:
+                main.append("qqmath")
+                if info is not None:
+                    info.setdefault("formula_ids", []).append(el.get("id") or "")
             return
         if el.text:
             main.extend(word_list(el.text))
@@ -2438,7 +2844,8 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
 
 def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool = False,
                 as_error: bool = True, labels: dict | None = None,
-                structure: dict | None = None, heading_commands: list | None = None) -> dict:
+                structure: dict | None = None, heading_commands: list | None = None,
+                refs: list[dict] | None = None) -> dict:
     """CHK-02 (CP4): full order — main prose + formula labels + float captions + ack.
 
     Cross-float SequenceMatcher order is NOT gated (floats relocate to first-ref).
@@ -2448,13 +2855,42 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
     Promoted to error when as_error and not shadow.
     """
     by_seg: dict[str, int] = {}
+    crashed = ""
+    info: dict = {}
+    xref_ids = xref_ids_for(refs, labels) if refs is not None else None
     try:
         d_prose, d_ack = _body_main_order_deletions(
-            flat_tex, root, structure=structure, heading_commands=heading_commands)
-    except Exception:
+            flat_tex, root, structure=structure, heading_commands=heading_commands,
+            xref_ids=xref_ids, info=info)
+    except Exception as err:  # REVIEW 2.12: a check that could not run has not passed
         d_prose, d_ack = 0, 0
+        crashed = f"main prose order not compared: {type(err).__name__}: {err}"
     by_seg["main_prose"] = d_prose
     by_seg["ack"] = d_ack
+    # REVIEW 2.5: formulas of the main stream keep source order. Token numbers (XJATSINL0032X →
+    # inl0032) come from one counter normalize advances through the source, so any two formulas
+    # in the wrong order break the rise.
+    # Floats, notes and algorithms move as a whole, so the rise is checked inside each of them too;
+    # a theorem or proof (statement) stays where the source has it: its formulas are main stream.
+    groups: dict[int, list[int]] = {}
+    if root is not None:
+        for el in root.iter("{*}disp-formula", "{*}inline-formula"):
+            m = re.search(r"(\d+)$", el.get("id") or "")
+            anc = [a for a in el.iterancestors() if _local(a.tag) in
+                   ("fig", "table-wrap", "fn", "boxed-text", "ref-list", "front")
+                   or (_local(a.tag) == "statement" and a.get("content-type") == "algorithm")]
+            if not m or (anc and _local(anc[0].tag) in ("ref-list", "front")):
+                continue
+            # a table's caption is printed above it in JATS, below it in most sources
+            region = next((_local(a.tag) for a in el.iterancestors()
+                           if _local(a.tag) in ("caption", "thead", "tbody", "table-wrap-foot")), "")
+            groups.setdefault((id(anc[0]) if anc else 0, region), []).append(int(m.group(1)))
+    by_seg["formula_order"] = sum(_seq_source_deletions(sorted(g), g) for g in groups.values())
+    try:
+        by_seg["algorithm"] = algorithm_order_deletions(flat_tex, root)
+    except Exception as err:
+        by_seg["algorithm"] = 0
+        crashed = crashed or f"algorithm order not compared: {type(err).__name__}: {err}"
     from src.texutil import drop_dead_code
     text = drop_dead_code(flat_tex or "")
     text_nofloat = re.sub(
@@ -2526,7 +2962,7 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
     # float caption bag (enriched pairing)
     src_units = _source_float_units(flat_tex)
     xml_units = _xml_float_units(root)
-    pairs = _pair_float_units(src_units, xml_units)
+    pairs = _pair_float_units(src_units, xml_units, xref_ids_for(None, labels)["label"])
     d_float = 0
     unpaired = 0
     details = []
@@ -2548,9 +2984,11 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
             details.append({"src_i": i, "xml_id": x.get("id"), "miss_n": n,
                             "miss": dict(bag_miss.most_common(8)), "how": how})
 
-    total = d_prose + d_ack + d_main + d_float
-    problems = total > 0 or unpaired > 0
-    if shadow:
+    total = d_prose + d_ack + d_main + d_float + by_seg["formula_order"] + by_seg["algorithm"]
+    problems = total > 0 or unpaired > 0 or bool(crashed)
+    if crashed:  # not compared is not passed, in every mode
+        level, ok = "error", False
+    elif shadow:
         level, ok = "info", True
     elif problems and as_error:
         level, ok = "error", False
@@ -2564,9 +3002,11 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
         "ok": ok,
         "detail": (
             f"CHK-02 order_deletions={total} unpaired={unpaired} by_segment={nonzero}"
+            + (f"; {crashed}" if crashed else "")
             + (" [error]" if problems and as_error and not shadow else "")
         ),
         "data": {
+            "crashed": crashed,
             "level": level,
             "order_deletions": total,
             "order_by_segment": by_seg,
@@ -2578,7 +3018,7 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
 
 
 def check_float_units(root, flat_tex: str, inv: dict | None = None, *, shadow: bool = False,
-                      cells_as_error: bool = True) -> dict:
+                      cells_as_error: bool = True, labels: dict | None = None) -> dict:
     """CHK-04 (CP4): enriched float caption pairing + table cell bag (layout stripped).
 
     Caption missing words → error. Cell bag missing → error when cells_as_error.
@@ -2587,7 +3027,7 @@ def check_float_units(root, flat_tex: str, inv: dict | None = None, *, shadow: b
     cell_warns = []
     src_units = _source_float_units(flat_tex)
     xml_units = _xml_float_units(root)
-    pairs = _pair_float_units(src_units, xml_units)
+    pairs = _pair_float_units(src_units, xml_units, xref_ids_for(None, labels)["label"])
     for i, j, how in pairs:
         s = src_units[i]
         src_panels = _source_panel_labels(s.get("body") or "", s.get("kind") or "")
@@ -2640,19 +3080,21 @@ def check_float_units(root, flat_tex: str, inv: dict | None = None, *, shadow: b
             "src_n": sum(sbag.values()),
             "xml_n": sum(xbag.values()),
         })
-    # Ordered cell signatures catch reorder mutations when content multiset matches.
-    # Multiset mismatches are left to the word-bag check (signature splits differ
-    # across source/XML on clean papers — never gate on that alone).
-    ssigs = _source_table_cell_sigs(flat_tex)
-    xsigs = _xml_table_cell_sigs(root)
-    if ssigs and xsigs and Counter(ssigs) == Counter(xsigs):
-        d_ord = _seq_source_deletions(ssigs, xsigs)
+    # REVIEW 2.3: every table's words in source order, numbers included, table by table (no
+    # multiset gate): two cells swapped, a row moved or a number changed is a deletion.
+    sseqs = _source_table_word_seqs(flat_tex)
+    xseqs = _xml_table_word_seqs(root)
+    if len(sseqs) != len(xseqs):
+        sseqs, xseqs = [[w for t in sseqs for w in t]], [[w for t in xseqs for w in t]]
+    for k, (s, x) in enumerate(zip(sseqs, xseqs)):
+        d_ord = _seq_source_deletions(s, x)
         if d_ord:
             cell_warns.append({
                 "miss_n": d_ord,
-                "miss": {"cell_sig_order": d_ord},
-                "src_n": len(ssigs),
-                "xml_n": len(xsigs),
+                "miss": {"cell_word_order": d_ord},
+                "table": k,
+                "src_n": len(s),
+                "xml_n": len(x),
             })
 
     has_cap = bool(problems)
@@ -2970,6 +3412,506 @@ def check_mathml_numbers(root, *, shadow: bool = False, ordered_as_error: bool =
             "ordered_as_error": ordered_as_error,
         },
     }
+
+
+# ---- REVIEW 2.1: MathML vs TeX -------------------------------------------------------------
+
+# function names LaTeX prints in upright letters (\min -> "min")
+_TEX_FUNCTION_NAMES = frozenset({
+    "sin", "cos", "tan", "cot", "sec", "csc", "log", "ln", "lg", "exp", "max", "min", "sup", "inf", "lim",
+    "liminf", "limsup", "det", "arg", "dim", "ker", "deg", "gcd", "hom", "Pr", "mod", "bmod", "pmod",
+    "sinh", "cosh", "tanh", "coth", "arcsin", "arccos", "arctan", "argmax", "argmin",
+})
+# commands whose next N braced arguments print nothing in the formula (names, colours, sizes, keys)
+_TEX_SILENT_ARGS = {
+    "label": 1, "ref": 1, "eqref": 1, "tag": 1, "color": 1, "textcolor": 1, "hspace": 1, "vspace": 1,
+    "mspace": 1, "rule": 2, "raisebox": 1, "scalebox": 1, "resizebox": 2, "colorbox": 1, "fcolorbox": 2,
+    "cite": 1, "citep": 1, "citet": 1, "end": 1,
+}
+_MATH_ALNUM_EXTRA = "ℝℕℤℚℂℍℙℒℱℋℬℰℳℐℛℭℌℑℜℨ"  # letterlike forms of \mathbb / \mathcal / \mathfrak letters
+_MINUS_CHARS = "-\u2212\u2013"
+
+
+def _count_math_char(out: Counter, ch: str) -> None:
+    if "a" <= ch <= "z" or "A" <= ch <= "Z" or "0" <= ch <= "9" or ch in "+=<>":
+        out[ch] += 1
+    elif ch in _MINUS_CHARS:
+        out["-"] += 1
+
+
+def tex_math_tokens(tex: str) -> Counter:
+    """Latin letters, digits and + − = < > a TeX formula prints, read from the TeX alone.
+
+    Command names print nothing (\\alpha, \\frac), except function names (\\min prints "min");
+    the arguments of label/ref/colour/size commands and environment names print nothing."""
+    from src.texutil import read_arg  # noqa: PLC0415
+    s = re.sub(r"(?<!\\)%[^\n]*", "", tex or "")
+    s = re.sub(r"\\not\s*[=<>]", " ", s)  # \not= prints ≠
+    keep: list[str] = []
+    i, n = 0, len(s)
+    while i < n:
+        if s[i] != "\\":
+            keep.append(s[i])
+            i += 1
+            continue
+        m = re.match(r"\\([A-Za-z]+)\*?", s[i:])
+        if not m:
+            i += 2  # \{ \, \\ ...: a symbol or spacing, never a letter or digit
+            continue
+        name = m.group(1)
+        i += m.end()
+        if name in _TEX_FUNCTION_NAMES:
+            keep.append(" " + name + " ")
+        if name == "begin":
+            env, j = read_arg(s, i)
+            if env is None:
+                continue
+            i = j
+            _, i = read_arg(s, i, optional=True)
+            if env.strip() in ("array", "tabular", "subarray", "alignat", "alignat*"):
+                _, i = read_arg(s, i)  # column spec / column count
+            continue
+        for _ in range(_TEX_SILENT_ARGS.get(name, 0)):
+            _, i = read_arg(s, i, optional=True)
+            arg, j = read_arg(s, i)
+            if arg is None:
+                break
+            i = j
+    out: Counter = Counter()
+    for ch in "".join(keep):
+        _count_math_char(out, ch)
+    return out
+
+
+def mathml_tokens(math_el) -> Counter:
+    """The same tokens as tex_math_tokens, read from a MathML element (math alphanumerics folded)."""
+    out: Counter = Counter()
+    if math_el is None:
+        return out
+    for t in math_el.xpath(".//text()[not(ancestor::*[local-name()='annotation' or local-name()='annotation-xml'])]"):
+        for ch in str(t):
+            if 0x1D400 <= ord(ch) <= 0x1D7FF or ch in _MATH_ALNUM_EXTRA:
+                ch = unicodedata.normalize("NFKC", ch)
+            _count_math_char(out, ch)
+    return out
+
+
+def mathml_signature(math_el) -> list:
+    """Element names, attributes (ids aside) and text of a MathML tree, in document order."""
+    if math_el is None:
+        return []
+    out = []
+    for e in math_el.iter():
+        if not isinstance(e.tag, str):
+            continue
+        out.append((_local(e.tag), tuple(sorted((k, v) for k, v in e.attrib.items() if k != "id")),
+                    (e.text or "").strip(), (e.tail or "").strip() if e is not math_el else ""))
+    return out
+
+
+DETERMINISTIC_ENGINES = frozenset({"pandoc", "latexmlmath", "rule"})
+
+
+def accepted_formula_rewrites(call_logs_dir: Path | None) -> dict[str, set[str]]:
+    """token → TeX rewrites the formulas model returned in a call that succeeded (00_api_call_logs)."""
+    import json  # noqa: PLC0415
+    out: dict[str, set[str]] = {}
+    if call_logs_dir is None or not Path(call_logs_dir).is_dir():
+        return out
+    for d in sorted(Path(call_logs_dir).iterdir()):
+        try:
+            call = json.loads((d / "call.json").read_text(encoding="utf-8"))
+            if call.get("step") != "formulas" or call.get("status") != "success":
+                continue
+            reply = json.loads((d / "response_text.txt").read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for f in reply.get("formulas") or []:
+            tok = str(f.get("token") or "").strip("[] ")
+            if tok and f.get("tex_for_mathml"):
+                out.setdefault(tok, set()).add(f["tex_for_mathml"])
+    return out
+
+
+def check_formula_mathml(root, tokens: dict, formulas: dict, *, call_logs_dir: Path | None = None) -> dict:
+    """REVIEW 2.1: every formula's MathML is the formula stage's for that exact TeX, from a
+    deterministic engine or an accepted model call, and prints the TeX's letters, digits and signs.
+
+    1. formulas.json (09_formulas) holds MathML for the token → the final XML has MathML for that
+       formula, equal to it element by element (a later stage changed or dropped nothing);
+       no MathML there → none in the XML.
+    2. engine pandoc / latexmlmath / rule; or "model" with source_tex = the token's TeX and the
+       rewrite answered by a successful formulas call in the call logs.
+    3. independent of every converter: the multiset of Latin letters, digits and + − = < > of the
+       tex-math equals that of the MathML, both ways (a changed sign, letter or number, a lost <mn>)."""
+    problems: list[str] = []
+    by_id: dict[str, list] = {}
+    for el in root.iter("disp-formula", "inline-formula"):
+        if el.get("id") and not any(_local(a.tag) == "ref-list" for a in el.iterancestors()):
+            by_id.setdefault(el.get("id"), []).append(el)
+    rewrites = None
+    n = with_mml = 0
+    for tok, d in (tokens or {}).items():
+        if d.get("kind") not in ("DISP", "INL"):
+            continue
+        fid = tok[5:-1].lower()
+        els = by_id.get(fid) or [e for k, v in by_id.items() if k.endswith("-" + fid) for e in v]
+        if not els:
+            continue  # absent formulas are the `formulas` check's
+        n += 1
+        el = els[0]
+        math = el.find(f".//{{{MML_NS}}}math")
+        f = (formulas or {}).get(tok) or {}
+        stage = f.get("mathml")
+        if not stage:
+            if math is not None:
+                problems.append(f"{fid}: MathML in the XML, but the formula stage made none")
+            continue
+        with_mml += 1
+        if math is None:
+            problems.append(f"{fid}: MathML lost (the formula stage made it)")
+            continue
+        try:
+            stage_el = etree_fromstring(stage)
+        except Exception as err:
+            problems.append(f"{fid}: formula-stage MathML unreadable ({err})")
+            continue
+        if mathml_signature(stage_el) != mathml_signature(math):
+            problems.append(f"{fid}: MathML differs from the formula stage's for this TeX")
+        engine = f.get("engine")
+        if engine not in DETERMINISTIC_ENGINES:
+            if engine != "model" or f.get("source_tex") != d.get("tex"):
+                problems.append(f"{fid}: MathML engine {engine!r} for another TeX or an unknown engine")
+            else:
+                if rewrites is None:
+                    rewrites = accepted_formula_rewrites(call_logs_dir)
+                if f.get("tex_for_mathml") not in rewrites.get(tok, set()):
+                    problems.append(f"{fid}: model rewrite not found in a successful formulas call")
+        tm = el.find(".//tex-math")
+        tex = _unwrap_tex_math("".join(tm.itertext())) if tm is not None else d.get("tex", "")
+        a, b = tex_math_tokens(tex), mathml_tokens(math)
+        if a != b:
+            lost, extra = a - b, b - a
+            problems.append(f"{fid}: MathML vs TeX tokens differ"
+                            + (f"; TeX only {dict(lost)}" if lost else "")
+                            + (f"; MathML only {dict(extra)}" if extra else ""))
+    ok = not problems
+    return {
+        "check": "formula_mathml",
+        "ok": ok,
+        "detail": (f"{n} formulas, {with_mml} with formula-stage MathML; {len(problems)} problem(s)"
+                   + (f": {'; '.join(problems[:4])}" if problems else "")),
+        "data": {"level": "info" if ok else "error", "problems": problems[:100]},
+    }
+
+
+# ---- REVIEW 2.4: front prose in order -------------------------------------------------------
+
+_NOTE_CMD_RE = re.compile(r"\\(?:footnote|thanks)(?![A-Za-z])\s*(?:\[[^\]]*\])?")
+
+
+def _drop_note_args(tex: str) -> str:
+    """\\footnote{..} / \\thanks{..} removed (their text is a footnote's, not the prose's)."""
+    from src.texutil import read_arg  # noqa: PLC0415
+    s = tex or ""
+    while True:
+        m = _NOTE_CMD_RE.search(s)
+        if not m:
+            return s
+        _, j = read_arg(s, m.end())
+        s = s[:m.start()] + " " + s[max(j, m.end()):]
+
+
+def front_source_words(tex: str) -> list[str]:
+    from src.texutil import scan_math  # noqa: PLC0415
+    s = _drop_note_args(tex)
+    parts, pos = [], 0
+    for span in scan_math(s):
+        parts.append(s[pos:span.start] + " ")
+        pos = span.end
+    parts.append(s[pos:])
+    return word_list(tex_text("".join(parts), keep_urls=True))
+
+
+def front_xml_words(el) -> list[str]:
+    """Prose words of a front element: formulas, footnote marks and labels left out."""
+    if el is None:
+        return []
+    texts = el.xpath(
+        ".//text()[not(ancestor::*[local-name()='tex-math' or local-name()='inline-formula'"
+        " or local-name()='disp-formula' or local-name()='fn' or local-name()='label'])"
+        " and not(ancestor::*[namespace-uri()=$m]) and not(ancestor::*[local-name()='xref'][@ref-type='fn'])]",
+        m=MML_NS)
+    return word_list(" ".join(str(t) for t in texts))
+
+
+FRONT_PROSE = (("abstract_latex", "abstract", ".//{*}front//{*}abstract"),
+               ("title_latex", "article-title", ".//{*}front//{*}title-group/{*}article-title"),
+               ("subtitle_latex", "subtitle", ".//{*}front//{*}title-group/{*}subtitle"))
+
+
+def check_front_order(root, front: dict, flat_tex: str) -> dict:
+    """REVIEW 2.4: abstract, title and subtitle word for word and in order.
+
+    The front stage's verbatim copy (front.json `*_latex`) must be one unbroken run of the source's
+    own words (read from main_flat.tex here), and the XML element must print exactly that word
+    sequence: a word dropped, changed, added or moved fails, however often it occurs elsewhere."""
+    from src.texutil import drop_dead_code, split_document, strip_comments  # noqa: PLC0415
+    text = flat_tex or ""
+    flat_seq = " " + " ".join(front_source_words(drop_dead_code(strip_comments(text)))) + " "
+    problems: list[str] = []
+    compared = []
+    for key, name, xp in FRONT_PROSE:
+        src = front_source_words((front or {}).get(key) or "")
+        els = root.findall(xp) if root is not None else []
+        got = [w for el in els for w in front_xml_words(el)]
+        if not src and not got:
+            continue
+        compared.append(name)
+        if src and (" " + " ".join(src) + " ") not in flat_seq:
+            problems.append(f"{name}: the front stage's text is not one run of source words")
+        if src != got:
+            import difflib  # noqa: PLC0415
+            ops = [(t, " ".join(src[a:b])[:40], " ".join(got[c:d])[:40])
+                   for t, a, b, c, d in difflib.SequenceMatcher(None, src, got, autojunk=False).get_opcodes()
+                   if t != "equal"]
+            problems.append(f"{name}: XML words differ from the source: {ops[:3]}")
+    ok = not problems
+    return {
+        "check": "front_order",
+        "ok": ok,
+        "detail": (f"compared word for word: {', '.join(compared) or 'nothing'}; {len(problems)} problem(s)"
+                   + (f": {'; '.join(problems[:3])}" if problems else "")),
+        "data": {"level": "info" if ok else "error", "problems": problems},
+    }
+
+
+# ---- REVIEW 2.8: link targets ---------------------------------------------------------------
+
+_URL_CMD_RE = re.compile(r"\\(url|href|burlalt|doi)(?![A-Za-z])\s*(?=\{)")
+
+
+def source_hrefs(tex: str) -> list[tuple[str, str]]:
+    """(url, printable display) of \\url / \\href / \\doi and a .bbl's \\burlalt{text}{url}."""
+    from src.texutil import read_arg, tex_text  # noqa: PLC0415
+    out = []
+    for m in _URL_CMD_RE.finditer(tex or ""):
+        arg, j = read_arg(tex, m.end())
+        display = arg or ""
+        if m.group(1) == "burlalt":
+            display = arg or ""
+            arg, _ = read_arg(tex, j)
+        elif m.group(1) == "href":
+            display, _ = read_arg(tex, j)
+            display = display or ""
+        url = re.sub(r"\\([%#_&~$])", r"\1", (arg or "").strip())
+        if m.group(1) == "doi" and url:
+            url = "doi:" + url
+        if not url:
+            continue
+        try:
+            shown = " ".join(tex_text(display or url).split())
+        except Exception:
+            shown = " ".join((display or url).split())
+        out.append((url, shown))
+    return out
+
+
+def source_urls(tex: str) -> list[str]:
+    """Targets of \\url / \\href / \\doi (and a .bbl's \\burlalt{text}{url}), TeX escapes undone."""
+    return [u for u, _ in source_hrefs(tex)]
+
+
+def canonical_url(url: str) -> str:
+    """A DOI or arXiv link and the pub-id holding the same id compare equal."""
+    u = (url or "").strip()
+    m = re.match(r"(?:doi:\s*|https?://(?:dx\.)?doi\.org/)(10\.\S+)$", u, re.I)
+    if m:
+        return "doi:" + m.group(1).lower()
+    m = re.match(r"https?://(?:www\.)?arxiv\.org/(?:abs|pdf)/(.+?)(?:\.pdf)?$", u, re.I)
+    if m:
+        return "arxiv:" + m.group(1)
+    return u
+
+
+def check_urls(root, flat_tex: str, front_commands: list[str] | None = None) -> dict:
+    """REVIEW 2.8: every link target of the source is a link target of the XML.
+
+    Text (body, notes, front): the <ext-link>/<uri> hrefs outside the reference list equal the
+    source's \\url/\\href targets as a multiset, both ways (a link removed, re-pointed or invented).
+    Bibliography: each target of a reference is kept in the reference list, as an ext-link / uri,
+    or as the pub-id holding the same DOI / arXiv id."""
+    from src.texutil import drop_dead_code, find_env, split_document, strip_comments  # noqa: PLC0415
+    XL = "{http://www.w3.org/1999/xlink}href"
+    text = flat_tex or ""
+    if re.search(r"\\begin\s*\{document\}", text):
+        text = split_document(text)[1]
+    text = drop_dead_code(strip_comments(text))
+    bib = find_env(text, "thebibliography")
+    bib_text = text[bib[0]:bib[3]] if bib else ""
+    if bib:
+        text = text[:bib[0]] + " " + text[bib[3]:]
+    src = Counter(source_urls(text))
+    for c in front_commands or []:
+        src.update(source_urls(c))
+    got: Counter = Counter()
+    bib_got: Counter = Counter()
+    for e in root.iter("{*}ext-link", "{*}uri", "ext-link", "uri"):
+        href = (e.get(XL) or "".join(e.itertext())).strip()
+        if any(_local(a.tag) == "ref-list" for a in e.iterancestors()):
+            bib_got[canonical_url(href)] += 1
+        else:
+            got[href] += 1
+    for e in root.iter("{*}pub-id", "pub-id"):
+        typ = e.get("pub-id-type")
+        if typ in ("doi", "arxiv") and e.get("assigning-authority") != "crossref":
+            val = "".join(e.itertext()).strip()
+            bib_got[f"{typ}:{val.lower() if typ == 'doi' else val}"] += 1
+    bib_src = Counter(canonical_url(u) for u in source_urls(bib_text))
+    lost, extra, bib_lost = src - got, got - src, bib_src - bib_got
+    problems = ([f"text link lost or re-pointed: {u}" for u in sorted(lost)]
+                + [f"text link not in the source: {u}" for u in sorted(extra)]
+                + [f"reference link lost: {u}" for u in sorted(bib_lost)])
+    ok = not problems
+    return {
+        "check": "urls",
+        "ok": ok,
+        "detail": (f"{sum(src.values())} text and {sum(bib_src.values())} reference link target(s) in the source; "
+                   f"{len(problems)} problem(s)" + (f": {'; '.join(problems[:4])}" if problems else "")),
+        "data": {"level": "info" if ok else "error", "problems": problems[:50]},
+    }
+
+
+# ---- REVIEW 2.9: which image each graphic shows ---------------------------------------------
+
+_GRAPHIC_CMD_RE = re.compile(r"\\(includegraphics|includesvg)\*?\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+_WEB_EXTS = {"png", "jpg", "jpeg", "gif"}
+
+
+def _stem_ext(path: str) -> tuple[str, str]:
+    base = (path or "").strip().replace("\\", "/").rsplit("/", 1)[-1]
+    m = re.match(r"^(.*)\.([A-Za-z0-9]{2,4})$", base)
+    return (m.group(1), m.group(2).lower()) if m else (base, "")
+
+
+def source_graphics(flat_tex: str) -> list[tuple[str, str]]:
+    """(file stem, extension or "") of every \\includegraphics / \\includesvg, in source order."""
+    from src.texutil import drop_dead_code, split_document, strip_comments  # noqa: PLC0415
+    text = flat_tex or ""
+    if re.search(r"\\begin\s*\{document\}", text):
+        text = split_document(text)[1]
+    out = []
+    for m in _GRAPHIC_CMD_RE.finditer(drop_dead_code(strip_comments(text))):
+        stem, ext = _stem_ext(m.group(2))
+        out.append((stem, ext or ("svg" if m.group(1) == "includesvg" else "")))
+    return out
+
+
+def check_graphics(root, flat_tex: str) -> dict:
+    """REVIEW 2.9: the n-th image of the source is the n-th image of the XML (same file stem, same
+    extension when the source names one); a web copy (specific-use="web") is a raster of the
+    original beside it. Counts alone miss two swapped hrefs."""
+    XL = "{http://www.w3.org/1999/xlink}href"
+    src = source_graphics(flat_tex)
+    xml: list[tuple[str, str]] = []
+    problems: list[str] = []
+    for g in root.iter("{*}graphic", "{*}inline-graphic", "graphic", "inline-graphic"):
+        href = g.get(XL) or ""
+        stem, ext = _stem_ext(href)
+        if g.get("specific-use") == "web":
+            sib = [s for s in g.getparent() if s is not g and isinstance(s.tag, str)
+                   and _local(s.tag) in ("graphic", "inline-graphic") and s.get("specific-use") != "web"]
+            if ext not in _WEB_EXTS or not sib or _stem_ext(sib[0].get(XL) or "")[0] != stem:
+                problems.append(f"web copy {href!r} is not a raster of the original beside it")
+            continue
+        xml.append((stem, ext))
+    if [s for s, _ in src] != [s for s, _ in xml]:
+        import difflib  # noqa: PLC0415
+        a, b = [s for s, _ in src], [s for s, _ in xml]
+        ops = [(t, a[i1:i2][:3], b[j1:j2][:3]) for t, i1, i2, j1, j2
+               in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if t != "equal"]
+        problems.append(f"image files differ from the source's \\includegraphics order: {ops[:3]}")
+    else:
+        for (s, se), (_, xe) in zip(src, xml):
+            if se and xe and se != xe:
+                problems.append(f"{s}: source names .{se}, XML shows .{xe}")
+    ok = not problems
+    return {
+        "check": "graphics",
+        "ok": ok,
+        "detail": (f"{len(src)} source image(s), {len(xml)} XML graphic(s); {len(problems)} problem(s)"
+                   + (f": {'; '.join(problems[:3])}" if problems else "")),
+        "data": {"level": "info" if ok else "error", "problems": problems[:50]},
+    }
+
+
+def _label_key(part: str) -> tuple:
+    """"(2.3b)" → (2, 3, 'b'): numbers compare as numbers, letters as letters."""
+    return tuple(int(x) if x.isdigit() else x for x in re.findall(r"\d+|[A-Za-z]+", part))
+
+
+def source_numbered_rows(flat_tex: str) -> int:
+    """Equation numbers LaTeX prints with its own counter: one per numbered equation / row, read
+    from the source by texutil.scan_math (no stage output)."""
+    from src.texutil import drop_dead_code, scan_math, split_document, strip_comments  # noqa: PLC0415
+    text = flat_tex or ""
+    if re.search(r"\\begin\s*\{document\}", text):
+        text = split_document(text)[1]
+    n = 0
+    for s in scan_math(drop_dead_code(strip_comments(text))):
+        if s.display and s.numbered and not s.tags:
+            n += len(s.rows) if s.rows else 1
+    return n
+
+
+def check_disp_labels(root, tokens: dict, flat_tex: str | None = None) -> dict:
+    """REVIEW 2.5: equation numbers.
+
+    1. each display formula's <label> is the number normalize gave that formula ("(1)", or
+       "(26a), (26b)" for rows); none when it has none;
+    2. independent of the stages: auto numbers rise in document order, and there are as many of
+       them as numbered rows in the source (texutil.scan_math)."""
+    problems: list[str] = []
+    by_id = {el.get("id"): el for el in root.iter("disp-formula") if el.get("id")}
+    auto_ids: set[str] = set()
+    for tok, d in (tokens or {}).items():
+        if d.get("kind") != "DISP":
+            continue
+        fid = tok[5:-1].lower()
+        el = by_id.get(fid)
+        if el is None:
+            continue
+        lab = el.find("label")
+        got = " ".join("".join(lab.itertext()).split()) if lab is not None else ""
+        want = ", ".join(d.get("tags") or [])
+        if got != want:
+            problems.append(f"{fid}: label {got!r}, source number {want!r}")
+        if d.get("auto_number"):
+            auto_ids.add(fid)
+    seq = []
+    for el in root.iter("disp-formula"):
+        lab = el.find("label")
+        if el.get("id") in auto_ids and lab is not None:
+            seq.extend(_label_key(p) for p in "".join(lab.itertext()).split(",") if p.strip())
+    if seq != sorted(seq):
+        problems.append("automatic equation numbers do not rise in document order")
+    if flat_tex is not None:
+        n_src = source_numbered_rows(flat_tex)
+        if n_src != len(seq):
+            problems.append(f"source numbers {n_src} equation row(s), JATS labels {len(seq)} automatically")
+    ok = not problems
+    return {
+        "check": "disp_labels",
+        "ok": ok,
+        "detail": (f"{len(seq)} automatic equation number(s); {len(problems)} problem(s)"
+                   + (f": {'; '.join(problems[:4])}" if problems else "")),
+        "data": {"level": "info" if ok else "error", "problems": problems[:50]},
+    }
+
+
+def etree_fromstring(xml: str):
+    from lxml import etree  # noqa: PLC0415
+    return etree.fromstring(xml.encode("utf-8") if isinstance(xml, str) else xml)
 
 
 def _balanced_arg(s: str, i: int) -> int:
@@ -3362,8 +4304,10 @@ def build_integrity_report(
     *,
     xml_sha256: str = "",
     shadow: bool = False,
+    excused: list[dict] | None = None,
 ) -> dict:
-    """CHK-15: full integrity_report.json artifact."""
+    """CHK-15: full integrity_report.json artifact. Every summary field is read from the check that
+    holds it (REVIEW 2.15: none is a constant)."""
     by_name = {c.get("check"): c for c in fidelity_checks}
     we = by_name.get("words_extras") or {}
     wed = we.get("data") or {}
@@ -3400,16 +4344,23 @@ def build_integrity_report(
         "order_by_segment": od.get("order_by_segment") or {},
         "float_units_failed": fud.get("float_units_failed") or [],
         "table_cells_failed": fud.get("table_cells_failed") or [],
-        "refs_failed": [],
+        "refs_failed": list(((by_name.get("references") or {}).get("data") or {}).get("mismatched") or []),
+        "ref_field_problems": ((by_name.get("references") or {}).get("data") or {}).get("field_problems") or {},
         "mathml_failed": mnd.get("mathml_failed") or [],
         "footnotes": {"missing": (fnd.get("missing") or []), "extra": (fnd.get("extra") or [])},
         "authors": authors.get("data") or {},
         "leaks": (leaks.get("data") or {}).get("problems") or [],
-        "unicode_failed": [],
-        "enumerator_xrefs": (enumx.get("data") or {}).get("problems") or [],
+        "unicode_failed": (uni.get("data") or {}).get("lost") or [],
+        "enumerator_xrefs": (enumx.get("data") or {}).get("bad") or [],
         "placement": (place.get("data") or {}).get("problems") or [],
         "funding_ack": fund.get("data") or {},
-        "excuses": [],
+        "excuses": list(excused or []),
+        "formula_mathml_failed": ((by_name.get("formula_mathml") or {}).get("data") or {}).get("problems") or [],
+        "disp_labels_failed": ((by_name.get("disp_labels") or {}).get("data") or {}).get("problems") or [],
+        "xref_targets_lost": ((by_name.get("xref_targets") or {}).get("data") or {}).get("lost") or {},
+        "front_order_failed": ((by_name.get("front_order") or {}).get("data") or {}).get("problems") or [],
+        "urls_failed": ((by_name.get("urls") or {}).get("data") or {}).get("problems") or [],
+        "graphics_failed": ((by_name.get("graphics") or {}).get("data") or {}).get("problems") or [],
         "severity": {
             "error": [c["check"] for c in fidelity_checks if not c.get("ok")
                       and ((c.get("data") or {}).get("level") in (None, "error"))],

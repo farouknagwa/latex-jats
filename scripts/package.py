@@ -307,12 +307,22 @@ def verify(pid: str) -> list[str]:
         problems.append("zip missing")
     else:
         with zipfile.ZipFile(zip_path) as z:
-            names = {n.split("/", 1)[1] for n in z.namelist() if "/" in n}
-            if names != present | {"manifest.json", "checksums.sha256"}:
-                problems.append("zip contents differ from the package folder")
+            # REVIEW 2.14: exactly the folder's files under <pid>/, each byte for byte
+            members = z.namelist()
+            expected = {f"{pid}/{name}" for name in present | {"manifest.json", "checksums.sha256"}}
+            if len(members) != len(set(members)):
+                problems.append("zip holds a member twice")
+            if set(members) != expected:
+                problems.append("zip contents differ from the package folder"
+                                + (f": extra {sorted(set(members) - expected)[:5]}" if set(members) - expected else "")
+                                + (f": missing {sorted(expected - set(members))[:5]}" if expected - set(members) else ""))
             bad = z.testzip()
             if bad:
                 problems.append(f"zip member corrupt: {bad}")
+            else:
+                for member in sorted(set(members) & expected):
+                    if hashlib.sha256(z.read(member)).hexdigest() != sha256(out / member.split("/", 1)[1]):
+                        problems.append(f"zip member {member} differs from the package folder's file")
     return problems
 
 

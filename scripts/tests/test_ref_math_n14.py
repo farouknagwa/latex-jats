@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from assemble import mixed_citation, ref_math_inners  # noqa: E402
+from assemble import emit_with_ref_math, mixed_citation, ref_math_inners  # noqa: E402
 
 
 class RefMathN14Test(unittest.TestCase):
@@ -39,9 +39,20 @@ class RefMathN14Test(unittest.TestCase):
         # prose around the formula
         self.assertIn(">Maps to <inline-formula", xml)
 
+    def test_k_in_mackay_is_not_math(self):
+        xml = emit_with_ref_math("Mackay", ["k"], "r1", [0])
+        self.assertEqual(xml, "Mackay")
+        self.assertNotIn("inline-formula", xml)
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_standalone_k_is_math(self):
+        xml = emit_with_ref_math("use k here", ["k"], "r1", [0])
+        self.assertIn("<inline-formula", xml)
+        self.assertIn("<![CDATA[k]]>", xml)
+
+    def test_suffix_of_a_word_is_not_math(self):
+        xml = emit_with_ref_math("Mackay", ["ay"], "r1", [0])
+        self.assertEqual(xml, "Mackay")
+
 
 def test_mixed_citation_compare_text_unwraps_pmc_doc():
     """Fidelity compare must see the raw TeX, not the PMC documentclass wrapper."""
@@ -60,4 +71,8 @@ def test_mixed_citation_compare_text_unwraps_pmc_doc():
     got = mixed_citation_compare_text(mc)
     assert got == f"to {inner}. Topology", repr(got)
     assert "documentclass" in "".join(mc.itertext())
+
+
+if __name__ == "__main__":
+    unittest.main()
 

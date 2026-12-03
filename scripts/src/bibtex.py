@@ -193,6 +193,7 @@ def split_names(value: str) -> tuple[list[dict], bool]:
         if part.startswith("{") and part.endswith("}") and match_brace(part, 0) == len(part) - 1:
             names.append({"collab": latex_to_text(part)})
             continue
+        part = latex_to_text(part)
         if "," in part:
             bits = [b.strip() for b in part.split(",")]
             family, given = bits[0], bits[-1] if len(bits) > 1 else ""
@@ -204,7 +205,7 @@ def split_names(value: str) -> tuple[list[dict], bool]:
             while idx > 0 and words[idx - 1][:1].islower():
                 idx -= 1
             family, given, suffix = " ".join(words[idx:]), " ".join(words[:idx]), ""
-        names.append({"surname": latex_to_text(family), "given": latex_to_text(given), "suffix": latex_to_text(suffix)})
+        names.append({"surname": family, "given": given, "suffix": suffix})
     return names, etal
 
 
@@ -245,9 +246,9 @@ def element_from(key: str, entry: dict) -> dict:
     """Our neutral record for assemble.py's <element-citation>."""
     f = entry["fields"]
     people = entry.get("people") or {}
-    # latex_to_text first so Fran{\c c}ois space-form accents do not break First Last splits
-    authors, etal = (people.get("author"), False) if people.get("author") is not None else split_names(latex_to_text(f.get("author", "")))
-    editors, _ = (people.get("editor"), False) if people.get("editor") is not None else split_names(latex_to_text(f.get("editor", "")))
+    # braces stay until split_names so {{ATLAS Collaboration}} is a collab, not a person
+    authors, etal = (people.get("author"), False) if people.get("author") is not None else split_names(f.get("author", ""))
+    editors, _ = (people.get("editor"), False) if people.get("editor") is not None else split_names(f.get("editor", ""))
     kind = entry["type"]
     ptype = TYPE_MAP.get(kind, "other")
     eprint_type = (f.get("eprinttype") or f.get("archiveprefix") or "").lower()

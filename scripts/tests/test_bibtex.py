@@ -113,6 +113,16 @@ class BibElementFromAccentsTest(unittest.TestCase):
         })
         self.assertEqual(rec["authors"][2]["given"], "François-Xavier")
 
+    def test_double_braced_atlas_is_collab(self):
+        rec = element_from("atlas", {
+            "type": "article",
+            "fields": {"author": "{{ATLAS Collaboration}}", "title": "T", "year": "2012", "journal": "J"},
+        })
+        self.assertEqual(rec["authors"], [{"collab": "ATLAS Collaboration"}])
+        names, etal = split_names("{{ATLAS Collaboration}}")
+        self.assertFalse(etal)
+        self.assertEqual(names, [{"collab": "ATLAS Collaboration"}])
+
 
 class RefreshCachedStaleWarning(unittest.TestCase):
     def test_stale_element_warns_then_fresh_is_silent(self):

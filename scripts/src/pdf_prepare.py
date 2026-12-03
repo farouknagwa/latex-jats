@@ -298,38 +298,35 @@ def _split_urls(node, attr: str) -> None:
         parts = parts[:-3] + [parts[-3] + parts[-2]]
     if len(parts) == 1:
         return
-    setattr(node, attr, parts[0])
-    anchor = node
-    # tails go after this node; texts are more awkward. Keep it simple: replace with first chunk, append links as siblings.
-    parent = node.getparent()
-    if parent is None:
-        return
-    idx = list(parent).index(node) + 1
-    # If we mutated .text, remaining pieces become children; if .tail, siblings.
-    if attr == "tail":
-        node.tail = parts[0]
-        insert_at = idx
-        i = 1
-        while i < len(parts):
-            url, rest = parts[i], parts[i + 1] if i + 1 < len(parts) else ""
-            a = etree.Element("ext-link")
-            a.set(f"{{{XLINK}}}href", url.rstrip(".,;"))
-            a.text = url.rstrip(".,;")
-            a.tail = rest
-            parent.insert(insert_at, a)
-            insert_at += 1
-            i += 2
-        return
-    # attr == text: first piece stays as text; subsequent url+rest become child ext-links with tails
-    node.text = parts[0]
-    i = 1
-    while i < len(parts):
-        url, rest = parts[i], parts[i + 1] if i + 1 < len(parts) else ""
+
+    def link_el(url: str, rest: str):
         a = etree.Element("ext-link")
         a.set(f"{{{XLINK}}}href", url.rstrip(".,;"))
         a.text = url.rstrip(".,;")
         a.tail = rest
-        node.insert(0 if not list(node) else len(list(node)), a)
+        return a
+
+    if attr == "tail":
+        parent = node.getparent()
+        if parent is None:
+            return
+        node.tail = parts[0]
+        insert_at = list(parent).index(node) + 1
+        i = 1
+        while i < len(parts):
+            url, rest = parts[i], parts[i + 1] if i + 1 < len(parts) else ""
+            parent.insert(insert_at, link_el(url, rest))
+            insert_at += 1
+            i += 2
+        return
+    # attr == text: URL pieces go before existing children (REVIEW 6.5)
+    node.text = parts[0]
+    insert_at = 0
+    i = 1
+    while i < len(parts):
+        url, rest = parts[i], parts[i + 1] if i + 1 < len(parts) else ""
+        node.insert(insert_at, link_el(url, rest))
+        insert_at += 1
         i += 2
 
 

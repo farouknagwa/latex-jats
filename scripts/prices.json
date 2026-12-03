@@ -8,21 +8,21 @@
     "why": "Gemini bills a model's thinking (reasoning) tokens at its output rate. Thinking must therefore be added to output before pricing: charging it at the input rate understates a call several times over, and dropping it understates it entirely. On the logs in this repo thinking is the largest of the three counts, so this is the single rule most able to poison every figure in the report. The same expression prices speech. A TTS call logs no thinking, and its output tokens are audio tokens, so that model's output_per_million is the published audio rate rather than a text rate."
   },
   "schema": {
-    "verified": "Legacy whole-table flag. Reports use each model's verified/source/checked_on metadata, so an unused unverified model does not taint a verified report.",
-    "checked_on": "Latest ISO date (YYYY-MM-DD) on which any rate was checked.",
+    "verified": "Legacy whole-table flag, for the reader: no code reads it (nor the per-model verified/checked_on/source/placeholder/note fields).",
+    "checked_on": "Latest ISO date (YYYY-MM-DD) on which any rate was checked. cost.py prints it in the cost report.",
     "source": "Default vendor price page; model entries may override it.",
-    "billing_rule.thinking_tokens_billed_at": "Which rate thinking tokens are charged at. Only \"output\" is implemented; cost.py refuses to run on any other value rather than guess.",
+    "billing_rule.thinking_tokens_billed_at": "Which rate thinking tokens are charged at, for the reader: cost.py does not read it and always adds thinking tokens to output tokens (the only rule implemented).",
     "models.<model>.input_per_million": "Price of one million input (prompt) tokens, in the entry's currency.",
     "models.<model>.output_per_million": "Price of one million output tokens, in the entry's currency. Thinking tokens are charged here too, per billing_rule. For a speech model the logged output tokens are audio tokens, so this field is the audio rate.",
-    "models.<model>.currency": "ISO 4217 code. cost.py refuses to add figures across two currencies rather than pretend they are comparable.",
+    "models.<model>.currency": "ISO 4217 code, for the reader: cost.py does not read it and adds every figure as USD, so every entry must be in USD.",
     "models.<model>.verified": "Boolean. true only when this model's applicable periods were checked against its source.",
     "models.<model>.checked_on": "ISO date on which this model's rates were checked.",
     "models.<model>.source": "Published source for this model's rates.",
     "models.<model>.placeholder": "Boolean. true while rates are stand-ins rather than published prices.",
-    "models.<model>.periods": "Optional effective-date list. Each row has effective_from, optional effective_to, input_per_million, output_per_million, cached_input_per_million, and cache_storage_per_million_per_hour. Used for unary calls.",
-    "models.<model>.batch_periods": "Same shape as periods. Used when call.json has batch: true. Gemini Batch API rates are typically half of Standard.",
+    "models.<model>.periods": "Effective-date list. Each row has effective_from, optional effective_to, input_per_million, output_per_million, cached_input_per_million (cached_input defaults to the input rate) and cache_storage_per_million_per_hour (not read: no cache is stored). Used for every call sent today. A model missing here, or a date no period covers, is refused before the call is sent (src/ledger.py Unpriced), and cost.py lists such logs as not priced.",
+    "models.<model>.batch_periods": "Same shape as periods. Used only when call.json has \"batch_api\": true (a real Batch-API request; the tool sends none today). Gemini Batch API rates are typically half of Standard.",
     "models.<model>.note": "Free text for whoever fills the entry in: what tier the rate is, what it excludes, when it changes.",
-    "models.<model>.tier": "OPTIONAL AND DELIBERATELY UNUSED. Reserved for models that charge more above a context size: {\"above_tokens\": N, \"input_per_million\": x, \"output_per_million\": y}. Nothing in this repo records which side of such a threshold a call fell on, so no entry carries a tier and cost.py fails loudly rather than silently ignore one that appears."
+    "models.<model>.tier": "NOT IMPLEMENTED. Reserved for models that charge more above a context size: {\"above_tokens\": N, \"input_per_million\": x, \"output_per_million\": y}. Nothing in this repo records which side of such a threshold a call fell on, and cost.py does not read the field, so no entry may carry a tier (it would be silently ignored)."
   },
   "models": {
     "gemini-3.6-flash": {
@@ -65,7 +65,7 @@
           "cache_storage_per_million_per_hour": 1.0
         }
       ],
-      "note": "Verified Standard paid-tier rates for the previous-generation Flash model. Output includes thinking tokens. Batch API logs set batch: true and use batch_periods (half Standard token rates: $0.375 / $1.875 through 2026-12-31, then $0.75 / $3.75). Cache storage stays the Standard hourly rate. Flex, Priority, grounding, and free-tier pricing are not used by this pipeline."
+      "note": "Verified Standard paid-tier rates for the previous-generation Flash model. Output includes thinking tokens. Batch API logs set \"batch_api\": true and use batch_periods (half Standard token rates: $0.375 / $1.875 through 2026-12-31, then $0.75 / $3.75). Cache storage stays the Standard hourly rate. Flex, Priority, grounding, and free-tier pricing are not used by this pipeline."
     },
     "gemini-3.8-flash": {
       "currency": "USD",
@@ -107,7 +107,7 @@
           "cache_storage_per_million_per_hour": 1.0
         }
       ],
-      "note": "Verified Standard paid-tier rates. Output includes thinking tokens. Batch API logs set batch: true and use batch_periods (half Standard token rates: $0.375 / $1.875 through 2026-12-31, then $0.75 / $3.75). Cache storage stays the Standard hourly rate. Flex, Priority, grounding, and free-tier pricing are not used by this pipeline."
+      "note": "Verified Standard paid-tier rates. Output includes thinking tokens. Batch API logs set \"batch_api\": true and use batch_periods (half Standard token rates: $0.375 / $1.875 through 2026-12-31, then $0.75 / $3.75). Cache storage stays the Standard hourly rate. Flex, Priority, grounding, and free-tier pricing are not used by this pipeline."
     }
   }
 }

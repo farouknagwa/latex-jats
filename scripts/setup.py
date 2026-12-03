@@ -15,6 +15,7 @@ requirements.txt packages are NOT installed here.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -30,7 +31,10 @@ from src.common import VENDOR_DIR, pandoc_version  # noqa: E402
 
 from src.config import SCHEMA, SCHEMA_SETS  # noqa: E402  tag set chosen in scripts/config.json
 
-SCHEMAS = {"dtd": SCHEMA["dtd_zip"], "xsd": SCHEMA["xsd_zip"]}
+SCHEMAS = {
+    "dtd": {"url": SCHEMA["dtd_zip"], "sha256": SCHEMA.get("dtd_zip_sha256") or ""},
+    "xsd": {"url": SCHEMA["xsd_zip"], "sha256": SCHEMA.get("xsd_zip_sha256") or ""},
+}
 JATS_DIR = VENDOR_DIR / SCHEMA["dir"]
 # Offline viewer libraries for `preview` (pinned + checksummed; fetched from the npm registry)
 WEB_VENDOR = [
@@ -176,7 +180,30 @@ def fetch_web_vendor() -> bool:
     return ok
 
 
-def fetch(kind: str, url: str) -> bool:
+def unpack_schema_zip(kind: str, archive: Path, target: Path, expected_sha: str = "") -> bool:
+    """Checksum and unzip a JATS DTD/XSD archive. A non-zip body is a FAILED line, not BadZipFile."""
+    data = archive.read_bytes()
+    if expected_sha and hashlib.sha256(data).hexdigest() != expected_sha:
+        print(f"FAILED: checksum mismatch for {kind} zip")
+        return False
+    try:
+        zf = zipfile.ZipFile(archive)
+    except zipfile.BadZipFile:
+        print(f"FAILED: {kind.upper()} download is not a zip")
+        return False
+    with zf:
+        for member in zf.namelist():
+            resolved = (target / member).resolve()
+            if not str(resolved).startswith(str(target.resolve())):
+                print(f"FAILED: unsafe path in archive: {member}")
+                return False
+        zf.extractall(target)
+    return True
+
+
+def fetch(kind: str, spec: dict | str) -> bool:
+    url = spec["url"] if isinstance(spec, dict) else spec
+    expected_sha = spec.get("sha256", "") if isinstance(spec, dict) else ""
     target = JATS_DIR / kind
     if target.is_dir() and any(target.rglob("*.dtd" if kind == "dtd" else "*.xsd")):
         print(f"OK: {kind.upper()} already in {target.relative_to(VENDOR_DIR.parent)}")
@@ -192,13 +219,9 @@ def fetch(kind: str, url: str) -> bool:
     except Exception as error:  # noqa: BLE001
         print(f"FAILED: {kind.upper()} download: {error}")
         return False
-    with zipfile.ZipFile(archive) as zf:
-        for member in zf.namelist():
-            resolved = (target / member).resolve()
-            if not str(resolved).startswith(str(target.resolve())):
-                print(f"FAILED: unsafe path in archive: {member}")
-                return False
-        zf.extractall(target)
+    if not unpack_schema_zip(kind, archive, target, expected_sha):
+        archive.unlink(missing_ok=True)
+        return False
     archive.unlink()
     print(f"OK: {kind.upper()} unpacked into {target.relative_to(VENDOR_DIR.parent)}")
     return True
@@ -212,7 +235,7 @@ def main() -> int:
     ok &= fetch_pmc_style()
     ok &= svg_converter()
     for tool, why in (("pdftoppm", "PDF figures -> PNG"), ("pdftotext", "printed-number check and preview PDF sync"),
-                      ("lualatex", "optional pandoc PDF in preview --pdf")):
+                      ("lualatex", "optional pandoc PDF in the preview stage (article.pdf; --no-pdf skips it)")):
         print(f"OK: {tool}" if shutil.which(tool) else f"note: {tool} not found ({why} is skipped)")
 
     try:

@@ -66,6 +66,8 @@ STAGES = [
     ("overview", "overview.py", False, False, False),
 ]
 NAMES = [s[0] for s in STAGES]
+# after `status` has decided: their failure is reported but never changes the verdict
+AFTER_STATUS = ("cost", "preview", "overview")
 
 STEPS = {"latex_digest": "latex_digest", "structure": "structure", "front": "front", "references": "references", "formulas": "formulas",
          "body": "body_raw", "links": "links", "validate": "validate_fix", "fidelity": "heading_pages"}
@@ -117,6 +119,18 @@ def clear_logs(paper_id: str, names: list[str], update: bool) -> None:
                   "(use --update to re-ask and reset)")
 
 
+def _usd(text: str) -> float:
+    """--max-usd: a finite number >= 0 (nan or inf would switch the cap off)."""
+    import math  # noqa: PLC0415
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError(f"must be a finite number >= 0, not {text!r}")
+    return value
+
+
 def _reject_old_stage_name(argv: list[str]) -> None:
     """`--only/--from/--to/--skip macros` is rejected before argparse (choices=NAMES)."""
     flags = {"--only", "--from", "--to", "--skip"}
@@ -147,7 +161,7 @@ def main() -> int:
     parser.add_argument("--no-model", action="store_true", help="never call the model (stages that can do without)")
     parser.add_argument("--model", help="model for every model stage")
     parser.add_argument("--thinking-level", choices=("minimal", "low", "medium", "high"))
-    parser.add_argument("--max-usd", type=float,
+    parser.add_argument("--max-usd", type=_usd,
                         help="per-paper budget cap for this run (default: config.json budget.max_usd_per_paper, 2.00)")
     parser.add_argument("--unsure-pages-only", action="store_true",
                         help="fidelity: send only pages code is unsure about (default: every page)")
@@ -212,6 +226,7 @@ def main() -> int:
         signal.signal(signal.SIGINT, killed)
         signal.signal(signal.SIGTERM, killed)
     parallel_refs = None
+    after_status_failed: list[str] = []
     for name, script, model, has_update, has_no_model in STAGES:
         if name not in names:
             continue
@@ -254,11 +269,25 @@ def main() -> int:
         if KILLED["signal"]:
             if parallel_refs is not None:
                 parallel_refs.terminate()
-                parallel_refs.communicate()
+                output, _ = parallel_refs.communicate()
+                print(output or "", end="", flush=True)
             print(f"\nKILLED by {KILLED['signal']} during `{name}`: run recorded in run_history.jsonl", flush=True)
             finish(args.paper_id, started_at, names, time.time() - started, f"{name} (killed by {KILLED['signal']})")
             return 130
         print(f"--- {name}: {'ok' if code == 0 else f'exit {code}'} ({time.time() - t0:.0f}s)", flush=True)
+        if name == "status" and not status_fresh(args.paper_id, t0):
+            # QUARANTINED exits 1 too: only a status.json written by this stage proves it decided
+            print(f"\nSTOPPED at `status`: status.py crashed (exit {code}) before writing status.json. "
+                  "Fix it, then resume with --from status")
+            stopped = f"status (crashed, exit {code})"
+            no_verdict(args.paper_id, stopped)
+            code = code or 1
+            break
+        if code != 0 and name in AFTER_STATUS:
+            # the verdict is already written: a report/preview failure must not turn it into QUARANTINED
+            after_status_failed.append(f"{name} (exit {code})")
+            print(f"warning: `{name}` failed (exit {code}); status.json is unchanged", flush=True)
+            continue
         skip_stop = name in ("pmc_style", "package", "status") or (name == "fidelity" and code == 1)
         if code != 0 and not skip_stop:
             stopped = name
@@ -266,15 +295,24 @@ def main() -> int:
                 stopped = f"{name} (budget cap or no-model guard)"
             elif code == 4:
                 stopped = f"{name} (SOURCE_ERROR)"
-            if parallel_refs is not None:
-                parallel_refs.communicate()
+            if parallel_refs is not None:  # references ran beside the failed stage: show what it said
+                output, _ = parallel_refs.communicate()
+                print(output or "", end="", flush=True)
+                parallel_refs = CURRENT["refs"] = None
             print(f"\nSTOPPED at `{name}`. Fix it, then resume with --from {name}")
+            t1 = time.time()
             subprocess.call([sys.executable, "-B", str(SCRIPT_DIR / "status.py"), args.paper_id, "--stopped", stopped])
+            if not status_fresh(args.paper_id, t1):
+                no_verdict(args.paper_id, f"{stopped}; then status.py crashed")
             break
     if not args.dry_run:
         finish(args.paper_id, started_at, names, time.time() - started, stopped)
     if stopped:
         return code
+    if after_status_failed:
+        print(f"\nDONE in {time.time() - started:.0f}s, but failed after `status`: {', '.join(after_status_failed)} "
+              "(the verdict in status.json stands)")
+        return 1
     print(f"\nDONE in {time.time() - started:.0f}s")
     return 0
 
@@ -297,14 +335,41 @@ def source_error(paper_id: str) -> list[str]:
     return []
 
 
+def status_fresh(paper_id: str, since: float) -> bool:
+    """True when status.json was written at or after `since` (epoch seconds), i.e. in this run."""
+    from src.common import status_file
+    path = status_file(paper_id)
+    try:
+        return path.stat().st_mtime >= since - 1  # 1 s of file-system timestamp rounding
+    except OSError:
+        return False
+
+
+def no_verdict(paper_id: str, stopped: str) -> None:
+    """status.py crashed: replace the older verdict on disk by a QUARANTINED one that says so, so
+    no earlier ACCEPTED outlives this run (pipeline-written, the reason names the crash)."""
+    from src.common import status_file, write_json
+    write_json(status_file(paper_id), {
+        "paper_id": paper_id, "status": "QUARANTINED",
+        "reasons": [f"pipeline stopped at `{stopped}`: status.py did not decide, so there is no verdict "
+                    "for this run; fix the crash and rerun with --from status"],
+        "decided_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "written_by": "pipeline.py"})
+    print(f"QUARANTINED: {paper_id} (status.py crashed; status.json now says so)")
+
+
 def finish(paper_id: str, started_at, names: list[str], seconds: float, stopped: str | None) -> None:
-    """Append this run (cost of this run's calls only) to run_history.jsonl."""
+    """Append this run (cost of this run's calls only) to run_history.jsonl. The verdict is
+    recorded only from a status.json this run wrote: a killed run, or a status.py crash, must not
+    copy an older verdict into the history."""
     from src.common import read_json, status_file
     from src.runlog import record
     status_path = status_file(paper_id)
     status = None
-    if status_path.exists() and ("status" in names or stopped):
-        status = read_json(status_path).get("status")
+    if ("status" in names or stopped) and status_fresh(paper_id, started_at.timestamp()):
+        try:
+            status = read_json(status_path).get("status")
+        except Exception:  # noqa: BLE001 - history must never break a run
+            status = None
     try:
         entry = record(paper_id, started_at, names, seconds, status, stopped, sys.argv[1:])
         print(f"run cost ${entry['usd']:.4f} (this run's calls only) -> run_history.jsonl")

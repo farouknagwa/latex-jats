@@ -1,16 +1,29 @@
 """pytest hooks: Swig exit warning filter, mutation catch table on pass, spend isolation,
-os.environ restored after each test module."""
+os.environ restored after each test module, the kill switch lifted only per test
+(fixture `model_calls_allowed`)."""
 from __future__ import annotations
 
 import atexit
 import os
+import shutil
 import tempfile
 import warnings
 
 import pytest
 
 os.environ.pop("LATEX_JATS_RUN_ID", None)
-os.environ["LATEX_JATS_SPEND_DIR"] = tempfile.mkdtemp(prefix="latex_jats_test_spend_")
+_SESSION_SPEND = tempfile.mkdtemp(prefix="latex_jats_test_spend_")
+os.environ["LATEX_JATS_SPEND_DIR"] = _SESSION_SPEND
+atexit.register(shutil.rmtree, _SESSION_SPEND, True)  # the session's spend folder is removed at exit
+
+
+@pytest.fixture
+def model_calls_allowed(monkeypatch):
+    """For tests that stub the network call (llm.generate / the client): LATEX_JATS_NO_MODEL is
+    removed for this one test and restored after it. A module must use this fixture
+    (pytestmark = pytest.mark.usefixtures("model_calls_allowed")), never os.environ.pop at
+    import time, which removed the kill switch for the whole session."""
+    monkeypatch.delenv("LATEX_JATS_NO_MODEL", raising=False)
 
 _SWIG_MSG = r"builtin type swigvarlink has no __module__ attribute"
 

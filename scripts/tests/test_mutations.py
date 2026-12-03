@@ -8,7 +8,12 @@ with a final <id>.xml and its PDF in data/input), copied once into a temporary f
 and only that copy is mutated; data/output is never written. Set
 LATEX_JATS_MUTATION_SOURCE to score another output tree (it is copied the same way).
 A paper that already fails some checks (e.g. a QUARANTINED one) still counts: its own
-base failures are subtracted and soft fingerprints catch growth of the same check.
+base failures are subtracted, and a mutation counts there only when a check now fails with a
+different finding (its detail changed).
+
+Honest counting (REVIEW 2.10): a mutation is caught only when a fidelity check FAILS because of
+it. Passing checks, warn levels and the harness's own fingerprints never count; a mutation that
+finds nothing to change returns False and is not scored.
 """
 from __future__ import annotations
 
@@ -76,17 +81,6 @@ def _author_seq(root):
             out.append((sn, gn))
     return out
 
-
-def _fn_label_seq(root):
-    """(fn-id, label-text) pairs — swap-footnote-label oracle."""
-    out = []
-    for fn in root.findall(".//{*}fn"):
-        fid = fn.get("id") or ""
-        lab_el = fn.find("{*}label")
-        lab = "".join(lab_el.itertext()).strip() if lab_el is not None else ""
-        if fid or lab:
-            out.append((fid, lab))
-    return out
 
 IGNORE = {"printed", "pdf_labels", "xref_form", "schema", "pdf_outline", "cite_style"}
 SENT = re.compile(r"(?<=[a-z]\.)\s+(?=[A-Z])")
@@ -309,6 +303,10 @@ def m_reorder_cells(root, rnd):
             tb = " ".join("".join(b.itertext()).split())
             if not ta or not tb or ta == tb:
                 continue
+            # a punctuation-only cell ('-') is invisible in the word stream; swap two
+            # cells that each have a letter or digit (REVIEW 2.3).
+            if not re.search(r"[A-Za-z0-9]", ta) or not re.search(r"[A-Za-z0-9]", tb):
+                continue
             ca, cb = copy.deepcopy(a), copy.deepcopy(b)
             a.getparent().replace(a, cb)
             b.getparent().replace(b, ca)
@@ -495,47 +493,394 @@ def m_move_section_body_back(root, rnd):
     return f"moved {last.get('id')} to back"
 
 
-def _fn_xref_rids(root):
-    """Body footnote callout rid sequence (move-footnote oracle / CHK-08 aid)."""
-    body = root.find(".//{*}body")
-    scope = body if body is not None else root
+# ---- REVIEW 2.10: the mutation kinds the 2 Dec 2026 review found passing ----------------------
+
+XL = "{http://www.w3.org/1999/xlink}href"
+
+
+def _text(el) -> str:
+    return " ".join("".join(el.itertext()).split())
+
+
+def _body_formulas(root, tag):
+    return [f for f in root.iter(f"{{*}}{tag}")
+            if not any(local(a) in ("ref-list", "title-group") for a in f.iterancestors())]
+
+
+def m_mathml_sign(root, rnd):
+    """A + becomes − in one formula's MathML (tex-math untouched)."""
+    mos = [mo for f in _body_formulas(root, "disp-formula") + _body_formulas(root, "inline-formula")
+           for mo in f.iter(f"{{{MML}}}mo") if (mo.text or "").strip() == "+"]
+    if not mos:
+        return False
+    mo = rnd.choice(mos)
+    mo.text = "−"
+    return "MathML + -> -"
+
+
+def m_mathml_identifier(root, rnd):
+    """One single-letter <mi> becomes another letter."""
+    mis = [mi for f in _body_formulas(root, "disp-formula") + _body_formulas(root, "inline-formula")
+           for mi in f.iter(f"{{{MML}}}mi") if re.fullmatch(r"[A-Za-z]", (mi.text or "").strip())]
+    if not mis:
+        return False
+    mi = rnd.choice(mis)
+    old = mi.text.strip()
+    mi.text = "q" if old != "q" else "w"
+    return f"MathML mi {old!r} -> {mi.text!r}"
+
+
+def m_mathml_swap_identifiers(root, rnd):
+    """Two different <mi> of one formula swap places (same letters, other formula)."""
+    fs = _body_formulas(root, "disp-formula") + _body_formulas(root, "inline-formula")
+    rnd.shuffle(fs)
+    for f in fs:
+        mis = [m for m in f.iter(f"{{{MML}}}mi") if (m.text or "").strip()]
+        pairs = [(a, b) for i, a in enumerate(mis) for b in mis[i + 1:] if a.text.strip() != b.text.strip()]
+        if pairs:
+            a, b = rnd.choice(pairs)
+            a.text, b.text = b.text, a.text
+            return f"{f.get('id')}: swapped mi {a.text!r} <-> {b.text!r}"
+    return False
+
+
+def m_drop_mn(root, rnd):
+    """One <mn> deleted from a formula's MathML."""
+    mns = [mn for f in _body_formulas(root, "disp-formula") + _body_formulas(root, "inline-formula")
+           for mn in f.iter(f"{{{MML}}}mn") if re.search(r"\d", mn.text or "")]
+    if not mns:
+        return False
+    mn = rnd.choice(mns)
+    old = mn.text
+    mn.getparent().remove(mn) if local(mn.getparent()) in ("mrow", "math") else setattr(mn, "text", "")
+    return f"removed MathML number {old!r}"
+
+
+def m_drop_mathml(root, rnd):
+    """One formula keeps only its tex-math."""
+    alts = [a for a in root.iter("{*}alternatives") if any(local(c) == "math" for c in a)
+            and not any(local(x) == "ref-list" for x in a.iterancestors())]
+    if not alts:
+        return False
+    alt = rnd.choice(alts)
+    for m in [c for c in alt if local(c) == "math"]:
+        alt.remove(m)
+    return "removed one formula's MathML"
+
+
+def m_drop_all_mathml(root, rnd):
+    k = 0
+    for alt in list(root.iter("{*}alternatives")):
+        for m in [c for c in alt if local(c) == "math"]:
+            alt.remove(m)
+            k += 1
+    return f"removed MathML from {k} formulas" if k else False
+
+
+def _retarget(root, rnd, rtypes, keep_text=False):
+    xs = [x for x in root.iter("{*}xref") if x.get("ref-type") in rtypes and len((x.get("rid") or "").split()) == 1
+          and not any(local(a) == "ref-list" for a in x.iterancestors())]
+    if not xs:
+        return False
+    x = rnd.choice(xs)
+    targets, kinds = {}, {}
+    for el in root.iter():
+        if isinstance(el.tag, str) and el.get("id") and el.find("{*}label") is not None and local(el) in (
+                "ref", "fig", "fig-group", "table-wrap", "disp-formula", "sec", "app", "statement"):
+            targets[el.get("id")] = _text(el.find("{*}label"))
+            kinds[el.get("id")] = local(el)
+    kind = kinds.get(x.get("rid"))
+    same = [t for t in targets if t != x.get("rid") and kinds[t] == kind]
+    if not same:
+        return False
+    new = rnd.choice(same)
+    old, oldt = x.get("rid"), _text(x)
+    x.set("rid", new)
+    if not keep_text:
+        num = re.search(r"[\dA-Z][\w.]*", targets[new])
+        m = re.search(r"[\dA-Z][\w.]*", oldt)
+        if num and m:
+            for c in list(x):
+                x.remove(c)
+            x.text = oldt[:m.start()] + num.group(0) + oldt[m.end():]
+    return f"{kind} xref {oldt!r} {old} -> {_text(x)!r} {new}"
+
+
+def m_retarget_cite(root, rnd):
+    return _retarget(root, rnd, ("bibr",))
+
+
+def m_retarget_cite_rid_only(root, rnd):
+    return _retarget(root, rnd, ("bibr",), keep_text=True)
+
+
+def m_retarget_fig(root, rnd):
+    return _retarget(root, rnd, ("fig", "table"))
+
+
+def m_retarget_eq(root, rnd):
+    return _retarget(root, rnd, ("disp-formula",))
+
+
+def m_retarget_sec(root, rnd):
+    return _retarget(root, rnd, ("sec", "app", "statement"))
+
+
+def m_swap_numeric_cells(root, rnd):
+    num = re.compile(r"[\d.]+")
+    for tr in root.iter("{*}tr"):
+        cells = [c for c in tr if local(c) in ("td", "th") and num.fullmatch(_text(c))]
+        pairs = [(a, b) for i, a in enumerate(cells) for b in cells[i + 1:] if _text(a) != _text(b)]
+        if pairs:
+            a, b = rnd.choice(pairs)
+            ta, tb = _text(a), _text(b)
+            ca, cb = copy.deepcopy(a), copy.deepcopy(b)
+            a.getparent().replace(a, cb)
+            b.getparent().replace(b, ca)
+            return f"swapped numeric cells {ta} <-> {tb}"
+    return False
+
+
+def m_swap_table_rows(root, rnd):
+    tbs = list(root.iter("{*}tbody"))
+    rnd.shuffle(tbs)
+    for tb in tbs:
+        rows = [r for r in tb if local(r) == "tr"]
+        for i in range(len(rows) - 1):
+            if _text(rows[i]) != _text(rows[i + 1]):
+                tb.remove(rows[i + 1])
+                tb.insert(tb.index(rows[i]), rows[i + 1])
+                return "swapped two table rows"
+    return False
+
+
+def _abstract_texts(root):
+    ab = root.find(".//{*}front//{*}abstract")
+    if ab is None:
+        return []
     out = []
-    for xref in scope.findall(".//{*}xref"):
-        if xref.get("ref-type") != "fn":
+    for el in ab.iter():
+        if not isinstance(el.tag, str) or local(el) in ("tex-math", "label") or el.tag.startswith("{" + MML):
             continue
-        rid = (xref.get("rid") or "").strip()
-        if rid:
-            out.append(rid.split()[0])
+        out += [(el, "text")] if el.text and el.text.strip() else []
+        out += [(el, "tail")] if el is not ab and el.tail and el.tail.strip() else []
     return out
 
 
-def _fn_xref_places(root):
-    """(rid, parent-paragraph index) — catches moves that preserve rid order."""
-    body = root.find(".//{*}body")
-    scope = body if body is not None else root
-    paras = [p for p in scope.findall(".//{*}p")]
-    index = {id(p): i for i, p in enumerate(paras)}
-    out = []
-    for xref in scope.findall(".//{*}xref"):
-        if xref.get("ref-type") != "fn":
-            continue
-        rid = (xref.get("rid") or "").strip()
-        if not rid:
-            continue
-        par = xref.getparent()
-        while par is not None and local(par) != "p":
-            par = par.getparent()
-        out.append((rid.split()[0], index.get(id(par), -1)))
-    return out
+def m_replace_abstract_word(root, rnd):
+    """A common word of the abstract becomes another common word (both occur all over the paper)."""
+    swaps = {"a": "no", "the": "a", "is": "was", "of": "for", "and": "or", "to": "of", "in": "on", "we": "they"}
+    cands = [(el, attr, m) for el, attr in _abstract_texts(root)
+             for m in re.finditer(r"\b(" + "|".join(swaps) + r")\b", getattr(el, attr))]
+    if not cands:
+        return False
+    el, attr, m = rnd.choice(cands)
+    t = getattr(el, attr)
+    setattr(el, attr, t[:m.start()] + swaps[m.group(1)] + t[m.end():])
+    return f"abstract {m.group(1)!r} -> {swaps[m.group(1)]!r}"
 
 
-def _cell_seq(root):
-    """Flattened table cell texts (release oracle when CHK-04 bags diverge)."""
-    seq = []
-    for tw in root.findall(".//{*}table-wrap"):
-        for c in list(tw.findall(".//{*}th")) + list(tw.findall(".//{*}td")):
-            seq.append(" ".join("".join(c.itertext()).split()))
-    return seq
+def m_drop_abstract_word(root, rnd):
+    cands = [(el, attr, m) for el, attr in _abstract_texts(root)
+             for m in re.finditer(r"\b(?:the|a|of|and|not|to|in)\b\s*", getattr(el, attr))]
+    if not cands:
+        return False
+    el, attr, m = rnd.choice(cands)
+    t = getattr(el, attr)
+    setattr(el, attr, t[:m.start()] + t[m.end():])
+    return f"dropped {m.group(0).strip()!r} from the abstract"
+
+
+def m_swap_abstract_sentences(root, rnd):
+    for el, attr in _abstract_texts(root):
+        parts = SENT.split(getattr(el, attr).strip())
+        if len(parts) >= 2 and parts[0] != parts[1]:
+            parts[0], parts[1] = parts[1], parts[0]
+            setattr(el, attr, " ".join(parts))
+            return "swapped two abstract sentences"
+    return False
+
+
+def m_drop_title_word(root, rnd):
+    t = root.find(".//{*}title-group/{*}article-title")
+    if t is None or not (t.text or "").split():
+        return False
+    w = t.text.split()
+    del w[rnd.randrange(len(w))]
+    t.text = " ".join(w) + (" " if t.text.endswith(" ") else "")
+    return "dropped a word of the article title"
+
+
+def m_swap_inline_formulas(root, rnd):
+    fs = [f for f in root.findall(".//{*}body//{*}p/{*}inline-formula")]
+    seen, pick = set(), []
+    for f in fs:
+        tm = f.find(".//{*}tex-math")
+        t = "".join(tm.itertext()) if tm is not None else ""
+        if t not in seen:
+            seen.add(t)
+            pick.append(f)
+    if len(pick) < 2:
+        return False
+    i = rnd.randrange(len(pick) - 1)
+    x, y = pick[i], pick[i + 1]
+    cx, cy = copy.deepcopy(x), copy.deepcopy(y)
+    cx.tail, cy.tail = y.tail, x.tail
+    x.getparent().replace(x, cy)
+    y.getparent().replace(y, cx)
+    return f"swapped inline formulas {x.get('id')} <-> {y.get('id')}"
+
+
+def m_swap_display_formulas(root, rnd):
+    ds = [d for d in root.findall(".//{*}body//{*}disp-formula") if d.find("{*}label") is None]
+    if len(ds) < 2:
+        return False
+    i = rnd.randrange(len(ds) - 1)
+    a, b = ds[i], ds[i + 1]
+    ca, cb = copy.deepcopy(a), copy.deepcopy(b)
+    ca.tail, cb.tail = b.tail, a.tail
+    a.getparent().replace(a, cb)
+    b.getparent().replace(b, ca)
+    return f"swapped display formulas {a.get('id')} <-> {b.get('id')}"
+
+
+def m_swap_disp_labels(root, rnd):
+    labs = [d.find("{*}label") for d in root.iter("{*}disp-formula") if d.find("{*}label") is not None]
+    pairs = [(labs[i], labs[i + 1]) for i in range(len(labs) - 1) if _text(labs[i]) != _text(labs[i + 1])]
+    if not pairs:
+        return False
+    a, b = rnd.choice(pairs)
+    a.text, b.text = b.text, a.text
+    return f"swapped equation labels {a.text} <-> {b.text}"
+
+
+def m_swap_algo_steps(root, rnd):
+    for lst in root.iter("{*}list"):
+        if lst.get("list-content") != "algorithm":
+            continue
+        items = [c for c in lst if local(c) == "list-item"]
+        for i in range(len(items) - 1):
+            a, b = items[i], items[i + 1]
+            if _text(a) != _text(b) and a.find("{*}list") is None and b.find("{*}list") is None:
+                lst.remove(b)
+                lst.insert(lst.index(a), b)
+                return "swapped two algorithm steps"
+    return False
+
+
+def m_swap_algo_sentences(root, rnd):
+    for st in root.iter("{*}statement"):
+        if st.get("content-type") != "algorithm":
+            continue
+        for p in st.iter("{*}p"):
+            if len(p) == 0 and p.text:
+                parts = SENT.split(p.text.strip())
+                if len(parts) >= 2 and parts[0] != parts[1]:
+                    parts[0], parts[1] = parts[1], parts[0]
+                    p.text = " ".join(parts)
+                    return "swapped two sentences inside an algorithm"
+    return False
+
+
+def m_swap_ref_authors(root, rnd):
+    refs = [r for r in root.iter("{*}ref") if len([n for n in r.iter("{*}name")]) >= 2]
+    if not refs:
+        return False
+    r = rnd.choice(refs)
+    names = list(r.iter("{*}name"))
+    a, b = names[0].find("{*}surname"), names[1].find("{*}surname")
+    if a is None or b is None or a.text == b.text:
+        return False
+    a.text, b.text = b.text, a.text
+    return f"{r.get('id')}: swapped author surnames"
+
+
+def m_swap_ref_fields(root, rnd):
+    cands = []
+    for r in root.iter("{*}ref"):
+        y = r.find(".//{*}year")
+        v = r.find(".//{*}volume")
+        if v is None:
+            v = r.find(".//{*}fpage")
+        if y is not None and v is not None and y.text != v.text:
+            cands.append((r, y, v))
+    if not cands:
+        return False
+    r, y, v = rnd.choice(cands)
+    y.text, v.text = v.text, y.text
+    return f"{r.get('id')}: swapped <year> and <{local(v)}>"
+
+
+def _text_links(root):
+    return [e for e in root.iter("{*}ext-link") if not any(local(a) == "ref" for a in e.iterancestors())]
+
+
+def m_drop_extlink(root, rnd):
+    els = _text_links(root)
+    if not els:
+        return False
+    e = rnd.choice(els)
+    par, prev, tail = e.getparent(), e.getprevious(), e.tail or ""
+    if prev is not None:
+        prev.tail = (prev.tail or "") + tail
+    else:
+        par.text = (par.text or "") + tail
+    par.remove(e)
+    return "removed a text ext-link"
+
+
+def m_change_href(root, rnd):
+    els = _text_links(root)
+    if not els:
+        return False
+    e = rnd.choice(els)
+    e.set(XL, "http://example.invalid/other")
+    return "ext-link href changed (text kept)"
+
+
+def m_swap_graphics(root, rnd):
+    gs = [g for g in root.iter("{*}graphic") if g.get(XL)]
+    pairs = [(a, b) for i, a in enumerate(gs) for b in gs[i + 1:] if a.get(XL) != b.get(XL)]
+    if not pairs:
+        return False
+    a, b = rnd.choice(pairs)
+    ha, hb = a.get(XL), b.get(XL)
+    a.set(XL, hb)
+    b.set(XL, ha)
+    return f"swapped graphics {ha} <-> {hb}"
+
+
+def m_swap_fig_captions(root, rnd):
+    floats = [f for f in root.iter("{*}fig", "{*}table-wrap") if f.find("{*}caption") is not None]
+    pairs = [(floats[i], floats[i + 1]) for i in range(len(floats) - 1)
+             if _text(floats[i].find("{*}caption")) != _text(floats[i + 1].find("{*}caption"))]
+    if not pairs:
+        return False
+    a, b = rnd.choice(pairs)
+    ca, cb = a.find("{*}caption"), b.find("{*}caption")
+    a.replace(ca, copy.deepcopy(cb))
+    b.replace(cb, copy.deepcopy(ca))
+    return f"swapped captions of {a.get('id')} and {b.get('id')}"
+
+
+def m_truncate_footnote(root, rnd):
+    fns = [fn for fn in root.iter("{*}fn") if fn.findall("{*}p")]
+    rnd.shuffle(fns)
+    for fn in fns:
+        p = fn.findall("{*}p")[-1]
+        nodes = [(p, "text")] + [(c, "tail") for c in p.iter() if c is not p]
+        for el, attr in reversed(nodes):
+            t = getattr(el, attr)
+            if t and len(t.split()) > 1:
+                words = t.split()
+                # a trailing cite cluster is extra vs the source TeX; drop a source word
+                for k in range(len(words) - 1, -1, -1):
+                    if re.search(r"[A-Za-z]{3,}", words[k]):
+                        del words[k]
+                        setattr(el, attr, " ".join(words))
+                        return f"{fn.get('id')}: dropped the last word"
+                continue
+    return False
 
 
 CATCH_REPORT = ""
@@ -560,6 +905,35 @@ EXPECTED_CATCHER = {
     "alter-page": "printed / pdf_labels",
     "swap-footnote-label": "footnotes",
     "custom-meta prose": "front_dupes / unused_excuses",
+    "MathML sign flip": "formula_mathml",
+    "MathML identifier changed": "formula_mathml",
+    "MathML identifiers swapped": "formula_mathml",
+    "MathML number deleted": "formula_mathml",
+    "MathML removed (one formula)": "formula_mathml",
+    "MathML removed (all formulas)": "formula_mathml",
+    "citation retargeted (text + rid)": "xref_targets / order",
+    "citation retargeted (rid only)": "xref_targets / order",
+    "figure/table xref retargeted": "xref_targets / order",
+    "equation xref retargeted": "xref_targets / order",
+    "section/statement xref retargeted": "xref_targets / order",
+    "numeric table cells swapped": "float_units (cell order)",
+    "table rows swapped": "float_units (cell order)",
+    "abstract word changed": "front_order",
+    "abstract word dropped": "front_order",
+    "abstract sentences swapped": "front_order",
+    "title word dropped": "front_order",
+    "inline formulas swapped": "order (formula_order)",
+    "display formulas swapped": "order (formula_order)",
+    "equation labels swapped": "disp_labels",
+    "algorithm steps swapped": "order (algorithm)",
+    "algorithm sentences swapped": "order (algorithm)",
+    "reference author surnames swapped": "references (fields)",
+    "reference year/volume swapped": "references",
+    "text ext-link removed": "urls",
+    "text ext-link href changed": "urls",
+    "graphic hrefs swapped": "graphics",
+    "float captions swapped": "order / float_units (captions)",
+    "footnote truncated": "footnotes / words",
 }
 
 MUTS = [
@@ -583,7 +957,38 @@ MUTS = [
     ("rename a heading", m_rename_heading),
     ("swap two sections", m_swap_sections),
     ("move a section between body and back", m_move_section_body_back),
+    ("MathML sign flip", m_mathml_sign),
+    ("MathML identifier changed", m_mathml_identifier),
+    ("MathML identifiers swapped", m_mathml_swap_identifiers),
+    ("MathML number deleted", m_drop_mn),
+    ("MathML removed (one formula)", m_drop_mathml),
+    ("MathML removed (all formulas)", m_drop_all_mathml),
+    ("citation retargeted (text + rid)", m_retarget_cite),
+    ("citation retargeted (rid only)", m_retarget_cite_rid_only),
+    ("figure/table xref retargeted", m_retarget_fig),
+    ("equation xref retargeted", m_retarget_eq),
+    ("section/statement xref retargeted", m_retarget_sec),
+    ("numeric table cells swapped", m_swap_numeric_cells),
+    ("table rows swapped", m_swap_table_rows),
+    ("abstract word changed", m_replace_abstract_word),
+    ("abstract word dropped", m_drop_abstract_word),
+    ("abstract sentences swapped", m_swap_abstract_sentences),
+    ("title word dropped", m_drop_title_word),
+    ("inline formulas swapped", m_swap_inline_formulas),
+    ("display formulas swapped", m_swap_display_formulas),
+    ("equation labels swapped", m_swap_disp_labels),
+    ("algorithm steps swapped", m_swap_algo_steps),
+    ("algorithm sentences swapped", m_swap_algo_sentences),
+    ("reference author surnames swapped", m_swap_ref_authors),
+    ("reference year/volume swapped", m_swap_ref_fields),
+    ("text ext-link removed", m_drop_extlink),
+    ("text ext-link href changed", m_change_href),
+    ("graphic hrefs swapped", m_swap_graphics),
+    ("float captions swapped", m_swap_fig_captions),
+    ("footnote truncated", m_truncate_footnote),
 ]
+# the review-2.10 kinds pick their target at random among the candidates: 2 seeds each
+SEEDS_FOR = {name: 2 for name, _ in MUTS[20:]}
 
 CHK11_MUTS = {
     "drop a heading", "rename a heading", "swap two sections",
@@ -660,36 +1065,12 @@ class MutationReleaseTest(unittest.TestCase):
             return set(), set()
         fails = {c["check"] for c in rep.get("checks", [])
                  if not c.get("ok") and c.get("check") not in IGNORE}
-        soft = set()
-        for c in rep.get("checks", []):
-            data = c.get("data") or {}
-            # Fingerprint label mismatches so a swap that changes the warn text
-            # still counts when the paper already had a base label warn.
-            if c.get("check") == "footnotes" and data.get("label_mismatches"):
-                soft.add("footnotes_labels:" + "|".join(map(str, data["label_mismatches"])))
-            if c.get("check") == "footnotes" and data.get("label_id_mismatches"):
-                soft.add("footnotes_label_id:" + "|".join(map(str, data["label_id_mismatches"])))
-            if c.get("check") == "footnotes" and data.get("fn_callout_problems"):
-                soft.add("footnotes_callout:" + "|".join(map(str, data["fn_callout_problems"])))
-            if c.get("check") == "words_extras":
-                # Fingerprint extras_total so an insert/dup on a paper that already
-                # fails CHK-01 still counts as a catch when extras grow.
-                soft.add(f"words_extras_n:{int(data.get('extras_total') or 0)}")
-            if c.get("check") == "authors":
-                # Fingerprint problems so a swap that *fixes* a bad base order
-                # (mut ok, base fail) still counts after fails-base subtraction.
-                soft.add("authors_problems:" + "|".join(map(str, data.get("problems") or ["ok"])))
-            if c.get("check") == "order":
-                # Same pattern as words_extras_n: sentence-swap/para-move on a paper
-                # that already fails CHK-02 still counts when deletions grow.
-                soft.add(f"order_deletions:{int(data.get('order_deletions') or 0)}")
-            if c.get("check") == "footnotes":
-                # Stable label sequences (independent of warn/plan text).
-                soft.add("fn_labels_title:" + "|".join(map(str, data.get("labels_xml_title") or [])))
-                soft.add("fn_labels_main:" + "|".join(map(str, data.get("labels_xml_main") or [])))
-            if data.get("level") == "warn" and c.get("check") not in IGNORE:
-                if not c.get("ok", True) or data.get("label_mismatches"):
-                    soft.add(c["check"] + ":" + "|".join(map(str, data.get("label_mismatches") or ["warn"])))
+        # REVIEW 2.10: only a FAILING fidelity check counts. `soft` holds "check: detail" of each
+        # failing check, so on a paper whose base already fails a check, the mutation counts only
+        # when that check now fails with a different finding. Passing checks, warn levels and the
+        # harness's own oracles never count.
+        soft = {f"{c['check']}: {c.get('detail')}" for c in rep.get("checks", [])
+                if not c.get("ok") and c.get("check") not in IGNORE}
         return fails, soft
 
     def test_mutations_caught(self):
@@ -703,7 +1084,7 @@ class MutationReleaseTest(unittest.TestCase):
             ).getroot()
             base_fails, base_soft = self._run_fidelity(pid, base)
             for name, fn in MUTS:
-                for seed in range(SEEDS):
+                for seed in range(SEEDS_FOR.get(name, SEEDS)):
                     root = copy.deepcopy(base)
                     rnd = random.Random(_stable_seed(pid, name, seed))
                     desc = fn(root, rnd)
@@ -713,37 +1094,9 @@ class MutationReleaseTest(unittest.TestCase):
                     fails_set, soft_set = self._run_fidelity(pid, root)
                     fails = fails_set - base_fails
                     soft = soft_set - base_soft
-                    # integrity-level direct catches for CP4-owned checks
-                    from src import integrity as I
-                    flat = (out / pid / "01_sources" / "main_flat.tex").read_text(encoding="utf-8")
-                    walk = json.loads((out / pid / "10_body" / "walk_report.json").read_text())
-                    struct = json.loads((out / pid / "04_structure" / "structure.json").read_text())
-                    direct = False
-                    try:
-                        if not I.check_order(root, flat, labels=walk.get("labels"),
-                                             as_error=True, structure=struct)["ok"]:
-                            direct = True
-                        if not I.check_float_units(root, flat, cells_as_error=True)["ok"]:
-                            direct = True
-                        if not I.check_mathml_numbers(root, ordered_as_error=True)["ok"]:
-                            direct = True
-                    except Exception:
-                        pass
-                    if name.startswith("reorder") and _cell_seq(root) != _cell_seq(base):
-                        direct = True
-                    # Position-only footnote moves: compare body fn xref rid sequences.
-                    if name.startswith("move a footnote") and (
-                        _fn_xref_rids(root) != _fn_xref_rids(base)
-                        or _fn_xref_places(root) != _fn_xref_places(base)
-                    ):
-                        direct = True
-                    if name.startswith("swap author") and _author_seq(root) != _author_seq(base):
-                        direct = True
-                    if name.startswith("swap-footnote-label") and _fn_label_seq(root) != _fn_label_seq(base):
-                        direct = True
-                    caught = bool(fails) or direct or bool(soft)
+                    caught = bool(fails) or bool(soft)
                     if name in CHK11_MUTS:
-                        caught = "sec_membership" in fails
+                        caught = "sec_membership" in fails or any(x.startswith("sec_membership:") for x in soft)
                     if caught:
                         summary[name]["caught"] += 1
                     else:
@@ -776,7 +1129,6 @@ class MutationReleaseTest(unittest.TestCase):
             self.fail("mutation catch rate < 100%:\n" + report)
         # ensure at least some mutations ran
         self.assertTrue(any(s["n"] > 0 for s in summary.values()), report)
-
 
 
 def _smoke_paper() -> str:
@@ -860,7 +1212,6 @@ class MutationHarnessWiringTest(unittest.TestCase):
             f"duplicate not caught; new_fails={fails - base_fails} soft={soft - base_soft}",
         )
         self.assertIn("words_extras", fails - base_fails)
-
 
 
 class MutationOracleRegressionTest(unittest.TestCase):

@@ -335,7 +335,10 @@ class Walker:
         while i < len(out):
             b = out[i]
             if label_only(b):
-                cands = [t for step in (1, -1)
+                # previous first: a \\label after \\caption / \\end{tabular} is a sibling
+                # after this Table and before the next (2106.09685: tab:gpt2_ft_results
+                # was attached to the following table when both were still unlabelled).
+                cands = [t for step in (-1, 1)
                          if (t := near_table(out, i, step)) is not None and len(t["c"]) == 6]
                 unlabelled = [t for t in cands if not has_label(t)]
                 tab = (unlabelled or cands or [None])[0]

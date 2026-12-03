@@ -17,24 +17,35 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from . import common
-from .common import PRICES_PATH, paper_dir, read_json
+from .common import PRICES_PATH, paper_dir, read_call_logs, read_json
 
 
 def run_cost(pid: str, since: datetime) -> dict:
+    """Cost of the call logs dated at or after `since`. A log that cannot be read (cut by a kill)
+    or priced is not counted and is named in "skipped_logs"."""
     import cost  # scripts/cost.py (scripts/ is on sys.path)
     prices = read_json(PRICES_PATH)
     steps: dict[str, dict] = {}
-    for path in sorted((paper_dir(pid) / "00_api_call_logs").glob("*/call.json")):
-        call = json.loads(path.read_text(encoding="utf-8"))
-        if datetime.fromisoformat(call["timestamp"]) < since:
+    calls, unreadable = read_call_logs(paper_dir(pid) / "00_api_call_logs")
+    skipped = [f"{p.parent.name}: call.json unreadable" for p in unreadable]
+    for path, call in calls:
+        try:
+            if _ts(call["timestamp"]) < since:
+                continue
+            usd = cost.call_cost(prices, call)
+        except (KeyError, ValueError, TypeError) as error:  # cost.PriceMissing is a ValueError
+            skipped.append(f"{path.parent.name}: not priced ({error})")
             continue
-        row = steps.setdefault(call["step"], {"calls": 0, "rejected": 0, "usd": 0.0})
+        row = steps.setdefault(call.get("step", "?"), {"calls": 0, "rejected": 0, "usd": 0.0})
         row["calls"] += 1
         row["rejected"] += call.get("status") != "success"
-        row["usd"] += cost.call_cost(prices, call)
+        row["usd"] += usd
     for row in steps.values():
         row["usd"] = round(row["usd"], 4)
-    return {"steps": steps, "usd": round(sum(r["usd"] for r in steps.values()), 4)}
+    out = {"steps": steps, "usd": round(sum(r["usd"] for r in steps.values()), 4)}
+    if skipped:
+        out["skipped_logs"] = skipped
+    return out
 
 
 def record(pid: str, started: datetime, stages: list[str], seconds: float, status: str | None,
@@ -83,11 +94,10 @@ def correct_history(pid: str) -> list[dict]:
         return []
     prices = read_json(PRICES_PATH)
     calls = []
-    for p in sorted((paper_dir(pid) / "00_api_call_logs").glob("*/call.json")):
+    for _p, call in read_call_logs(paper_dir(pid) / "00_api_call_logs")[0]:
         try:
-            call = json.loads(p.read_text(encoding="utf-8"))
             calls.append((_ts(call["timestamp"]), call))
-        except (json.JSONDecodeError, KeyError, ValueError):
+        except (KeyError, ValueError, TypeError):
             continue
     added = []
     for i, run in enumerate(runs):
@@ -101,9 +111,12 @@ def correct_history(pid: str) -> list[dict]:
         old_rule = 0.0
         for ts, call in calls:
             if start <= ts < end:
-                legacy = cost.legacy_call_cost(prices, call)
+                try:
+                    legacy = cost.legacy_call_cost(prices, call)
+                    d = cost.call_cost(prices, call) - legacy
+                except (KeyError, ValueError, TypeError):  # an unpriced log cannot be repriced
+                    continue
                 old_rule += legacy
-                d = cost.call_cost(prices, call) - legacy
                 if d > 1e-12:
                     steps[call["step"]] = steps.get(call["step"], 0.0) + d
         delta = round(sum(steps.values()), 4)

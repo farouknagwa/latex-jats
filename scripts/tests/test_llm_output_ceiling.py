@@ -16,7 +16,10 @@ from latex_digest import digest_output_ceiling  # noqa: E402
 from src import ledger, llm  # noqa: E402
 from test_handover_fixes import MODEL, TempPaper  # noqa: E402
 
-os.environ.pop("LATEX_JATS_NO_MODEL", None)
+import pytest  # noqa: E402
+
+# these tests stub the network call: the kill switch is lifted per test (conftest), never for the session
+pytestmark = pytest.mark.usefixtures("model_calls_allowed")
 
 
 class _ToyReply(BaseModel):
