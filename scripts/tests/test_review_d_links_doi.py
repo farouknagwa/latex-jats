@@ -3,8 +3,7 @@
 5.2  a saved links decision is reused by mention text + context, only for a target that is still a
      candidate; cached figure/table numbers only for floats with the same id and caption;
 5.8  two tables with one number link nothing (the dict used to keep the last one silently);
-5.6  assemble uses a doi.json DOI only while its query_title is the reference's title; a disabled
-     Crossref keeps no DOI;
+5.6  a doi.json flagged "_disabled" (crossref.enabled false) is read again once the lookup is on;
 DOI  an author check when both sides list authors; a reference with no year needs an author match.
 """
 from __future__ import annotations
@@ -19,24 +18,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lxml import etree  # noqa: E402
 
+import assemble  # noqa: E402
 import doi  # noqa: E402
-from assemble import crossref_doi  # noqa: E402
-from links import mention_key, reused_decisions, reused_numbers, unique_numbers  # noqa: E402
+from links import mention_fingerprint, mention_key, resolve_mention_decisions, reused_numbers, unique_numbers  # noqa: E402
 
 
-def _mention(mid, before, text, after, cands):
-    return {"mention_id": mid, "before": before, "text": text, "after": after, "candidates": cands}
+def _mention(before, text, after, cands):
+    m = {"before": before, "text": text, "after": after, "candidates": cands, "section": "s1"}
+    m["mention_id"] = mention_key(m)
+    return m
 
 
 def test_decision_follows_the_mention_not_its_position():
-    old = [_mention("m1", "by ", "(2)", " we get", ["e2a", "e2b"]), _mention("m2", "and ", "(3)", " holds", ["e3a", "e3b"])]
-    cache = {"mentions": {"m1": "e2b", "m2": "e3a"}, "mention_texts": {m["mention_id"]: mention_key(m) for m in old}}
-    # a new mention was inserted before them: ids shift by one
-    now = [_mention("m1", "see ", "(1)", " first", ["e1a", "e1b"]),
-           _mention("m2", "by ", "(2)", " we get", ["e2a", "e2b"]),
-           _mention("m3", "and ", "(3)", " holds", ["e3b", "e3c"])]
-    got = reused_decisions(cache, now)
-    assert got == {"m2": "e2b"}  # m1 is new: asked; m3's old target e3a is no longer a candidate
+    old = [_mention("by ", "(2)", " we get", ["e2a", "e2b"]), _mention("and ", "(3)", " holds", ["e3a", "e3b"])]
+    # a cache from before content ids: positional m1, m2 with their context
+    cache = {"mentions": {"m1": "e2b", "m2": "e3a"},
+             "mention_texts": {"m1": mention_fingerprint(old[0]), "m2": mention_fingerprint(old[1])}}
+    now = [_mention("see ", "(1)", " first", ["e1a", "e1b"]),
+           _mention("by ", "(2)", " we get", ["e2a", "e2b"]),
+           _mention("and ", "(3)", " holds", ["e3b", "e3c"])]
+    got = resolve_mention_decisions(now, cache)
+    # the new mention is asked; the third's old target e3a is no longer a candidate
+    assert got == {now[1]["mention_id"]: "e2b"}
+    # same rule for a decision stored under today's content id
+    assert resolve_mention_decisions(now, {"mentions": {now[2]["mention_id"]: "e3a"}}) == {}
 
 
 def test_cached_numbers_only_for_the_same_float():
@@ -92,25 +97,23 @@ def test_ref_surnames_both_paths():
     assert doi.ref_surnames(el) == ["Lee", "ATLAS Collaboration"]
 
 
-def test_disabled_crossref_keeps_no_doi():
+def test_reenabled_lookup_reads_a_cache_marked_disabled():
+    """doi.json written while crossref.enabled was false holds a "_disabled": true flag; the next
+    enabled run re-judges the cached entries and drops the flag instead of failing on it."""
+    ref = _seg_ref("Attention is all you need", "2017", ["Vaswani"])
+    entry = {"format": doi.CACHE_FORMAT, "query_title": "Attention is all you need", "query_text": ref["text"],
+             "book": False, "doi": "10.1/a", "candidates": [_cand("Attention is all you need", 2017, ["Vaswani"], "10.1/a")]}
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
         (t / "refs").mkdir()
         (t / "doi").mkdir()
-        (t / "refs" / "references.json").write_text(json.dumps({"refs": []}))
-        (t / "doi" / "doi.json").write_text(json.dumps({"r1": {"query_title": "x", "doi": "10.1/old",
-                                                               "candidates": []}}))
+        (t / "refs" / "references.json").write_text(json.dumps({"refs": [ref]}))
+        (t / "doi" / "doi.json").write_text(json.dumps({"r1": entry, "_disabled": True}))
         with mock.patch.object(doi, "stage_dir", lambda pid, name, create=True: t / ("refs" if name == "references" else "doi")), \
-                mock.patch.dict(doi.CFG, {"enabled": False}), mock.patch.object(sys, "argv", ["doi.py", "x"]), \
-                mock.patch("builtins.print"):
+                mock.patch.dict(doi.CFG, {"enabled": True}), mock.patch.object(doi, "query", lambda text: 1 / 0), \
+                mock.patch.object(sys, "argv", ["doi.py", "x"]), mock.patch("builtins.print"):
             doi.main()
         got = json.loads((t / "doi" / "doi.json").read_text())
-    assert got["r1"]["doi"] is None and got["r1"]["query_title"] == "x"
-
-
-def test_assemble_drops_a_doi_found_for_another_title(capsys):
-    ref = _seg_ref("Attention is all you need", "2017", ["Vaswani"])
-    assert crossref_doi(ref, {"query_title": "Attention is all you need", "doi": "10.1/a"}) == "10.1/a"
-    assert crossref_doi(ref, {"query_title": "Recurrent nets are all you need", "doi": "10.1/b"}) is None
-    assert "looked up for another title" in capsys.readouterr().out
-    assert crossref_doi(ref, {"query_title": "Attention is all you need", "doi": None}) is None
+    assert got == {"r1": {**entry, "title": "Attention is all you need", "year": "2017",
+                           "type": "journal-article", "similarity": 1.0}}
+    assert assemble.keep_crossref_doi(ref, got["r1"])

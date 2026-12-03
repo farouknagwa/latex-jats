@@ -28,7 +28,7 @@ from src.jats_walk import attr, esc, resolve_refs  # noqa: E402
 from src.affparts import valid_parts  # noqa: E402
 from src.texutil import TEX_DOC_HEAD, TEX_DOC_TAIL, scan_math, tex_delims  # noqa: E402
 from src.xmlpretty import indent  # noqa: E402
-from src.config import JOURNAL, SCHEMA  # noqa: E402
+from src.config import CONFIG, JOURNAL, SCHEMA  # noqa: E402
 from src.float_counters import footnote_label_plan  # noqa: E402
 
 DOCTYPE = f'<!DOCTYPE article PUBLIC "{SCHEMA["public"]}" "{SCHEMA["dtd"]}">'
@@ -45,6 +45,15 @@ DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
 
 def is_doi(text: str) -> bool:
     return bool(DOI_RE.match(text.strip()))
+
+
+def keep_crossref_doi(ref: dict, ent: dict, enabled: bool = True) -> bool:
+    """Attach a cached Crossref DOI only when lookup is on and the title still matches."""
+    if not enabled or not ent.get("doi"):
+        return False
+    from doi import norm as _doi_norm, ref_fields as _doi_fields  # noqa: PLC0415
+    title, _year, _has, _book = _doi_fields(ref)
+    return _doi_norm(ent.get("query_title") or "") == _doi_norm(title or "")
 
 
 def journal_names(jm: dict) -> tuple[str, str, str]:
@@ -101,21 +110,28 @@ def ref_math_inners(latex: str) -> list[str]:
     return [s.inner for s in scan_math(latex) if s.env == "$" and s.inner]
 
 
+def _math_inner_index(text: str, inner: str, pos: int) -> int:
+    """Index of a TeX math inner as a whole token at/after pos, not a substring of a word.
+
+    `$k$` must not match the `k` in Mackay (REVIEW 5.1).
+    """
+    start = pos
+    n = len(inner)
+    while True:
+        i = text.find(inner, start)
+        if i < 0:
+            return -1
+        before = text[i - 1] if i else ""
+        after = text[i + n] if i + n < len(text) else ""
+        if before.isalnum() or after.isalnum():
+            start = i + 1
+            continue
+        return i
+
+
 # A $...$ span of a reference is placed only inside a title field: a name or a year never holds
 # math, and a one-letter inner ("k") found inside a word ("Mackay") is not that formula (review 5.1).
 REF_MATH_FIELDS = {"article-title", "chapter-title", "source", "trans-title", "trans-source", "part-title"}
-
-
-def _find_ref_math(text: str, inner: str, pos: int) -> int:
-    """First occurrence of `inner` in text[pos:] that does not start or end inside a word."""
-    i = text.find(inner, pos)
-    while i >= 0:
-        before = text[i - 1] if i else ""
-        after = text[i + len(inner)] if i + len(inner) < len(text) else ""
-        if not (inner[:1].isalnum() and before.isalnum()) and not (inner[-1:].isalnum() and after.isalnum()):
-            return i
-        i = text.find(inner, i + 1)
-    return -1
 
 
 def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: list[int],
@@ -133,7 +149,7 @@ def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: li
     for k, inner in enumerate(inners):
         if not inner or k in used:
             continue
-        i = _find_ref_math(text, inner, pos)
+        i = _math_inner_index(text, inner, pos)
         if i < 0:
             continue
         used.add(k)
@@ -151,20 +167,70 @@ def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: li
     return "".join(out)
 
 
-def crossref_doi(ref: dict, entry: dict) -> str | None:
-    """The DOI the doi stage found for this reference, only while the title it looked up is still the
-    reference's title (review 5.6: an old doi.json kept after the references changed must not give
-    a reference another work's DOI)."""
-    from doi import ref_fields
-    if not entry.get("doi"):
-        return None
-    title, _year, has, _book = ref_fields(ref)
-    if has or entry.get("query_title") != title:
-        if entry.get("query_title") != title:
-            print(f"WARNING: doi.json entry for {ref.get('id')} was looked up for another title "
-                  f"({entry.get('query_title')!r}); its DOI is not used (rerun `doi`)")
-        return None
-    return entry["doi"]
+def _href_display_matches(display: str, text: str) -> bool:
+    def norm(s: str) -> str:
+        s = (s or "").replace("\u2019", "'").replace("\u2018", "'")
+        s = s.replace("\u201c", '"').replace("\u201d", '"')
+        return " ".join(s.split()).casefold()
+    a, b = norm(display), norm(text)
+    return bool(a and b and (a in b or b in a))
+
+
+def _wrap_children_in_ext_link(el, url: str) -> None:
+    link = etree.Element("ext-link")
+    link.set("ext-link-type", "uri")
+    link.set("{http://www.w3.org/1999/xlink}href", url)
+    link.text = el.text
+    el.text = None
+    for child in list(el):
+        link.append(child)
+    el.append(link)
+
+
+def _apply_source_hrefs(inner: str, latex: str, segs: list | None = None) -> str:
+    """REVIEW 2.8: a .bbl \\href{url}{title} is an ext-link on that title.
+
+    pandoc stringify keeps the title and drops the URL, so the model never tags it.
+    Wrapping adds no visible words."""
+    from src.integrity import canonical_url, source_hrefs  # noqa: PLC0415
+    hrefs = source_hrefs(latex)
+    if not hrefs or not inner:
+        return inner
+    have: set[str] = set()
+    for s in segs or []:
+        if s.get("field") == "ext-link":
+            have.add(canonical_url(s.get("text") or ""))
+        elif s.get("field") in PUB_ID:
+            typ = PUB_ID[s["field"]]
+            val = (s.get("text") or "").strip()
+            have.add(f"{typ}:{val.lower() if typ == 'doi' else val}")
+    pending = [(u, d) for u, d in hrefs if canonical_url(u) not in have]
+    if not pending:
+        return inner
+    try:
+        root = etree.fromstring(
+            f'<r xmlns:xlink="http://www.w3.org/1999/xlink">{inner}</r>'.encode("utf-8"))
+    except etree.XMLSyntaxError:
+        return inner
+    xl = "{http://www.w3.org/1999/xlink}href"
+    for e in root.iter("ext-link", "uri"):
+        have.add(canonical_url(e.get(xl) or "".join(e.itertext())))
+    for e in root.iter("pub-id"):
+        typ = e.get("pub-id-type")
+        if typ in ("doi", "arxiv"):
+            val = "".join(e.itertext()).strip()
+            have.add(f"{typ}:{val.lower() if typ == 'doi' else val}")
+    pending = [(u, d) for u, d in hrefs if canonical_url(u) not in have]
+    for el in root.iter("article-title", "chapter-title", "source"):
+        if el.find("ext-link") is not None or not pending:
+            continue
+        text = " ".join("".join(el.itertext()).split())
+        for i, (url, display) in enumerate(pending):
+            if _href_display_matches(display, text):
+                pending.pop(i)
+                _wrap_children_in_ext_link(el, url)
+                break
+    return (root.text or "") + "".join(etree.tostring(child, encoding="unicode") for child in root)
 
 
 def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: str = "]") -> str:
@@ -265,7 +331,8 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
         out.append(f" <pub-id pub-id-type=\"doi\" assigning-authority=\"crossref\">{esc(ref['crossref_doi'])}</pub-id>")
     lang = f" xml:lang={attr(ref['language'])}" if ref.get("language") else ""
     ptype = ref.get("publication_type") or "other"
-    return f"<mixed-citation publication-type={attr(ptype)}{lang}>{''.join(out)}</mixed-citation>"
+    inner = _apply_source_hrefs("".join(out), ref.get("latex") or "", segs)
+    return f"<mixed-citation publication-type={attr(ptype)}{lang}>{inner}</mixed-citation>"
 
 
 def element_citation(ref: dict) -> str:
@@ -309,7 +376,8 @@ def element_citation(ref: dict) -> str:
         out.append(f"<ext-link ext-link-type=\"uri\" xlink:href={attr(e['url'])}>{esc(e['url'])}</ext-link>")
     if e.get("comment"):
         out.append(f"<comment>{esc(e['comment'])}</comment>")
-    return f"<element-citation publication-type={attr(e.get('publication_type') or 'other')}>{''.join(out)}</element-citation>"
+    inner = _apply_source_hrefs("".join(out), ref.get("latex") or "")
+    return f"<element-citation publication-type={attr(e.get('publication_type') or 'other')}>{inner}</element-citation>"
 
 
 def aff_xml(aff: dict, label: str | None = None) -> str:
@@ -418,7 +486,7 @@ def meta_label(text: str, reason: str = "") -> str:
         return "Email"
     if re.search(r"https?://|www\.|\burl\b|\brepository\b|\bwebsite\b", blob):
         return "URL"
-    if re.search(r"\beditor\b", blob):
+    if re.search(r"\beditor\b", reason.casefold()):
         return "Editor"
     if re.search(r"\bversion\b", blob):
         return "Version"
@@ -473,8 +541,18 @@ def class_kwd_group(kind: str, text: str) -> str:
             + "".join(f"<kwd>{esc(k)}</kwd>" for k in _split_kwds(codes)) + "</kwd-group>")
 
 
-def _split_kwds(text: str) -> list[str]:
-    parts = re.split(r"\s*[,;]\s*", text.strip())
+_MSC_HEAD = re.compile(
+    r"^(?:(?:\d{4}\s+)?(?:mathematics subject classification|msc)(?:\s*\d{4})?\s*:?\s*)", re.I)
+_PACS_HEAD = re.compile(r"^(?:pacs(?:\s+numbers)?\s*:?\s*)", re.I)
+
+
+def _split_kwds(text: str, kind: str = "") -> list[str]:
+    t = text.strip()
+    if kind == "MSC":
+        t = _MSC_HEAD.sub("", t, count=1)
+    elif kind == "PACS":
+        t = _PACS_HEAD.sub("", t, count=1)
+    parts = re.split(r"\s*[,;]\s*", t)
     return [p for p in parts if p]
 
 
@@ -482,22 +560,18 @@ _FUNDING_WORDS = re.compile(
     r"\b(?:fund|grant|award|nsf|nih|erc|horizon|fellowship|supported by|financed)\b", re.I)
 
 
+def next_fn_mark(labels: list[str]) -> str:
+    """Next planned title/thanks mark, or empty when the source prints none (REVIEW 1.7).
+    Never invent '1' or '*'."""
+    return str(labels.pop(0)) if labels else ""
+
+
+def _fn_with_label(label: str) -> str:
+    return f"<label>{esc(str(label))}</label>" if str(label).strip() else ""
+
+
 def _title_fn_type(text: str) -> str:
     return "financial-disclosure" if _FUNDING_WORDS.search(text) else "other"
-
-
-# Classes that print an author's \thanks with no mark: quantumarticle collects e-mails and \thanks per
-# author and prints them in a block at the foot of page 1 ("John Preskill: preskill@caltech.edu, Based
-# on a Keynote Address ..."), with no symbol next to the name (1801.00862v3, review item 1.7). Every other
-# class prints \thanks as a footnote with a mark, which footnote_label_plan() reads (fnsymbol or arabic).
-UNMARKED_THANKS_CLASSES = {"quantumarticle"}
-
-
-def author_notes_unmarked(flat: str) -> bool:
-    """True when the document class prints title/author notes without a mark: their <fn> gets no
-    <label> and the author's <xref> stays empty, so the XML shows no mark the paper does not print."""
-    m = re.search(r"\\documentclass\s*(?:\[[^\]]*\])?\s*\{\s*([^{}\s]+)\s*\}", flat or "")
-    return bool(m) and m.group(1) in UNMARKED_THANKS_CLASSES
 
 
 def funding_statement_mode() -> str:
@@ -553,10 +627,12 @@ def build(pid: str) -> str:
     cite_close = cstyle.get("close") or "]"
     doi_file = stage_dir(pid, "doi", create=False) / "doi.json"
     found = read_json(doi_file) if doi_file.exists() else {}
+    cr = CONFIG.get("crossref") or {}
+    enabled = bool(cr.get("enabled", True)) and not found.get("_disabled")
     for r in refs:
-        doi = crossref_doi(r, found.get(r["id"]) or {})
-        if doi:
-            r["crossref_doi"] = doi
+        ent = found.get(r["id"]) or {}
+        if keep_crossref_doi(r, ent, enabled=enabled):
+            r["crossref_doi"] = ent["doi"]
     ref_ids = {r["key"]: {"id": r["id"], "label": r["label"]} for r in refs}
     walk_path = stage_dir(pid, "body", create=False) / "walk_report.json"
     body_labels = (read_json(walk_path).get("labels") or {}) if walk_path.exists() else {}
@@ -593,14 +669,12 @@ def build(pid: str) -> str:
     # N-11: title \thanks -> title-group/fn-group/fn (DTD: fn only inside fn-group)
     # N-10: labels from document footnote plan (fnsymbol in maketitle scope when class says so)
     title_fn_labels = []
-    unmarked = False
     try:
         flat_tex = (stage_dir(pid, "sources", create=False) / "main_flat.tex").read_text(encoding="utf-8")
-        unmarked = author_notes_unmarked(flat_tex)
         title_fn_labels = list(footnote_label_plan(flat_tex).title_labels)
-    except Exception as error:  # noqa: BLE001  (the notes are still written, numbered 1, 2, ...)
+    except Exception as error:  # noqa: BLE001  (the notes are still written, with no invented mark)
         print(f"WARNING: footnote label plan failed ({type(error).__name__}: {error}); "
-              "title and author notes are numbered 1, 2, ... instead of the printed marks", file=sys.stderr)
+              "title and author notes get no printed mark", file=sys.stderr)
         title_fn_labels = []
     title_fns = []
     # A note the model already gave an author is printed there once: a revtex \thanks after
@@ -618,14 +692,11 @@ def build(pid: str) -> str:
         fn_id = f"title-note{i}"
         if isinstance(note, dict) and note.get("label"):
             label = note["label"]
-        elif title_fn_labels:
-            label = title_fn_labels.pop(0)
         else:
-            label = str(i)
-        lab = "" if unmarked else f"<label>{esc(str(label))}</label>"
+            label = next_fn_mark(title_fn_labels)
         title_fns.append(
             f"<fn id={attr(fn_id)} fn-type={attr(_title_fn_type(text))}>"
-            f"{lab}<p>{front_text_xml(text, body_labels)}</p></fn>")
+            f"{_fn_with_label(label)}<p>{front_text_xml(text, body_labels)}</p></fn>")
 
     contribs = []
     author_notes = []
@@ -659,15 +730,9 @@ def build(pid: str) -> str:
             key = " ".join(note.split())
             if key not in note_ids:
                 note_ids[key] = f"an{len(note_ids) + 1}"
-                if unmarked:
-                    note_labels[key] = ""  # the class prints no mark: none is invented (review 1.7)
-                elif title_fn_labels:
-                    note_labels[key] = str(title_fn_labels.pop(0))
-                else:
-                    note_labels[key] = str(len(note_ids))
-                lab = f"<label>{esc(note_labels[key])}</label>" if note_labels[key] else ""
+                note_labels[key] = next_fn_mark(title_fn_labels)
                 author_notes.append(
-                    f"<fn id={attr(note_ids[key])}>{lab}"
+                    f"<fn id={attr(note_ids[key])}>{_fn_with_label(note_labels[key])}"
                     f"<p>{front_text_xml(note, body_labels)}</p></fn>")
             parts.append(
                 f"<xref ref-type=\"author-notes\" rid={attr(note_ids[key])}>"
@@ -790,13 +855,10 @@ def build(pid: str) -> str:
             # (2106 Version note from \footnotetext).
             fn_i = len(title_fns) + 1
             fn_id = f"title-note{fn_i}"
-            if title_fn_labels:
-                label_txt = title_fn_labels.pop(0)
-            else:
-                label_txt = str(fn_i)
+            label_txt = next_fn_mark(title_fn_labels)
             title_fns.append(
                 f"<fn id={attr(fn_id)} fn-type={attr(_title_fn_type(text))}>"
-                f"<label>{esc(str(label_txt))}</label>"
+                f"{_fn_with_label(label_txt)}"
                 f"<p>{front_text_xml(text, body_labels)}</p></fn>")
         else:
             custom_items.append(

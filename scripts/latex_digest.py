@@ -28,7 +28,7 @@ from src.config import thinking_for  # noqa: E402
 from src.stymacros import CTAN_SKIP, NAME_DENY, sty_macros as load_sty_macros  # noqa: E402
 from src.texutil import (  # noqa: E402
     HEADING_COMMANDS, INTERNAL_RX, Macro, collect_macros, expand_macros, read_arg,
-    skip_ws, split_document, strip_comments,
+    VERBATIM_SPAN_RE, skip_ws, split_document, strip_comments,
 )
 
 STEP = "latex_digest"
@@ -462,26 +462,37 @@ def all_local_style_files(files_dir: Path | None) -> list[Path]:
 
 
 def other_tex_not_inlined(files_dir: Path | None) -> list[tuple[str, str]]:
-    """Archive .tex files flatten does not inline. `seen` seeded with the main file."""
+    """Archive .tex files flatten does not inline. `seen` seeded with the main file, which is the one
+    `sources` chose (sources.json beside files/); the drawings `sources` compiled (jats-drawings/,
+    each a copy of the preamble) are the tool's, not the author's."""
     if files_dir is None or not files_dir.is_dir():
         return []
     from sources import find_main, flatten  # noqa: PLC0415
-    names = []
-    for p in files_dir.rglob("*"):
-        if p.is_file():
-            try:
-                names.append(str(p.relative_to(files_dir)))
-            except ValueError:
-                names.append(p.name)
+    from src.drawings import OUT_DIR as DRAWINGS_DIR  # noqa: PLC0415
+    main_tex = None
     try:
-        main_tex = find_main(files_dir, names)
-    except SystemExit:
-        return []
+        chosen = json.loads((files_dir.parent / "sources.json").read_text(encoding="utf-8")).get("main")
+        if chosen and (files_dir / chosen).is_file():
+            main_tex = files_dir / chosen
+    except (OSError, ValueError, AttributeError):
+        pass
+    if main_tex is None:
+        names = []
+        for p in files_dir.rglob("*"):
+            if p.is_file():
+                try:
+                    names.append(str(p.relative_to(files_dir)))
+                except ValueError:
+                    names.append(p.name)
+        try:
+            main_tex = find_main(files_dir, names)
+        except SystemExit:
+            return []
     seen: set[Path] = {main_tex.resolve()}
     flatten(main_tex, files_dir, seen, [])
     others = []
     for p in sorted(files_dir.rglob("*.tex")):
-        if p.resolve() in seen:
+        if p.resolve() in seen or p.relative_to(files_dir).parts[0] == DRAWINGS_DIR:
             continue
         try:
             rel_name = str(p.relative_to(files_dir))
@@ -554,9 +565,10 @@ def _parse_newcommand_extent(text: str, cmd: str, i: int) -> tuple[str, int, int
 
 
 def locate_sites(text: str, file_name: str) -> list[Site]:
-    """Definition sites in `text` of `file_name`, with start and end offsets."""
+    """Definition sites in `text` of `file_name`, with start and end offsets. A \\newcommand shown
+    inside verbatim / lstlisting / \\verb is code on the page, not a definition."""
     sites: list[Site] = []
-    occupied: list[tuple[int, int]] = []
+    occupied: list[tuple[int, int]] = [m.span() for m in VERBATIM_SPAN_RE.finditer(text)] if "\\" in text else []
 
     def taken(pos: int) -> bool:
         return any(a <= pos < b for a, b in occupied)
@@ -1391,6 +1403,7 @@ def body_names(main_flat: str, sites: list[Site]) -> tuple[set[str], set[str]]:
     verbatim material removed, @-names and \\begin/\\end themselves left out."""
     _pre, body, body_off = split_document(main_flat)
     text = _strip_verbatim(_blank_body_sites(body, body_off, sites))
+    text = text.replace("\\\\", "  ")  # a line break: "\\University" uses no \University
     envs = {m.group(1) for m in BEGIN.finditer(text)}
     cmds = {n for n in CS_RE.findall(text) if "@" not in n and n not in {"begin", "end"}}
     return cmds, envs
@@ -1888,7 +1901,6 @@ def reuse_ok(stored: dict, main_flat: str, files_dir: Path | None) -> None:
     for raw in table or []:
         row = MacroDef.model_validate(raw) if not isinstance(raw, MacroDef) else raw
         cm = code_all.get(row.name)
-        case, _ = d2_problems(row, cm, sites) if cm or True else (4, [])
         if cm is None:
             case = 4
         else:

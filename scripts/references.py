@@ -32,7 +32,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, stage_dir, write_json  # noqa: E402
 from src.citestyle import (  # noqa: E402
-    CiteStyle, detect as detect_cite_style, disambiguate_year_labels,
+    CiteStyle, alpha_label, detect as detect_cite_style, disambiguate_year_labels,
     format_author_year, labels_from_element, natbib_parts,
 )
 from src.frontclean import fold_sort_key  # noqa: E402
@@ -88,7 +88,14 @@ def _ref_label_fields(n: int, item: dict, style: CiteStyle) -> dict:
     year = item.get("year_label", "")
     full_author = item.get("full_author_label", "") or author
     printed = format_author_year(author, year, style.aysep) if (author and year) else (item.get("printed_label") or "")
-    label = str(n) if style.mode in ("numeric", "super") else (printed or str(n))
+    if style.mode in ("numeric", "super"):
+        label = str(n)
+    elif style.mode == "alpha":
+        # the printed label ([Abe02]); never the raw \\bibitem option, which in natbib form is
+        # "Smith(2001)Smith J." and not what the reader sees
+        label = (item.get("printed_label") or alpha_label(item.get("element") or {}) or printed or str(n))
+    else:
+        label = printed or str(n)
     return {
         "label": label,
         "num": str(n),
@@ -234,7 +241,7 @@ def _plain_sort_key(key: str, entry: dict, abbreviate: bool = False) -> str:
     return f"{who}    {year}    {title}"
 
 
-def alpha_label(key: str, entry: dict) -> str:
+def bib_alpha_label(key: str, entry: dict) -> str:
     """alpha.bst's label: one author -> first three letters of the last name ("Abe"; a von part gives
     its initials, "vdW"); 2-4 authors -> their initials ("AB"); more, or "and others" -> three initials
     and "+"; then the last two digits of the year (Abe02, ABC+10, Alp03 for {Alphabet Collaboration})."""
@@ -265,7 +272,7 @@ def alpha_label(key: str, entry: dict) -> str:
 def bib_order(entries: list[tuple[str, dict]], order: str, bst: str) -> list[tuple[str, dict]]:
     """.bib entries in the order BibTeX prints them for a known style (review 5.5)."""
     if order == "alpha":
-        return sorted(entries, key=lambda kv: (_sortify(alpha_label(*kv)), _plain_sort_key(*kv)))
+        return sorted(entries, key=lambda kv: (_sortify(bib_alpha_label(*kv)), _plain_sort_key(*kv)))
     if order == "sorted":
         from src.citestyle import ABBREVIATED_BST
         return sorted(entries, key=lambda kv: _plain_sort_key(*kv, abbreviate=bst in ABBREVIATED_BST))
@@ -274,7 +281,7 @@ def bib_order(entries: list[tuple[str, dict]], order: str, bst: str) -> list[tup
 
 def alpha_labels(entries: list[tuple[str, dict]]) -> dict[str, str]:
     """key -> printed alpha label, with a, b, ... when two sorted entries get the same label (Abe02a)."""
-    base = {k: alpha_label(k, e) for k, e in entries}
+    base = {k: bib_alpha_label(k, e) for k, e in entries}
     out = {}
     for k, _e in entries:
         same = [k2 for k2, _ in entries if base[k2] == base[k]]

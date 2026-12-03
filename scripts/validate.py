@@ -32,6 +32,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from lxml import etree  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
+from src.integrity import mathml_signature  # noqa: E402
 from src.common import DEFAULT_MODEL, THINKING_LEVELS, VENDOR_DIR, final_xml_sha256, need, paper_dir, read_json, rel, stage_dir, write_json, write_text  # noqa: E402
 from src.texutil import words  # noqa: E402
 from src.xmlpretty import indent  # noqa: E402
@@ -115,6 +116,34 @@ def fingerprint(el) -> tuple[Counter, list[str], list[str], list[str]]:
 
     _walk(el)
     return words(" ".join(texts)), tex, ids, seq
+
+
+# wrappers a schema fix may add, drop or rename without changing content (REVIEW 2.11)
+FORMATTING = frozenset({"p", "bold", "italic", "sc", "monospace", "underline", "sup", "sub", "styled-content",
+                        "named-content", "break", "roman", "sans-serif", "overline", "strike", "x"})
+XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
+
+
+def structure_fingerprint(el) -> tuple[Counter, list[tuple], list[str]]:
+    """What words cannot show (REVIEW 2.11): the multiset of content element names (formatting
+    wrappers aside), every link in order (element, ref-type, rid, xlink:href) and each MathML
+    formula serialized. A fix that drops a <graphic>, re-points a link or edits MathML changes it."""
+    names: Counter = Counter()
+    links: list[tuple] = []
+    maths: list[str] = []
+    for node in el.iter():
+        if not isinstance(node.tag, str):
+            continue
+        q = etree.QName(node)
+        if q.namespace == MML:
+            if q.localname == "math":
+                maths.append(repr(mathml_signature(node)))
+            continue
+        if q.localname not in FORMATTING:
+            names[q.localname] += 1
+        if node.get("rid") is not None or node.get(XLINK_HREF) is not None or node.get("ref-type") is not None:
+            links.append((q.localname, node.get("ref-type") or "", node.get("rid") or "", node.get(XLINK_HREF) or ""))
+    return names, links, maths
 
 
 class Fix(BaseModel):
@@ -285,6 +314,7 @@ def main() -> int:
             break
         items = list(blocks.items())[:40]
         prints = {bid: fingerprint(info["el"]) for bid, info in items}
+        shapes = {bid: structure_fingerprint(info["el"]) for bid, info in items}
         # block XML is serialised here, in this thread; workers only see strings
         texts = {bid: (
             f"[{bid}] errors:\n- " + "\n- ".join(sorted(set(info["errors"]))[:8]) + "\nXML:\n"
@@ -322,6 +352,15 @@ def main() -> int:
                         problems.append(f"{f.block_id}: ids changed")
                     if s0 != s1:
                         problems.append(f"{f.block_id}: word/formula/xref order changed")
+                    n0, l0, m0 = shapes[f.block_id]
+                    n1, l1, m1 = structure_fingerprint(kids[0])
+                    if n0 != n1:
+                        problems.append(f"{f.block_id}: elements changed (lost {sorted((n0 - n1).elements())[:10]}, "
+                                        f"added {sorted((n1 - n0).elements())[:10]})")
+                    if l0 != l1:
+                        problems.append(f"{f.block_id}: a link target (rid / ref-type / xlink:href) changed")
+                    if m0 != m1:
+                        problems.append(f"{f.block_id}: MathML changed")
                     parsed[f.block_id] = kids[0]
                 return problems
 

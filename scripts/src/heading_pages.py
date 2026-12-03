@@ -577,9 +577,8 @@ def run_recall(pid: str, root, pdf: Path, *, unsure_only: bool = False,
     model = model or DEFAULT_MODEL
     thinking = thinking or thinking_for("heading_pages")
     if not pdf.exists() or not shutil.which("pdftotext") or not shutil.which("pdftoppm"):
-        return {"check": "pdf_heading_recall", "ok": True,
-                "detail": "not compared: no arXiv PDF in data/input/ or no pdftotext/pdftoppm",
-                "data": {"level": "info"}}
+        return {"check": "pdf_heading_recall", "ok": False,
+                "detail": "not compared: no arXiv PDF in data/input/ or no pdftotext/pdftoppm"}
     pages = pdf_pages_text(pdf)
     n_total = len(pages)
     reasons: dict[int, list[str]] | None = None
@@ -639,9 +638,9 @@ def run_recall(pid: str, root, pdf: Path, *, unsure_only: bool = False,
             err.recall_at = (i, n_calls)
             raise
         except llm.ModelBlocked:
-            return {"check": "pdf_heading_recall", "ok": True,
+            return {"check": "pdf_heading_recall", "ok": False,
                     "detail": f"not compared: model calls off ({len(nums)} pages, {n_calls} calls)",
-                    "data": {"level": "info", "n_pages": len(nums), "n_calls": n_calls}}
+                    "data": {"n_pages": len(nums), "n_calls": n_calls}}
         except llm.Degenerate:
             raise
         except llm.ModelFailed as err:

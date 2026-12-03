@@ -154,8 +154,9 @@ class FrontDedupeAdapt(unittest.TestCase):
 class FrontReplayMain(TempPaper):
     def setUp(self):
         super().setUp()
-        self._no_model = os.environ.get("LATEX_JATS_NO_MODEL")
-        os.environ["LATEX_JATS_NO_MODEL"] = "1"
+        self._env = mock.patch.dict(os.environ, {"LATEX_JATS_NO_MODEL": "1"})
+        self._env.start()
+        self.addCleanup(self._env.stop)
         src_dir = self.dir / "01_sources"
         src_dir.mkdir()
         (src_dir / "main_flat.tex").write_text(NEST_FLAT)
@@ -178,13 +179,6 @@ class FrontReplayMain(TempPaper):
             "region_end": 0,
         }))
         self.prompt = llm.assemble("front").text
-
-    def tearDown(self):
-        if self._no_model is None:
-            os.environ.pop("LATEX_JATS_NO_MODEL", None)
-        else:
-            os.environ["LATEX_JATS_NO_MODEL"] = self._no_model
-        super().tearDown()
 
     def _log(self, payload, reply_obj, name="2026-11-03T10-17-07.323Z_paper_x-a1_front"):
         d = self.dir / "00_api_call_logs" / name

@@ -1,21 +1,21 @@
-"""Review 2026-12-02 items 5.3, 5.4, 5.7 (front), 5.8 and 1.7.
+"""Review 2026-12-02 items 5.3, 5.4, 5.7 (front) and 5.8.
 
 5.3  the front check rejects an abstract environment left out of abstract_latex, and given/surname
      swapped against the printed "Given Surname" / "Surname, Given";
 5.4  a note becomes editor contribs only when its text minus the label is person names;
 5.7  a kept front reply is reused only for the same content (hash), not the same word count;
 5.8  an MSC/PACS label is the kwd-group title, not part of the first kwd; date_iso must match date_text;
-1.7  a class that prints \\thanks unmarked (quantumarticle) gets no invented note label.
 """
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from assemble import author_notes_unmarked, class_kwd_group, editor_names  # noqa: E402
-from front import FrontReply, cached_front_matches, content_hash, date_problems, front_source, make_check  # noqa: E402
+from assemble import class_kwd_group, editor_names  # noqa: E402
+from front import FrontReply, date_problems, front_cache_reusable, front_source, make_check  # noqa: E402
 
 FLAT = r"""\documentclass{article}
 \title{Deep Widgets}
@@ -87,17 +87,10 @@ def test_class_label_is_the_group_title():
         '<kwd-group kwd-group-type="MSC"><kwd>60G15</kwd><kwd>62F15</kwd></kwd-group>')
 
 
-def test_front_reuse_by_content_hash():
-    src, ack = r"\title{Deep Widgets}", ""
-    cached = {"source_sha256": content_hash(src), "ack_sha256": content_hash(ack)}
-    assert cached_front_matches(cached, src, ack) == (True, False)
-    # the same number of words, other words: asked again
-    assert cached_front_matches(cached, r"\title{Deep Gadgets}", ack) == (False, False)
-    # a reply from before the hash: judged once by word count, then given the hash
-    assert cached_front_matches({"source_words": 2, "ack_words": 0}, src, ack) == (True, True)
-
-
-def test_unmarked_thanks_classes():
-    assert author_notes_unmarked(r"\documentclass[a4paper,onecolumn]{quantumarticle}")
-    assert not author_notes_unmarked(r"\documentclass{revtex4-2}")
-    assert not author_notes_unmarked(r"\documentclass{article}")
+def test_front_reuse_compares_the_acknowledgements_by_hash():
+    src = r"\title{Deep Widgets}"
+    sha = lambda t: hashlib.sha256(t.encode("utf-8")).hexdigest()  # noqa: E731
+    cached = {"source_sha256": sha(src), "ack_words": 3, "ack_sha256": sha("We thank Ann.")}
+    assert front_cache_reusable(cached, src, 3, "We thank Ann.")
+    # same number of words in the acknowledgements, other words: asked again
+    assert not front_cache_reusable(cached, src, 3, "We thank Bob.")

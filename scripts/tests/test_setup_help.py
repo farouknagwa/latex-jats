@@ -40,6 +40,11 @@ class SetupHelp(unittest.TestCase):
         self.assertNotIn("FAILED:", proc.stdout)
         self.assertNotIn("OK:", proc.stdout)
 
+    def test_help_mentions_no_pdf_not_the_old_flag(self):
+        src = SETUP.read_text(encoding="utf-8")
+        self.assertIn("article.pdf; --no-pdf skips it", src)
+        self.assertNotIn("preview --pdf", src)
+
     def test_subprocess_bogus(self):
         proc = subprocess.run(
             [sys.executable, "-B", str(SETUP), "--bogus"],

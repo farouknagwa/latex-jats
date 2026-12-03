@@ -124,6 +124,17 @@ class Binding(unittest.TestCase):
         self.assertEqual(r.labels["tab:note"]["type"], "sec")
         self.assertTrue(any("table label tab:note fell through" in p for p in r.problems))
 
+    def test_consecutive_tables_caption_after_tabular(self):
+        """2106.09685: two floats, each \\end{tabular}\\caption{}\\label{}\\end{table}. The first
+        label must not attach to the second table."""
+        tex = ("\\section{XJATSHEAD0001X A}\n"
+               "\\begin{table}\\begin{tabular}{l}a\\\\\\end{tabular}\\caption{First}XJATSLABEL0003X\\end{table}\n"
+               "\\begin{table}\\begin{tabular}{l}b\\\\\\end{tabular}\\caption{Second}XJATSLABEL0004X\\end{table}\n")
+        r = self.walk_result(tex, ["tab:first", "tab:second"])
+        self.assertEqual(r.labels["tab:first"]["id"], "tab1", r.labels)
+        self.assertEqual(r.labels["tab:second"]["id"], "tab2", r.labels)
+        self.assertEqual(r.problems, [])
+
     def test_two_tables_two_labels_pair_in_order(self):
         tex = ("\\section{XJATSHEAD0001X A}\n\\begin{table}\n"
                "\\begin{minipage}{0.2\\textwidth}\\begin{tabular}{l}a\\\\\\end{tabular}\\end{minipage}\n"

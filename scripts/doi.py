@@ -272,12 +272,12 @@ def main() -> int:
     out = stage_dir(args.paper_id, "doi")
     cache_path = out / "doi.json"
     cache = read_json(cache_path) if cache_path.exists() else {}
+    # "_disabled" (written while crossref.enabled was false) is a flag, not an entry
+    cache = {k: v for k, v in cache.items() if isinstance(v, dict)}
     refs = read_json(stage_dir(args.paper_id, "references", create=False) / "references.json")["refs"]
     if not CFG.get("enabled", True):
-        # review 5.6: assemble adds every cached DOI, so a disabled lookup keeps no match; the
-        # candidates stay, and are judged again (no query) once the lookup is enabled
-        write_json(cache_path, {k: {**v, "doi": None} for k, v in cache.items()})
-        print("SKIPPED: crossref.enabled is false (cached DOIs not used)")
+        write_json(cache_path, {**cache, "_disabled": True})
+        print("SKIPPED: crossref.enabled is false")
         return 0
     asked = found = errors = 0
     new_cache, todo = {}, []

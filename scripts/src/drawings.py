@@ -13,11 +13,14 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 from src.texutil import read_arg, split_document
 
 OUT_DIR = "jats-drawings"
+TOTAL_SECONDS = 900  # all drawings of one paper together: the rest stay LaTeX once it is used up
+COMPILE_SECONDS = 180  # one pdflatex run
 ENV_RE = re.compile(r"\\begin\s*\{(tikzpicture|circuitikz|tikzcd)\}")
 CHEMFIG_RE = re.compile(r"\\(chemfig|schemestart)(?![A-Za-z])")
 # preamble lines a standalone drawing may need when the full preamble does not compile
@@ -68,7 +71,7 @@ def _spans(body: str) -> list[tuple[int, int, str]]:
     return kept
 
 
-def _compile(tex: str, workdir: Path, name: str) -> Path | None:
+def _compile(tex: str, workdir: Path, name: str, timeout: float = COMPILE_SECONDS) -> Path | None:
     exe = shutil.which("pdflatex") or shutil.which("lualatex")
     if not exe:
         return None
@@ -78,7 +81,7 @@ def _compile(tex: str, workdir: Path, name: str) -> Path | None:
         # paths (\addplot table {plot_data/x.csv}, \input{fig/plot.tex})
         subprocess.run([exe, "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape",
                         f"-output-directory={workdir.name}", f"{workdir.name}/{name}.tex"],
-                       cwd=workdir.parent, capture_output=True, timeout=180)
+                       cwd=workdir.parent, capture_output=True, timeout=timeout)
     except (subprocess.SubprocessError, OSError):
         return None
     for ext in (".aux", ".log"):
@@ -101,15 +104,20 @@ def render_drawings(flat: str, files_dir: Path, log: list[str]) -> tuple[str, li
     out_dir.mkdir(exist_ok=True)
     assets, records = [], []
     pieces, last = [], 0
+    deadline = time.monotonic() + TOTAL_SECONDS
     for n, (s, e, kind) in enumerate(spans, start=1):
         src = body[s:e]
         name = f"drawing-{n}"
         extra = "\\usepackage{chemfig}\n" if kind == "chemfig" else ""
         pdf = None
         for pre in (full, lean):
+            left = deadline - time.monotonic()
+            if left <= 0:
+                log.append(f"drawing time cap ({TOTAL_SECONDS} s per paper) reached at {kind} #{n}")
+                break
             doc = (f"\\documentclass[border=2pt]{{standalone}}\n{pre}\n{needs}{extra}\\begin{{document}}\n"
                    f"{src}\n\\end{{document}}\n")
-            pdf = _compile(doc, out_dir, name)
+            pdf = _compile(doc, out_dir, name, min(COMPILE_SECONDS, left))
             if pdf:
                 break
         rec = {"kind": kind, "source": src, "file": None}

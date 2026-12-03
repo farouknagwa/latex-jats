@@ -38,6 +38,8 @@ NUMERIC_BST = {
     "apsrev", "apsrev4-1", "apsrev4-2", "elsarticle-num", "spmpsci",
     "naturemag", "vancouver", "habbrv", "hplain", "hunsrt",
 }
+# numeric styles that still sort the .bib by author (plain.bst), not citation order
+SORTED_NUMERIC_BST = {"plain", "abbrv", "acm", "siam", "habbrv", "hplain"}
 ALPHA_BST = {"alpha", "amsalpha", "halpha", "wmaainf"}
 AUTHORYEAR_BST = {
     "apalike", "chicago", "astron", "authordate1", "authordate2", "authordate3", "authordate4",
@@ -198,6 +200,29 @@ def cite_author_labels(people: list[dict] | None, etal: bool = False) -> tuple[s
     else:
         full = names[0]
     return short, full
+
+
+def alpha_label(el: dict | None) -> str:
+    """BibTeX alpha.bst-style label: surname letters + last two year digits."""
+    el = el or {}
+    people = el.get("authors") or el.get("editors") or []
+    year = re.sub(r"\D", "", str(el.get("year") or ""))[-2:]
+    names = []
+    for p in people:
+        n = re.sub(r"[^A-Za-z]", "", (p.get("collab") or p.get("surname") or ""))
+        if n:
+            names.append(n)
+    if not names:
+        return year
+    if len(names) == 1 and not el.get("etal"):
+        letters = names[0][:3]
+        letters = letters[:1].upper() + letters[1:].lower()
+    else:
+        take = names[:3] if (el.get("etal") or len(names) > 4) else names[:4]
+        letters = "".join(n[0].upper() for n in take)
+        if el.get("etal") or len(names) > 4:
+            letters = letters[:3] + "+"
+    return letters + year
 
 
 def labels_from_element(el: dict | None) -> tuple[str, str, str]:
@@ -389,11 +414,13 @@ def detect(flat: str, files_dir: Path | None = None, bibitems: list[dict] | None
             mode = "alpha"
             open_b, close_b, sep = "[", "]", ", "
         else:
-            mode = "unknown"
+            mode = "numeric"
+            open_b, close_b, sep = "[", "]", ", "
+            evidence.append(f"{origin}: biblatex style={style_val} treated as numeric")
         evidence.append(f"{origin}: biblatex style={style_val}")
 
     def scan_text(text: str, origin: str) -> None:
-        nonlocal mode, open_b, close_b, sep, aysep, yysep, biblatex_loaded
+        nonlocal mode, open_b, close_b, sep, aysep, yysep, biblatex_loaded, sort
         for m in _CMD_SCAN_RE.finditer(text):
             cmd = m.group(1)
             i = m.end()
@@ -490,6 +517,8 @@ def detect(flat: str, files_dir: Path | None = None, bibitems: list[dict] | None
                     if bst in NUMERIC_BST and not natbib_loaded and not biblatex_loaded:
                         mode = "numeric"
                         open_b, close_b, sep = "[", "]", ", "
+                        if bst in SORTED_NUMERIC_BST:
+                            sort = True
                         evidence.append(f"{origin}: \\bibliographystyle{{{arg.strip()}}}")
                     elif bst in ALPHA_BST and not natbib_loaded and not biblatex_loaded:
                         mode = "alpha"

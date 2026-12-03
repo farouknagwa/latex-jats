@@ -40,7 +40,7 @@ from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa:
 from src.latexfix import after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
 from src.texutil import (  # noqa: E402
-    CITE_COMMANDS, FRONT_COMMANDS, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, expand_delim_macros, expand_macros, find_env,
+    CITE_COMMANDS, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, expand_delim_macros, expand_macros, find_env,
     mask_verbatim, read_arg, scan_math, skip_ws, split_document, substitute_args, tex_text,
 )
 
@@ -386,9 +386,23 @@ def longtable_heads(body: str, drops: list) -> str:
                   fix, body, flags=re.S)
 
 
+def env_is_simple(env: dict) -> bool:
+    """Same gate as latex_digest.code_environments: a wrapper with no optional default whose
+    begin/end is not defining TeX. Schema-4 digest stores every model environment, including
+    description/thebibliography whose begin is \\list...\\let; expanding those leaves raw
+    \\list/\\endlist the walker cannot convert (1801.00862v3)."""
+    if env.get("simple") is False:
+        return False
+    if int(env.get("nargs") or 0) or env.get("default") not in (None, ""):
+        return False
+    return not LOCAL_DEFINING.search((env.get("begin") or "") + (env.get("end") or ""))
+
+
 def expand_environments(body: str, envs: list[dict]) -> str:
     """\\begin{name}{args}...\\end{name} of simple \\newenvironment -> its begin/end code."""
     for env in envs:
+        if not env_is_simple(env):
+            continue
         name = env["name"]
         pat = re.compile(r"\\begin\s*\{" + re.escape(name) + r"\}")
         out, pos = [], 0

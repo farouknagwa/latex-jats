@@ -507,7 +507,7 @@ class HeadingRecallNotCompared(unittest.TestCase):
 class KillSwitchInTests(unittest.TestCase):
     def test_no_module_pops_the_kill_switch_at_import(self):
         bad = [p.name for p in (SCRIPTS / "tests").glob("test_*.py")
-               if re.search(r'^os\.environ\.pop\(\s*["\']LATEX_JATS_NO_MODEL', p.read_text(encoding="utf-8"), re.M)]
+               if re.search(r'os\.environ\.pop\(\s*["\']LATEX_JATS_NO_MODEL', p.read_text(encoding="utf-8"))]
         self.assertEqual(bad, [])
 
 

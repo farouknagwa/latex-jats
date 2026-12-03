@@ -310,7 +310,7 @@ def not_compared(fid: dict | None) -> list[str]:
     out = []
     for c in (fid or {}).get("checks") or []:
         detail = str(c.get("detail") or "")
-        if c.get("check") == "pdf_heading_recall" and c.get("ok") and detail.startswith("not compared:"):
+        if c.get("check") == "pdf_heading_recall" and detail.startswith("not compared:"):
             out.append("fidelity check pdf_heading_recall could not run: " + detail[len("not compared:"):].strip()
                        + " (rerun `fidelity` with the PDF, pdftoppm and model calls on, or replay its logged calls)")
     return out

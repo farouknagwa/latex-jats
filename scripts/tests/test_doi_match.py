@@ -227,6 +227,32 @@ class Cache(unittest.TestCase):
         self.assertEqual(got["r1"]["doi"], "10.1/book")
         self.assertTrue(got["r1"]["book"])
 
+    def test_disabled_writes_flag_and_does_not_query(self):
+        refs = [seg_ref([("article-title", "Defending against neural fake news"), ("year", "2019")], "confproc")]
+        stale = {"r1": {"query_title": "Defending against neural fake news", "doi": "10.1/stale"}}
+        with mock.patch.object(doi, "CFG", {"enabled": False}):
+            got, asked = self.run_stage(refs, stale, {})
+        self.assertEqual(asked, [])
+        self.assertTrue(got["_disabled"])
+        self.assertEqual(got["r1"]["doi"], "10.1/stale")
+
+
+class AssembleDoiAttach(unittest.TestCase):
+    def test_title_mismatch_is_not_attached(self):
+        import assemble
+        ref = {"id": "r1", "text": "x", "publication_type": "journal",
+               "segments": [{"text": "A long enough title here", "field": "article-title"}]}
+        ent = {"doi": "10.1/old", "query_title": "A completely different title here"}
+        self.assertFalse(assemble.keep_crossref_doi(ref, ent, enabled=True))
+
+    def test_disabled_is_not_attached(self):
+        import assemble
+        ref = {"id": "r1", "text": "x", "publication_type": "journal",
+               "segments": [{"text": "A long enough title here", "field": "article-title"}]}
+        ent = {"doi": "10.1/old", "query_title": "A long enough title here"}
+        self.assertTrue(assemble.keep_crossref_doi(ref, ent, enabled=True))
+        self.assertFalse(assemble.keep_crossref_doi(ref, ent, enabled=False))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -200,5 +200,41 @@ class ReuseRejected(TempPaper):
             self.assertIsNone(status.reused_rejected(self.pid, chain))
 
 
+class AbstractAndNames(unittest.TestCase):
+    SRC_ABS = SRC + r"\begin{abstract}Hello world abstract text here.\end{abstract}"
+
+    def test_empty_abstract_rejected_when_source_has_env(self):
+        check = front.make_check(self.SRC_ABS, self.SRC_ABS)
+        self.assertTrue(any("abstract_latex is empty" in p for p in check(reply())))
+
+    def test_abstract_in_other_metadata_rejected(self):
+        check = front.make_check(self.SRC_ABS, self.SRC_ABS)
+        r = reply(abstract_latex="Hello world abstract text here.")
+        r.other_metadata = [front.Unused(text="Hello world abstract text here.", reason="abstract")]
+        self.assertTrue(any("other_metadata" in p for p in check(r)))
+
+    def test_swapped_given_surname_rejected(self):
+        r = reply(authors=[
+            {"given_names": "Nagata", "surname": "Nino", "orcid": "0009-0009-5064-0499", "aff_ids": ["aff1"]},
+            {"given_names": "Ryoichi", "surname": "Suzuki", "orcid": "0000-0001-9979-1882", "aff_ids": ["aff2"]},
+        ])
+        self.assertTrue(any("swapped" in p for p in front.make_check(SRC, SRC)(r)))
+
+    def test_date_iso_must_match_date_text(self):
+        r = reply(date_text="30 July 2018", date_iso="2018-07-31")
+        self.assertTrue(any("date_iso" in p for p in front.make_check(SRC, SRC)(r)))
+
+    def test_same_length_front_edit_is_not_reusable(self):
+        a = r"\title{Hello world title here}"
+        b = r"\title{Hallo world title here}"
+        cached = {
+            "source_sha256": hashlib.sha256(a.encode("utf-8")).hexdigest(),
+            "source_words": 4,
+            "ack_words": 0,
+        }
+        self.assertTrue(front.front_cache_reusable(cached, a, 0))
+        self.assertFalse(front.front_cache_reusable(cached, b, 0))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -352,6 +352,13 @@ class PandocPdfIntegrationTest(unittest.TestCase):
         self.assertNotIn("warning:", text)
         self.assertFalse(note["loaded"])
 
+    def test_packages_are_tried_without_stix(self):
+        got, seen, text, note, _err = self._run(lambda have, fonts: fonts)
+        self.assertIsNotNone(got)
+        self.assertIn((("stmaryrd", "mathrsfs"), False), seen)
+        self.assertTrue(note["loaded"])
+        self.assertIn("without STIX Two", text)
+
     def test_everything_fails_ends_in_the_warning_path(self):
         got, seen, text, note, err = self._run(lambda have, fonts: True)
         self.assertIsNone(got)
