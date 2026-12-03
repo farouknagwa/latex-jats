@@ -778,6 +778,75 @@ CLASS_LABEL_RE = re.compile(r"\\(" + "|".join(CLASS_LABELS) + r")\b\s*[\[{]", re
 # \email{zhengni\_hu@sjtu.edu.cn} prints "zhengni_hu@sjtu.edu.cn"
 TEX_ESCAPED_RE = re.compile(r"\\([_%&#$~])")
 
+ABSTRACT_ENV_RE = re.compile(r"\\begin\s*\{abstract\}(.*?)\\end\s*\{abstract\}", re.S)
+MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september",
+          "october", "november", "december")
+
+
+def abstract_problems(reply, src_latex: str) -> list[str]:
+    """Review 5.3: an abstract environment of the region is the abstract. Its words must land in
+    abstract_latex, not in other_metadata (the article would have no <abstract>)."""
+    envs = [m.group(1) for m in ABSTRACT_ENV_RE.finditer(src_latex) if tex_words(m.group(1))]
+    if not envs:
+        return []
+    env_words = sum((tex_words(e) for e in envs), start=tex_words(""))
+    got = tex_words(reply.abstract_latex or "")
+    covered = sum((env_words & got).values())
+    if covered * 2 < sum(env_words.values()):
+        return ["the source has an abstract environment (\\begin{abstract}): copy its text into abstract_latex, "
+                "not into another field"]
+    return []
+
+
+def name_order_problems(reply, region: str) -> list[str]:
+    """Review 5.3: given_names and surname must follow the printed order, "Given Surname" or
+    "Surname, Given". A name found only as "Surname Given" (no comma) has the two parts swapped."""
+    flat = normalize_ws(region)
+    problems = []
+    for a in reply.authors:
+        given, surname = normalize_ws(a.given_names or ""), normalize_ws(a.surname or "")
+        if not given or not surname:
+            continue
+        g, sn = re.escape(given), re.escape(surname)
+        edge_l, edge_r = r"(?<![^\W\d_])", r"(?![^\W\d_])"
+        straight = re.search(edge_l + g + r"\s+" + sn + edge_r, flat, re.I)
+        inverted = re.search(edge_l + sn + r"\s*,\s*" + g + edge_r, flat, re.I)
+        swapped = re.search(edge_l + sn + r"\s+" + g + edge_r, flat, re.I)
+        if swapped and not straight and not inverted:
+            problems.append(f"author {given!r} {surname!r}: the source prints {swapped.group(0)!r}, so given_names "
+                            f"and surname are swapped (given_names={surname!r}, surname={given!r})")
+    return problems
+
+
+def date_problems(date_text: str, date_iso: str) -> list[str]:
+    """Review 5.8: date_iso must say the same date as the printed date_text."""
+    iso = (date_iso or "").strip()
+    if not iso:
+        return []
+    m = re.fullmatch(r"(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?", iso)
+    if not m:
+        return [f"date_iso {iso!r} is not YYYY-MM-DD, YYYY-MM or YYYY"]
+    if not (date_text or "").strip():
+        return [f"date_iso {iso!r} has no printed date_text; leave date_iso empty"]
+    y, mo, d = m.groups()
+    text = date_text.casefold()
+    nums = [int(n) for n in re.findall(r"\d+", text)]
+    bad = []
+    if y not in re.findall(r"\d{4}", text) and int(y[2:]) not in nums:
+        bad.append("year")
+    if mo:
+        k = int(mo)
+        names = [i + 1 for i, name in enumerate(MONTHS) if re.search(r"\b" + name[:3], text)]
+        if not (1 <= k <= 12) or (names and k not in names) or (not names and k not in nums):
+            bad.append("month")
+    if d and int(d) not in nums:
+        bad.append("day")
+    if bad:
+        return [f"date_iso {iso!r} does not match the printed date {date_text!r} ({', '.join(bad)}); "
+                "give the printed date, or leave date_iso empty when it is ambiguous"]
+    return []
+
+
 def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = "", paper_id: str = ""):
     src_text, src_latex = strip_held_header(src_text), strip_held_header(src_latex)  # not the paper's words
     src_norm = normalize_ws(src_latex)
@@ -905,24 +974,10 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
             if reason_abs or text_abs:
                 problems.append("abstract is also in other_metadata; keep it only in abstract_latex")
                 break
-        for a in reply.authors:
-            given, surname = (a.given_names or "").strip(), (a.surname or "").strip()
-            if not given or not surname:
-                continue
-            full = normalize_ws(f"{given} {surname}")
-            swapped = normalize_ws(f"{surname} {given}")
-            if full.casefold() == swapped.casefold():
-                continue
-            has_full = re.search(re.escape(full), order_region, re.I)
-            has_swapped = re.search(re.escape(swapped), order_region, re.I)
-            if has_swapped and not has_full:
-                problems.append(f"author names swapped: source has {swapped!r}, not {full!r}")
-        if reply.date_iso.strip() and reply.date_text.strip():
-            from src.frontclean import iso_from_date_text
-            derived = iso_from_date_text(reply.date_text)
-            if derived and not reply.date_iso.strip().startswith(derived):
-                problems.append(
-                    f"date_iso {reply.date_iso!r} does not match date_text {reply.date_text!r}")
+        if reply.abstract_latex.strip():
+            problems += abstract_problems(reply, src_latex)
+        problems += name_order_problems(reply, order_region)
+        problems += date_problems(reply.date_text, reply.date_iso)
         # FIX-14a: every unused entry must classify; anything else is a hard problem
         for u in reply.unused:
             cls = classify_unused(
@@ -1016,9 +1071,13 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
     return check
 
 
-def front_cache_reusable(cached: dict, src_latex: str, ack_words: int) -> bool:
-    """True when the cached front reply is for this exact source (sha), not just its word count."""
+def front_cache_reusable(cached: dict, src_latex: str, ack_words: int, ack: str | None = None) -> bool:
+    """True when the cached front reply is for this exact source (sha), not just its word count.
+    The acknowledgements are compared by sha too when the reply recorded it (review 5.7); a reply
+    from before the sha is judged once by word counts, then gets the sha."""
     same_ack = cached.get("ack_words") in (None, ack_words)
+    if ack is not None and cached.get("ack_sha256"):
+        same_ack = cached["ack_sha256"] == hashlib.sha256(ack.encode("utf-8")).hexdigest()
     src_sha = hashlib.sha256(src_latex.encode("utf-8")).hexdigest()
     nwords = sum(tex_words(src_latex).values())
     same_src = cached.get("source_sha256") == src_sha
@@ -1051,7 +1110,8 @@ def main() -> int:
         # (`sources` may have changed the text length before it)
         # and so are the acknowledgements it read funding from (older replies did not record them)
         src_sha = hashlib.sha256(src_latex.encode("utf-8")).hexdigest()
-        if front_cache_reusable(cached, src_latex, ack_words):
+        ack_sha = hashlib.sha256((ack or "").encode("utf-8")).hexdigest()
+        if front_cache_reusable(cached, src_latex, ack_words, ack or ""):
             changed = False
             if cached.get("region_end") != src["region_end"]:
                 cached["region_end"] = src["region_end"]
@@ -1062,6 +1122,9 @@ def main() -> int:
                 changed = True
             if cached.get("source_sha256") != src_sha:
                 cached["source_sha256"] = src_sha
+                changed = True
+            if cached.get("ack_sha256") != ack_sha:
+                cached["ack_sha256"] = ack_sha
                 changed = True
             if changed:
                 write_json(out, cached)
@@ -1092,7 +1155,7 @@ def main() -> int:
     record = {**reply.model_dump(), "region_end": src["region_end"],
               "source_words": sum(tex_words(src_latex).values()),
               "source_sha256": hashlib.sha256(src_latex.encode("utf-8")).hexdigest(),
-              "ack_words": ack_words,
+              "ack_words": ack_words, "ack_sha256": hashlib.sha256((ack or "").encode("utf-8")).hexdigest(),
               "title_notes": [{"text": n["text"]} for n in title_notes]}
     reused = reused_reply(args.paper_id, STEP)
     if reused:  # which logged reply this is ($0); status.py accepts a rejected-then reply on this proof

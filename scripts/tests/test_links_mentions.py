@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from links import (  # noqa: E402
-    FIG_RE, NUM, TAB_RE, duplicate_number_values, first_id_by_number,
+    FIG_RE, NUM, TAB_RE, duplicate_number_values, unique_numbers,
     mention_fingerprint, mention_key, mention_summary, resolve_mention_decisions,
 )
 
@@ -91,10 +91,9 @@ class TableNumbers(unittest.TestCase):
         self.assertEqual(duplicate_number_values(["1", "2", "1"]), ["1"])
         self.assertEqual(duplicate_number_values(["1", "2"]), [])
 
-    def test_first_table_wins_on_duplicate_number(self):
-        items = [{"id": "tab1"}, {"id": "tab2"}]
-        numbers = {"tab1": "1", "tab2": "1"}
-        self.assertEqual(first_id_by_number(items, numbers), {"1": "tab1"})
+    def test_duplicate_number_links_nothing(self):
+        # merged with Track D 25f9cf5: a shared number is reported and links nothing (first-wins guessed)
+        self.assertEqual(unique_numbers({"tab1": "1", "tab2": "1", "tab3": "2"}, "table"), {"2": "tab3"})
 
 
 if __name__ == "__main__":

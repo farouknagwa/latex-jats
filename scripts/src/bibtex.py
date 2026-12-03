@@ -180,10 +180,28 @@ def _fields(body: str, strings: dict) -> dict[str, str]:
     return out
 
 
+def _split_and(value: str) -> list[str]:
+    """A BibTeX name list split on "and" at brace depth 0 ({Barnes and Noble} is one name)."""
+    parts, depth, start = [], 0, 0
+    for m in re.finditer(r"[{}]|\s+and\s+", value):
+        tok = m.group(0)
+        if tok == "{":
+            depth += 1
+        elif tok == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            parts.append(value[start:m.start()])
+            start = m.end()
+    parts.append(value[start:])
+    return parts
+
+
 def split_names(value: str) -> tuple[list[dict], bool]:
+    """BibTeX names (raw field LaTeX). A name in one brace group ({ATLAS Collaboration},
+    {{Barnes and Noble}}) is a group author (review 5.5: it was split into a person)."""
     names = []
     etal = False
-    for part in re.split(r"\s+and\s+", value.strip()):
+    for part in _split_and(value.strip()):
         part = part.strip()
         if not part:
             continue
@@ -193,6 +211,7 @@ def split_names(value: str) -> tuple[list[dict], bool]:
         if part.startswith("{") and part.endswith("}") and match_brace(part, 0) == len(part) - 1:
             names.append({"collab": latex_to_text(part)})
             continue
+        # accents first, so "Fran{\c c}ois Dupont" splits into two words, not three
         part = latex_to_text(part)
         if "," in part:
             bits = [b.strip() for b in part.split(",")]
@@ -205,7 +224,7 @@ def split_names(value: str) -> tuple[list[dict], bool]:
             while idx > 0 and words[idx - 1][:1].islower():
                 idx -= 1
             family, given, suffix = " ".join(words[idx:]), " ".join(words[:idx]), ""
-        names.append({"surname": family, "given": given, "suffix": suffix})
+        names.append({"surname": latex_to_text(family), "given": latex_to_text(given), "suffix": latex_to_text(suffix)})
     return names, etal
 
 
@@ -234,9 +253,15 @@ def parse_biblatex_bbl(text: str) -> list[tuple[str, dict]]:
             starts = [x.start() for x in re.finditer(r"family=\{", block)]
             for k, st in enumerate(starts):
                 seg = block[st:starts[k + 1] if k + 1 < len(starts) else len(block)]
-                fam = re.match(r"family=\{([^}]*)\}", seg)
+                fam = re.match(r"family=\{((?:[^{}]|\{[^{}]*\})*)\}", seg)
                 giv = re.search(r"(?<![a-z])given=\{([^}]*)\}", seg)
-                names.append({"surname": latex_to_text(fam.group(1)), "given": latex_to_text(giv.group(1) if giv else ""), "suffix": ""})
+                family = fam.group(1) if fam else ""
+                # biber keeps a braced group author as one family part with no given name
+                # ({{ATLAS Collaboration}}): a group, not a person called "ATLAS Collaboration"
+                if not giv and (family.startswith("{") or re.search(r"\s", latex_to_text(family))):
+                    names.append({"collab": latex_to_text(family)})
+                    continue
+                names.append({"surname": latex_to_text(family), "given": latex_to_text(giv.group(1) if giv else ""), "suffix": ""})
             people[f.group(1).lower()] = names
         out.append((key, {"type": kind, "fields": fields, "people": people}))
     return out
@@ -246,7 +271,7 @@ def element_from(key: str, entry: dict) -> dict:
     """Our neutral record for assemble.py's <element-citation>."""
     f = entry["fields"]
     people = entry.get("people") or {}
-    # braces stay until split_names so {{ATLAS Collaboration}} is a collab, not a person
+    # split_names reads the raw field: its braces mark group authors; it converts each name itself
     authors, etal = (people.get("author"), False) if people.get("author") is not None else split_names(f.get("author", ""))
     editors, _ = (people.get("editor"), False) if people.get("editor") is not None else split_names(f.get("editor", ""))
     kind = entry["type"]

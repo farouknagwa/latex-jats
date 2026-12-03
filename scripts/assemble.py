@@ -129,21 +129,30 @@ def _math_inner_index(text: str, inner: str, pos: int) -> int:
         return i
 
 
-def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: list[int]) -> str:
-    """Replace each pending math inner (whole token, in order) with inline-formula/tex-math.
+# A $...$ span of a reference is placed only inside a title field: a name or a year never holds
+# math, and a one-letter inner ("k") found inside a word ("Mackay") is not that formula (review 5.1).
+REF_MATH_FIELDS = {"article-title", "chapter-title", "source", "trans-title", "trans-source", "part-title"}
 
-    N-14: tex-math only (no MathML). counter is a one-element list mutated for unique ids.
+
+def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: list[int],
+                       used: set[int] | None = None) -> str:
+    """Replace pending math inners (in source order, whole-word positions) with inline-formula/tex-math.
+
+    N-14: tex-math only (no MathML). counter is a one-element list mutated for unique ids; the
+    index of each inner placed is added to `used` (an inner not found here stays pending).
     """
     if not text or not inners:
         return esc(text)
+    used = set() if used is None else used
     out: list[str] = []
     pos = 0
-    for inner in inners:
-        if not inner:
+    for k, inner in enumerate(inners):
+        if not inner or k in used:
             continue
         i = _math_inner_index(text, inner, pos)
         if i < 0:
-            break  # keep source order; remaining inners belong to later segments
+            continue
+        used.add(k)
         out.append(esc(text[pos:i]))
         counter[0] += 1
         fid = f"{id_prefix}-rm{counter[0]}"
@@ -234,28 +243,14 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
     pending_none: list[str] = []
     # N-14: $...$ spans from the entry latex, consumed in order across segments
     math_inners = ref_math_inners(ref.get("latex") or "")
-    math_i = [0]  # index into math_inners
+    math_used: set[int] = set()  # indices of math_inners already placed
     math_counter = [0]
     rid = ref.get("id") or "r"
 
-    def emit_text(t: str) -> str:
-        if not math_inners:
+    def emit_text(t: str, field: str = "none") -> str:
+        if not math_inners or field not in REF_MATH_FIELDS:
             return esc(t)
-        # consume matching inners from math_i onward
-        pending = math_inners[math_i[0]:]
-        before = math_i[0]
-        rendered = emit_with_ref_math(t, pending, rid, math_counter)
-        # advance by how many inners were found in this text
-        used = 0
-        pos = 0
-        for inner in pending:
-            j = t.find(inner, pos)
-            if j < 0:
-                break
-            used += 1
-            pos = j + len(inner)
-        math_i[0] = before + used
-        return rendered
+        return emit_with_ref_math(t, math_inners, rid, math_counter, math_used)
 
     def close_name():
         nonlocal name_open
@@ -302,7 +297,7 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
             close_name()
             out.extend(pending_none)
             pending_none = []
-            out.append(f"<{field}>{emit_text(text)}</{field}>")
+            out.append(f"<{field}>{emit_text(text, field)}</{field}>")
             continue
         close_group()
         out.extend(pending_none)
@@ -327,7 +322,7 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
             else:
                 out.append(emit_text(text))
         elif field in PLAIN_FIELDS:
-            out.append(f"<{field}>{emit_text(text)}</{field}>")
+            out.append(f"<{field}>{emit_text(text, field)}</{field}>")
         else:
             out.append(emit_text(text))
     close_group()
@@ -498,6 +493,54 @@ def meta_label(text: str, reason: str = "") -> str:
     return "Front-matter note"
 
 
+_EDITOR_LABEL = re.compile(
+    r"^\s*(?:(?:handling|action|associate|guest|area)\s+)?(?:editors?|edited\s+by|communicated\s+by)\s*(?:[:\-\u2013\u2014]|by\b)?\s*"
+    r"|\s*[,;(]?\s*\(?(?:eds?\.?|editors?)\)?\s*$", re.I)
+_NAME_PARTICLES = {"van", "von", "der", "den", "de", "del", "della", "di", "da", "du", "la", "le", "dos", "das", "ter", "ten"}
+_NAME_TOKEN = re.compile(r"[A-Z\u00C0-\u00D6\u00D8-\u00DE\u0100-\u024F][\w'\u2019.\-]*")
+
+
+def editor_names(text: str) -> list[tuple[str, str]]:
+    """(given, surname) of each editor when the note minus its label ("Editor:", "Edited by",
+    "(eds.)") is only person names split on "and" / "&" / commas; else [] (review 5.4: a note that
+    merely mentions an editor, "Submitted to the Editor 2020", is kept as custom-meta)."""
+    rest = _EDITOR_LABEL.sub("", text or "").strip().rstrip(".").strip()
+    if not rest:
+        return []
+    names = []
+    for part in re.split(r"\s*(?:,|;|&|\band\b)\s*", rest):
+        if not part:
+            continue
+        tokens = part.split()
+        if not 2 <= len(tokens) <= 5:
+            return []
+        if not all(_NAME_TOKEN.fullmatch(t) or t in _NAME_PARTICLES for t in tokens):
+            return []
+        if not _NAME_TOKEN.fullmatch(tokens[-1]) or tokens[0] in _NAME_PARTICLES:
+            return []
+        k = len(tokens) - 1
+        while k > 1 and tokens[k - 1] in _NAME_PARTICLES:
+            k -= 1
+        names.append((" ".join(tokens[:k]), " ".join(tokens[k:])))
+    return names
+
+
+_CLASS_LABEL = re.compile(
+    r"^\s*((?:\d{4}\s+)?(?:PACS(?:\s+(?:numbers?|codes?|nos?\.?))?|MSC"
+    r"|(?:AMS\s+)?Mathematics\s+Subject\s+Classifications?|AMS\s+subject\s+classifications?)"
+    r"(?:\s*\(?\d{4}\)?)?)\s*[:.–—-]?\s*", re.I)
+
+
+def class_kwd_group(kind: str, text: str) -> str:
+    """An MSC/PACS note as a kwd-group: its printed label ("PACS numbers:") is the group's
+    <title>, the codes are the kwds (review 5.8: the label used to stay inside the first kwd)."""
+    m = _CLASS_LABEL.match(text)
+    title, codes = (m.group(1).strip(), text[m.end():]) if m and text[m.end():].strip() else ("", text)
+    kt = f"<title>{esc(title)}</title>" if title else ""
+    return (f"<kwd-group kwd-group-type={attr(kind)}>{kt}"
+            + "".join(f"<kwd>{esc(k)}</kwd>" for k in _split_kwds(codes)) + "</kwd-group>")
+
+
 _MSC_HEAD = re.compile(
     r"^(?:(?:\d{4}\s+)?(?:mathematics subject classification|msc)(?:\s*\d{4})?\s*:?\s*)", re.I)
 _PACS_HEAD = re.compile(r"^(?:pacs(?:\s+numbers)?\s*:?\s*)", re.I)
@@ -629,7 +672,9 @@ def build(pid: str) -> str:
     try:
         flat_tex = (stage_dir(pid, "sources", create=False) / "main_flat.tex").read_text(encoding="utf-8")
         title_fn_labels = list(footnote_label_plan(flat_tex).title_labels)
-    except Exception:
+    except Exception as error:  # noqa: BLE001  (the notes are still written, with no invented mark)
+        print(f"WARNING: footnote label plan failed ({type(error).__name__}: {error}); "
+              "title and author notes get no printed mark", file=sys.stderr)
         title_fn_labels = []
     title_fns = []
     # A note the model already gave an author is printed there once: a revtex \thanks after
@@ -792,33 +837,19 @@ def build(pid: str) -> str:
             continue  # duplicate of held field / already-printed text
         label = meta_label(text, reason)
         if label == "MSC":
-            extra_kwds.append(
-                f"<kwd-group kwd-group-type=\"MSC\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text, 'MSC'))}</kwd-group>")
+            extra_kwds.append(class_kwd_group("MSC", text))
         elif label == "PACS":
-            extra_kwds.append(
-                f"<kwd-group kwd-group-type=\"PACS\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text, 'PACS'))}</kwd-group>")
+            extra_kwds.append(class_kwd_group("PACS", text))
         elif label == "Running title":
             alt_titles.append(f"<alt-title alt-title-type=\"running-head\">{esc(text)}</alt-title>")
         elif label == "Running author":
             alt_titles.append(f"<alt-title alt-title-type=\"running-author\">{esc(text)}</alt-title>")
-        elif label == "Editor":
-            # PMC style: contrib needs name/collab/anonymous; prefer structured <name>.
-            parts = text.split()
-            if len(parts) >= 2:
-                given, surname = " ".join(parts[:-1]), parts[-1]
-                name_xml = (
-                    f"<name><surname>{esc(surname)}</surname>"
-                    f"<given-names>{esc(given)}</given-names></name>"
-                )
-            elif parts:
-                name_xml = (
-                    f"<name name-style=\"given-only\">"
-                    f"<given-names>{esc(parts[0])}</given-names></name>"
-                )
-            else:
-                name_xml = f"<string-name>{esc(text)}</string-name>"
-            editor_contribs.append(
-                f"<contrib contrib-type=\"editor\">{name_xml}</contrib>")
+        elif label == "Editor" and editor_names(text):
+            # PMC style: contrib needs name/collab/anonymous; one structured <name> per editor
+            for given, surname in editor_names(text):
+                editor_contribs.append(
+                    f"<contrib contrib-type=\"editor\"><name><surname>{esc(surname)}</surname>"
+                    f"<given-names>{esc(given)}</given-names></name></contrib>")
         elif _is_custom_meta_prose(text):
             # N-11 / CHK-03: prose belongs in a footnote, not custom-meta
             # (2106 Version note from \footnotetext).

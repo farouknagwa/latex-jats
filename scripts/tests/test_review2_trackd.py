@@ -20,16 +20,21 @@ from src.citestyle import CiteStyle  # noqa: E402
 
 
 class RefReuse(unittest.TestCase):
+    # merged with Track D 25f9cf5: reusable_tagged keeps only the model's fields, never the old id
+    SEG = [{"text": "Smith, J. Title one. 2019.", "field": "none", "person": 0}]
+
     def test_same_length_edit_drops_tagged_cache(self):
-        old = {"k1": {"key": "k1", "text": "Smith, J. Title one. 2019.", "id": "r1"}}
+        old = [{"key": "k1", "text": "Smith, J. Title one. 2019.", "id": "r1", "segments": self.SEG}]
         items = [{"key": "k1", "text": "Smith, J. Title two. 2019."}]
-        self.assertEqual(len(old["k1"]["text"]), len(items[0]["text"]))
-        self.assertEqual(references.drop_changed_tagged(old, items), {})
+        self.assertEqual(len(old[0]["text"]), len(items[0]["text"]))
+        self.assertEqual(references.reusable_tagged(old, items), {})
 
     def test_unchanged_text_is_kept(self):
-        old = {"k1": {"key": "k1", "text": "Smith, J. Title one. 2019.", "id": "r1"}}
+        old = [{"key": "k1", "text": "Smith, J. Title one. 2019.", "id": "r1", "segments": self.SEG}]
         items = [{"key": "k1", "text": "Smith, J. Title one. 2019."}]
-        self.assertEqual(references.drop_changed_tagged(old, items)["k1"]["id"], "r1")
+        kept = references.reusable_tagged(old, items)
+        self.assertEqual(kept["k1"]["segments"], self.SEG)
+        self.assertNotIn("id", kept["k1"])
 
 
 class AlphaLabels(unittest.TestCase):

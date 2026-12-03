@@ -9,7 +9,11 @@ kept only when
     math and commands, HTML/MathML tags, accents, Greek letters, unicode math,
     dashes, hyphen vs space, punctuation and case are ignored; nothing else is),
     i.e. crossref.min_score 1.0 in config.json;
-  - the years agree within +-1 when both are known;
+  - the years agree within +-1 when both are known; a reference with no year
+    matches only a candidate whose authors confirm it (below);
+  - when the reference has author surnames and the candidate lists authors, at
+    least one surname is the same (a cache from before 3 Dec 2026 recorded no
+    candidate authors: those candidates are judged without this rule);
   - its Crossref `type` fits: a book (no article/chapter title, publication
     type book, queried by its `source` title) only matches a book type, and no
     reference matches a component, peer review, `other` or a container
@@ -123,6 +127,25 @@ def ref_fields(ref: dict) -> tuple[str, str, bool, bool]:
     return (get("source") if book else title), get("year"), has, book
 
 
+def ref_surnames(ref: dict) -> list[str]:
+    """The reference's author (else editor) surnames and group authors, for the author rule."""
+    e = ref.get("element") or {}
+    if e:
+        people = e.get("authors") or e.get("editors") or []
+        return [p.get("surname") or p.get("collab") or "" for p in people if p.get("surname") or p.get("collab")]
+    segs = ref.get("segments") or []
+    return [s["text"] for s in segs if s.get("field") in ("surname", "collab") and s.get("text", "").strip()]
+
+
+def authors_agree(surnames: list[str], authors: list[str]) -> bool:
+    """One reference surname is one candidate author's family name (match_key: case, accents and
+    hyphens ignored; a particle or a double name may be printed on one side only: "van der Waals")."""
+    want = [k for k in (match_key(x) for x in surnames) if len(k) >= 2]
+    got = [k for k in (match_key(x) for x in authors) if len(k) >= 2]
+    return any(w == g or (min(len(w), len(g)) >= 4 and (w.endswith(g) or g.endswith(w) or w in g or g in w))
+               for w in want for g in got)
+
+
 # Crossref answers that are worth asking again in the same run: rate limit and transient server errors
 RETRY_HTTP = {429, 500, 502, 503, 504}
 
@@ -169,7 +192,7 @@ def backoff_seconds(attempt: int, error: Exception) -> float:
 
 
 def query(text: str) -> list[dict]:
-    q = {"query.bibliographic": text[:500], "rows": str(CFG.get("rows", 5)), "select": "DOI,title,issued,type,score"}
+    q = {"query.bibliographic": text[:500], "rows": str(CFG.get("rows", 5)), "select": "DOI,title,issued,type,score,author"}
     if CFG.get("mailto"):
         q["mailto"] = CFG["mailto"]
     req = urllib.request.Request("https://api.crossref.org/works?" + urllib.parse.urlencode(q),
@@ -193,7 +216,8 @@ def candidates(items: list[dict]) -> list[dict]:
     for it in items:
         parts = (it.get("issued") or {}).get("date-parts") or [[None]]
         out.append({"doi": it.get("DOI"), "title": " ".join(it.get("title") or []),
-                    "year": str((parts[0] or [None])[0] or ""), "type": it.get("type") or ""})
+                    "year": str((parts[0] or [None])[0] or ""), "type": it.get("type") or "",
+                    "authors": [a.get("family") or a.get("name") or "" for a in it.get("author") or []]})
     return out
 
 
@@ -203,8 +227,11 @@ def type_ok(ctype: str, book: bool) -> bool:
     return ctype in BOOK_TYPES if book else True
 
 
-def pick(items: list[dict], title: str, year: str, book: bool = False) -> dict | None:
-    """First candidate whose title is the reference title (exact after match_key), year +-1, type fits.
+def pick(items: list[dict], title: str, year: str, book: bool = False,
+         surnames: list[str] | None = None) -> dict | None:
+    """First candidate whose title is the reference title (exact after match_key), year +-1, type fits,
+    and authors agree (review 2026-12-02 design gap: title, year and type only matched any work of
+    that title). With no reference year the authors must confirm the match.
 
     `items` are raw Crossref items or cached candidates()."""
     cands = candidates(items) if any("DOI" in it for it in items) else items
@@ -222,13 +249,18 @@ def pick(items: list[dict], title: str, year: str, book: bool = False) -> dict |
             continue
         if not type_ok(c.get("type") or "", book):
             continue
+        authors = c.get("authors")  # None: cached before candidate authors were recorded
+        if surnames and authors and not authors_agree(surnames, authors):
+            continue
+        if not re.match(r"\d{4}", year or "") and not (surnames and authors and authors_agree(surnames, authors)):
+            continue  # no year to check: only an author match confirms the title
         return {"doi": c["doi"], "title": c["title"], "year": y, "type": c.get("type") or "", "similarity": round(sim, 3)}
     return None
 
 
-def judge(entry: dict, year: str, book: bool) -> dict:
+def judge(entry: dict, year: str, book: bool, surnames: list[str] | None = None) -> dict:
     """Re-apply the current rules to a cached entry's candidates."""
-    hit = pick(entry.get("candidates") or [], entry["query_title"], year, book)
+    hit = pick(entry.get("candidates") or [], entry["query_title"], year, book, surnames)
     keep = {k: entry[k] for k in ("format", "query_title", "query_text", "book", "candidates") if k in entry}
     return {**keep, **(hit or {"doi": None})}
 
@@ -240,6 +272,8 @@ def main() -> int:
     out = stage_dir(args.paper_id, "doi")
     cache_path = out / "doi.json"
     cache = read_json(cache_path) if cache_path.exists() else {}
+    # "_disabled" (written while crossref.enabled was false) is a flag, not an entry
+    cache = {k: v for k, v in cache.items() if isinstance(v, dict)}
     refs = read_json(stage_dir(args.paper_id, "references", create=False) / "references.json")["refs"]
     if not CFG.get("enabled", True):
         write_json(cache_path, {**cache, "_disabled": True})
@@ -258,17 +292,17 @@ def main() -> int:
             old = next((v for v in cache.values() if v.get("query_title") == title and not v.get("error")), {})
         if (old.get("format") == CACHE_FORMAT and old.get("query_title") == title and old.get("query_text") == text
                 and not old.get("error")):
-            new_cache[key] = judge(old, year, book)
+            new_cache[key] = judge(old, year, book, ref_surnames(ref))
             found += bool(new_cache[key].get("doi"))
             continue
-        todo.append((key, text, title, year, book))
+        todo.append((key, text, title, year, book, ref_surnames(ref)))
 
     def one(job):
-        key, text, title, year, book = job
+        key, text, title, year, book, surnames = job
         base = {"format": CACHE_FORMAT, "query_title": title, "query_text": text, "book": book}
         try:
             cands = candidates(query(text))
-            return judge({**base, "candidates": cands}, year, book)
+            return judge({**base, "candidates": cands}, year, book, surnames)
         except Exception as error:  # noqa: BLE001  (network: the paper still builds without DOIs)
             tries = getattr(error, "crossref_attempts", 1)
             return {**base, "doi": None, "error": f"{type(error).__name__}: {error}"

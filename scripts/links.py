@@ -253,13 +253,27 @@ def mention_key(m: dict) -> str:
     return "m" + hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
 
 
-def first_id_by_number(items: list, numbers: dict) -> dict:
-    """Map printed number -> first float id; later duplicates do not overwrite."""
+def unique_numbers(numbers: dict[str, str], kind: str) -> dict[str, str]:
+    """number -> id for the numbers given to one float only. A number two floats share (review 5.8)
+    is reported and links nothing: "Table 2" would otherwise point at whichever float came first."""
+    seen: dict[str, list[str]] = {}
+    for fid, num in numbers.items():
+        if num:
+            seen.setdefault(num, []).append(fid)
+    for n, ids in sorted(seen.items()):
+        if len(ids) > 1:
+            print(f"WARNING: {kind} number {n} is given to {len(ids)} floats ({', '.join(ids)}); "
+                  f"hand-typed \"{kind.title()} {n}\" mentions are not linked")
+    return {n: ids[0] for n, ids in seen.items() if len(ids) == 1}
+
+
+def reused_numbers(cached: dict, captions: dict, items: list) -> dict[str, str]:
+    """Cached float numbers kept only for today's floats (same id and, when recorded, same caption)."""
     out = {}
-    for it in items:
-        num = numbers.get(it.get("id"))
-        if num and num not in out:
-            out[num] = it.get("id")
+    for el in items:
+        fid = el.get("id")
+        if fid in cached and (fid not in captions or captions[fid] == caption_text(el)[:80]):
+            out[fid] = cached[fid]
     return out
 
 
@@ -278,12 +292,13 @@ def resolve_mention_decisions(mentions: list[dict], cache: dict) -> dict:
     out = {}
     for m in mentions:
         mid = m["mention_id"]
-        if mid in stored:
-            out[mid] = stored[mid]
-        else:
-            fp = mention_fingerprint(m)
-            if fp in fp_to_target:
-                out[mid] = fp_to_target[fp]
+        target = stored[mid] if mid in stored else fp_to_target.get(mention_fingerprint(m))
+        if mid not in stored and mention_fingerprint(m) not in fp_to_target:
+            continue
+        # a reused target must still be one of this mention's candidates (review 5.2)
+        if target and "candidates" in m and target not in m["candidates"]:
+            continue
+        out[mid] = target
     return out
 
 
@@ -541,8 +556,9 @@ def main() -> int:
 
     # ---------------- the model: figure numbers + ambiguous mentions
     cache = {} if args.update or not cache_path.exists() else read_json(cache_path)
-    fig_numbers: dict[str, str] = cache.get("figures", {})
-    tab_numbers: dict[str, str] = cache.get("tables", {})
+    captions = cache.get("captions") or {}
+    fig_numbers: dict[str, str] = reused_numbers(cache.get("figures", {}), captions, figs)
+    tab_numbers: dict[str, str] = reused_numbers(cache.get("tables", {}), captions, tab_items)
     decisions: dict[str, str] = resolve_mention_decisions(mentions, cache)
     # LaTeX's own counters (with any \setcounter/\addtocounter/\stepcounter shifts from source_counters)
     if not fig_custom:
@@ -649,7 +665,8 @@ def main() -> int:
                 tab_numbers = {t.table_id: t.number.strip() for t in reply.tables}
             decisions = {d.mention_id: d.target_id for d in reply.mentions}
             write_json(cache_path, {"figures": fig_numbers, "tables": tab_numbers, "mentions": decisions,
-                                    "mention_texts": {m["mention_id"]: m["before"][-60:] + "<<" + m["text"] + ">>" + m["after"][:60] for m in mentions}})
+                                    "mention_texts": {m["mention_id"]: mention_fingerprint(m) for m in mentions},
+                                    "captions": {el.get("id"): caption_text(el)[:80] for el in [*figs, *tab_items]}})
         except Degenerate as error:
             print(f"FAILED: reply degenerated twice in {error.section}.{error.field} (call {error.call_id})", file=sys.stderr)
             return 1
@@ -663,8 +680,8 @@ def main() -> int:
             planned.setdefault(m["slot"], []).append((*m["span"], ("disp-formula", target, m["text"])))
 
     # ---------------- figure mentions
-    by_number = first_id_by_number(fig_items, fig_numbers)
-    tab_by_number = first_id_by_number(tab_items, tab_numbers)
+    by_number = unique_numbers({f.get("id"): fig_numbers.get(f.get("id")) for f in fig_items}, "figure")
+    tab_by_number = unique_numbers({t.get("id"): tab_numbers.get(t.get("id")) for t in tab_items}, "table")
     for idx, (el, where) in enumerate(slots_list):
         text = el.text if where == "text" else el.tail
         for m in FIG_RE.finditer(text):
