@@ -26,7 +26,7 @@ from typing import Iterable
 from xml.sax.saxutils import escape, quoteattr
 
 from src.layout import is_panel_marker, layout_only
-from src.refnames import autoref_name
+from src.refnames import autoref_name, cref_counter, cref_forms
 from src.texutil import MATH_ENVS, drop_dead_code, split_document, strip_comments
 
 TOKEN_RE = re.compile(r"XJATS(DISP|INL|CITE|REF|LABEL|HEAD)(\d{4})X")
@@ -53,11 +53,6 @@ def attr(value: str) -> str:
 
 def raw_key(kind: str, fmt: str, text: str) -> str:
     return hashlib.sha1(f"{kind}\x1f{fmt}\x1f{text}".encode("utf-8")).hexdigest()[:16]
-
-
-def safe_id(text: str) -> str:
-    s = re.sub(r"[^A-Za-z0-9_.-]", "_", text)
-    return s if re.match(r"[A-Za-z_]", s) else f"x{s}"
 
 
 ITEM_LABEL_RE = re.compile(r"\\jatsitemlabel\{(.*)\}", re.S)
@@ -123,6 +118,8 @@ class Context:
     fn_label_warnings: list = field(default_factory=list)
     # counter -> name \autoref prints ("Table", "Section"); None = hyperref's defaults (src/refnames.py)
     autoref_names: dict | None = None
+    # counter -> {"cref": (s, p), "Cref": (S, P)} cleveref prints; None = its defaults (src/refnames.py)
+    cref_names: dict | None = None
 
 
 TABLE_SCOPE_RE = re.compile(
@@ -338,7 +335,10 @@ class Walker:
         while i < len(out):
             b = out[i]
             if label_only(b):
-                cands = [t for step in (1, -1)
+                # previous first: a \\label after \\caption / \\end{tabular} is a sibling
+                # after this Table and before the next (2106.09685: tab:gpt2_ft_results
+                # was attached to the following table when both were still unlabelled).
+                cands = [t for step in (-1, 1)
                          if (t := near_table(out, i, step)) is not None and len(t["c"]) == 6]
                 unlabelled = [t for t in cands if not has_label(t)]
                 tab = (unlabelled or cands or [None])[0]
@@ -495,7 +495,7 @@ class Walker:
                 sec["title"] = self.inlines(title_inlines)
                 frame = self.container.pop()
                 for key in frame["labels"]:
-                    self._register(key, "sec", sec_id, sec["label"], level=level, role=role)
+                    self._register(key, "sec", sec_id, sec["label"], level=level, role=role, title=sec["title"])
                 sec["latex_labels"] = frame["labels"]
                 sec["frame"] = {"type": "sec", "id": sec_id, "labels": []}
                 stack.append(sec)
@@ -508,7 +508,7 @@ class Walker:
                 frame = self.container.pop()
                 for key in frame["labels"]:
                     self._register(key, "sec", stack[-1]["id"], stack[-1]["label"],
-                                   level=stack[-1]["level"], role=stack[-1]["role"])
+                                   level=stack[-1]["level"], role=stack[-1]["role"], title=stack[-1]["title"])
                 frame["labels"] = []
             if xml:
                 target.append(xml)
@@ -723,8 +723,7 @@ class Walker:
             t = self.ctx.theorems[env]
             num = label_text[len(esc(t.get("printed_name", env))):].strip()
             for key in frame["labels"]:
-                self._register(key, "statement", sid, num)
-                self.r.labels[key]["name"] = t.get("printed_name", env)
+                self._register(key, "statement", sid, num, name=t.get("printed_name", env))
         elif self.container:  # a \label inside a proof belongs to what encloses it
             self.container[-1]["labels"] += frame["labels"]
         kind = env or "proof"
@@ -846,7 +845,7 @@ class Walker:
 
     def _figure_xml(self, fig_id: str, caption_xml: str, graphics: list[str], labels: list[str]) -> str:
         for key in labels:
-            self._register(key, "fig", fig_id, "")
+            self._register(key, "fig", fig_id, "", title=caption_xml)
         cap = f"<caption><p>{caption_xml}</p></caption>" if caption_xml.strip() else ""
         return f"<fig id={attr(fig_id)}>{cap}{''.join(graphics)}</fig>"
 
@@ -965,7 +964,7 @@ class Walker:
                     subs.append(self._panel(s_content, sub_id, s_xml, p_lbl))
                     frame = self.container.pop()
                     for key in frame["labels"] + ([s_attrs[0]] if s_attrs[0] else []):
-                        self._register(key, "fig", sub_id, "")
+                        self._register(key, "fig", sub_id, "", title=s_xml)
                 else:
                     subs.append(self._panel(b["c"][1], sub_id, label_text=p_lbl))
             for b in flat:  # text outside the panels (rare): keep it in the group caption
@@ -976,7 +975,7 @@ class Walker:
                     extra.append(xml if xml.startswith("<p>") else f"<p>{xml}</p>")
             frame = self.container.pop()
             for key in frame["labels"] + ([attrs[0]] if attrs[0] else []):
-                self._register(key, "fig", fig_id, "")
+                self._register(key, "fig", fig_id, "", title=cap)
             cap_xml = f"<caption>{f'<p>{cap}</p>' if cap.strip() else ''}{''.join(extra)}</caption>" if cap.strip() or extra else ""
             return f"<fig-group id={attr(fig_id)}>{cap_xml}{''.join(subs)}</fig-group>"
 
@@ -1114,7 +1113,7 @@ class Walker:
                 ids.append(e_attrs[0])
         frame = self.container.pop()
         for key in frame["labels"] + ids:
-            self._register(key, "table", tab_id, "")
+            self._register(key, "table", tab_id, "", title=cap)
         cap_xml = f"<caption><p>{cap}</p></caption>" if cap.strip() else ""
         foot_xml = ""
         if foot_blocks:
@@ -1293,14 +1292,22 @@ class Walker:
         return render_cite_xref(self.ctx.cite_style, ref, form, pre=pre, post=post, attr_fn=attr, esc_fn=esc)
 
     def _register(self, key: str, kind: str, ident: str, text: str, tag: str = "",
-                  level: int | None = None, role: str = "") -> None:
+                  level: int | None = None, role: str = "", title: str = "", name: str = "") -> None:
         tok = self._label_token.get(key)
         if kind == "sec" and tok and self.ctx.label_in_table.get(tok):
             self.r.problems.append(f"table label {key} fell through to section {ident}: not attached to its table")
         self.r.labels[key] = {"id": ident, "type": kind, "text": text, **({"tag": tag} if tag else {})}
-        name = autoref_name(kind, self.ctx.autoref_names, level=level, role=role)
         if name:
-            self.r.labels[key]["autoref"] = name  # \autoref prints "<name> <number>" (hyperref)
+            self.r.labels[key]["name"] = name  # a statement's printed name ("Theorem")
+        autoref = autoref_name(kind, self.ctx.autoref_names, level=level, role=role)
+        if autoref:
+            self.r.labels[key]["autoref"] = autoref  # \autoref prints "<name> <number>" (hyperref)
+        forms = cref_forms(cref_counter(kind, self.ctx.cref_names, level=level, role=role, name=name),
+                           self.ctx.cref_names, name)
+        if forms:
+            self.r.labels[key]["cref"] = [*forms["cref"], *forms["Cref"]]  # \cref: "fig. 2", "figs. 2 and 3"
+        if title.strip():
+            self.r.labels[key]["title"] = title.strip()  # \nameref prints it
 
     # --------------------------------------------------------------------- raw
     def _raw(self, kind: str, fmt: str, text: str) -> str:
@@ -1325,6 +1332,7 @@ class Walker:
                 ast = None
             if ast is not None:
                 sub = Walker(self.ctx, self.r, id_prefix=f"raw{key[:6]}-")
+                sub.container = self.container  # its \\label's belong to what encloses the node
                 if kind == "block":
                     return sub.blocks(self._attach_float_labels(ast["blocks"], self.ctx.label_in_table))
                 return " ".join(sub.inlines(b["c"]) for b in ast["blocks"] if b.get("t") in ("Para", "Plain"))
@@ -1357,46 +1365,150 @@ def _eq_forms(target: dict) -> tuple[str, str]:
     return text, tag
 
 
+_CREF_CMDS = {"cref", "Cref", "labelcref"}
+# what an <xref> may hold besides text (JATS: emphasis, phrase and sub/sup elements; no formula, no xref)
+_XREF_INLINE_TAG_RE = re.compile(r"<(?!/?(?:italic|bold|sup|sub|sc|monospace|underline|overline|roman|sans-serif)>)")
+
+
+def _cref_forms(target: dict) -> list[str]:
+    """[singular, plural, Singular, Plural] cleveref prints for a target (its defaults when the
+    walker recorded none)."""
+    if target.get("cref"):
+        return list(target["cref"])
+    name = target.get("name", "")
+    forms = cref_forms(cref_counter(target.get("type", ""), None, name=name), None, name)
+    return [*forms["cref"], *forms["Cref"]] if forms else []
+
+
+def _number_key(text: str):
+    """(prefix, n) of a printed number ("3", "A.2", "4a" -> ("", 4, "a")) for sorting and ranges; None if none."""
+    m = re.fullmatch(r"(.*?)(\d+)([a-z]?)", bare_eq_number(text))
+    return (m.group(1), int(m.group(2)), m.group(3)) if m else None
+
+
+def _conjoin(parts: list[str]) -> str:
+    """cleveref's conjunctions: "a and b", "a, b and c"."""
+    if len(parts) <= 2:
+        return " and ".join(parts)
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def nameref_title(target: dict) -> str | None:
+    """The title \\nameref prints (a section heading, a caption) as xref content, or None when the
+    target has none or it holds what an <xref> cannot (a formula, a citation)."""
+    title = (target.get("title") or "").strip()
+    if not title or _XREF_INLINE_TAG_RE.search(title) or "\x00" in title:  # \x00: an undecided raw node, a \ref
+        return None
+    return title
+
+
 def resolve_refs(xml: str, labels: dict, problems: list[str]) -> str:
     def rest_command(command: str, key: str) -> str:
         if command == "eqref":
             return "eqref"
         target = labels.get(key) or {}
-        if command in ("cref", "Cref", "labelcref") and target.get("type") == "disp-formula":
-            return command
+        if command in _CREF_CMDS and target.get("type") == "disp-formula":
+            return "labelcref"  # an equation keeps its "(4)", the name stays on the first only
         return "ref"
 
     def sub(m: re.Match) -> str:
         key, command = m.group(1), m.group(2)
         if "," in key and key not in labels:  # \cref{a,b,c}: one link per key; a label may hold commas itself
             keys = [k.strip() for k in key.split(",") if k.strip()]
+            base = command[7:] if command.startswith("inlabel") else command
+            if base in _CREF_CMDS and all(k in labels for k in keys):
+                return cref_list(keys, command)
             return ", ".join(one(k, command if i == 0 else rest_command(command, k)) for i, k in enumerate(keys))
         return one(key, command)
+
+    def number_text(target: dict, command: str, base: str) -> str:
+        text = target["text"] or "?"
+        if target.get("type") == "disp-formula":
+            number, tag = _eq_forms(target)
+            if base in _EQ_TAG_CMDS or command in _EQREF_CMDS:
+                return tag if tag.startswith("(") else f"({tag})"  # cleveref prints equations as "(4)"
+            return number
+        if command in _EQREF_CMDS and not text.startswith("("):
+            return f"({text})"
+        return text
+
+    def link(target: dict, text_xml: str, inside_label: bool) -> str:
+        if inside_label:  # inside a <label> (no <xref> allowed): the printed text only
+            return text_xml
+        ref_type = {"disp-formula": "disp-formula", "fig": "fig", "table": "table", "sec": "sec", "fn": "fn",
+                    "statement": "statement"}.get(target["type"], "other")
+        return f"<xref ref-type=\"{ref_type}\" rid={attr(target['id'])}>{text_xml}</xref>"
+
+    def cref_list(keys: list[str], command: str) -> str:
+        """\\cref{a,b,c}: grouped by type in order of first use, sorted, runs of three or more as a
+        range ("eqs. (1) to (3) and (5)"), the name once per group in its first link (cleveref)."""
+        inside_label = command.startswith("inlabel")
+        base = command[7:] if inside_label else command
+        groups: dict = {}
+        for k in dict.fromkeys(keys):
+            t = labels[k]
+            groups.setdefault((t.get("type"), tuple(_cref_forms(t))), []).append(k)
+        out = []
+        for g, (gkey, members) in enumerate(groups.items()):
+            numbers = {k: number_text(labels[k], command, base) for k in members}
+            nkeys = {k: _number_key(labels[k]["text"] or "") for k in members}
+            if all(nkeys.values()):
+                members = sorted(members, key=lambda k: nkeys[k])
+            units, i = [], 0
+            while i < len(members):  # a run of consecutive numbers: [first, last]
+                j = i
+                while (j + 1 < len(members) and nkeys[members[j]] and nkeys[members[j + 1]]
+                       and nkeys[members[j + 1]][0] == nkeys[members[j]][0]
+                       and nkeys[members[j + 1]][2] == nkeys[members[j]][2] == ""
+                       and nkeys[members[j + 1]][1] == nkeys[members[j]][1] + 1):
+                    j += 1
+                units.append([members[i], members[j]] if j - i >= 2 else [members[i]])
+                if 0 < j - i < 2:
+                    units.append([members[j]])
+                i = j + 1
+            forms = list(gkey[1])
+            name = ""
+            if base != "labelcref" and forms:
+                plural = len(members) > 1
+                name = forms[(2 if base == "Cref" and g == 0 else 0) + (1 if plural else 0)]
+            parts = []
+            for u, unit in enumerate(units):
+                first = esc(numbers[unit[0]])
+                if u == 0 and name:
+                    first = esc(name) + " " + first
+                xml_unit = link(labels[unit[0]], first, inside_label)
+                if len(unit) == 2:
+                    xml_unit += " to " + link(labels[unit[1]], esc(numbers[unit[1]]), inside_label)
+                parts.append(xml_unit)
+            out.append(_conjoin(parts))
+        return _conjoin(out)
 
     def one(key: str, command: str) -> str:
         target = labels.get(key)
         if not target:
             problems.append(f"\\{command}{{{key}}} points to no \\label")
             return esc(f"[{key}?]")
-        text = target["text"] or "?"
         inside_label = command == "labelref" or command.startswith("inlabel")
         base = command[7:] if command.startswith("inlabel") else command
-        if target.get("type") == "disp-formula":
-            number, tag = _eq_forms(target)
-            if base in _EQ_TAG_CMDS or command in _EQREF_CMDS:
-                text = tag if tag.startswith("(") else f"({tag})"
-            else:
-                text = number
-        elif command in _EQREF_CMDS and not text.startswith("("):
-            text = f"({text})"
-        name = target.get("name") or (target.get("autoref") if base.lower() == "autoref" else "")
-        if name and base.lower() in ("autoref", "cref", "nameref") and not text.lower().startswith(name.lower()):
-            text = f"{name} {text}".strip()  # \autoref prints "Proposition 3", "Table 5", "Section 2.1"
-        if inside_label:  # inside a <label> (no <xref> allowed): the printed text only
-            return esc(text)
-        ref_type = {"disp-formula": "disp-formula", "fig": "fig", "table": "table", "sec": "sec", "fn": "fn",
-                    "statement": "statement"}.get(target["type"], "other")
-        return f"<xref ref-type=\"{ref_type}\" rid={attr(target['id'])}>{esc(text)}</xref>"
+        if base == "nameref":
+            title = nameref_title(target)
+            if title is not None:  # \nameref prints the heading / caption title, not a number
+                return link(target, re.sub(r"<[^>]+>", "", title) if inside_label else title, inside_label)
+            problems.append(f"note: \\nameref{{{key}}}: the target has no title an xref can hold; its number is printed")
+        if base == "pageref":
+            problems.append(f"note: \\pageref{{{key}}} prints a page number; JATS has no pages, so it links to "
+                            f"the target and prints the target's number")
+        text = number_text(target, command, base)
+        if base in ("cref", "Cref"):
+            forms = _cref_forms(target)
+            name = forms[0 if base == "cref" else 2] if forms else ""
+        else:
+            name = target.get("name") or (target.get("autoref") if base.lower() == "autoref" else "")
+            if base.lower() != "autoref":
+                name = ""
+        if name and not text.lower().startswith(name.lower()):
+            text = f"{name} {text}".strip()  # \autoref "Table 5", \cref "fig. 2", \Cref "Eq. (4)"
+        return link(target, esc(text), inside_label)
 
     # the key may itself contain ':' (sec:intro); the command is the last part
     return re.sub(r"\x00REF:([^\x00]*):([A-Za-z]+)\x00", sub, xml)

@@ -41,7 +41,7 @@ from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
-from src.refnames import autoref_names  # noqa: E402
+from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan  # noqa: E402
 from src.layout import LAYOUT, LAYOUT_ARGS, REGISTER_RE, SPACING_SYMBOL_RE, layout_only, strip_layout_args  # noqa: E402
@@ -172,11 +172,13 @@ def convert_latex(value: str, kind: str, ctx: Context, key: str, source: str) ->
         return "", [f"{key}: pandoc could not read the LaTeX: {error}"]
     sub_result = WalkResult()
     w = Walker(ctx, sub_result, id_prefix=f"raw{key[:6]}-")
+    # the final walk gives the node's \label's to what encloses it (jats_walk._raw): stand in for it
+    w.container = [{"type": "raw", "id": "", "labels": []}]
     xml = w.blocks(ast["blocks"]) if kind == "block" else " ".join(
         w.inlines(b["c"]) for b in ast["blocks"] if b.get("t") in ("Para", "Plain"))
     if sub_result.raw:
         return "", [f"{key}: pandoc still cannot read part of the LaTeX: {sub_result.raw[0]['text'][:120]!r}"]
-    problems = []
+    problems = [f"{key}: {p}" for p in sub_result.problems if "label" in p]  # a \label it cannot place
     lost_tokens = token_set(source) - set(sub_result.used_tokens)
     if lost_tokens:
         problems.append(f"{key}: formula/citation tokens lost: {sorted(lost_tokens)}")
@@ -221,8 +223,8 @@ def box_content(text: str) -> str | None:
             break
         i = m.end()
         if m.group(1) == "raisebox":
-            _, i = read_arg(inner, i)  # lift
-            if i is None:
+            lift, i = read_arg(inner, i)
+            if lift is None:
                 return None
         for _ in range(2):  # [width][pos] / [height][depth]
             opt, j = read_arg(inner, i, optional=True)
@@ -747,8 +749,8 @@ def main() -> int:
             p = stage_dir(pid, "normalize", create=False) / name
             if p.exists():
                 norm_tex += "\n" + p.read_text(encoding="utf-8")
-    except Exception:
-        pass
+    except Exception as error:  # alt-text flags then come from no source: say so
+        print(f"  warning: could not read the normalized LaTeX for image alt flags: {error}")
     # N-10 document footnote labels (walker pops; assemble reads title_labels for \thanks)
     fn_title, fn_main, fn_warn = [], [], []
     try:
@@ -785,6 +787,8 @@ def main() -> int:
             # Write plan next to body output later; for now stash on ctx after construction.
     except Exception as e:
         fn_warn = [f"N-10: footnote plan failed: {e}"]
+    for w in fn_warn:  # labels then fall back to 1, 2, 3 in the walker: never silently
+        print(f"  warning: {w}")
 
     ctx = Context(tokens=tokens, formulas=formulas,
                   ref_ids={r["key"]: {"id": r["id"], "label": r["label"], "num": r.get("num") or str(n),
@@ -800,7 +804,8 @@ def main() -> int:
                   fn_title_labels=list(fn_title),
                   fn_main_labels=list(fn_main),
                   fn_label_warnings=list(fn_warn),
-                  autoref_names=autoref_names(_flat_source(pid)))
+                  autoref_names=autoref_names(_flat_source(pid)),
+                  cref_names=cleveref_names(_flat_source(pid)))
 
     fn_title_master, fn_main_master = list(fn_title), list(fn_main)
     ctx.fn_title_labels = list(fn_title_master)

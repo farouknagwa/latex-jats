@@ -8,6 +8,7 @@ stage asks the model about it.
 
 from __future__ import annotations
 
+import itertools
 import re
 import unicodedata
 from collections import Counter
@@ -65,31 +66,122 @@ NON_TEXT_ARG_COMMANDS = {
 # Comments, groups
 # ---------------------------------------------------------------------------
 
-def strip_comments(text: str) -> str:
-    """Remove % comments (not \\%), keeping line structure.
+# % is a literal character inside these: verbatim-like environments, \verb-like commands,
+# and the URL argument of \url / \href / \nolinkurl (url.sty reads it verbatim)
+VERB_ENV_NAMES = ("verbatim", "verbatim*", "Verbatim", "Verbatim*", "BVerbatim", "LVerbatim", "lstlisting", "minted")
+_VERB_ENV_BEGIN = re.compile(r"\\begin\s*\{(" + "|".join(re.escape(e) for e in VERB_ENV_NAMES) + r")\}")
+_VERB_INLINE = re.compile(r"\\(?:verb\*?|lstinline(?:\s*\[[^\]]*\])?|mintinline\s*(?:\[[^\]]*\])?\s*\{[^{}]*\})(?![A-Za-z@])")
+_URL_CMD = re.compile(r"\\(?:url|href|nolinkurl)(?![A-Za-z@])\s*")
 
-    A line that was only a comment disappears entirely, so it cannot become a
-    paragraph break.
-    """
-    out = []
-    for line in text.split("\n"):
-        cut = None
-        i = 0
-        while i < len(line):
-            ch = line[i]
-            if ch == "\\":
-                i += 2
-                continue
-            if ch == "%":
-                cut = i
-                break
+
+def _verb_inline_end(text: str, j: int) -> int:
+    """End (exclusive) of a \\verb-like argument starting at text[j] (a delimiter or a {group}), or -1."""
+    if j >= len(text) or text[j] in " \t\n":
+        return -1
+    if text[j] == "{":
+        k = text.find("}", j + 1)
+    else:
+        k = text.find(text[j], j + 1)
+    nl = text.find("\n", j + 1)
+    if k < 0 or (0 <= nl < k):
+        return -1
+    return k + 1
+
+
+def _comment_at(line: str, i: int) -> tuple[int | None, str | None]:
+    """(index of the % that starts a comment, verbatim environment left open) scanning line from i."""
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "%":
+            return i, None
+        if ch != "\\":
             i += 1
-        if cut is None:
-            out.append(line)
-        elif line[:cut].strip():
-            out.append(line[:cut])
-        # else: a comment-only line is dropped
+            continue
+        m = _VERB_ENV_BEGIN.match(line, i)
+        if m:
+            e = re.compile(r"\\end\s*\{" + re.escape(m.group(1)) + r"\}").search(line, m.end())
+            if not e:
+                return None, m.group(1)
+            i = e.end()
+            continue
+        m = _VERB_INLINE.match(line, i)
+        if m:
+            end = _verb_inline_end(line, m.end())
+            if end > 0:
+                i = end
+                continue
+        m = _URL_CMD.match(line, i)
+        if m and m.end() < n and line[m.end()] == "{":
+            end = match_brace(line, m.end())
+            if end > 0:
+                i = end + 1
+                continue
+        i += 2
+    return None, None
+
+
+def strip_comments(text: str) -> str:
+    """Remove % comments (not \\%), as TeX reads them.
+
+    A % inside a verbatim environment, a \\verb-like argument or a \\url / \\href URL is
+    a character, not a comment. A comment also removes its end of line, so the next line
+    joins this one with its leading blanks dropped (`foo%` + `bar` -> `foobar`); a blank
+    line after it still ends the paragraph. A line that was only a comment disappears
+    entirely, so it cannot become a paragraph break.
+    """
+    out: list[str] = []
+    join = False      # the previous line ended in a comment: its end of line is gone
+    verb_env = None   # inside this verbatim environment
+    for line in text.split("\n"):
+        if verb_env:
+            e = re.compile(r"\\end\s*\{" + re.escape(verb_env) + r"\}").search(line)
+            if not e:
+                out.append(line)
+                continue
+            verb_env = None
+            cut, verb_env = _comment_at(line, e.end())
+        else:
+            cut, verb_env = _comment_at(line, 0)
+        content = line if cut is None else line[:cut]
+        if join and out and (content.strip() or cut is not None):
+            if content.strip():
+                out[-1] += content.lstrip()
+        elif cut is not None and not content.strip():
+            pass  # a comment-only line is dropped
+        else:
+            out.append(content)
+        join = cut is not None and (join or bool(content.strip()))
     return "\n".join(out)
+
+
+VERBATIM_SPAN_RE = re.compile(
+    r"\\begin\s*\{(" + "|".join(re.escape(e) for e in VERB_ENV_NAMES) + r")\}.*?\\end\s*\{\1\}"
+    r"|\\verb\*?([^A-Za-z\s*])[^\n]*?\2"
+    r"|\\lstinline(?![A-Za-z@])\s*(?:\[[^\]]*\])?\s*(?:\{[^{}\n]*\}|([^A-Za-z\s{\[])[^\n]*?\3)"
+    r"|\\mintinline\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*(?:\{[^{}\n]*\}|([^A-Za-z\s{])[^\n]*?\4)",
+    re.S,
+)
+_MASK_CALLS = itertools.count(1)
+
+
+def mask_verbatim(text: str):
+    """(text with each verbatim environment / \\verb / \\lstinline / \\mintinline replaced by a
+    placeholder, restore function). What is masked is code: no formula, citation, \\ref, \\label
+    or macro inside it is read; restore() puts it back unchanged."""
+    saved: list[str] = []
+    call = next(_MASK_CALLS)  # placeholders of nested masks never mix
+
+    def keep(m: re.Match) -> str:
+        saved.append(m.group(0))
+        return f"\x00VERB{call}.{len(saved) - 1}\x00"
+
+    masked = VERBATIM_SPAN_RE.sub(keep, text) if "\\" in text else text
+
+    def restore(t: str) -> str:
+        return re.sub(f"\x00VERB{call}\\.(\\d+)\x00", lambda m: saved[int(m.group(1))], t) if saved else t
+
+    return masked, restore
 
 
 def match_brace(text: str, start: int, open_ch: str = "{", close_ch: str = "}") -> int:
@@ -174,6 +266,10 @@ FOOTNOTEREF_RX = re.compile(
     r"\{((?:[^{}]|\{[^{}]*\})*)\}\s*\\@footnotemark"
 )
 
+# commands a package defines, so a \providecommand of them (a .bbl's fallback) has no effect
+PACKAGE_COMMANDS = {"url": ("url", "hyperref", "xurl"), "href": ("hyperref",), "nolinkurl": ("hyperref",)}
+
+
 def collect_macros(text: str) -> tuple[dict[str, Macro], list[str], list[tuple[int, int]]]:
     """User macros defined with \\newcommand, \\def or \\DeclareMathOperator.
 
@@ -185,6 +281,8 @@ def collect_macros(text: str) -> tuple[dict[str, Macro], list[str], list[tuple[i
     macros: dict[str, Macro] = {}
     skipped: list[str] = []
     spans: list[tuple[int, int]] = []
+    defined_at: dict[str, int] = {}   # first definition of each name (not \providecommand)
+    provided: list[tuple[int, Macro]] = []
     for m in DEF_RE.finditer(text):
         kind = m.group(1)
         i = m.end()
@@ -201,6 +299,7 @@ def collect_macros(text: str) -> tuple[dict[str, Macro], list[str], list[tuple[i
                 continue
             op = "\\operatorname*" if star else "\\operatorname"
             macros[name[1:]] = Macro(name[1:], 0, None, f"{op}{{{body}}}", text[m.start():end])
+            defined_at.setdefault(name[1:], m.start())
             spans.append((m.start(), end))
             continue
         nargs_text, i2 = read_arg(text, i, optional=True)
@@ -218,7 +317,12 @@ def collect_macros(text: str) -> tuple[dict[str, Macro], list[str], list[tuple[i
                 skipped.append(text[m.start():end])
                 spans.append((m.start(), end))
                 continue
-        macros[name[1:]] = Macro(name[1:], nargs, default, body, text[m.start():end])
+        mac = Macro(name[1:], nargs, default, body, text[m.start():end])
+        if kind == "providecommand":  # defines only a name nothing defined before it
+            provided.append((m.start(), mac))
+        else:
+            macros[name[1:]] = mac
+            defined_at.setdefault(name[1:], m.start())
         spans.append((m.start(), end))
     for m in re.finditer(r"\\(?:g|e|x)?def\s*\\([A-Za-z@]+)", text):
         name = m.group(1)
@@ -250,8 +354,19 @@ def collect_macros(text: str) -> tuple[dict[str, Macro], list[str], list[tuple[i
                 skipped.append(source)
                 continue
         macros[name] = Macro(name, nargs, None, body, source)
+        defined_at[name] = min(defined_at.get(name, m.start()), m.start())
         spans.append((m.start(), end + 1))
     # figure macros with helper definitions local to their environment become plain text
+    loaded = {p.strip() for m in re.finditer(r"\\usepackage\s*(?:\[[^\]]*\])?\s*\{([^{}]*)\}", text)
+              for p in m.group(1).split(",")}
+    for pos, mac in provided:
+        if loaded & set(PACKAGE_COMMANDS.get(mac.name, ())):
+            continue  # \providecommand{\url}..: the loaded url/hyperref package already defines it
+        if mac.name in macros and defined_at.get(mac.name, pos) <= pos:
+            continue  # already defined (\newcommand, \def or an earlier \providecommand): no effect
+        if mac.name not in macros:
+            macros[mac.name] = mac
+            defined_at[mac.name] = pos
     macros = {n: local_defs_inlined(m) for n, m in macros.items()}
     return macros, skipped, spans
 
@@ -324,11 +439,7 @@ def expand_macros(text: str, macros: dict[str, Macro], max_rounds: int = 12) -> 
                     i = i_new
             if not ok:
                 continue
-            body = re.sub(
-                r"#([1-9])",
-                lambda m_arg: args[int(m_arg.group(1)) - 1] if int(m_arg.group(1)) <= len(args) else m_arg.group(0),
-                macro.body,
-            )
+            body = substitute_args(macro.body, args)
             # Keep a following letter from fusing with a control word the body ends in.
             if re.search(r"\\[A-Za-z]+$", body) and i < len(text) and text[i].isalpha():
                 body += " "
@@ -346,6 +457,34 @@ def expand_macros(text: str, macros: dict[str, Macro], max_rounds: int = 12) -> 
         if not changed:
             break
     return text
+
+
+PARAM_RE = re.compile(r"#([1-9])")
+CONTROL_WORD_END = re.compile(r"\\[A-Za-z@]+$")
+
+
+def substitute_args(body: str, args: list[str]) -> str:
+    """#1..#9 of a macro body replaced by the arguments. \\# is the character #, not a
+    parameter. A space keeps a control word and a letter apart where they meet, as TeX's
+    tokens kept them: \\lVert#1 with x is \\lVert x (not \\lVertx), #1x with \\alpha is \\alpha x."""
+    out, pos = [], 0
+    for m in PARAM_RE.finditer(body):
+        n = int(m.group(1))
+        if n > len(args):
+            continue
+        if m.start() and body[m.start() - 1] == "\\" and not _escaped_backslash(body, m.start() - 1):
+            continue  # \#1: the character # then 1
+        before = body[pos:m.start()]
+        arg = args[n - 1]
+        if arg[:1].isalpha() and CONTROL_WORD_END.search("".join(out) + before):
+            arg = " " + arg
+        after = body[m.end():m.end() + 1]
+        if after.isalpha() and CONTROL_WORD_END.search(arg):
+            arg += " "
+        out.append(before + arg)
+        pos = m.end()
+    out.append(body[pos:])
+    return "".join(out)
 
 
 def _escaped_backslash(text: str, idx: int) -> bool:
@@ -395,11 +534,9 @@ class MathSpan:
     tags: list[str] = field(default_factory=list)
     labels: list[str] = field(default_factory=list)
     numbered: bool = False   # gets a number LaTeX assigns (no explicit tag)
-    rows: list = field(default_factory=list)  # align/gather: the labels of each numbered row
-
-    @property
-    def raw(self) -> str:
-        return ""
+    # each numbered row as (labels, explicit tag or None): None = LaTeX's next number.
+    # equation/multline: one row; align/gather/...: one per row that prints a number
+    rows: list = field(default_factory=list)
 
 
 def scan_math(text: str) -> list[MathSpan]:
@@ -495,29 +632,53 @@ def _find_unescaped(text: str, needle: str, start: int) -> int:
 
 
 EQNO_RE = re.compile(r"\\(l?eqno)\s*(.*?)\s*$", re.S)
-TAG_RE = re.compile(r"\\tag\*?\s*\{([^{}]*)\}")
+TAG_START_RE = re.compile(r"\\tag(\*?)(?![A-Za-z@])")
 LABEL_RE = re.compile(r"\\label\s*\{([^{}]*)\}")
+NONUMBER_RE = re.compile(r"\\(?:nonumber|notag)(?![A-Za-z@])")
+# environments that take one number for the whole formula (amsmath multline: on its last line)
+WHOLE_ENVS = ("equation", "dmath", "multline")
+ROW_ENVS = ("align", "gather", "flalign", "alignat", "eqnarray")
+
+
+def find_tags(inner: str) -> list[tuple[int, int, str]]:
+    """Every \\tag{..} / \\tag*{..} as (start, end, content); the argument may hold braces."""
+    out = []
+    for m in TAG_START_RE.finditer(inner):
+        if m.start() and inner[m.start() - 1] == "\\" and not _escaped_backslash(inner, m.start() - 1):
+            continue
+        arg, end = read_arg(inner, m.end())
+        if arg is None or end == m.end():
+            continue
+        out.append((m.start(), end, arg.strip()))
+    return out
+
+
+def drop_tags(inner: str) -> str:
+    for start, end, _arg in reversed(find_tags(inner)):
+        inner = inner[:start] + inner[end:]
+    return inner
 
 
 def _math(text, start, end, display, env, inner) -> MathSpan:
     span = MathSpan(start, end, display, env, inner)
     if display:
-        span.tags = [t.strip() for t in TAG_RE.findall(inner)]
+        span.tags = [t[2] for t in find_tags(inner)]
         m = EQNO_RE.search(inner)
         if m:
             span.tags.append(m.group(2).strip())
         span.labels = LABEL_RE.findall(inner)
-        if env in ("equation", "dmath") and not span.tags and "\\nonumber" not in inner and "\\notag" not in inner:
-            span.numbered = True
-        elif env in ROW_ENVS and not span.tags:
-            # LaTeX numbers every row of align/gather that has no \nonumber
-            span.rows = [LABEL_RE.findall(r) for r in top_rows(inner)
-                         if r.strip() and not re.search(r"\\(nonumber|notag)\b", r)]
-            span.numbered = bool(span.rows)
+        base = env.rstrip("*")
+        if base in WHOLE_ENVS or base in ROW_ENVS:
+            # one number per row of align/gather (one for equation/multline): its own \tag, else
+            # LaTeX's next number unless the row has \nonumber (a starred environment numbers none)
+            for row in ([inner] if base in WHOLE_ENVS else top_rows(inner)):
+                tags = [t[2] for t in find_tags(row)] + [e.group(2).strip() for e in [EQNO_RE.search(row)] if e]
+                if tags:
+                    span.rows.append((LABEL_RE.findall(row), tags[0]))
+                elif not env.endswith("*") and row.strip() and not NONUMBER_RE.search(row):
+                    span.rows.append((LABEL_RE.findall(row), None))
+            span.numbered = any(tag is None for _labels, tag in span.rows)
     return span
-
-
-ROW_ENVS = ("align", "gather", "flalign", "alignat", "eqnarray")
 
 
 def top_rows(inner: str) -> list[str]:
@@ -546,7 +707,7 @@ def clean_formula(span: MathSpan) -> str:
     """The formula as tex-math keeps it: numbering and labels move to <label>/@id."""
     inner = span.inner
     inner = EQNO_RE.sub("", inner)
-    inner = TAG_RE.sub("", inner)
+    inner = drop_tags(inner)
     inner = LABEL_RE.sub("", inner)
     inner = re.sub(r"\\(nonumber|notag)\b", "", inner)
     inner = inner.strip()
@@ -997,7 +1158,19 @@ def drop_gobbled(body: str, macros: dict, drops: list | None = None) -> str:
     return "".join(out) + body[last:]
 
 
-IF_RE = re.compile(r"\\(?:if(?!thenelse)[A-Za-z@]*|else|fi)(?![A-Za-z@])")
+# etoolbox / ifthen / xifthen tests take their branches as arguments and have no \fi:
+# counting them as \if would leave an \iffalse block unbalanced (kept in the text)
+ARG_CONDITIONALS = (
+    "thenelse", "toggle", "bool", "boolexpr", "boolexpe", "def", "undef", "csdef", "csundef", "defempty",
+    "csempty", "defvoid", "csvoid", "defmacro", "csmacro", "defparam", "csparam", "defprefix", "csprefix",
+    "defprotected", "csprotected", "defltxprotect", "csltxprotect", "defequal", "csequal", "defstring",
+    "csstring", "defstrequal", "csstrequal", "defcounter", "cscounter", "ltxcounter", "deflength",
+    "cslength", "defdimen", "csdimen", "strequal", "strempty", "blank", "numcomp", "numequal", "numgreater",
+    "numless", "numodd", "numeven", "dimcomp", "dimequal", "dimgreater", "dimless", "inlist", "inlistcs",
+    "rmnum", "isempty", "isin", "dimcompare", "numcompare",
+)
+IF_RE = re.compile(r"\\(?:if(?!(?:" + "|".join(sorted(ARG_CONDITIONALS, key=len, reverse=True))
+                   + r")(?![A-Za-z@]))[A-Za-z@]*|else|fi)(?![A-Za-z@])")
 COMMENT_ENV_RE = re.compile(r"\\begin\s*\{comment\}.*?\\end\s*\{comment\}", re.S)
 
 

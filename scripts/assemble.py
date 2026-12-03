@@ -28,7 +28,7 @@ from src.jats_walk import attr, esc, resolve_refs  # noqa: E402
 from src.affparts import valid_parts  # noqa: E402
 from src.texutil import TEX_DOC_HEAD, TEX_DOC_TAIL, scan_math, tex_delims  # noqa: E402
 from src.xmlpretty import indent  # noqa: E402
-from src.config import JOURNAL, SCHEMA  # noqa: E402
+from src.config import CONFIG, JOURNAL, SCHEMA  # noqa: E402
 from src.float_counters import footnote_label_plan  # noqa: E402
 
 DOCTYPE = f'<!DOCTYPE article PUBLIC "{SCHEMA["public"]}" "{SCHEMA["dtd"]}">'
@@ -45,6 +45,15 @@ DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
 
 def is_doi(text: str) -> bool:
     return bool(DOI_RE.match(text.strip()))
+
+
+def keep_crossref_doi(ref: dict, ent: dict, enabled: bool = True) -> bool:
+    """Attach a cached Crossref DOI only when lookup is on and the title still matches."""
+    if not enabled or not ent.get("doi"):
+        return False
+    from doi import norm as _doi_norm, ref_fields as _doi_fields  # noqa: PLC0415
+    title, _year, _has, _book = _doi_fields(ref)
+    return _doi_norm(ent.get("query_title") or "") == _doi_norm(title or "")
 
 
 def journal_names(jm: dict) -> tuple[str, str, str]:
@@ -101,8 +110,27 @@ def ref_math_inners(latex: str) -> list[str]:
     return [s.inner for s in scan_math(latex) if s.env == "$" and s.inner]
 
 
+def _math_inner_index(text: str, inner: str, pos: int) -> int:
+    """Index of a TeX math inner as a whole token at/after pos, not a substring of a word.
+
+    `$k$` must not match the `k` in Mackay (REVIEW 5.1).
+    """
+    start = pos
+    n = len(inner)
+    while True:
+        i = text.find(inner, start)
+        if i < 0:
+            return -1
+        before = text[i - 1] if i else ""
+        after = text[i + n] if i + n < len(text) else ""
+        if before.isalnum() or after.isalnum():
+            start = i + 1
+            continue
+        return i
+
+
 def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: list[int]) -> str:
-    """Replace each pending math inner (exact substring, in order) with inline-formula/tex-math.
+    """Replace each pending math inner (whole token, in order) with inline-formula/tex-math.
 
     N-14: tex-math only (no MathML). counter is a one-element list mutated for unique ids.
     """
@@ -113,7 +141,7 @@ def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: li
     for inner in inners:
         if not inner:
             continue
-        i = text.find(inner, pos)
+        i = _math_inner_index(text, inner, pos)
         if i < 0:
             break  # keep source order; remaining inners belong to later segments
         out.append(esc(text[pos:i]))
@@ -128,6 +156,72 @@ def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: li
         pos = i + len(inner)
     out.append(esc(text[pos:]))
     return "".join(out)
+
+
+def _href_display_matches(display: str, text: str) -> bool:
+    def norm(s: str) -> str:
+        s = (s or "").replace("\u2019", "'").replace("\u2018", "'")
+        s = s.replace("\u201c", '"').replace("\u201d", '"')
+        return " ".join(s.split()).casefold()
+    a, b = norm(display), norm(text)
+    return bool(a and b and (a in b or b in a))
+
+
+def _wrap_children_in_ext_link(el, url: str) -> None:
+    link = etree.Element("ext-link")
+    link.set("ext-link-type", "uri")
+    link.set("{http://www.w3.org/1999/xlink}href", url)
+    link.text = el.text
+    el.text = None
+    for child in list(el):
+        link.append(child)
+    el.append(link)
+
+
+def _apply_source_hrefs(inner: str, latex: str, segs: list | None = None) -> str:
+    """REVIEW 2.8: a .bbl \\href{url}{title} is an ext-link on that title.
+
+    pandoc stringify keeps the title and drops the URL, so the model never tags it.
+    Wrapping adds no visible words."""
+    from src.integrity import canonical_url, source_hrefs  # noqa: PLC0415
+    hrefs = source_hrefs(latex)
+    if not hrefs or not inner:
+        return inner
+    have: set[str] = set()
+    for s in segs or []:
+        if s.get("field") == "ext-link":
+            have.add(canonical_url(s.get("text") or ""))
+        elif s.get("field") in PUB_ID:
+            typ = PUB_ID[s["field"]]
+            val = (s.get("text") or "").strip()
+            have.add(f"{typ}:{val.lower() if typ == 'doi' else val}")
+    pending = [(u, d) for u, d in hrefs if canonical_url(u) not in have]
+    if not pending:
+        return inner
+    try:
+        root = etree.fromstring(
+            f'<r xmlns:xlink="http://www.w3.org/1999/xlink">{inner}</r>'.encode("utf-8"))
+    except etree.XMLSyntaxError:
+        return inner
+    xl = "{http://www.w3.org/1999/xlink}href"
+    for e in root.iter("ext-link", "uri"):
+        have.add(canonical_url(e.get(xl) or "".join(e.itertext())))
+    for e in root.iter("pub-id"):
+        typ = e.get("pub-id-type")
+        if typ in ("doi", "arxiv"):
+            val = "".join(e.itertext()).strip()
+            have.add(f"{typ}:{val.lower() if typ == 'doi' else val}")
+    pending = [(u, d) for u, d in hrefs if canonical_url(u) not in have]
+    for el in root.iter("article-title", "chapter-title", "source"):
+        if el.find("ext-link") is not None or not pending:
+            continue
+        text = " ".join("".join(el.itertext()).split())
+        for i, (url, display) in enumerate(pending):
+            if _href_display_matches(display, text):
+                pending.pop(i)
+                _wrap_children_in_ext_link(el, url)
+                break
+    return (root.text or "") + "".join(etree.tostring(child, encoding="unicode") for child in root)
 
 
 def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: str = "]") -> str:
@@ -242,7 +336,8 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
         out.append(f" <pub-id pub-id-type=\"doi\" assigning-authority=\"crossref\">{esc(ref['crossref_doi'])}</pub-id>")
     lang = f" xml:lang={attr(ref['language'])}" if ref.get("language") else ""
     ptype = ref.get("publication_type") or "other"
-    return f"<mixed-citation publication-type={attr(ptype)}{lang}>{''.join(out)}</mixed-citation>"
+    inner = _apply_source_hrefs("".join(out), ref.get("latex") or "", segs)
+    return f"<mixed-citation publication-type={attr(ptype)}{lang}>{inner}</mixed-citation>"
 
 
 def element_citation(ref: dict) -> str:
@@ -286,7 +381,8 @@ def element_citation(ref: dict) -> str:
         out.append(f"<ext-link ext-link-type=\"uri\" xlink:href={attr(e['url'])}>{esc(e['url'])}</ext-link>")
     if e.get("comment"):
         out.append(f"<comment>{esc(e['comment'])}</comment>")
-    return f"<element-citation publication-type={attr(e.get('publication_type') or 'other')}>{''.join(out)}</element-citation>"
+    inner = _apply_source_hrefs("".join(out), ref.get("latex") or "")
+    return f"<element-citation publication-type={attr(e.get('publication_type') or 'other')}>{inner}</element-citation>"
 
 
 def aff_xml(aff: dict, label: str | None = None) -> str:
@@ -395,20 +491,40 @@ def meta_label(text: str, reason: str = "") -> str:
         return "Email"
     if re.search(r"https?://|www\.|\burl\b|\brepository\b|\bwebsite\b", blob):
         return "URL"
-    if re.search(r"\beditor\b", blob):
+    if re.search(r"\beditor\b", reason.casefold()):
         return "Editor"
     if re.search(r"\bversion\b", blob):
         return "Version"
     return "Front-matter note"
 
 
-def _split_kwds(text: str) -> list[str]:
-    parts = re.split(r"\s*[,;]\s*", text.strip())
+_MSC_HEAD = re.compile(
+    r"^(?:(?:\d{4}\s+)?(?:mathematics subject classification|msc)(?:\s*\d{4})?\s*:?\s*)", re.I)
+_PACS_HEAD = re.compile(r"^(?:pacs(?:\s+numbers)?\s*:?\s*)", re.I)
+
+
+def _split_kwds(text: str, kind: str = "") -> list[str]:
+    t = text.strip()
+    if kind == "MSC":
+        t = _MSC_HEAD.sub("", t, count=1)
+    elif kind == "PACS":
+        t = _PACS_HEAD.sub("", t, count=1)
+    parts = re.split(r"\s*[,;]\s*", t)
     return [p for p in parts if p]
 
 
 _FUNDING_WORDS = re.compile(
     r"\b(?:fund|grant|award|nsf|nih|erc|horizon|fellowship|supported by|financed)\b", re.I)
+
+
+def next_fn_mark(labels: list[str]) -> str:
+    """Next planned title/thanks mark, or empty when the source prints none (REVIEW 1.7).
+    Never invent '1' or '*'."""
+    return str(labels.pop(0)) if labels else ""
+
+
+def _fn_with_label(label: str) -> str:
+    return f"<label>{esc(str(label))}</label>" if str(label).strip() else ""
 
 
 def _title_fn_type(text: str) -> str:
@@ -468,9 +584,12 @@ def build(pid: str) -> str:
     cite_close = cstyle.get("close") or "]"
     doi_file = stage_dir(pid, "doi", create=False) / "doi.json"
     found = read_json(doi_file) if doi_file.exists() else {}
+    cr = CONFIG.get("crossref") or {}
+    enabled = bool(cr.get("enabled", True)) and not found.get("_disabled")
     for r in refs:
-        if (found.get(r["id"]) or {}).get("doi"):
-            r["crossref_doi"] = found[r["id"]]["doi"]
+        ent = found.get(r["id"]) or {}
+        if keep_crossref_doi(r, ent, enabled=enabled):
+            r["crossref_doi"] = ent["doi"]
     ref_ids = {r["key"]: {"id": r["id"], "label": r["label"]} for r in refs}
     walk_path = stage_dir(pid, "body", create=False) / "walk_report.json"
     body_labels = (read_json(walk_path).get("labels") or {}) if walk_path.exists() else {}
@@ -528,13 +647,11 @@ def build(pid: str) -> str:
         fn_id = f"title-note{i}"
         if isinstance(note, dict) and note.get("label"):
             label = note["label"]
-        elif title_fn_labels:
-            label = title_fn_labels.pop(0)
         else:
-            label = str(i)
+            label = next_fn_mark(title_fn_labels)
         title_fns.append(
             f"<fn id={attr(fn_id)} fn-type={attr(_title_fn_type(text))}>"
-            f"<label>{esc(str(label))}</label><p>{front_text_xml(text, body_labels)}</p></fn>")
+            f"{_fn_with_label(label)}<p>{front_text_xml(text, body_labels)}</p></fn>")
 
     contribs = []
     author_notes = []
@@ -568,12 +685,9 @@ def build(pid: str) -> str:
             key = " ".join(note.split())
             if key not in note_ids:
                 note_ids[key] = f"an{len(note_ids) + 1}"
-                if title_fn_labels:
-                    note_labels[key] = str(title_fn_labels.pop(0))
-                else:
-                    note_labels[key] = str(len(note_ids))
+                note_labels[key] = next_fn_mark(title_fn_labels)
                 author_notes.append(
-                    f"<fn id={attr(note_ids[key])}><label>{esc(note_labels[key])}</label>"
+                    f"<fn id={attr(note_ids[key])}>{_fn_with_label(note_labels[key])}"
                     f"<p>{front_text_xml(note, body_labels)}</p></fn>")
             parts.append(
                 f"<xref ref-type=\"author-notes\" rid={attr(note_ids[key])}>"
@@ -679,10 +793,10 @@ def build(pid: str) -> str:
         label = meta_label(text, reason)
         if label == "MSC":
             extra_kwds.append(
-                f"<kwd-group kwd-group-type=\"MSC\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text))}</kwd-group>")
+                f"<kwd-group kwd-group-type=\"MSC\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text, 'MSC'))}</kwd-group>")
         elif label == "PACS":
             extra_kwds.append(
-                f"<kwd-group kwd-group-type=\"PACS\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text))}</kwd-group>")
+                f"<kwd-group kwd-group-type=\"PACS\">{''.join(f'<kwd>{esc(k)}</kwd>' for k in _split_kwds(text, 'PACS'))}</kwd-group>")
         elif label == "Running title":
             alt_titles.append(f"<alt-title alt-title-type=\"running-head\">{esc(text)}</alt-title>")
         elif label == "Running author":
@@ -710,13 +824,10 @@ def build(pid: str) -> str:
             # (2106 Version note from \footnotetext).
             fn_i = len(title_fns) + 1
             fn_id = f"title-note{fn_i}"
-            if title_fn_labels:
-                label_txt = title_fn_labels.pop(0)
-            else:
-                label_txt = str(fn_i)
+            label_txt = next_fn_mark(title_fn_labels)
             title_fns.append(
                 f"<fn id={attr(fn_id)} fn-type={attr(_title_fn_type(text))}>"
-                f"<label>{esc(str(label_txt))}</label>"
+                f"{_fn_with_label(label_txt)}"
                 f"<p>{front_text_xml(text, body_labels)}</p></fn>")
         else:
             custom_items.append(

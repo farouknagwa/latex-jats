@@ -3691,18 +3691,35 @@ def check_front_order(root, front: dict, flat_tex: str) -> dict:
 _URL_CMD_RE = re.compile(r"\\(url|href|burlalt|doi)(?![A-Za-z])\s*(?=\{)")
 
 
-def source_urls(tex: str) -> list[str]:
-    """Targets of \\url / \\href / \\doi (and a .bbl's \\burlalt{text}{url}), TeX escapes undone."""
-    from src.texutil import read_arg  # noqa: PLC0415
+def source_hrefs(tex: str) -> list[tuple[str, str]]:
+    """(url, printable display) of \\url / \\href / \\doi and a .bbl's \\burlalt{text}{url}."""
+    from src.texutil import read_arg, tex_text  # noqa: PLC0415
     out = []
     for m in _URL_CMD_RE.finditer(tex or ""):
         arg, j = read_arg(tex, m.end())
+        display = arg or ""
         if m.group(1) == "burlalt":
+            display = arg or ""
             arg, _ = read_arg(tex, j)
+        elif m.group(1) == "href":
+            display, _ = read_arg(tex, j)
+            display = display or ""
         url = re.sub(r"\\([%#_&~$])", r"\1", (arg or "").strip())
-        if url:
-            out.append(("doi:" if m.group(1) == "doi" else "") + url)
+        if m.group(1) == "doi" and url:
+            url = "doi:" + url
+        if not url:
+            continue
+        try:
+            shown = " ".join(tex_text(display or url).split())
+        except Exception:
+            shown = " ".join((display or url).split())
+        out.append((url, shown))
     return out
+
+
+def source_urls(tex: str) -> list[str]:
+    """Targets of \\url / \\href / \\doi (and a .bbl's \\burlalt{text}{url}), TeX escapes undone."""
+    return [u for u, _ in source_hrefs(tex)]
 
 
 def canonical_url(url: str) -> str:

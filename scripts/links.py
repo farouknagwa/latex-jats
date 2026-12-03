@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -240,6 +241,50 @@ def in_figure(el) -> bool:
 def caption_text(el) -> str:
     cap = el.find("caption")
     return "".join(cap.itertext()) if cap is not None else ""
+
+
+def mention_fingerprint(m: dict) -> str:
+    return f"{m['before'][-60:]}<<{m['text']}>>{m['after'][:60]}"
+
+
+def mention_key(m: dict) -> str:
+    """Stable id for an ambiguous equation mention: span + neighbourhood, not list position."""
+    blob = f"{m['text']}\n{m['before']}\n{m['after']}\n{m.get('section') or ''}"
+    return "m" + hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
+
+
+def first_id_by_number(items: list, numbers: dict) -> dict:
+    """Map printed number -> first float id; later duplicates do not overwrite."""
+    out = {}
+    for it in items:
+        num = numbers.get(it.get("id"))
+        if num and num not in out:
+            out[num] = it.get("id")
+    return out
+
+
+def duplicate_number_values(values: list[str]) -> list[str]:
+    nums = [n.strip() for n in values if str(n).strip()]
+    return sorted({n for n in nums if nums.count(n) > 1})
+
+
+def resolve_mention_decisions(mentions: list[dict], cache: dict) -> dict:
+    """Cached targets keyed by mention_id; old m1/m2 keys match via mention_texts."""
+    stored = dict(cache.get("mentions") or {})
+    fp_to_target = {}
+    for old_id, fp in (cache.get("mention_texts") or {}).items():
+        if old_id in stored:
+            fp_to_target[fp] = stored[old_id]
+    out = {}
+    for m in mentions:
+        mid = m["mention_id"]
+        if mid in stored:
+            out[mid] = stored[mid]
+        else:
+            fp = mention_fingerprint(m)
+            if fp in fp_to_target:
+                out[mid] = fp_to_target[fp]
+    return out
 
 
 def counted_floats(figs: list, tables: list, counters: Counters) -> tuple[list, list, dict]:
@@ -481,10 +526,11 @@ def main() -> int:
             elif len(local_cands) == 1 and not near_cite:
                 planned.setdefault(idx, []).append((m.start(), m.end(), ("disp-formula", local_cands[0][0], m.group(0))))
             else:
-                mid = f"m{len(mentions) + 1}"
-                mentions.append({"mention_id": mid, "text": m.group(0), "slot": idx, "span": (m.start(), m.end()),
-                                 "before": text[max(0, m.start() - 160):m.start()], "after": text[m.end():m.end() + 160],
-                                 "candidates": [c[0] for c in cands], "section": sec})
+                rec = {"text": m.group(0), "slot": idx, "span": (m.start(), m.end()),
+                       "before": text[max(0, m.start() - 160):m.start()], "after": text[m.end():m.end() + 160],
+                       "candidates": [c[0] for c in cands], "section": sec}
+                rec["mention_id"] = mention_key(rec)
+                mentions.append(rec)
         for m in BIB_RE.finditer(text):
             nums = [m.group(1)] + re.findall(r"\d+", m.group(2))
             if not all(n in bib_by_label for n in nums):
@@ -497,7 +543,7 @@ def main() -> int:
     cache = {} if args.update or not cache_path.exists() else read_json(cache_path)
     fig_numbers: dict[str, str] = cache.get("figures", {})
     tab_numbers: dict[str, str] = cache.get("tables", {})
-    decisions: dict[str, str] = cache.get("mentions", {})
+    decisions: dict[str, str] = resolve_mention_decisions(mentions, cache)
     # LaTeX's own counters (with any \setcounter/\addtocounter/\stepcounter shifts from source_counters)
     if not fig_custom:
         if len(fig_items) == len(sc.figure_numbers):
@@ -575,10 +621,12 @@ def main() -> int:
             for tid in ([t.get("id") for t in tab_items] if tab_custom else []):
                 if got_t.count(tid) != 1:
                     problems.append(f"table {tid} must get exactly one number")
-            nums = [f.number.strip() for f in reply.figures]
-            dup = sorted({n for n in nums if nums.count(n) > 1})
+            dup = duplicate_number_values([f.number for f in reply.figures])
             if dup:
                 problems.append(f"figure numbers used twice: {dup}")
+            tdup = duplicate_number_values([t.number for t in reply.tables])
+            if tdup:
+                problems.append(f"table numbers used twice: {tdup}")
             for d in reply.mentions:
                 m = mention_ids.get(d.mention_id)
                 if not m:
@@ -615,8 +663,8 @@ def main() -> int:
             planned.setdefault(m["slot"], []).append((*m["span"], ("disp-formula", target, m["text"])))
 
     # ---------------- figure mentions
-    by_number = {fig_numbers[f.get("id")]: f.get("id") for f in fig_items if fig_numbers.get(f.get("id"))}
-    tab_by_number = {tab_numbers[t.get("id")]: t.get("id") for t in tab_items if tab_numbers.get(t.get("id"))}
+    by_number = first_id_by_number(fig_items, fig_numbers)
+    tab_by_number = first_id_by_number(tab_items, tab_numbers)
     for idx, (el, where) in enumerate(slots_list):
         text = el.text if where == "text" else el.tail
         for m in FIG_RE.finditer(text):

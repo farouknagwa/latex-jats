@@ -19,6 +19,7 @@ Output: 05_front/front.json
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -895,6 +896,33 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
                 problems.append(
                     f"authors out of order: {n1!r} appears at source position {p1} before/at {n0!r} ({p0})"
                 )
+        if re.search(r"\\begin\s*\{abstract\}", src_latex) and not reply.abstract_latex.strip():
+            problems.append("abstract_latex is empty; the source has an abstract environment")
+        abs_plain = normalize_ws(reply.abstract_latex).casefold()
+        for item in reply.other_metadata:
+            reason_abs = (item.reason or "").strip().casefold() == "abstract"
+            text_abs = bool(abs_plain) and normalize_ws(item.text).casefold() == abs_plain
+            if reason_abs or text_abs:
+                problems.append("abstract is also in other_metadata; keep it only in abstract_latex")
+                break
+        for a in reply.authors:
+            given, surname = (a.given_names or "").strip(), (a.surname or "").strip()
+            if not given or not surname:
+                continue
+            full = normalize_ws(f"{given} {surname}")
+            swapped = normalize_ws(f"{surname} {given}")
+            if full.casefold() == swapped.casefold():
+                continue
+            has_full = re.search(re.escape(full), order_region, re.I)
+            has_swapped = re.search(re.escape(swapped), order_region, re.I)
+            if has_swapped and not has_full:
+                problems.append(f"author names swapped: source has {swapped!r}, not {full!r}")
+        if reply.date_iso.strip() and reply.date_text.strip():
+            from src.frontclean import iso_from_date_text
+            derived = iso_from_date_text(reply.date_text)
+            if derived and not reply.date_iso.strip().startswith(derived):
+                problems.append(
+                    f"date_iso {reply.date_iso!r} does not match date_text {reply.date_text!r}")
         # FIX-14a: every unused entry must classify; anything else is a hard problem
         for u in reply.unused:
             cls = classify_unused(
@@ -988,6 +1016,17 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
     return check
 
 
+def front_cache_reusable(cached: dict, src_latex: str, ack_words: int) -> bool:
+    """True when the cached front reply is for this exact source (sha), not just its word count."""
+    same_ack = cached.get("ack_words") in (None, ack_words)
+    src_sha = hashlib.sha256(src_latex.encode("utf-8")).hexdigest()
+    nwords = sum(tex_words(src_latex).values())
+    same_src = cached.get("source_sha256") == src_sha
+    if not cached.get("source_sha256") and cached.get("source_words") in (None, nwords):
+        same_src = True
+    return bool(same_src and same_ack)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
@@ -1008,11 +1047,11 @@ def main() -> int:
     ack_words = sum(tex_words(ack).values()) if ack else 0
     if out.exists() and not args.update:
         cached = read_json(out)
-        # the front matter is unchanged (same words): keep the reply, refresh where the body starts
+        # the front matter is unchanged (same bytes): keep the reply, refresh where the body starts
         # (`sources` may have changed the text length before it)
         # and so are the acknowledgements it read funding from (older replies did not record them)
-        same_ack = cached.get("ack_words") in (None, ack_words)
-        if cached.get("source_words") in (None, sum(tex_words(src_latex).values())) and same_ack:
+        src_sha = hashlib.sha256(src_latex.encode("utf-8")).hexdigest()
+        if front_cache_reusable(cached, src_latex, ack_words):
             changed = False
             if cached.get("region_end") != src["region_end"]:
                 cached["region_end"] = src["region_end"]
@@ -1020,6 +1059,9 @@ def main() -> int:
             notes = [{"text": n["text"]} for n in (src.get("title_notes") or [])]
             if cached.get("title_notes") != notes:
                 cached["title_notes"] = notes
+                changed = True
+            if cached.get("source_sha256") != src_sha:
+                cached["source_sha256"] = src_sha
                 changed = True
             if changed:
                 write_json(out, cached)
@@ -1048,7 +1090,9 @@ def main() -> int:
         print(f"FAILED: {error}", file=sys.stderr)
         return 1
     record = {**reply.model_dump(), "region_end": src["region_end"],
-              "source_words": sum(tex_words(src_latex).values()), "ack_words": ack_words,
+              "source_words": sum(tex_words(src_latex).values()),
+              "source_sha256": hashlib.sha256(src_latex.encode("utf-8")).hexdigest(),
+              "ack_words": ack_words,
               "title_notes": [{"text": n["text"]} for n in title_notes]}
     reused = reused_reply(args.paper_id, STEP)
     if reused:  # which logged reply this is ($0); status.py accepts a rejected-then reply on this proof

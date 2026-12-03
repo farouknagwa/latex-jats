@@ -69,7 +69,7 @@ class LabelRef(unittest.TestCase):
         out = resolve_refs("\x00REF:thm:a, thm:b:Cref\x00", labels, problems)
         self.assertEqual(problems, [])
         self.assertEqual(out.count("<xref"), 2)
-        self.assertIn(">Theorem 13<", out)
+        self.assertIn(">Theorems 13</xref> and <", out)  # cleveref: one plural name, "and" (1.6)
         self.assertIn(">14<", out)
 
 
@@ -122,6 +122,43 @@ class BblHref(unittest.TestCase):
         import references
         self.assertEqual(references.tight_href("2018.\n  \\href\n  {https://a.b/c} {Quora\n  pairs}."),
                          "2018.\n  \\href{https://a.b/c}{Quora\n  pairs}.")
+
+    def test_href_on_title_becomes_ext_link(self):
+        """2610.35037: \\href{arxiv-pdf}{title} is dropped by stringify; assemble must keep the URL."""
+        from assemble import mixed_citation
+        ref = {
+            "id": "r1",
+            "text": "A. Author. Sparse systems with high local multiplicity. Journal, 2021.",
+            "latex": r"A. Author. \href{https://arxiv.org/pdf/2402.08410}{Sparse systems with high local multiplicity}. Journal, 2021.",
+            "segments": [
+                {"text": "A. ", "field": "none", "person": 0},
+                {"text": "Author", "field": "surname", "person": 1, "role": "author"},
+                {"text": ". ", "field": "none", "person": 0},
+                {"text": "Sparse systems with high local multiplicity", "field": "article-title", "person": 0},
+                {"text": ". ", "field": "none", "person": 0},
+                {"text": "Journal", "field": "source", "person": 0},
+                {"text": ", 2021.", "field": "none", "person": 0},
+            ],
+        }
+        xml = mixed_citation(ref, {})
+        self.assertIn('xlink:href="https://arxiv.org/pdf/2402.08410"', xml)
+        self.assertIn("Sparse systems with high local multiplicity", xml)
+        self.assertNotIn("https://arxiv.org/pdf/2402.08410</ext-link>", xml)  # URL is not extra visible text
+        self.assertRegex(xml, r"<article-title\b[^>]*>\s*<ext-link\b")
+
+    def test_href_title_curly_apostrophe(self):
+        """tex_text of Kouchnirenko's vs the model's curly apostrophe in article-title."""
+        from assemble import mixed_citation
+        ref = {
+            "id": "r9",
+            "latex": r"\href{https://ftp.example/a.pdf}{A Simple Counterexample to {Kouchnirenko's} Conjecture}.",
+            "segments": [
+                {"text": "A Simple Counterexample to Kouchnirenko’s Conjecture", "field": "article-title", "person": 0},
+                {"text": ".", "field": "none", "person": 0},
+            ],
+        }
+        xml = mixed_citation(ref, {})
+        self.assertIn("ftp.example/a.pdf", xml)
 
 
 class RawLatexDecision(unittest.TestCase):

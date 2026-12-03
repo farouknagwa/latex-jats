@@ -1,7 +1,6 @@
 """llm.ask keywords: on_truncation, max_attempts, attachments (fake client)."""
 from __future__ import annotations
 
-import os
 import sys
 import types as pytypes
 import unittest
@@ -14,7 +13,10 @@ from pydantic import BaseModel  # noqa: E402
 from src import llm  # noqa: E402
 from test_handover_fixes import TempPaper  # noqa: E402
 
-os.environ.pop("LATEX_JATS_NO_MODEL", None)
+import pytest  # noqa: E402
+
+# these tests stub the network call: the kill switch is lifted per test (conftest), never for the session
+pytestmark = pytest.mark.usefixtures("model_calls_allowed")
 
 
 class R(BaseModel):
@@ -25,7 +27,7 @@ class LlmKeywords(TempPaper):
     def _ask(self, **kw):
         defaults = dict(
             paper_id=self.pid, item="i", step="s", prompt_stage="front", payload="q",
-            schema=R, check=lambda r: [], model="m", thinking="high", report=None,
+            schema=R, check=lambda r: [], model="gemini-3.8-flash", thinking="high", report=None,
         )
         defaults.update(kw)
         pid = defaults.pop("paper_id")

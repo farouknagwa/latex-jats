@@ -20,7 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import src.common as common  # noqa: E402
 from src import ledger  # noqa: E402
 import src.llm  # noqa: E402,F401  imported before any patch: it must bind the real paper_dir (reads OUTPUT_DIR at call time), not one test's fake
-os.environ.pop("LATEX_JATS_NO_MODEL", None)  # these tests mock the client; the kill switch must not refuse them
+import pytest  # noqa: E402
+
+# these tests stub the network call: the kill switch is lifted per test (conftest), never for the session
+pytestmark = pytest.mark.usefixtures("model_calls_allowed")
 
 
 class TempPaper(unittest.TestCase):
@@ -177,7 +180,8 @@ class ReplayIdenticalRequest(TempPaper):
         import hashlib  # noqa: PLC0415
         d = self.dir / "00_api_call_logs" / "2026-10-29T13-44-40.071Z_round1_abc-a1_validate_fix"
         d.mkdir(parents=True)
-        (d / "call.json").write_text(json.dumps({"status": status, "payload_sha256": hashlib.sha256(payload.encode()).hexdigest()[:16]}))
+        (d / "call.json").write_text(json.dumps({"status": status, "model": MODEL,
+                                               "payload_sha256": hashlib.sha256(payload.encode()).hexdigest()[:16]}))
         (d / "contents_01_prompt.txt").write_text(prompt + "\n")  # as src/api_logger writes it
         (d / "contents_02_text.txt").write_text(payload + "\n")
         (d / "response_text.txt").write_text(reply)
@@ -440,7 +444,7 @@ class OverviewStale(TempPaper):
         with mock.patch.object(overview, "OUTPUT_DIR", self.tmp), \
                 mock.patch.object(overview, "status_file", lambda pid: self.tmp / pid / "17_status" / "status.json"), \
                 mock.patch("src.common.final_xml_sha256", lambda pid: None), \
-                mock.patch.object(overview, "summarize", lambda pid, prices: ({}, 0.0)):
+                mock.patch.object(overview, "summarize_logs", lambda pid, prices: ({}, 0.0, [])):
             (self.dir / "17_status" / "status.json").write_text(json.dumps({"status": "ACCEPTED", "reasons": []}))
             row = overview.row(self.pid, {})
         self.assertEqual(row["status"], "STALE")

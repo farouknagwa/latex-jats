@@ -15,6 +15,11 @@ HEADS = {"XJATSHEAD0001X": {"kind": "HEAD", "heading": "h1", "label": "A", "role
          "XJATSHEAD0002X": {"kind": "HEAD", "heading": "h2", "label": "A.1", "role": "section", "level": 2}}
 
 
+def _core(label: dict) -> dict:
+    """The binding itself; the cleveref names and the \\nameref title (1.6) are tested elsewhere."""
+    return {k: v for k, v in label.items() if k not in ("cref", "title")}
+
+
 def label_tokens(*keys):
     return {f"XJATSLABEL{n:04d}X": {"kind": "LABEL", "key": k} for n, k in enumerate(keys, start=3)}
 
@@ -54,7 +59,7 @@ class Binding(unittest.TestCase):
     def test_section_label_before_uncaptioned_longtable(self):
         tex = ("\\section{XJATSHEAD0001X A}\n\\subsection{XJATSHEAD0002X Prompts}\nXJATSLABEL0003X\n\n\n"
                "\\begin{longtable}{ll}\na & b \\\\\n\\end{longtable}\n")
-        self.assertEqual(self.walk(tex, ["apdx:p"])["apdx:p"], {"id": "sec2", "type": "sec", "text": "A.1", "autoref": "subsection"})
+        self.assertEqual(_core(self.walk(tex, ["apdx:p"])["apdx:p"]), {"id": "sec2", "type": "sec", "text": "A.1", "autoref": "subsection"})
 
     def test_section_label_before_captioned_table_float(self):
         tex = ("\\section{XJATSHEAD0001X A}\nXJATSLABEL0003X\n\n\\begin{table}\n\\caption{C}\n"
@@ -88,7 +93,7 @@ class Binding(unittest.TestCase):
                "\\caption{\\small Challenges in generative modeling.}\n"
                "XJATSLABEL0003X\n\\normalsize\n\\end{table}\n")
         r = self.walk_result(tex, ["table:comparison"])
-        self.assertEqual(r.labels["table:comparison"], {"id": "tab1", "type": "table", "text": "", "autoref": "Table"})
+        self.assertEqual(_core(r.labels["table:comparison"]), {"id": "tab1", "type": "table", "text": "", "autoref": "Table"})
         self.assertEqual(r.problems, [])
 
     def test_label_in_sibling_minipage_names_table(self):
@@ -98,7 +103,7 @@ class Binding(unittest.TestCase):
                "\\begin{minipage}[t]{0.53\\textwidth}\n\\vspace{-2mm}\n\\caption{BLEU scores.}\nXJATSLABEL0003X\n\\end{minipage}\n"
                "\\hfill\n\\end{table}\n")
         r = self.walk_result(tex, ["tab:bleu"])
-        self.assertEqual(r.labels["tab:bleu"], {"id": "tab1", "type": "table", "text": "", "autoref": "Table"})
+        self.assertEqual(_core(r.labels["tab:bleu"]), {"id": "tab1", "type": "table", "text": "", "autoref": "Table"})
         self.assertEqual(r.problems, [])
 
     def test_two_minipage_figure_still_fig(self):
@@ -108,7 +113,7 @@ class Binding(unittest.TestCase):
                "\\begin{minipage}[t]{0.48\\textwidth}\n\\caption{BLEU vs length.}\nXJATSLABEL0003X\n\\end{minipage}\n"
                "\\end{figure}\n")
         r = self.walk_result(tex, ["fig:bleu_length"])
-        self.assertEqual(r.labels["fig:bleu_length"], {"id": "fig1", "type": "fig", "text": "", "autoref": "Figure"})
+        self.assertEqual(_core(r.labels["fig:bleu_length"]), {"id": "fig1", "type": "fig", "text": "", "autoref": "Figure"})
         self.assertEqual(r.problems, [])
 
     def test_label_with_words_not_attached_from_sibling_div(self):
@@ -118,6 +123,17 @@ class Binding(unittest.TestCase):
         r = self.walk_result(tex, ["tab:note"])
         self.assertEqual(r.labels["tab:note"]["type"], "sec")
         self.assertTrue(any("table label tab:note fell through" in p for p in r.problems))
+
+    def test_consecutive_tables_caption_after_tabular(self):
+        """2106.09685: two floats, each \\end{tabular}\\caption{}\\label{}\\end{table}. The first
+        label must not attach to the second table."""
+        tex = ("\\section{XJATSHEAD0001X A}\n"
+               "\\begin{table}\\begin{tabular}{l}a\\\\\\end{tabular}\\caption{First}XJATSLABEL0003X\\end{table}\n"
+               "\\begin{table}\\begin{tabular}{l}b\\\\\\end{tabular}\\caption{Second}XJATSLABEL0004X\\end{table}\n")
+        r = self.walk_result(tex, ["tab:first", "tab:second"])
+        self.assertEqual(r.labels["tab:first"]["id"], "tab1", r.labels)
+        self.assertEqual(r.labels["tab:second"]["id"], "tab2", r.labels)
+        self.assertEqual(r.problems, [])
 
     def test_two_tables_two_labels_pair_in_order(self):
         tex = ("\\section{XJATSHEAD0001X A}\n\\begin{table}\n"

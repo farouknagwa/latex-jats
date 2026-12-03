@@ -24,6 +24,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from src.latexfix import footnote_parts
 from src.texutil import drop_dead_code, match_brace, read_arg, strip_comments
 
 TABLE_ENVS = {"table", "table*", "wraptable", "sidewaystable", "sidewaystable*"}
@@ -174,6 +175,7 @@ class FootnotePlan:
     title_labels: list[str] = field(default_factory=list)  # title/author/thanks scope
     main_labels: list[str] = field(default_factory=list)   # after \\maketitle (abstract+body)
     uses_fnsymbol: bool = False
+    thanks_prints_mark: bool = True  # False: class stores \\thanks with no mark (quantumarticle)
     style_after: str = "arabic"  # arabic | alph | Alph | roman | Roman
     warnings: list[str] = field(default_factory=list)
 
@@ -201,11 +203,8 @@ def _format_fn(n: int, style: str) -> str:
     return str(n)
 
 
-def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
-    """True when the class \\maketitle sets \\thefootnote to \\fnsymbol (article/report).
-
-    None when the class file cannot be read — caller must not guess "*".
-    """
+def _class_file_text(documentclass: str) -> str | None:
+    """Contents of `{documentclass}.cls`, or of a path the source named, or None."""
     import shutil
     import subprocess
     from pathlib import Path as _P
@@ -223,7 +222,17 @@ def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
         path = _P(out)
     if not path.is_file():
         return None
-    text = path.read_text(encoding="utf-8", errors="replace")
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
+    """True when the class \\maketitle sets \\thefootnote to \\fnsymbol (article/report).
+
+    None when the class file cannot be read — caller must not guess "*".
+    """
+    text = _class_file_text(documentclass)
+    if text is None:
+        return None
     # article.cls: \\renewcommand\\thefootnote{\\@fnsymbol\\c@footnote} inside \\maketitle
     if re.search(r"\\maketitle\b[\s\S]{0,1200}?\\(?:renewcommand|def|let)\s*\\thefootnote\s*\{[^}]*fnsymbol", text):
         return True
@@ -232,21 +241,58 @@ def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
     return False
 
 
-def _iter_footnotes(src: str, start: int = 0, end: int | None = None):
-    """Yield (pos, kind) for \\footnote / \\footnotetext in [start, end).
-
-    Skip forms with an explicit optional mark (\\footnote[0]{…} / \\footnote[1]{…}):
-    those are not stepped on the document arabic/fnsymbol counter (1404 MSC/funding).
-    """
-    end = len(src) if end is None else end
-    for m in re.finditer(r"\\footnote(?:text)?(?![A-Za-z])", src[start:end]):
-        pos = start + m.start()
-        j = start + m.end()
-        while j < end and src[j].isspace():
-            j += 1
-        if j < end and src[j] == "[":
+def _macro_body(text: str, i: int) -> str | None:
+    """Replacement text of a \\def/\\newcommand whose name ended at `i`."""
+    j = i
+    while j < len(text) and text[j] not in "{[":
+        if text[j] == "%":
+            nl = text.find("\n", j)
+            j = len(text) if nl < 0 else nl + 1
             continue
-        yield pos, m.group(0)
+        if text[j] in " \t\n":
+            j += 1
+            continue
+        if text[j] == "#":
+            j += 1
+            while j < len(text) and text[j].isdigit():
+                j += 1
+            continue
+        break
+    while True:
+        arg, k = read_arg(text, j, optional=True)
+        if arg is None:
+            break
+        j = k
+    body, _ = read_arg(text, j)
+    return body
+
+
+def class_thanks_prints_mark(documentclass: str) -> bool | None:
+    """True when \\thanks prints a footnote mark (latex.ltx uses \\footnotemark).
+
+    False when the class stores thanks as unmarked extra info (quantumarticle).
+    None when the class file cannot be read.
+    """
+    text = _class_file_text(documentclass)
+    if text is None:
+        return None
+    bodies: list[str] = []
+    for rx in (r"\\(?:re)?newcommand\*?\s*\{\\thanks\}",
+               r"\\(?:e|g|x|long)?def\\thanks(?![A-Za-z@])"):
+        for m in re.finditer(rx, text):
+            b = _macro_body(text, m.end())
+            if b is not None:
+                bodies.append(b)
+    if not bodies:
+        return True
+    blob = "\n".join(bodies)
+    for name in ("@thanks", "@addthanks"):
+        if re.search(r"\\" + name + r"(?![A-Za-z@])", blob):
+            for m in re.finditer(r"\\(?:e|g|x|long)?def\\" + name + r"(?![A-Za-z@])", text):
+                b = _macro_body(text, m.end())
+                if b:
+                    blob += "\n" + b
+    return bool(re.search(r"\\(?:footnotemark|footnotetext|@makefnmark)(?![A-Za-z@])", blob))
 
 
 def _arg_footnotes(src: str, cmd_pos: int) -> list[int]:
@@ -296,6 +342,8 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
             f"N-10: could not read {cls}.cls; title footnote labels stay arabic (no fnsymbol guess)")
         uses = False
     plan.uses_fnsymbol = bool(uses)
+    prints_mark = class_thanks_prints_mark(cls)
+    plan.thanks_prints_mark = True if prints_mark is None else bool(prints_mark)
 
     # preamble renewcommand \\thefootnote
     preamble_end = re.search(r"\\begin\s*\{document\}", src)
@@ -328,40 +376,50 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
         thanks_positions.append(m.start())
     scope_pos = sorted(set(title_positions + thanks_positions))
     title_style = "fnsymbol" if plan.uses_fnsymbol else "arabic"
-    for i, _ in enumerate(scope_pos, start=1):
-        plan.title_labels.append(_format_fn(i, title_style))
+    if plan.thanks_prints_mark:
+        for i, _ in enumerate(scope_pos, start=1):
+            plan.title_labels.append(_format_fn(i, title_style))
 
-    # post-maketitle footnotes (not already counted in title scope)
+    # post-maketitle footnotes (not already counted in title scope), as LaTeX numbers them:
+    # \footnote and \footnotemark step the counter, \footnotetext prints the current value
+    # and steps nothing. A paired \footnotetext is emitted at its mark (latexfix.footnote_text),
+    # so it takes the mark's number at the mark's place.
     scope_set = set(scope_pos)
-    main_pos = []
-    for pos, _ in _iter_footnotes(src, mt_pos):
+    tail = src[mt_pos:]
+    paired = {m.start() + mt_pos: (mark.start() + mt_pos if mark else None)
+              for m, mark, _arg, _end in footnote_parts(tail)}
+    events = []  # (pos, kind, explicit [n] or None, match)
+    for m in re.finditer(r"\\footnote(mark|text)?(?![A-Za-z])\s*(?:\[([^\]]*)\])?", tail):
+        events.append((mt_pos + m.start(), m.group(1) or "note", m.group(2), m))
+    for m in re.finditer(r"\\(setcounter|addtocounter)\s*\{footnote\}\s*\{(-?\d+)\}"
+                         r"|\\(?:ref)?stepcounter\s*\{footnote\}", tail):
+        events.append((mt_pos + m.start(), "counter", None, m))
+    counter = 0
+    placed = []  # (position the note is emitted at, label)
+    mark_labels = {}
+    for pos, kind, opt, m in sorted(events, key=lambda e: e[0]):
+        if kind == "counter":
+            if m.group(1) == "setcounter":
+                counter = int(m.group(2))
+            elif m.group(1) == "addtocounter":
+                counter += int(m.group(2))
+            else:
+                counter += 1
+            continue
         if pos in scope_set:
             continue
-        main_pos.append(pos)
-    # also footnotes between \begin{document} and maketitle that are NOT in title/author
-    # (rare); skip — article puts them in maketitle only via \title/\author
-
-    counter = 0
-    for pos in main_pos:
-        # honour \setcounter{footnote}{n} / \addtocounter just before
-        # (scan back a short window for the last setcounter after previous footnote)
-        counter += 1
-        # check for setcounter between previous and this
-        plan.main_labels.append(_format_fn(counter, style))
-
-    # apply \setcounter{footnote}{n} appearing after maketitle
-    # rebuild main_labels with setcounter honouring
-    counter = 0
-    labels = []
-    last = mt_pos
-    set_re = re.compile(r"\\(?:setcounter|addtocounter)\s*\{footnote\}\s*\{(-?\d+)\}")
-    for pos in main_pos:
-        for sm in set_re.finditer(src, last, pos):
-            op = "setcounter" if "setcounter" in sm.group(0) else "addtocounter"
-            n = int(sm.group(1))
-            counter = n if op == "setcounter" else counter + n
-        counter += 1
-        labels.append(_format_fn(counter, style))
-        last = pos
-    plan.main_labels = labels
+        if kind == "note":
+            if opt is not None:
+                continue  # \footnote[n]{..}: its own mark, the counter does not move (1404 MSC/funding)
+            counter += 1
+            placed.append((pos, _format_fn(counter, style)))
+        elif kind == "mark":
+            if opt is None:
+                counter += 1
+            mark_labels[pos] = opt.strip() if opt is not None else _format_fn(counter, style)
+        elif pos in paired and paired[pos] is not None:
+            placed.append((paired[pos], mark_labels.get(paired[pos], _format_fn(counter, style))))
+        elif opt is None:
+            placed.append((pos, _format_fn(counter, style)))
+    plan.main_labels = [label for _pos, label in sorted(placed)]
     return plan

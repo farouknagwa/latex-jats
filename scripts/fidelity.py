@@ -185,11 +185,12 @@ def check_footnotes_identity(inv: dict, root, front: dict,
         else:
             missing.append(s[:80])
     # extras: allowlist documented rules (\url→fn already in source; \thanks in author-notes)
-    extras = []
+    extras_full = []
     for x in pool:
         if x in front_texts:
             continue
-        extras.append(x[:80])
+        extras_full.append(x)
+    extras = [x[:80] for x in extras_full]
     # Count path (legacy detail) still reported
     fns_body = [fn for fn in root.findall(".//fn-group/fn")
                 if not any((a.tag.split("}")[-1] if "}" in (a.tag or "") else a.tag) == "title-group"
@@ -200,12 +201,15 @@ def check_footnotes_identity(inv: dict, root, front: dict,
               + (f"; missing {len(missing)}" if missing else "")
               + (f"; extra {len(extras)}" if extras else ""))
     ok = not missing and not extras
-    # count-explained pass: if identity soft-failed but counts match, keep prior behaviour as warn-ish
+    # count-explained pass: extras that might be \\thanks author-notes duplication.
+    # A truncated extra (a proper part of a front note) is a lost word (REVIEW 2.8).
     count_ok = len(fns_body) + in_front == inv.get("footnotes")
     if not ok and count_ok and not missing:
-        # only extras that might be \thanks author-notes duplication — treat as ok with detail
-        ok = True
-        detail += " (extras excused by count match)"
+        truncated = [x for x in extras_full
+                     if any(x != ft and _fn_soft_match(x, ft) for ft in front_texts)]
+        if not truncated:
+            ok = True
+            detail += " (extras excused by count match)"
     data = {"missing": missing[:10], "extra": extras[:10]}
     label_mismatches = []
     pdf_warn = []
@@ -225,11 +229,15 @@ def check_footnotes_identity(inv: dict, root, front: dict,
             # maketitle-scope ids: title-fn*, title-note*, author-notes an*
             title_xml = []
             for fn in root.findall(".//author-notes/fn"):
-                title_xml.append(_lab(fn))
+                lab = _lab(fn)
+                if lab:
+                    title_xml.append(lab)
             for fn in root.findall(".//fn"):
                 fid = _fid(fn)
                 if fid.startswith("title-fn") or fid.startswith("title-note"):
-                    title_xml.append(_lab(fn))
+                    lab = _lab(fn)
+                    if lab:
+                        title_xml.append(lab)
             # main: abstract-fn* then body fn* in document order (fn-group)
             main_xml = []
             for fn in root.findall(".//fn-group/fn"):
@@ -1061,6 +1069,33 @@ def check_tex_leaks(root) -> dict:
                  {"level": "error" if problems else "info", "problems": problems[:20]})
 
 
+def check_author_note_marks(root, pdf_text: str | None) -> dict:
+    """REVIEW 1.7: a visible author-note xref mark must sit next to that author's name
+    in the PDF. A mark with no neighbour was invented (* or 1 when the class prints none)."""
+    if not pdf_text:
+        return check("author_note_marks", True, "no PDF text", {"level": "info"})
+    head = re.sub(r"\s+", " ", pdf_text[:12000])
+    bad = []
+    for contrib in root.findall(".//{*}contrib"):
+        if (contrib.get("contrib-type") or "author") != "author":
+            continue
+        surname = " ".join("".join(s.itertext()) for s in contrib.findall(".//{*}surname")).strip()
+        marks = ["".join(x.itertext()).strip() for x in contrib.findall("{*}xref")
+                 if x.get("ref-type") == "author-notes"]
+        marks = [m for m in marks if m]
+        if not marks or not surname:
+            continue
+        for m in marks:
+            alts = ("*", "∗") if m in ("*", "∗") else (m,)
+            if any(re.search(re.escape(surname) + r".{0,16}" + re.escape(a), head) for a in alts):
+                continue
+            bad.append(f"{surname} mark {m!r} is not next to the name in the PDF")
+    return check("author_note_marks", not bad,
+                 f"{len(bad)} invented author-note mark(s)"
+                 + (f": {'; '.join(bad[:6])}" if bad else ""),
+                 {"level": "error" if bad else "info", "bad": bad})
+
+
 def check_enumerator_xrefs(root, source_counts: dict | None = None) -> dict:
     """CHK-10: same links.enumerator_rule on disp-formula xrefs of the final XML (warn).
 
@@ -1414,6 +1449,7 @@ def main() -> int:
     _flat_tex_fn = _flat_for_fn.read_text(encoding="utf-8") if _flat_for_fn.exists() else ""
     results.append(check_footnotes_identity(
         inv, root, front, flat_tex=_flat_tex_fn, pdf_text=pdf_txt_for_cite))
+    results.append(check_author_note_marks(root, pdf_txt_for_cite))
     secs = (len(root.findall(".//body//sec[title]")) + len(root.findall(".//back//app"))
             + len(root.findall(".//back//app//sec[title]")) + len(root.findall(".//back/ack"))
             + sum(1 for s in root.findall(".//back//sec[title]") if not s.xpath("ancestor::app")))  # FIX-07 post-appendix <back><sec>
@@ -1532,10 +1568,8 @@ def main() -> int:
         # not checked is not passed: the printed numbers were never compared
         results.append(check("printed", False, "NOT CHECKED: no arXiv PDF in data/input/ or no pdftotext"))
         # the caption-label comparison never stops a paper on its own when there is nothing to compare
-        results.append(check("pdf_labels", True, "not compared: no arXiv PDF in data/input/ or no pdftotext",
-                             {"level": "info", "confirmed": [], "notes": ["no PDF text"], "per_type": {}}))
-        results.append(check("xref_form", True, "not compared: no arXiv PDF in data/input/ or no pdftotext",
-                             {"level": "info", "confirmed": [], "notes": ["no PDF text"]}))
+        results.append(check("pdf_labels", False, "NOT CHECKED: no arXiv PDF in data/input/ or no pdftotext"))
+        results.append(check("xref_form", False, "NOT CHECKED: no arXiv PDF in data/input/ or no pdftotext"))
 
     # ---- heading levels vs the PDF outline: informational, never fails a paper (src/pdf_outline.py)
     oc = pdf_outline.compare(structure_json.get("headings", []), pdf_outline.read_outline(pdf) if pdf.exists() else None)
@@ -1562,9 +1596,8 @@ def main() -> int:
         except Exception:
             n_pages = 0
         n_calls = (n_pages + heading_pages.PAGES_PER_CALL - 1) // heading_pages.PAGES_PER_CALL if n_pages else 0
-        results.append(check("pdf_heading_recall", True,
-                             f"not compared: model calls off ({n_pages} pages, {n_calls} calls)",
-                             {"level": "info"}))
+        results.append(check("pdf_heading_recall", False,
+                             f"not compared: model calls off ({n_pages} pages, {n_calls} calls)"))
     except (llm.ModelFailed, llm.Degenerate) as err:
         results.append(check("pdf_heading_recall", False, str(err)))
 

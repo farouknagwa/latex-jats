@@ -143,7 +143,7 @@ class FrontText(unittest.TestCase):
         self.assertEqual(assemble.front_text_xml("toru\\_kitagawa@brown.edu"), "toru_kitagawa@brown.edu")
         labels = {"sec:contributions": {"id": "sec37", "type": "sec", "text": "A"}}
         self.assertEqual(assemble.front_text_xml("available in \\cref{sec:contributions}. A & B", labels),
-                         'available in <xref ref-type="sec" rid="sec37">A</xref>. A &amp; B')
+                         'available in <xref ref-type="sec" rid="sec37">section A</xref>. A &amp; B')  # cleveref (1.6)
         problems = []
         self.assertEqual(assemble.front_text_xml("see \\ref{nope}", labels, problems), "see [nope?]")
         self.assertTrue(problems)

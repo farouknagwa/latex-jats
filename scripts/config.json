@@ -6,7 +6,7 @@
     "max_usd_per_paper": 2.0,
     "max_usd_per_paper_run": 1.0,
     "max_usd_run": 50.0,
-    "_run_cap_comment": "Two more caps, only when LATEX_JATS_RUN_ID is set (paid batch runs): max_usd_per_paper_run (spent in this run per paper) and max_usd_run (spent in this run, all papers); both check spent plus the next call's projected cost. Override: LATEX_JATS_MAX_USD_PER_PAPER_RUN / LATEX_JATS_MAX_USD_RUN. The lifetime max_usd_per_paper is raised only via --max-usd."
+    "_run_cap_comment": "Two more caps, only when LATEX_JATS_RUN_ID is set (paid batch runs): max_usd_per_paper_run (spent in this run per paper) and max_usd_run (spent in this run, all papers); both check spent (calls still in flight counted at their projected cost) plus the next call's projected cost. Every cap must be a finite number >= 0, else every model call is refused. Override: LATEX_JATS_MAX_USD_PER_PAPER_RUN / LATEX_JATS_MAX_USD_RUN. The lifetime max_usd_per_paper is raised only via --max-usd."
   },
   "thinking": {
     "default": "medium",

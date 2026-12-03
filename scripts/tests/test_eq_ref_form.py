@@ -30,8 +30,8 @@ class ResolveEqRefs(unittest.TestCase):
                          '<xref ref-type="disp-formula" rid="d1">(4)</xref>')
 
     def test_cref_and_Cref_are_tag(self):
-        self.assertIn(">(4)<", self._out("cref"))
-        self.assertIn(">(4)<", self._out("Cref"))
+        self.assertIn(">eq. (4)<", self._out("cref"))  # cleveref names the equation (1.6)
+        self.assertIn(">Eq. (4)<", self._out("Cref"))
 
     def test_autoref_is_bare(self):
         self.assertIn(">4<", self._out("autoref"))

@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from src.texutil import HEADING_COMMANDS, read_arg, skip_ws, split_document
+from src.texutil import HEADING_COMMANDS, drop_dead_code, read_arg, skip_ws, split_document
 
 HEADING_RE = re.compile(r"\\(" + "|".join(HEADING_COMMANDS) + r")(\*?)(?![A-Za-z])")
 LEVEL_FROM_STARTSECTION = {0: "part", 1: "chapter", 2: "section", 3: "subsection",
@@ -348,12 +348,42 @@ def short_title_excuses(rows: list[dict]) -> list[dict]:
     return out
 
 
+def dead_positions(text: str, positions: list[int]) -> set[int]:
+    """The positions that lie in text LaTeX never typesets (\\iffalse ... \\fi, a comment
+    environment): one drop_dead_code pass with a probe at each position."""
+    if not positions or not re.search(r"\\iffalse|\\begin\s*\{comment\}", text):
+        return set()
+    out, last = [], 0
+    for n, pos in enumerate(sorted(set(positions))):
+        out.append(text[last:pos] + f"\x00HPROBE{n}\x00")
+        last = pos
+    kept = drop_dead_code("".join(out) + text[last:])
+    return {pos for n, pos in enumerate(sorted(set(positions))) if f"\x00HPROBE{n}\x00" not in kept}
+
+
+def drop_dead_headings(rows: list[dict], body: str) -> list[dict]:
+    """A heading inside \\iffalse / a comment environment is never printed: it is not a heading
+    of the paper (structure would number it, and every later number would shift). Ids are
+    renumbered only when one is dropped."""
+    dead = dead_positions(body, [r["start"] for r in rows if "command" in r])
+    if not dead:
+        return rows
+    kept = [r for r in rows if "command" not in r or r["start"] not in dead]
+    n = 0
+    for r in kept:
+        if "command" in r:
+            n += 1
+            r["id"] = f"h{n:02d}"
+    return kept
+
+
 def find_headings(body: str, digest: dict | None = None, *, flat: str | None = None) -> list[dict]:
-    """Drop-in for structure.find_headings: identical rows when digest has no heading_commands."""
+    """Drop-in for structure.find_headings: identical rows when digest has no heading_commands.
+    Headings in dead code (\\iffalse, comment environment) are left out."""
     hcmds = (digest or {}).get("heading_commands") or []
     if not hcmds:
-        return _standard_rows(body)
+        return drop_dead_headings(_standard_rows(body), body)
     dummy = flat or ("\\begin{document}\n" + body + "\n\\end{document}")
     specs = heading_rows(dummy, digest)
     skip = skip_spans_for_body(dummy, digest, body) if dummy else skip_spans_for_text(body, digest)
-    return command_rows(find_heading_calls(body, specs, skip_spans=skip))
+    return drop_dead_headings(command_rows(find_heading_calls(body, specs, skip_spans=skip)), body)

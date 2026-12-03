@@ -146,6 +146,9 @@ class Fix14cMetaLabel(unittest.TestCase):
         self.assertEqual(meta_label("x", "anything else"), "Front-matter note")
         self.assertEqual(meta_label("05.40", "PACS numbers"), "PACS")
         self.assertEqual(meta_label("Short head", "running title"), "Running title")
+        self.assertEqual(meta_label("We thank the editor of Nature", "acknowledgement leftover"),
+                         "Front-matter note")
+        self.assertEqual(meta_label("Jane Doe", "editor"), "Editor")
 
 
 class N09FootnoteUrls(unittest.TestCase):

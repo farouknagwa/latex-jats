@@ -303,6 +303,10 @@ def m_reorder_cells(root, rnd):
             tb = " ".join("".join(b.itertext()).split())
             if not ta or not tb or ta == tb:
                 continue
+            # a punctuation-only cell ('-') is invisible in the word stream; swap two
+            # cells that each have a letter or digit (REVIEW 2.3).
+            if not re.search(r"[A-Za-z0-9]", ta) or not re.search(r"[A-Za-z0-9]", tb):
+                continue
             ca, cb = copy.deepcopy(a), copy.deepcopy(b)
             a.getparent().replace(a, cb)
             b.getparent().replace(b, ca)
@@ -868,8 +872,14 @@ def m_truncate_footnote(root, rnd):
         for el, attr in reversed(nodes):
             t = getattr(el, attr)
             if t and len(t.split()) > 1:
-                setattr(el, attr, " ".join(t.split()[:-1]))
-                return f"{fn.get('id')}: dropped the last word"
+                words = t.split()
+                # a trailing cite cluster is extra vs the source TeX; drop a source word
+                for k in range(len(words) - 1, -1, -1):
+                    if re.search(r"[A-Za-z]{3,}", words[k]):
+                        del words[k]
+                        setattr(el, attr, " ".join(words))
+                        return f"{fn.get('id')}: dropped the last word"
+                continue
     return False
 
 

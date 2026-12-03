@@ -32,7 +32,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, stage_dir, write_json  # noqa: E402
 from src.citestyle import (  # noqa: E402
-    CiteStyle, detect as detect_cite_style, disambiguate_year_labels,
+    CiteStyle, alpha_label, detect as detect_cite_style, disambiguate_year_labels,
     format_author_year, labels_from_element, natbib_parts,
 )
 from src.frontclean import fold_sort_key  # noqa: E402
@@ -88,7 +88,13 @@ def _ref_label_fields(n: int, item: dict, style: CiteStyle) -> dict:
     year = item.get("year_label", "")
     full_author = item.get("full_author_label", "") or author
     printed = format_author_year(author, year, style.aysep) if (author and year) else (item.get("printed_label") or "")
-    label = str(n) if style.mode in ("numeric", "super") else (printed or str(n))
+    if style.mode in ("numeric", "super"):
+        label = str(n)
+    elif style.mode == "alpha":
+        label = (item.get("raw_opt") or item.get("printed_label")
+                 or alpha_label(item.get("element") or {}) or printed or str(n))
+    else:
+        label = printed or str(n)
     return {
         "label": label,
         "num": str(n),
@@ -258,7 +264,7 @@ def structured_refs(pid: str, flat: str, style: CiteStyle | None = None) -> list
                 seen.add(key)
                 entries.append((key, entry))
         origin = ", ".join(names)
-    if from_bib and style.mode in ("authoryear", "alpha") and entries:
+    if from_bib and (style.mode in ("authoryear", "alpha") or style.sort) and entries:
         entries = sorted(entries, key=lambda kv: _bib_sort_key(kv[1]))
     refs = [_structured_ref(n, key, entry, origin, style) for n, (key, entry) in enumerate(entries, start=1)]
     if style.mode == "authoryear":
@@ -522,6 +528,16 @@ def refresh_cached(pid: str, out: Path) -> tuple[int, int, int]:
     return labels + int(style_changed and not labels), texts, ids
 
 
+def drop_changed_tagged(existing_tagged: dict[str, dict], items: list[dict]) -> dict[str, dict]:
+    """Drop a cached tagged entry when its printed text no longer matches (same length is not enough)."""
+    out = dict(existing_tagged)
+    for item in items:
+        old = out.get(item["key"])
+        if old and old.get("text") != item.get("text"):
+            out.pop(item["key"], None)
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
@@ -567,6 +583,7 @@ def main() -> int:
         return 0
     for item, text in zip(items, plain_texts(items)):
         item["text"] = text
+    existing_tagged = drop_changed_tagged(existing_tagged, items)
     keys = {item["key"] for item in items}
 
     from src.llm import Degenerate, ModelFailed, ask

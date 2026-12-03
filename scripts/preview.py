@@ -214,8 +214,8 @@ def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
         run = subprocess.run(command(extra_header, fonts), capture_output=True, text=True, timeout=900, env=env)
         return run.returncode == 0 and out.exists(), run.stderr or ""
 
-    def with_packages(pkg_list) -> tuple[bool, str]:
-        return build(SourcePackages(list(pkg_list), []).header())
+    def with_packages(pkg_list, fonts: bool = True) -> tuple[bool, str]:
+        return build(SourcePackages(list(pkg_list), []).header(), fonts=fonts)
 
     def record(iso, requested) -> None:
         note = {"requested": [list(p) for p in requested], "loaded": [list(p) for p in iso.loaded],
@@ -230,13 +230,20 @@ def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
         baseline_failed = False
         if pkgs.loaded:
             print(f"  PDF packages from the paper source: {', '.join(pkgs.names())}")
-            iso = isolate(pkgs.loaded, with_packages)
+            iso = isolate(pkgs.loaded, lambda pkg_list: with_packages(pkg_list, True))
             record(iso, pkgs.loaded)
             if iso.ok:
                 if iso.dropped:
                     print("  note: PDF built without " + ", ".join(n for n, _ in iso.dropped)
                           + " (the build failed with it; see 19_preview/pdf_packages.json)")
                 return out
+            if iso.baseline_failed:
+                # STIX Two (or the template) is what failed, not the paper's packages
+                iso = isolate(pkgs.loaded, lambda pkg_list: with_packages(pkg_list, False))
+                record(iso, pkgs.loaded)
+                if iso.ok:
+                    print("  note: PDF built with the paper's packages, without STIX Two fonts")
+                    return out
             print(f"  note: {iso.outcome}; building without the paper's packages")
             baseline_failed = iso.baseline_failed
         last = []

@@ -72,3 +72,80 @@ def autoref_name(kind: str, names: dict[str, str] | None, *, level: int | None =
     else:
         return ""
     return names.get(counter, HYPERREF_DEFAULTS.get(counter, ""))
+
+
+# cleveref.sty, English: (singular, plural) for \cref; only equation and figure are abbreviated,
+# and `noabbrev` spells them out. \Cref capitalises the first letter; the package option
+# `capitalise` makes \cref do the same. \crefname / \Crefname{type}{singular}{plural} override.
+CLEVEREF_DEFAULTS = {
+    "equation": ("eq.", "eqs."), "figure": ("fig.", "figs."), "table": ("table", "tables"),
+    "page": ("page", "pages"), "part": ("part", "parts"), "chapter": ("chapter", "chapters"),
+    "section": ("section", "sections"), "appendix": ("appendix", "appendices"),
+    "enumi": ("item", "items"), "footnote": ("footnote", "footnotes"), "theorem": ("theorem", "theorems"),
+    "lemma": ("lemma", "lemmas"), "corollary": ("corollary", "corollaries"),
+    "proposition": ("proposition", "propositions"), "definition": ("definition", "definitions"),
+    "result": ("result", "results"), "example": ("example", "examples"), "remark": ("remark", "remarks"),
+    "note": ("note", "notes"), "algorithm": ("algorithm", "algorithms"), "listing": ("listing", "listings"),
+    "line": ("line", "lines"),
+}
+CLEVEREF_NOABBREV = {"equation": ("equation", "equations"), "figure": ("figure", "figures")}
+_CREFNAME_RE = re.compile(r"\\(c|C)refname\s*\{([^{}]+)\}")
+_CLEVEREF_PKG_RE = re.compile(r"\\usepackage\s*\[([^\]]*)\]\s*\{[^{}]*\bcleveref\b[^{}]*\}")
+
+
+def _upper_first(s: str) -> str:
+    return s[:1].upper() + s[1:]
+
+
+def _lower_first(s: str) -> str:
+    return s[:1].lower() + s[1:]
+
+
+def cleveref_names(tex: str) -> dict[str, dict[str, tuple[str, str]]]:
+    """{counter: {"cref": (singular, plural), "Cref": (Singular, Plural)}} as cleveref prints them
+    for this source: its defaults, the package options and the source's \\crefname / \\Crefname."""
+    opts = {o.strip() for m in _CLEVEREF_PKG_RE.finditer(tex or "") for o in m.group(1).split(",")}
+    capitalise = bool(opts & {"capitalise", "capitalize"})
+    base = dict(CLEVEREF_DEFAULTS, **(CLEVEREF_NOABBREV if "noabbrev" in opts else {}))
+    lower: dict[str, tuple[str, str]] = {}
+    upper: dict[str, tuple[str, str]] = {}
+    for m in _CREFNAME_RE.finditer(tex or ""):
+        sing, j = read_arg(tex, m.end())
+        plur, _ = read_arg(tex, j) if sing is not None else (None, j)
+        if sing is None or plur is None or "#" in sing + plur:
+            continue
+        (upper if m.group(1) == "C" else lower)[m.group(2).strip()] = (_plain(sing), _plain(plur))
+    out = {}
+    for counter in set(base) | set(lower) | set(upper):
+        if counter in lower:
+            low = lower[counter]
+        elif counter in upper:
+            low = tuple(_lower_first(x) for x in upper[counter])
+        else:
+            low = base[counter]
+        up = upper.get(counter) or tuple(_upper_first(x) for x in low)
+        out[counter] = {"cref": up if capitalise else low, "Cref": up}
+    return out
+
+
+def cref_counter(kind: str, names: dict | None, *, level: int | None = None, role: str = "", name: str = "") -> str:
+    """The cleveref type of a label target of walker kind `kind` ('' when unknown)."""
+    if kind == "statement":
+        return (name or "").strip().lower()
+    if kind == "sec":
+        if role == "appendix":
+            return "appendix"
+        counter = _SEC_LEVELS.get(level or 1, "section")
+        return counter if counter in (names or {}) else "section"  # cleveref names subsections "section"
+    return {"fig": "figure", "table": "table", "disp-formula": "equation", "fn": "footnote"}.get(kind, "")
+
+
+def cref_forms(counter: str, names: dict | None, name: str = "") -> dict[str, tuple[str, str]]:
+    """{"cref": (s, p), "Cref": (S, P)} for a counter; a theorem-like counter cleveref was not told
+    about is named after its printed name (Theorem -> theorem / theorems). {} when unknown."""
+    names = names if names is not None else cleveref_names("")
+    if counter in names:
+        return names[counter]
+    if name:
+        return {"cref": (name.lower(), name.lower() + "s"), "Cref": (name, name + "s")}
+    return {}

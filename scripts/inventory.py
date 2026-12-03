@@ -30,6 +30,18 @@ CITE_RE = re.compile(r"\\(" + "|".join(CITE_COMMANDS) + r")\*?(?![A-Za-z])")
 HEADING_RE = re.compile(r"\\(" + "|".join(HEADING_COMMANDS) + r")(\*?)(?![A-Za-z])")
 
 
+def merge_spans(spans) -> list[tuple[int, int]]:
+    """Sorted, overlapping or touching spans joined: deleting overlapping spans one by one
+    (a \\def inside a \\newcommand's span) would cut text after them."""
+    out: list[list[int]] = []
+    for start, end in sorted(spans):
+        if out and start <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], end)
+        else:
+            out.append([start, end])
+    return [(a, b) for a, b in out]
+
+
 def cite_keys(body: str) -> list[str]:
     keys = []
     for m in CITE_RE.finditer(body):
@@ -117,7 +129,7 @@ def build(paper_id: str) -> dict:
     preamble, body, _ = split_document(flat)
     bbl_macros = bbl_fallback_macros(body)
     # a \newcommand in the body ({\etalchar}[1]{$^{#1}$} in a .bbl) defines, prints nothing: normalize drops it
-    for start, end in sorted(collect_macros(body)[2], reverse=True):
+    for start, end in reversed(merge_spans(collect_macros(body)[2])):
         body = body[:start] + body[end:]
     # \be ... \ee, \blocka{..}: as normalize expands them; not in the references (\etalchar{+} -> $^{+}$),
     # which normalize hands to the references stage unexpanded
@@ -136,10 +148,10 @@ def build(paper_id: str) -> dict:
     # an appendix after the bibliography is body text too (normalize keeps it)
     tail = expand_delim_macros(body[bib_end:], delim) if bib_end < len(body) else ""
     tail = apply_sty_macros(tail, sty_acc) if tail else tail
-    body = head + body[cut:bib_end] + tail
+    # \includesvg counts as a graphic, as normalize writes it; per part, so `cut` and `bib_end` stay true
+    head, tail = includesvg(head), includesvg(tail) if tail else tail
+    body = head + includesvg(body[cut:bib_end]) + tail
     cut, bib_end = len(head), len(body) - len(tail)
-    body = includesvg(body)  # \includesvg counts as a graphic, as normalize writes it
-    bib_end = len(body) - len(includesvg(tail)) if tail else len(body)
     # formulas in the references are the references stage's (normalize drops thebibliography)
     spans = scan_math(algorithms(body[:cut]))  # algorithm steps get $...$ around conditions, as normalize writes them
     if bib_end < len(body):

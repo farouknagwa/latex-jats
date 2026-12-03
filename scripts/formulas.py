@@ -90,6 +90,7 @@ def _copy(el, root=False):
 SCRIPTS = ("msup", "msub", "msubsup", "mover", "munder", "munderover")
 # elements whose children are positional arguments (MathML 3: a fixed number of children)
 FIXED_ARITY = set(SCRIPTS) | {"mfrac", "mroot", "mmultiscripts"}
+CLOSERS = {")", "]", "}", "⟩", "〉", "|", "‖", "∥", "⌋", "⌉"}
 
 
 def fix_empty_bases(math) -> int:
@@ -120,6 +121,12 @@ def fix_empty_bases(math) -> int:
             between.insert(0, prev)
             prev = prev.getprevious()
         nxt = el.getnext()
+        # `m = {}^{14}C`: after an operator (not a closing bracket) the empty base opens a
+        # prescript of what follows, like at the start; it does not script the `=`
+        after_op = (prev is not None and etree.QName(prev).localname == "mo"
+                    and "".join(prev.itertext()).strip() not in CLOSERS)
+        if after_op and name in ("msup", "msub", "msubsup") and nxt is not None and "".join(nxt.itertext()).strip():
+            prev = None
         if prev is not None:
             row = etree.Element(f"{{{MML}}}mrow")
             for k in [prev] + between:
@@ -330,10 +337,21 @@ def pandoc_batch(items: list[tuple[str, str, bool]]) -> dict[str, str]:
     doc = "\\documentclass{article}\n\\begin{document}\n" + "".join(parts) + "\\end{document}\n"
     result = run_pandoc(["-f", "latex", "-t", "html5", "--mathml", "--wrap=none"], stdin=doc)
     if result.returncode != 0:
-        return {}
+        # one formula pandoc cannot read (a lone "{") fails the whole document: split the batch
+        # until the bad one stands alone, so every other formula still gets its MathML
+        if len(items) == 1:
+            return {}
+        half = len(items) // 2
+        return {**pandoc_batch(items[:half]), **pandoc_batch(items[half:])}
     html = result.stdout
     out = {}
     pieces = re.split(r"<p>XJATSMS(\d{5})</p>", html)
+    seen = {int(pieces[i]) for i in range(1, len(pieces) - 1, 2)}
+    if len(items) > 1 and len(seen) < len(items):
+        # a formula swallowed the marker after it (\verb, \end{document}): those are read alone
+        for n, item in enumerate(items):
+            if n not in seen:
+                out.update(pandoc_batch([item]))
     # pieces: [before, n0, chunk0, n1, chunk1, ...]
     for i in range(1, len(pieces) - 1, 2):
         n = int(pieces[i])

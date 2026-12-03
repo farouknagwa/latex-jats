@@ -336,6 +336,17 @@ class Footnotes(unittest.TestCase):
         self.assertFalse(fidelity._fn_soft_match("a long note with words", "a long note"))
         self.assertTrue(fidelity._fn_soft_match("a long note", "a long note with words"))
 
+    def test_truncated_author_note_fails(self):
+        inv = {"footnotes": 1, "footnote_texts": ["equal contribution and more"]}
+        front = {"authors": [{"notes": ["equal contribution and more"]}]}
+        good = xml('<article><front><author-notes><fn id="an1"><p>equal contribution and more</p></fn>'
+                   '</author-notes></front><body/></article>')
+        bad = xml('<article><front><author-notes><fn id="an1"><p>equal contribution and</p></fn>'
+                  '</author-notes></front><body/></article>')
+        self.assertTrue(fidelity.check_footnotes_identity(inv, good, front)["ok"])
+        r = fidelity.check_footnotes_identity(inv, bad, front)
+        self.assertFalse(r["ok"], r)
+
     def test_mark_opening_other_label_fails(self):
         root = xml('<article><body><p>A<xref ref-type="fn" rid="fn1">2</xref> and'
                    '<xref ref-type="fn" rid="fn2">1</xref>.</p><fn-group>'
@@ -413,6 +424,29 @@ class PackageVerify(unittest.TestCase):
     def test_zip_extra_member(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertTrue(self.build(Path(d), extra_member=True))
+
+
+# ---- 2.13 a check that could not run is not a pass -------------------------------------------
+
+class NotComparedFails(unittest.TestCase):
+    def test_heading_pages_model_off_fails(self):
+        src = (Path(__file__).resolve().parents[1] / "src" / "heading_pages.py").read_text(encoding="utf-8")
+        self.assertIn('"ok": False', src)
+        self.assertIn("not compared: model calls off", src)
+        self.assertNotRegex(src, r'"ok": True,\s*\n\s*"detail": "not compared: model calls off')
+
+    def test_fidelity_pdf_checks_fail_without_pdf(self):
+        src = (Path(__file__).resolve().parents[1] / "fidelity.py").read_text(encoding="utf-8")
+        self.assertIn('check("pdf_labels", False, "NOT CHECKED:', src)
+        self.assertIn('check("xref_form", False, "NOT CHECKED:', src)
+        self.assertIn('check("pdf_heading_recall", False', src)
+
+    def test_status_not_compared_regardless_of_ok(self):
+        import status
+        for ok in (True, False):
+            fid = {"checks": [{"check": "pdf_heading_recall", "ok": ok,
+                               "detail": "not compared: model calls off (9 pages, 2 calls)"}]}
+            self.assertEqual(len(status.not_compared(fid)), 1, ok)
 
 
 # ---- 2.15 CHK-15 report ----------------------------------------------------------------------
