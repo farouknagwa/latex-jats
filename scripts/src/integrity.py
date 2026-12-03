@@ -1503,40 +1503,68 @@ def allowed_bag_for_zone(excuses: list[Excuse], zone: str) -> Counter:
     return bag
 
 
-_AUTOREF_RE = re.compile(r"\\autoref\*?\s*\{([^{}]*)\}")
+_NAMED_REF_RE = re.compile(r"\\(autoref|cref|Cref|nameref)\*?\s*\{([^{}]*)\}")
 
 
 def autoref_name_excuses(root, flat: str) -> list[Excuse]:
-    """Table A autoref-name: \\autoref prints the counter's name before the number
-    ("Section 2", "Equation 3", "Appendix A"), so the xref holds a name word its target's
-    <label> lacks. Excused only when the xref text is exactly one of the paper's autoref
-    names (src/refnames.py: hyperref defaults + the source's own definitions) followed by
-    words of the target's label, and never for more xrefs than the source has \\autoref keys."""
-    from src.refnames import autoref_names  # noqa: PLC0415
+    """Table A autoref-name: \\autoref and cleveref's \\cref / \\Cref print the counter's name
+    before the number ("Section 2", "eq. (3)", "Figs. 2 and 3"), so the xref holds a name word
+    its target's <label> lacks. Excused only when the xref text is exactly one of the paper's
+    names (src/refnames.py: hyperref autoref names when the source uses \\autoref; cleveref names
+    with the package options and the source's \\crefname / \\Crefname when it uses \\cref) followed
+    by words of the target's label, and never for more xrefs than the source has \\autoref /
+    \\cref / \\Cref keys. \\nameref prints the target's title: excused only when the xref text is
+    that title word for word, and never for more xrefs than the source has \\nameref keys."""
+    from src.refnames import autoref_names, cleveref_names  # noqa: PLC0415
 
-    budget = sum(len([k for k in m.group(1).split(",") if k.strip()]) for m in _AUTOREF_RE.finditer(flat or ""))
-    if not budget:
+    keys: Counter = Counter()
+    for m in _NAMED_REF_RE.finditer(flat or ""):
+        kind = {"cref": "cref", "Cref": "cref", "nameref": "nameref"}.get(m.group(1), "autoref")
+        keys[kind] += len([k for k in m.group(2).split(",") if k.strip()])
+    budget, title_budget = keys["autoref"] + keys["cref"], keys["nameref"]
+    if not budget and not title_budget:
         return []
-    names = sorted({tuple(word_list(v)) for v in autoref_names(flat).values() if word_list(v)}, key=len, reverse=True)
+    raw: set[str] = set(autoref_names(flat).values()) if keys["autoref"] else set()
+    if keys["cref"]:
+        for forms in cleveref_names(flat).values():
+            for pair in forms.values():
+                raw.update(pair)
+    names = sorted({tuple(word_list(v)) for v in raw if word_list(v)}, key=len, reverse=True)
     labels_by_id: dict[str, list[str]] = {}
+    titles_by_id: dict[str, list[str]] = {}
     for el in root.xpath("//*[@id]"):
         lab = next((ch for ch in el if _local(ch) == "label"), None)
         if lab is not None:
             labels_by_id[el.get("id")] = word_list("".join(lab.itertext()))
+        title = next((ch for ch in el if _local(ch) == "title"), None)
+        if title is None:
+            cap = next((ch for ch in el if _local(ch) == "caption"), None)
+            title = next((ch for ch in cap if _local(ch) == "title"), None) if cap is not None else None
+        if title is not None:
+            titles_by_id[el.get("id")] = word_list("".join(title.itertext()))
     out: list[Excuse] = []
+    n_name = n_title = 0
     for xref in root.xpath("//*[local-name()='xref']"):
-        if len(out) >= budget:
+        if n_name >= budget and n_title >= title_budget:
             break
         rid0 = (xref.get("rid") or "").split()[0] if xref.get("rid") else ""
         words = word_list("".join(xref.itertext()))
+        if not words:
+            continue
+        if n_title < title_budget and titles_by_id.get(rid0) == words:
+            out.append(Excuse("body", ExcuseReason.AUTOREF_NAME, f"xref@{xref.get('ref-type') or '?'}",
+                              words, f"\\nameref: title of {rid0}"))
+            n_title += 1
+            continue
         target = labels_by_id.get(rid0)
-        if not words or target is None:
+        if n_name >= budget or target is None:
             continue
         for name in names:
             rest = words[len(name):]
             if tuple(words[:len(name)]) == name and rest and Counter(rest) <= Counter(target):
                 out.append(Excuse("body", ExcuseReason.AUTOREF_NAME, f"xref@{xref.get('ref-type') or '?'}",
                                   words, f"{' '.join(name)} + label of {rid0}"))
+                n_name += 1
                 break
     return out
 

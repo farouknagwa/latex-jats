@@ -140,6 +140,33 @@ class Excuses(unittest.TestCase):
         ex = autoref_name_excuses(root, r"\def\sectionautorefname{Section} \autoref{a} \autoref{b}")
         self.assertEqual([e.words for e in ex], [["equation", "3"]])
 
+    CREF_XML = ('<article><body><sec id="sec1"><label>2</label><title>Our Method</title>'
+                '<p>See <xref ref-type="disp-formula" rid="d3">eq. (3)</xref>, '
+                '<xref ref-type="fig" rid="f1">Figs. 1</xref> and '
+                '<xref ref-type="sec" rid="sec1">Our Method</xref>.</p>'
+                '<disp-formula id="d3"><label>(3)</label></disp-formula>'
+                '<fig id="f1"><label>Figure 1</label></fig></sec></body></article>')
+
+    def test_cref_names_budgeted_from_cleveref(self):
+        root = etree.fromstring(self.CREF_XML)
+        ex = autoref_name_excuses(root, r"\usepackage{cleveref} \cref{eq:a} \Cref{fig:a,fig:b}")
+        self.assertEqual([e.words for e in ex], [["eq", "3"], ["figs", "1"]])
+
+    def test_cref_budget_is_the_number_of_cref_keys(self):
+        ex = autoref_name_excuses(etree.fromstring(self.CREF_XML), r"\cref{eq:a}")
+        self.assertEqual([e.words for e in ex], [["eq", "3"]])
+
+    def test_autoref_names_need_autoref_and_cref_names_need_cref(self):
+        # "eq." is a cleveref name, not an autoref one: an \autoref-only source excuses nothing here
+        ex = autoref_name_excuses(etree.fromstring(self.CREF_XML), r"\autoref{eq:a}")
+        self.assertEqual(ex, [])
+
+    def test_nameref_title_excused_once_per_key(self):
+        root = etree.fromstring(self.CREF_XML)
+        ex = autoref_name_excuses(root, r"\nameref{sec:m}")
+        self.assertEqual([e.words for e in ex], [["our", "method"]])
+        self.assertEqual(autoref_name_excuses(root, r"\ref{sec:m}"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
