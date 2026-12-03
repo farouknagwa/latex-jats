@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -24,7 +23,10 @@ from src import ledger, llm  # noqa: E402
 from src.source_check import check as source_check  # noqa: E402
 from src.texutil import Macro, expand_macros  # noqa: E402
 
-os.environ.pop("LATEX_JATS_NO_MODEL", None)
+import pytest  # noqa: E402
+
+# these tests stub the network call: the kill switch is lifted per test (conftest), never for the session
+pytestmark = pytest.mark.usefixtures("model_calls_allowed")
 
 
 class HistoricalBudgetRuleTest(unittest.TestCase):

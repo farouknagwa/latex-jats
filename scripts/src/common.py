@@ -114,8 +114,36 @@ def write_json(path: Path, data) -> None:
 
 
 def write_text(path: Path, text: str) -> None:
+    """Write atomically (a temporary file in the same folder, then os.replace): a kill mid-write
+    leaves the old file or the new one, never half of one."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    import threading  # noqa: PLC0415
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def read_call_logs(logs: Path) -> tuple[list[tuple[Path, dict]], list[Path]]:
+    """Every <logs>/*/call.json, sorted: ([(path, call)], [unreadable paths]). A log cut by a kill
+    (or not a JSON object) is returned in the second list so callers report it instead of crashing."""
+    calls: list[tuple[Path, dict]] = []
+    bad: list[Path] = []
+    for path in sorted(logs.glob("*/call.json")) if logs.is_dir() else []:
+        try:
+            call = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            bad.append(path)
+            continue
+        if isinstance(call, dict):
+            calls.append((path, call))
+        else:
+            bad.append(path)
+    return calls, bad
 
 
 def need(path: Path, stage: str) -> Path:
