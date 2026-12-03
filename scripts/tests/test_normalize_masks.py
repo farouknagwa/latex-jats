@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from normalize import Tokens, model_macro, protect, wrap_document  # noqa: E402
+from normalize import Tokens, env_is_simple, expand_environments, model_macro, protect, wrap_document  # noqa: E402
 from src.latexfix import mhchem  # noqa: E402
 from src.texutil import collect_macros, mask_verbatim  # noqa: E402
 
@@ -68,6 +68,33 @@ class ModelMacroDefault(unittest.TestCase):
         row = {"name": "topic", "nargs": 2, "default": "", "body": r"\section{#2}", "source": ""}
         self.assertEqual(model_macro(row).default, "")
         self.assertIsNone(model_macro(dict(row, default=None)).default)
+
+
+class SimpleEnvExpand(unittest.TestCase):
+    """Schema-4 digest lists description/thebibliography; only simple wrappers expand."""
+
+    DESC = {
+        "name": "description", "nargs": 0,
+        "begin": r"\list{}{\labelwidth\z@ \itemindent-\leftmargin \let\makelabel\descriptionlabel}",
+        "end": r"\endlist",
+    }
+    ACK = {"name": "acknowledgements", "nargs": 0, "begin": r"\section*{Acknowledgements}", "end": ""}
+
+    def test_description_with_list_let_is_not_simple(self):
+        self.assertFalse(env_is_simple(self.DESC))
+        self.assertTrue(env_is_simple(self.ACK))
+
+    def test_description_stays_begin_end(self):
+        tex = r"before \begin{description}\item x\end{description} after"
+        self.assertEqual(expand_environments(tex, [self.DESC, self.ACK]), tex)
+        self.assertNotIn(r"\list", expand_environments(tex, [self.DESC]))
+
+    def test_simple_wrapper_expands(self):
+        tex = r"\begin{acknowledgements}thanks\end{acknowledgements}"
+        out = expand_environments(tex, [self.ACK])
+        self.assertIn(r"\section*{Acknowledgements}", out)
+        self.assertIn("thanks", out)
+        self.assertNotIn(r"\begin{acknowledgements}", out)
 
 
 if __name__ == "__main__":
