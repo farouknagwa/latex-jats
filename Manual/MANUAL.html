@@ -4048,7 +4048,7 @@ Return the complete corrected reply (all items, not only the fixed ones), follow
 <h3 id="m-nomodel">Behaviour without the model</h3>
 <div class="tw"><table>
 <tr><th>Step</th><th>With <code>--no-model</code> / kill switch, when no cached answer exists</th></tr>
-<tr><td>latex_digest, structure, front, references</td><td>no <code>--no-model</code> option: the call raises <code>MODEL BLOCKED</code>, exit 3, the pipeline stops (a cached JSON or an identical earlier call is reused for $0). latex_digest always asks when there is no reusable accepted digest; references makes none when the bibliography is structured (.bib / biblatex).</td></tr>
+<tr><td>latex_digest, structure, front, references</td><td>no <code>--no-model</code> option: the call raises <code>MODEL BLOCKED</code>, exit 3, the pipeline stops (a cached JSON or an identical earlier call is reused for $0). A new paper has no stub digest: the message names <code>python3 -B scripts/pipeline.py &lt;id&gt; --only latex_digest --update</code> (paid, once); afterwards <code>--from inventory --no-model</code> is $0. references makes none when the bibliography is structured (.bib / biblatex).</td></tr>
 <tr><td>formulas</td><td>step 3 skipped: formulas no converter reads keep tex-math alone (valid; fidelity still passes formulas)</td></tr>
 <tr><td>body</td><td>undecided raw nodes stay as <code>unconverted-latex</code> markers; fidelity <code>raw</code> fails, so QUARANTINED. (With <code>--no-model</code> absent but the paid re-ask closed by configuration, they are quarantined instead and body exits 1.)</td></tr>
 <tr><td>links</td><td>custom-numbered figures stay unnumbered; ambiguous equation mentions stay plain text</td></tr>

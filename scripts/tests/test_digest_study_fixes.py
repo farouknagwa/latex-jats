@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -21,7 +22,7 @@ import latex_digest as d  # noqa: E402
 from latex_digest import (  # noqa: E402
     DigestMacrosReply, DigestReply, EnvDef, ExternalName, HeadingCommand, MacroDef, OtherDefinition,
 )
-from src.llm import ModelFailed, Truncated  # noqa: E402
+from src.llm import ModelBlocked, ModelFailed, Truncated  # noqa: E402
 from test_handover_fixes import TempPaper  # noqa: E402
 from test_latex_digest_calls import FakeAsk  # noqa: E402
 
@@ -437,6 +438,40 @@ class Schema4Reuse(unittest.TestCase):
         with self.assertRaises(d.DigestStale) as ctx:
             d.reuse_ok({"schema_version": 3}, r"\documentclass{article}\begin{document}x\end{document}", None)
         self.assertIn("digest schema_version 3 is not 4; rerun with --update", str(ctx.exception))
+
+
+class DigestNoModelHint(TempPaper):
+    def test_hint_names_paid_update_then_free_replay(self):
+        hint = d.digest_update_hint("1409.0473v7")
+        self.assertIn("python3 -B scripts/pipeline.py 1409.0473v7 --only latex_digest --update", hint)
+        self.assertIn("python3 -B scripts/pipeline.py 1409.0473v7 --from inventory --no-model ($0)", hint)
+
+    def test_empty_digest_no_model_names_paid_update(self):
+        src = self.dir / "01_sources"
+        src.mkdir()
+        (src / "main_flat.tex").write_text(
+            r"\documentclass{article}\begin{document}Hi.\end{document}", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"LATEX_JATS_NO_MODEL": "1"}):
+            with self.assertRaises(ModelBlocked) as ctx:
+                d.run_digest(self.pid, "m", "medium", False)
+        msg = str(ctx.exception)
+        self.assertIn(f"python3 -B scripts/pipeline.py {self.pid} --only latex_digest --update", msg)
+        self.assertIn(f"python3 -B scripts/pipeline.py {self.pid} --from inventory --no-model ($0)", msg)
+        self.assertIn("no stub digest", msg)
+
+    def test_stale_digest_no_model_names_paid_update(self):
+        src = self.dir / "01_sources"
+        src.mkdir()
+        (src / "main_flat.tex").write_text(
+            r"\documentclass{article}\begin{document}Hi.\end{document}", encoding="utf-8")
+        digest_dir = self.dir / "03_latex_digest"
+        digest_dir.mkdir()
+        (digest_dir / "latex_digest.json").write_text(
+            json.dumps({"schema_version": 3}), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"LATEX_JATS_NO_MODEL": "1"}):
+            with self.assertRaises(ModelBlocked) as ctx:
+                d.run_digest(self.pid, "m", "medium", False)
+        self.assertIn("--only latex_digest --update", str(ctx.exception))
 
 
 if __name__ == "__main__":

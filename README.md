@@ -20,6 +20,7 @@ again with the problems when it fails a check.
    ```bash
    LATEX_JATS_NO_MODEL=1 python3 -B scripts/pipeline.py <id> --tar data/input/<id>.tar.gz --no-model
    ```
+   A brand-new paper has no `latex_digest` yet, and the tool does not invent one. That run stops at stage 03 and prints the paid command `python3 -B scripts/pipeline.py <id> --only latex_digest --update`. After that one call, `--from inventory --no-model` is $0.
 3. **Real run.** `export GOOGLE_API_KEY=...`, then `python3 -B scripts/pipeline.py <id> --tar <archive>`.
    - **Each paper has a lifetime cap of $2.00** (`budget.max_usd_per_paper` in `scripts/config.json`). It counts everything the paper has ever spent, over all runs together, as recorded in `data/output/<id>/cost_ledger.jsonl`; the tool never resets it (delete that file by hand to start a paper from zero: only call logs and runs from before 2026-11-01 21:11 UTC, when the ledger was introduced, are seeded again). Before every model call the tool compares the total spent so far with the cap: once the total has **reached** the cap, no further call is sent and the run stops with `BUDGET STOP`. Because the check is made before a call, the last call can take the total slightly above the cap (by at most that one call). Calls in flight count at their projected cost, so parallel calls overshoot by at most one call's projection too. A model or date with no price in `prices.json` refuses the call (`BUDGET STOP` naming the missing price), and so does a cap that is not a finite number ≥ 0. `--max-usd 3.00` raises this lifetime cap to $3.00 for that invocation only: it is not a fresh $3.00 for the run (a paper that has already spent $0.40 can spend about $2.60 more). Two more caps apply only when `LATEX_JATS_RUN_ID` is set (paid batch runs): $1.00 per paper for that run (`max_usd_per_paper_run`) and $50.00 for the whole run (`max_usd_run`); these check spent-in-this-run plus the next call's projected cost, so they stop *before* crossing.
 4. **Read the verdict** in `data/output/<id>/17_status/status.json`:
@@ -89,6 +90,11 @@ Cost shows the latest run only: before running, `pipeline.py` moves the old call
   (`MODEL BLOCKED`, exit 3). Combined with `--no-model`, a rerun can only replay cached replies and costs nothing:
   ```bash
   LATEX_JATS_NO_MODEL=1 python3 -B scripts/pipeline.py <id> --from inventory --no-model
+  ```
+  A **new paper has no reusable digest**. There is no stub: `--no-model` stops at `latex_digest` with `MODEL BLOCKED` and names the one paid call, then the free replay:
+  ```bash
+  python3 -B scripts/pipeline.py <id> --only latex_digest --update
+  python3 -B scripts/pipeline.py <id> --from inventory --no-model
   ```
 - **Unpriced model, bad cap.** A model (or date) that `prices.json` does not price is refused before sending (it would be recorded at $0, and no cap could stop it). A cap from the environment, `config.json` or `--max-usd` that is `nan`, infinite or negative refuses every call.
 - **Unreadable logs.** A truncated `call.json` is skipped and reported by `status` (a QUARANTINED reason), `cost` and `runlog` ("not priced" / unreadable). `call.json` and `write_text` are written atomically. A `status.py` crash makes the pipeline write QUARANTINED ("status.py did not decide"); `run_history` records a verdict only from a `status.json` written in this run.

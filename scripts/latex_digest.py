@@ -1929,6 +1929,26 @@ class DigestStale(RuntimeError):
     pass
 
 
+def digest_update_hint(pid: str) -> str:
+    """The paid command that writes a reusable digest, then the $0 replay."""
+    return (
+        f"python3 -B scripts/pipeline.py {pid} --only latex_digest --update "
+        f"(paid, once); then python3 -B scripts/pipeline.py {pid} --from inventory --no-model ($0)"
+    )
+
+
+def _digest_need_model(pid: str) -> None:
+    """Refuse a paid digest under --no-model; there is no stub digest."""
+    from src.llm import ModelBlocked, model_blocked_reason  # noqa: PLC0415
+    reason = model_blocked_reason()
+    if not reason:
+        return
+    raise ModelBlocked(
+        f"{reason}. A new paper needs one paid latex_digest; there is no stub digest. "
+        f"Run: {digest_update_hint(pid)}"
+    )
+
+
 def _simple_dump(mac: Macro) -> dict:
     return {"nargs": mac.nargs, "default": mac.default, "body": mac.body}
 
@@ -2167,8 +2187,16 @@ def run_digest(pid: str, model: str, thinking: str, update: bool) -> int:
         try:
             reuse_ok(stored, flat, files_dir_ok)
         except DigestStale as error:
-            print(f"FAILED: {error}", file=sys.stderr)
+            hint = digest_update_hint(pid)
+            from src.llm import ModelBlocked, model_blocked_reason  # noqa: PLC0415
+            reason = model_blocked_reason()
+            if reason:
+                raise ModelBlocked(f"{error}. {reason}. Run: {hint}") from error
+            print(f"FAILED: {error}\n  Run: {hint}", file=sys.stderr)
             return 1
+
+    if not reuse:
+        _digest_need_model(pid)
 
     sites = locate_all(flat, local_texts)
     b_cmds, b_envs = body_names(flat, sites)
