@@ -11,6 +11,11 @@ from pathlib import Path
 from lxml import etree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.float_counters import (  # noqa: E402
+    expected_package_panel_labels,
+    format_panel_letter,
+    subfloat_style,
+)
 from src.integrity import (  # noqa: E402
     _source_float_units,
     _source_panel_labels,
@@ -332,6 +337,141 @@ class WalkerPanelRegression(unittest.TestCase):
         self.assertIn("<table-wrap", xml)
         self.assertNotIn("<fig-group", xml)
         self.assertIn("Accuracy", xml)
+
+    def _walk_doc(self, doc: str) -> str:
+        from src.jats_walk import Context, WalkResult, Walker
+        from src.pandoc_ast import parse_latex
+
+        ast = parse_latex(doc)
+        xml = Walker(
+            Context(
+                tokens={}, formulas={}, ref_ids={}, image_names={}, raw_decisions={},
+                subfig_style=subfloat_style(doc),
+            ),
+            WalkResult(),
+        ).body(ast["blocks"])
+        return xml
+
+    def test_subcaption_env_gets_counter_letters(self):
+        doc = r"""
+\documentclass{article}\usepackage{graphicx,subcaption}\begin{document}
+\begin{figure}
+\begin{subfigure}{.45\linewidth}\includegraphics{a.pdf}\caption{Train}\label{fig:a}\end{subfigure}
+\begin{subfigure}{.45\linewidth}\includegraphics{b.pdf}\caption{Test}\end{subfigure}
+\caption{Loss curves unique zzqsubcap.}
+\end{figure}
+\end{document}
+"""
+        xml = self._walk_doc(doc)
+        wrap = (
+            '<article xmlns:xlink="http://www.w3.org/1999/xlink">'
+            f"<body>{xml}</body></article>"
+        )
+        root = etree.fromstring(wrap)
+        labs = [l.text for l in root.findall(".//{*}fig[@fig-type='subfigure']/{*}label")]
+        self.assertEqual(labs, ["(a)", "(b)"])
+        self.assertEqual(
+            [p.text for p in root.findall(".//{*}fig[@fig-type='subfigure']/{*}caption/{*}p")],
+            ["Train", "Test"],
+        )
+        r = check_float_units(root, doc, cells_as_error=True)
+        self.assertTrue(r["ok"], r)
+
+    def test_thesubfigure_roman(self):
+        doc = r"""
+\documentclass{article}\usepackage{graphicx,subcaption}
+\renewcommand{\thesubfigure}{\Roman{subfigure}}
+\begin{document}
+\begin{figure}
+\begin{subfigure}{.45\linewidth}\includegraphics{a.pdf}\caption{Train}\end{subfigure}
+\begin{subfigure}{.45\linewidth}\includegraphics{b.pdf}\caption{Test}\end{subfigure}
+\caption{Roman panels unique zzqrom.}
+\end{figure}
+\end{document}
+"""
+        xml = self._walk_doc(doc)
+        wrap = (
+            '<article xmlns:xlink="http://www.w3.org/1999/xlink">'
+            f"<body>{xml}</body></article>"
+        )
+        root = etree.fromstring(wrap)
+        labs = [l.text for l in root.findall(".//{*}fig[@fig-type='subfigure']/{*}label")]
+        self.assertEqual(labs, ["(I)", "(II)"])
+        r = check_float_units(root, doc, cells_as_error=True)
+        self.assertTrue(r["ok"], r)
+
+    def test_unknown_thesubfigure_does_not_invent(self):
+        doc = r"""
+\documentclass{article}\usepackage{graphicx,subcaption}
+\renewcommand{\thesubfigure}{\thefigure.\alph{subfigure}}
+\begin{document}
+\begin{figure}
+\begin{subfigure}{.45\linewidth}\includegraphics{a.pdf}\caption{Train}\end{subfigure}
+\begin{subfigure}{.45\linewidth}\includegraphics{b.pdf}\caption{Test}\end{subfigure}
+\caption{Unknown format unique zzqunk.}
+\end{figure}
+\end{document}
+"""
+        xml = self._walk_doc(doc)
+        self.assertNotIn("<label>(a)</label>", xml)
+        self.assertNotIn("<label>(b)</label>", xml)
+        wrap = (
+            '<article xmlns:xlink="http://www.w3.org/1999/xlink">'
+            f"<body>{xml}</body></article>"
+        )
+        root = etree.fromstring(wrap)
+        r = check_float_units(root, doc, cells_as_error=True)
+        self.assertTrue(r["ok"], r)
+
+    def test_minipage_without_markers_stays_unlabeled(self):
+        body = r"""
+\begin{figure}
+\begin{minipage}{0.4\textwidth}\includegraphics{x.pdf}\end{minipage}
+\begin{minipage}{0.4\textwidth}\includegraphics{y.pdf}\end{minipage}
+\caption{Two panels unique zzqmini.}
+\end{figure}
+"""
+        xml = self._walk(body)
+        self.assertIn("<fig-group", xml)
+        self.assertNotIn("<label>(a)</label>", xml)
+        self.assertNotIn("<label>(b)</label>", xml)
+
+
+class SubfloatStyle(unittest.TestCase):
+    def test_default_alph(self):
+        self.assertEqual(subfloat_style(r"\begin{document}x\end{document}"), "alph")
+        self.assertEqual(format_panel_letter(1, "alph"), "(a)")
+        self.assertEqual(format_panel_letter(2, "alph"), "(b)")
+
+    def test_roman_and_unknown(self):
+        src = r"\renewcommand{\thesubfigure}{\Roman{subfigure}}"
+        self.assertEqual(subfloat_style(src), "Roman")
+        self.assertEqual(format_panel_letter(1, "Roman"), "(I)")
+        self.assertEqual(format_panel_letter(2, "Roman"), "(II)")
+        unk = r"\renewcommand{\thesubfigure}{\thefigure.\alph{subfigure}}"
+        self.assertEqual(subfloat_style(unk), "unknown")
+        self.assertEqual(format_panel_letter(1, "unknown"), "")
+
+    def test_comment_ignored_last_wins(self):
+        src = (
+            "% \\renewcommand{\\thesubfigure}{\\Roman{subfigure}}\n"
+            "\\renewcommand{\\thesubfigure}{\\Alph{subfigure}}"
+        )
+        self.assertEqual(subfloat_style(src), "Alph")
+
+    def test_expected_package_labels(self):
+        body = (
+            r"\begin{subfigure}{.4\linewidth}\includegraphics{a}\caption{Train}\end{subfigure}"
+            r"\begin{subfigure}{.4\linewidth}\includegraphics{b}\caption{Test}\end{subfigure}"
+        )
+        self.assertEqual(expected_package_panel_labels(body, "alph"), ["(a)", "(b)"])
+        self.assertEqual(expected_package_panel_labels(body, "unknown"), [])
+        self.assertEqual(
+            _source_panel_labels(body, "figure", style="alph"),
+            ["(a)", "(b)"],
+        )
+        mini = r"\begin{minipage}{1em}(a)\end{minipage}"
+        self.assertEqual(_source_panel_labels(mini, "figure"), ["(a)"])
 
 
 if __name__ == "__main__":

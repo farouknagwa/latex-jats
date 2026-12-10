@@ -203,6 +203,54 @@ def _format_fn(n: int, style: str) -> str:
     return str(n)
 
 
+# Last simple \thesubfigure / \thesubtable we can print as a panel letter.
+# Unknown bodies stay "unknown": the walker must not invent a letter.
+_THESUB_RE = re.compile(
+    r"\\renewcommand\*?\s*\{?\\thesub(figure|table)\}?\s*"
+    r"\{((?:[^{}]|\{[^{}]*\})*)\}"
+)
+_THESUB_SIMPLE = re.compile(
+    r"^\\(alph|Alph|arabic|roman|Roman)\{sub(?:figure|table)\}$"
+)
+_PKG_SUBFLOAT_RE = re.compile(
+    r"\\begin\s*\{sub(?:figure|table)\}"
+    r"|\\subfloat(?![A-Za-z])"
+    r"|\\subcaptionbox(?![A-Za-z])"
+)
+
+
+def subfloat_style(flat: str) -> str:
+    """Panel-letter style: alph (default), Alph, arabic, roman, Roman, or unknown."""
+    style = "alph"
+    src = drop_dead_code(strip_comments(flat or ""))
+    for m in _THESUB_RE.finditer(src):
+        fmt = re.sub(r"\s+", "", m.group(2) or "")
+        mm = _THESUB_SIMPLE.fullmatch(fmt)
+        style = mm.group(1) if mm else "unknown"
+    return style
+
+
+def format_panel_letter(n: int, style: str) -> str:
+    """Printed sub-float marker such as '(a)'. Empty when the format is unknown."""
+    if not style or style == "unknown":
+        return ""
+    return f"({_format_fn(n, style)})"
+
+
+def package_subfloat_count(unit_body: str) -> int:
+    """How many package sub-floats (subcaption env / subfloat / subcaptionbox) the unit has."""
+    return len(_PKG_SUBFLOAT_RE.findall(unit_body or ""))
+
+
+def expected_package_panel_labels(unit_body: str, style: str) -> list[str]:
+    """Letters the sub-figure counter would print, or [] when there are none / the format is unknown."""
+    n = package_subfloat_count(unit_body)
+    if n < 1:
+        return []
+    labs = [format_panel_letter(i, style) for i in range(1, n + 1)]
+    return labs if all(labs) else []
+
+
 def _class_file_text(documentclass: str) -> str | None:
     """Contents of `{documentclass}.cls`, or of a path the source named, or None."""
     import shutil

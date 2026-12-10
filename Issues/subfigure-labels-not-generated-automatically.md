@@ -1,51 +1,23 @@
-# Sub-figure labels that LaTeX numbers automatically are not generated
+# Closed: package sub-figure panels get counter letters
 
-**Summary.** With `subcaption`, `subfig` or `subfigure`, LaTeX prints "(a)", "(b)", ... under each panel by itself, with no letter in the source. The JATS sub-figures get no `<label>` in that case.
+**Status.** Closed 2026-12-10. Nested `subfigure` / `subtable` environments (pandoc `Figure` nodes) get `(a)`, `(b)`, … from a per-figure sub-float counter when the source has no hand-typed marker. Simple `\thesubfigure` / `\thesubtable` formats are honoured. Minipage and tabular grids still use only paired source markers; they are never invented.
 
-## What happens
+## What the tool does now
 
-- In `src/jats_walk.py` (`_figure` and `_panel`), a figure with two or more panels becomes a `<fig-group>` with one `<fig fig-type="subfigure">` per panel.
-- A sub-figure gets a `<label>` only when the source has the panel letter written as text, in its own small text block next to the panels ("(a)" in a minipage). The function `_panel_label_div` pairs these.
-- When the letters are produced by the sub-figure package's counter (`\subcaption`, `\subfloat[...]`, `subfigure` environment), there is no such text. The sub-figure's `<label>` stays empty, even though the PDF prints "(a)", "(b)".
-- The sub-figure ids (`fig3-a`, `fig3-b`) are only internal ids, not printed labels.
+- `src/float_counters.py` reads the last simple `\renewcommand{\thesubfigure}` / `\thesubtable` (`alph`, `Alph`, `arabic`, `roman`, `Roman`). Anything else is `unknown`.
+- The walker assigns a letter only to a nested package panel (Figure, or a Div classed `subfigure`/`subtable`) when `_panel_label_div` did not already pair a typed marker. Internal ids stay `fig3-a`.
+- CHK-04 expects those same letters when the float unit uses the package env/command and has no hand-typed minipage/tabular markers.
 
-## When it happens
+## Residual
 
-Any figure using an auto-numbered sub-figure mechanism:
+- `\subfloat`, `\subcaptionbox`, and the old `\subfigure[...]` command stay pandoc RawBlocks, so they are still body_raw nodes, not walker panels.
+- Formats such as `\thefigure.\alph{subfigure}` are unknown: no letter is invented.
+- `\ref` to a sub-float still uses the internal id; a printed “Figure 1a” form was not added here.
 
-- `\begin{subfigure}...\caption{...}\end{subfigure}` (subcaption)
-- `\subfloat[...]{...}` (subfig)
-- `\subcaptionbox{...}{...}`
-- the older `\subfigure[...]{...}` package
+## Sample papers
 
-It also covers the package options that change the letter style (for example `\captionsetup[sub]{labelformat=simple}` or `\renewcommand\thesubfigure{\Roman{subfigure}}`). These are not followed either.
-
-## Example
-
-```latex
-\begin{figure}
-  \begin{subfigure}{.45\linewidth}\includegraphics{a}\caption{Train}\label{fig:a}\end{subfigure}
-  \begin{subfigure}{.45\linewidth}\includegraphics{b}\caption{Test}\end{subfigure}
-  \caption{Loss curves.}
-\end{figure}
-% PDF: "(a) Train   (b) Test   Figure 1: Loss curves."
-% JATS: <fig fig-type="subfigure"> with caption "Train" and no <label>(a)</label>
-```
-
-## Effect on the output
-
-- The panel letters printed in the PDF are missing in the XML.
-- References such as "Figure~\ref{fig:a}" (printed "Figure 1a") may not get the panel letter. This has not been checked separately.
-- The words check does not notice, because the letters are not words in the source.
-
-## Sample papers affected
-
-None of the 6 sample papers uses an auto-numbered sub-figure package. 1409.0473v7 Fig. 3 has hand-typed "(a)" … "(d)" in minipages, and these are paired correctly (`<label>(a)</label>` … `(d)`). The deferred list recorded the gap on papers no longer in the sample (1312: 7 panels, 2203: 2 panels).
+None of the sample papers uses an auto-numbered sub-figure package. 1409.0473v7 Fig. 3 remains hand-typed `(a)`…`(d)` in minipages.
 
 ## Found
 
-2026-11-09 (deferred list), re-checked 2026-11-23
-
-## Possible direction
-
-When a panel comes from a sub-figure package, its label could be generated from the sub-figure counter, the same way float numbers are computed from source counters. Any format the source sets for that counter would be honoured.
+2026-11-09 (deferred list), re-checked 2026-11-23; closed 2026-12-10.

@@ -43,7 +43,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
 from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
-from src.float_counters import footnote_label_plan  # noqa: E402
+from src.float_counters import footnote_label_plan, subfloat_style  # noqa: E402
 from src.layout import LAYOUT, LAYOUT_ARGS, REGISTER_RE, SPACING_SYMBOL_RE, layout_only, strip_layout_args  # noqa: E402
 from src.pandoc_ast import parse_latex  # noqa: E402
 from src.texutil import read_arg, tex_text, tex_words, words  # noqa: E402
@@ -805,7 +805,8 @@ def main() -> int:
                   fn_main_labels=list(fn_main),
                   fn_label_warnings=list(fn_warn),
                   autoref_names=autoref_names(_flat_source(pid)),
-                  cref_names=cleveref_names(_flat_source(pid)))
+                  cref_names=cleveref_names(_flat_source(pid)),
+                  subfig_style=subfloat_style(_flat_source(pid)))
 
     fn_title_master, fn_main_master = list(fn_title), list(fn_main)
     ctx.fn_title_labels = list(fn_title_master)

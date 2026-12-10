@@ -15,6 +15,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Iterable
 
+from src.float_counters import subfloat_style
 from src.script_marks import is_jats_script_mark
 from src.texutil import LOGOS, WORD_RE, grouped_emails, render_logos, tex_text, words
 
@@ -1923,12 +1924,14 @@ def _parbox_bodies(text: str) -> list[tuple[int, str]]:
     return out
 
 
-def _source_panel_labels(unit_body: str, env: str = "") -> list[str]:
-    """Hand-typed panel markers in a figure/wrapfigure/sidewaysfigure unit, source order.
+def _source_panel_labels(unit_body: str, env: str = "", style: str = "alph") -> list[str]:
+    """Panel markers in a figure/wrapfigure/sidewaysfigure unit, source order.
 
-    Whole minipage/parbox body after panel_plain, then canonical_panel, then is_panel_marker.
-    Table/algorithm units and any candidate containing \\includegraphics are ignored.
+    Hand-typed minipage/parbox/tabular markers win. Otherwise the sub-figure
+    package counter (simple \\thesubfigure) when the unit has those envs/commands.
+    Table/algorithm units and minipage candidates containing \\includegraphics are ignored.
     """
+    from src.float_counters import expected_package_panel_labels
     from src.layout import canonical_panel, is_panel_marker, panel_plain
 
     if not _FIGURE_PANEL_ENV_RE.fullmatch(env or ""):
@@ -1944,7 +1947,10 @@ def _source_panel_labels(unit_body: str, env: str = "") -> list[str]:
             labels.append(mark)
     if labels:
         return labels
-    return _source_tabular_panel_labels(unit_body)
+    tab = _source_tabular_panel_labels(unit_body)
+    if tab:
+        return tab
+    return expected_package_panel_labels(unit_body, style)
 
 
 _DOTS_CELL_RE = re.compile(r"^\\(?:l?dots|cdots|ldots|dotsb|dotsc|dotsi|dotsm)\*?$|^\.{2,}$|^…$")
@@ -3212,9 +3218,10 @@ def check_float_units(root, flat_tex: str, inv: dict | None = None, *, shadow: b
     src_units = _source_float_units(flat_tex)
     xml_units = _xml_float_units(root)
     pairs = _pair_float_units(src_units, xml_units, xref_ids_for(None, labels)["label"])
+    panel_style = subfloat_style(flat_tex)
     for i, j, how in pairs:
         s = src_units[i]
-        src_panels = _source_panel_labels(s.get("body") or "", s.get("kind") or "")
+        src_panels = _source_panel_labels(s.get("body") or "", s.get("kind") or "", style=panel_style)
         if j is None:
             if s["cap_words"]:
                 problems.append({

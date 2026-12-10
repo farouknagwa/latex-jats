@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Iterable
 from xml.sax.saxutils import escape, quoteattr
 
+from src.float_counters import format_panel_letter
 from src.layout import canonical_panel, is_panel_marker, layout_only, panel_plain
 from src.script_marks import script_only_mark
 from src.refnames import autoref_name, cref_counter, cref_forms
@@ -133,6 +134,8 @@ class Context:
     autoref_names: dict | None = None
     # counter -> {"cref": (s, p), "Cref": (S, P)} cleveref prints; None = its defaults (src/refnames.py)
     cref_names: dict | None = None
+    # alph / Alph / arabic / roman / Roman, or unknown (do not invent panel letters)
+    subfig_style: str = "alph"
 
 
 TABLE_SCOPE_RE = re.compile(
@@ -918,6 +921,19 @@ class Walker:
             return txt
         return None
 
+    def _is_package_subfloat(self, b: dict) -> bool:
+        """True for a nested subcaption/subfig Figure (or a Div classed as one). Not a minipage."""
+        if b.get("t") == "Figure":
+            return True
+        if b.get("t") == "Div" and b.get("c"):
+            classes = b["c"][0][1] or []
+            return "subfigure" in classes or "subtable" in classes
+        return False
+
+    def _auto_panel_label(self, n: int) -> str:
+        """Source-order sub-float letter, e.g. '(a)'. Empty when \\thesubfigure is unknown."""
+        return format_panel_letter(n, self.ctx.subfig_style or "alph")
+
     def _panel(self, content: list, sub_id: str, caption_xml: str = "", label_text: str = "") -> str:
         """One sub-figure: its images; text beside the image in a minipage is its caption."""
         graphics, texts = [], []
@@ -1094,18 +1110,23 @@ class Walker:
             paired_labels = [lbl for _, lbl in label_divs] if len(label_divs) == len(panels) else [""] * len(panels)
             paired_div_set = {id(b) for b, _ in label_divs} if len(label_divs) == len(panels) else set()
             subs, extra = [], []
+            sub_n = 0
             for k, (b, p_lbl) in enumerate(zip(panels, paired_labels)):
                 sub_id = f"{fig_id}-{chr(97 + k)}"
+                label = p_lbl
+                if not (label or "").strip() and self._is_package_subfloat(b):
+                    sub_n += 1
+                    label = self._auto_panel_label(sub_n)
                 if b.get("t") == "Figure":
                     s_attrs, (_s, s_cap), s_content = b["c"]
                     self.container.append({"type": "fig", "id": sub_id, "labels": []})
                     s_xml = " ".join(self.inlines(x["c"]) for x in s_cap if x.get("t") in ("Para", "Plain"))
-                    subs.append(self._panel(s_content, sub_id, s_xml, p_lbl))
+                    subs.append(self._panel(s_content, sub_id, s_xml, label))
                     frame = self.container.pop()
                     for key in frame["labels"] + ([s_attrs[0]] if s_attrs[0] else []):
                         self._register(key, "fig", sub_id, "", title=s_xml)
                 else:
-                    subs.append(self._panel(b["c"][1], sub_id, label_text=p_lbl))
+                    subs.append(self._panel(b["c"][1], sub_id, label_text=label))
             for b in flat:  # text outside the panels (rare): keep it in the group caption
                 if b in panels or id(b) in paired_div_set:
                     continue
