@@ -53,7 +53,7 @@ Code checks every field of a heading row with a `source` by expanding its defini
 - `nargs`/`default` as the definition declares;
 - `starred`: the produced command is starred in the definition (`\subsubsection*{#1}`);
 - `star_from_call`: true only for a bare alias whose produced command takes the call's own `*` and title (`\let\heading\section`, `\newcommand{\sec}{\section}`);
-- `title_arg`: the title is the command's **first mandatory argument**. A command whose title is a later argument (`\newcommand{\topic}[2]{\section{#2}}`) is not supported by the heading finder and fails;
+- `title_arg`: the title is a mandatory argument; `title_arg_n` (default 1) is which one (`\newcommand{\topic}[2]{\section{#2}}` has `title_arg_n` 2);
 - `short_arg`: true when a call `\name[short]{title}` forwards `short` into the produced sectioning command's optional short-title slot (a bare `\let` alias of `\section` does; `\newcommand{\mysec}[1]{\section{#1}}` does not);
 - `title_after_call`: the title is the group written after a call that takes no arguments;
 - `fixed_title`: the title the definition prints itself, exactly as in the expansion; `title_arg` false;

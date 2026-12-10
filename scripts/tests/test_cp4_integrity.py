@@ -1,10 +1,15 @@
 """CP4: enriched CHK-02/04/07/11 — promotions and FP guards."""
 from __future__ import annotations
 
+import sys
 import unittest
+from pathlib import Path
+
 from lxml import etree
 
-from src.integrity import (
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.integrity import (  # noqa: E402
     _tex_numbers_structure_aware,
     _strip_math_overlays,
     check_float_units,
@@ -24,6 +29,74 @@ class TestChk02Enriched(unittest.TestCase):
         r = check_order(root, flat, as_error=True)
         self.assertTrue(r["ok"], r)
         self.assertEqual(r["data"]["order_deletions"], 0)
+
+    def test_caption_sequence_swap_errors(self):
+        xml = b"""<article><body>
+          <fig id="f1"><caption><p>omega before alpha in this caption only</p></caption></fig>
+        </body></article>"""
+        root = etree.fromstring(xml)
+        flat = r"\begin{figure}\caption{alpha before omega in this caption only}\end{figure}"
+        r = check_order(root, flat, as_error=True)
+        self.assertFalse(r["ok"], r)
+        self.assertGreater(r["data"]["order_by_segment"].get("float:caption0", 0), 0)
+
+    def test_caption_sequence_identical_ok(self):
+        xml = b"""<article><body>
+          <fig id="f1"><caption><p>alpha before omega in this caption only</p></caption></fig>
+        </body></article>"""
+        root = etree.fromstring(xml)
+        flat = r"\begin{figure}\caption{alpha before omega in this caption only}\end{figure}"
+        r = check_order(root, flat, as_error=True)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["data"]["order_by_segment"].get("float:caption0", 0), 0)
+
+    def test_appendix_disp_label_mapped_ok(self):
+        xml = b"""<article><body>
+          <disp-formula id="disp1"/>
+        </body>
+        <back><app><disp-formula id="disp0177"/></app></back></article>"""
+        root = etree.fromstring(xml)
+        flat = (
+            r"\begin{equation}\label{eq:body}x\end{equation}"
+            r"\begin{equation}\label{eq:annotation}y\end{equation}"
+        )
+        labels = {
+            "eq:body": {"id": "disp1", "type": "disp-formula"},
+            "eq:annotation": {"id": "disp0177", "type": "disp-formula"},
+        }
+        r = check_order(root, flat, labels=labels, as_error=True)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["data"]["order_by_segment"].get("main_unmapped_labels", 0), 0)
+
+    def test_two_labels_on_one_align_ok(self):
+        """Two \\label's in one align share one disp-formula id (2610.35037 eq:valsom)."""
+        xml = b"""<article><body>
+          <disp-formula id="disp0151"/>
+        </body></article>"""
+        root = etree.fromstring(xml)
+        flat = (
+            r"\begin{align}\label{eq:inesommevaluation}x\\"
+            r"y\label{eq:valsom}\end{align}"
+        )
+        labels = {
+            "eq:inesommevaluation": {"id": "disp0151", "type": "disp-formula"},
+            "eq:valsom": {"id": "disp0151", "type": "disp-formula"},
+        }
+        r = check_order(root, flat, labels=labels, as_error=True)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["data"]["order_by_segment"].get("main_unmapped_labels", 0), 0)
+
+    def test_unmapped_display_label_errors(self):
+        xml = b"""<article><body><disp-formula id="disp1"/></body></article>"""
+        root = etree.fromstring(xml)
+        flat = (
+            r"\begin{equation}\label{eq:body}x\end{equation}"
+            r"\begin{equation}\label{eq:dropped}y\end{equation}"
+        )
+        labels = {"eq:body": {"id": "disp1", "type": "disp-formula"}}
+        r = check_order(root, flat, labels=labels, as_error=True)
+        self.assertFalse(r["ok"], r)
+        self.assertGreater(r["data"]["order_by_segment"].get("main_unmapped_labels", 0), 0)
 
     def test_caption_missing_word_errors(self):
         xml = b"""<article><body>

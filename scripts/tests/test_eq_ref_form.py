@@ -61,7 +61,7 @@ class NormalizeEqNumbers(unittest.TestCase):
         tok = Tokens()
         protect(r"\begin{equation}x\tag{A1}\label{eq:t}\end{equation}", tok, {}, "body")
         disp = [d for d in tok.items.values() if d["kind"] == "DISP"][0]
-        self.assertEqual(disp["tags"], ["A1"])
+        self.assertEqual(disp["tags"], ["(A1)"])
         ctx = Context(tokens=tok.items, formulas={}, ref_ids={}, raw_decisions={}, image_names={})
         w = Walker(ctx)
         token = next(k for k, d in tok.items.items() if d["kind"] == "DISP")

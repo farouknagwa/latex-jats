@@ -410,7 +410,11 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
             continue
         if kind == "note":
             if opt is not None:
-                continue  # \footnote[n]{..}: its own mark, the counter does not move (1404 MSC/funding)
+                # \footnote[n]{..}: explicit mark, the counter does not move.
+                # [0] is the 1404 MSC/funding pattern (not a sequential body note).
+                if opt.strip() != "0":
+                    placed.append((pos, opt.strip()))
+                continue
             counter += 1
             placed.append((pos, _format_fn(counter, style)))
         elif kind == "mark":

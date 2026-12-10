@@ -36,5 +36,39 @@ class SharedCounterWithin(unittest.TestCase):
         self.assertIn("Theorem 2.1", xml)
 
 
+class TheoremCounterCommands(unittest.TestCase):
+    def _thms(self):
+        return {
+            "probelemma": {"env": "probelemma", "printed_name": "ProbeLemma", "counter": "probelemma",
+                           "within": "", "numbered": True, "style": "plain"},
+            "probetheorem": {"env": "probetheorem", "printed_name": "ProbeTheorem", "counter": "probelemma",
+                             "within": "", "numbered": True, "style": "plain"},
+        }
+
+    def test_setcounter_numberwithin_shared(self):
+        w = Walker(ctx(theorems=self._thms()), WalkResult())
+        w.top_label = "1"
+        self.assertTrue(w._consume_thm_cnt(r"\jatsThmCnt{numberwithin}{probelemma}{section}"))
+        self.assertTrue(w._consume_thm_cnt(r"\jatsThmCnt{setcounter}{probelemma}{4}"))
+        xml1 = w._statement("probelemma", [{"t": "Para", "c": [{"t": "Str", "c": "x"}]}])
+        xml2 = w._statement("probetheorem", [{"t": "Para", "c": [{"t": "Str", "c": "y"}]}])
+        self.assertIn("ProbeLemma 1.5", xml1)
+        self.assertIn("ProbeTheorem 1.6", xml2)
+
+    def test_no_commands_is_1_then_2(self):
+        w = Walker(ctx(theorems=self._thms()), WalkResult())
+        xml1 = w._statement("probelemma", [{"t": "Para", "c": [{"t": "Str", "c": "x"}]}])
+        xml2 = w._statement("probetheorem", [{"t": "Para", "c": [{"t": "Str", "c": "y"}]}])
+        self.assertIn("ProbeLemma 1", xml1)
+        self.assertIn("ProbeTheorem 2", xml2)
+        self.assertNotIn("ProbeLemma 1.5", xml1)
+
+    def test_unknown_theformat_is_a_problem(self):
+        w = Walker(ctx(theorems=self._thms()), WalkResult())
+        self.assertTrue(w._consume_thm_cnt(r"\jatsThmCnt{theformat}{probelemma}{\fnsymbol{probelemma}}"))
+        self.assertTrue(w.r.problems)
+        self.assertIn("unknown", w.r.problems[0])
+
+
 if __name__ == "__main__":
     unittest.main()

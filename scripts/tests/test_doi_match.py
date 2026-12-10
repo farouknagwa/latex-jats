@@ -18,8 +18,11 @@ import doi  # noqa: E402
 from doi import match_key, norm, pick, ref_fields, type_ok  # noqa: E402
 
 
-def item(title, year, doi_="10.1/x", type_="journal-article"):
-    return {"title": [title], "issued": {"date-parts": [[year]]}, "DOI": doi_, "type": type_}
+def item(title, year, doi_="10.1/x", type_="journal-article", container=None):
+    d = {"title": [title], "issued": {"date-parts": [[year]]}, "DOI": doi_, "type": type_}
+    if container is not None:
+        d["container-title"] = [container]
+    return d
 
 
 def same(a, b):
@@ -252,6 +255,21 @@ class AssembleDoiAttach(unittest.TestCase):
         ent = {"doi": "10.1/old", "query_title": "A long enough title here"}
         self.assertTrue(assemble.keep_crossref_doi(ref, ent, enabled=True))
         self.assertFalse(assemble.keep_crossref_doi(ref, ent, enabled=False))
+
+
+class RequireJournal(unittest.TestCase):
+    def test_off_by_default_ignores_container(self):
+        items = [item("A paper title here", 2001, container="Nature")]
+        self.assertIsNotNone(pick(items, "A paper title here", "2001", journal="Science"))
+
+    def test_on_rejects_mismatch_skips_empty(self):
+        items = [item("A paper title here", 2001, container="Nature")]
+        with mock.patch.dict(doi.CFG, {"require_journal": True}):
+            self.assertIsNone(pick(items, "A paper title here", "2001", journal="Science"))
+            self.assertIsNotNone(pick(items, "A paper title here", "2001", journal="Nature"))
+            self.assertIsNotNone(pick(items, "A paper title here", "2001", journal=""))
+            self.assertIsNotNone(pick([item("A paper title here", 2001)], "A paper title here", "2001",
+                                      journal="Nature"))
 
 
 if __name__ == "__main__":

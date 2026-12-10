@@ -1,5 +1,7 @@
 # Some counter commands for equations, footnotes, figures and sections are not followed
 
+**Closed 2026-12-07** for preamble `\setcounter{equation}`, `\counterwithout{equation}`, counter-only macros (`\skipeq`), and `\footnote[n]` (except `[0]`, which stays the 1404 MSC skip). Custom `\thefigure` / `\thetable` formats and section numbers remain open.
+
 **Summary.** Equations, figures, tables and footnotes follow most of the source's counter commands, so their numbers match the PDF. A few commands and places are still not covered. A paper that uses one of them can get numbers in the XML that differ from the PDF, or numbers decided by the model instead of computed by code.
 
 ## What happens

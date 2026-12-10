@@ -11,7 +11,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from normalize import Tokens, env_is_simple, expand_environments, model_macro, protect, wrap_document  # noqa: E402
+from normalize import (  # noqa: E402
+    Tokens, env_is_simple, expand_environments, model_macro, protect,
+    rewrite_thm_counters, theorem_counter_names, wrap_document,
+)
 from src.latexfix import mhchem  # noqa: E402
 from src.texutil import collect_macros, mask_verbatim  # noqa: E402
 
@@ -95,6 +98,25 @@ class SimpleEnvExpand(unittest.TestCase):
         self.assertIn(r"\section*{Acknowledgements}", out)
         self.assertIn("thanks", out)
         self.assertNotIn(r"\begin{acknowledgements}", out)
+
+
+class TheoremCounterRewrite(unittest.TestCase):
+    def test_rewrites_named_counters_only(self):
+        names = theorem_counter_names([
+            {"env": "probelemma", "counter": "probelemma"},
+            {"env": "probetheorem", "counter": "probelemma"},
+        ])
+        self.assertEqual(names, {"probelemma", "probetheorem"})
+        src = (
+            r"\setcounter{probelemma}{4}\addtocounter{equation}{1}"
+            r"\numberwithin{probelemma}{section}"
+            r"\setcounter{equation}{2}"
+        )
+        out = rewrite_thm_counters(src, names)
+        self.assertIn(r"\jatsThmCnt{setcounter}{probelemma}{4}", out)
+        self.assertIn(r"\jatsThmCnt{numberwithin}{probelemma}{section}", out)
+        self.assertIn(r"\setcounter{equation}{2}", out)
+        self.assertIn(r"\addtocounter{equation}{1}", out)
 
 
 if __name__ == "__main__":

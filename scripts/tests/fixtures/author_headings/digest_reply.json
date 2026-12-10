@@ -20,7 +20,10 @@
     {"name": "ssec", "produces": "subsubsection", "starred": true, "star_from_call": false, "title_arg": true, "short_arg": false, "nargs": 1, "default": null, "source": "\\def\\ssec#1{\\subsubsection*{#1}}", "location": "main_flat.tex preamble"},
     {"name": "acksec", "produces": "subsubsection", "nargs": 0, "title_arg": false, "fixed_title": "Acknowledgments", "starred": true, "star_from_call": false, "source": "\\newcommand{\\acksec}{\\ssec{Acknowledgments}}", "location": "main_flat.tex preamble"}
   ],
-  "theorems": [],
+  "theorems": [
+    {"env": "probelemma", "printed_name": "ProbeLemma", "counter": "probelemma", "within": "", "numbered": true, "style": "plain", "source": "\\newtheorem{probelemma}{ProbeLemma}"},
+    {"env": "probetheorem", "printed_name": "ProbeTheorem", "counter": "probelemma", "within": "", "numbered": true, "style": "plain", "source": "\\newtheorem{probetheorem}[probelemma]{ProbeTheorem}"}
+  ],
   "environments": [],
   "unresolved": []
 }

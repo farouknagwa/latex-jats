@@ -80,7 +80,62 @@ EQ_TRACK_RE = re.compile(
     + r"|\\(setcounter|addtocounter)\s*\{equation\}\s*\{(-?\d+)\}"
     + r"|\\(refstepcounter|stepcounter)\s*\{equation\}"
     + r"|\\(?:numberwithin|counterwithin)\*?\s*\{equation\}\s*\{(sub)?(?:section|chapter)\}"
+    + r"|\\counterwithout\*?\s*\{equation\}\s*\{[A-Za-z@]+\}"
 )
+_CNT_ONLY_BODY = re.compile(
+    r"^\\(?:setcounter|addtocounter)\{(?:equation|footnote)\}\{-?\d+\}$"
+    r"|^\\(?:ref)?stepcounter\{(?:equation|footnote)\}$"
+    r"|^\\(?:numberwithin|counterwithin)\*?\{equation\}\{[A-Za-z@]+\}$"
+    r"|^\\counterwithout\*?\{equation\}\{[A-Za-z@]+\}$"
+)
+THM_CNT_REWRITE_RE = re.compile(
+    r"\\(setcounter|addtocounter)\s*\{([A-Za-z@]+)\}\s*\{(-?\d+)\}"
+    r"|\\(refstepcounter|stepcounter)\s*\{([A-Za-z@]+)\}"
+    r"|\\(numberwithin|counterwithin|counterwithout)\*?\s*\{([A-Za-z@]+)\}(?:\s*\{([A-Za-z@]+)\})?"
+    r"|\\renewcommand\s*\{\\the([A-Za-z@]+)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}"
+)
+
+
+def theorem_counter_names(theorems: list) -> set[str]:
+    """Env and shared-counter names from the digest theorem table."""
+    names: set[str] = set()
+    for t in theorems or []:
+        if not isinstance(t, dict):
+            continue
+        if t.get("env"):
+            names.add(t["env"])
+        if t.get("counter"):
+            names.add(t["counter"])
+    return names
+
+
+def rewrite_thm_counters(text: str, names: set[str]) -> str:
+    """Carry theorem counter commands past LAYOUT drop as \\jatsThmCnt{op}{name}{val}."""
+    if not names or not text:
+        return text
+
+    def sub(m: re.Match) -> str:
+        if m.group(1) and m.group(2) in names:
+            return rf"\jatsThmCnt{{{m.group(1)}}}{{{m.group(2)}}}{{{m.group(3)}}}"
+        if m.group(4) and m.group(5) in names:
+            return rf"\jatsThmCnt{{{m.group(4)}}}{{{m.group(5)}}}{{}}"
+        if m.group(6) and m.group(7) in names:
+            return rf"\jatsThmCnt{{{m.group(6)}}}{{{m.group(7)}}}{{{m.group(8) or ''}}}"
+        if m.group(9) and m.group(9) in names:
+            return rf"\jatsThmCnt{{theformat}}{{{m.group(9)}}}{{{m.group(10)}}}"
+        return m.group(0)
+
+    return THM_CNT_REWRITE_RE.sub(sub, text)
+
+
+def thm_counter_commands(text: str, names: set[str]) -> str:
+    """Rewritten theorem-counter commands found in a span (typically the paper preamble)."""
+    if not names or not text:
+        return ""
+    rewritten = rewrite_thm_counters(text, names)
+    return "".join(re.findall(
+        r"\\jatsThmCnt\{[^{}]+\}\{[^{}]+\}\{[^{}]*\}", rewritten,
+    ))
 
 
 class Tokens:
@@ -135,6 +190,11 @@ class Tokens:
                 continue
             if m.group(4):  # \stepcounter or \refstepcounter
                 self.auto_eq += 1
+                continue
+            if mark.startswith("\\counterwithout"):
+                self.eq_within = 0
+                self.eq_prefix = ""
+                self.eq_by_section = False
                 continue
             if mark.startswith(("\\numberwithin", "\\counterwithin")):
                 self.eq_within = 2 if m.group(5) else 1
@@ -193,6 +253,28 @@ def tag_text(tag: str, tokens: Tokens) -> str:
     return tex_text(tag).strip() if "\\" in tag else tag.replace("{", "").replace("}", "")
 
 
+def printed_tag(tag: str, tokens: Tokens, starred: bool = False) -> str:
+    """amsmath \\tag{A} prints (A); \\tag* stays bare. Nested \\tag{(A)} is not wrapped twice."""
+    text = tag_text(tag, tokens)
+    if starred:
+        return text
+    if len(text) >= 2 and text.startswith("(") and text.endswith(")"):
+        return text
+    return f"({text})"
+
+
+def expand_counter_macros(text: str, macros) -> str:
+    """Expand a macro whose body is only an equation/footnote counter command (\\skipeq)."""
+    if not macros:
+        return text
+    block = {}
+    for n, m in macros.items():
+        body = re.sub(r"\s+", "", m.body or "")
+        if _CNT_ONLY_BODY.match(body):
+            block[n] = m
+    return expand_macros(text, block) if block else text
+
+
 FLOAT_MACRO = re.compile(r"\\(?:label|cite[a-zA-Z]*|ref|eqref|autoref|cref|Cref)\s*[\[{]|\\begin\s*\{(?:figure|table|equation|align)")
 
 
@@ -233,6 +315,7 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
     # \be ... \ee (\newcommand{\be}{\begin{equation}}): math delimiters must exist before the scan
     text = expand_delim_macros(text, macros)
     text = expand_float_macros(text, macros)
+    text = expand_counter_macros(text, macros)
     text = multirow(text, marker=True)
     out = []
     pos = 0
@@ -240,20 +323,31 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
         out.append(text[pos:span.start])
         expanded = span
         inner_exp = expand_macros(span.inner, macros)
-        expanded = type(span)(span.start, span.end, span.display, span.env, inner_exp, span.tags, span.labels, span.numbered)
+        expanded = type(span)(
+            span.start, span.end, span.display, span.env, inner_exp,
+            span.tags, getattr(span, "tag_starred", None) or [], span.labels, span.numbered,
+            getattr(span, "rows", None) or [],
+        )
         tex = clean_formula(expanded)
         out[-1] = tokens.group_labels(out[-1])
         tokens.track(inner_exp)
         if span.display:
-            tags = [tag_text(t, tokens) for t in span.tags]
+            stars = list(getattr(span, "tag_starred", None) or [])
+            while len(stars) < len(span.tags):
+                stars.append(False)
+            tags = [printed_tag(t, tokens, star) for t, star in zip(span.tags, stars)]
             label_tags = {}
             label_numbers = {}
             labels = list(span.labels)
             if span.rows:
                 tags = []
                 for row_labels, explicit in span.rows:
-                    if explicit is not None:  # the row's own \tag{..}: printed as written, no number used
-                        tag = tag_text(explicit, tokens)
+                    if explicit is not None:  # the row's own \tag{..}: amsmath prints (A), \tag* stays bare
+                        if isinstance(explicit, tuple):
+                            arg, star = explicit
+                        else:
+                            arg, star = explicit, False
+                        tag = printed_tag(arg, tokens, star)
                         tags.append(tag)
                         label_tags.update({k: tag for k in row_labels})
                         number = tag[1:-1] if len(tag) > 2 and tag[0] == "(" and tag[-1] == ")" else tag  # \eqno (1.1)
@@ -673,8 +767,7 @@ def main() -> int:
     nw = re.search(r"\\(?:numberwithin|counterwithin)\*?\s*\{equation\}\s*\{(sub)?(?:section|chapter)\}", flat)
     tokens.eq_within = (2 if nw.group(1) else 1) if nw else 0
     pre_doc = flat.split("\\begin{document}", 1)[0] if "\\begin{document}" in flat else ""
-    for fm in THEEQ_RE.finditer(pre_doc):  # a preamble \\renewcommand{\\theequation}; body ones are tracked in place
-        tokens.set_format(fm.group(1))
+    tokens.track(expand_counter_macros(pre_doc, macros))
     # heading tokens: XHEADh01X -> XJATSHEADnnnnX carrying the decision
     by_id = {h["id"]: h for h in headings}
 
@@ -718,6 +811,12 @@ def main() -> int:
     out = stage_dir(pid, "normalize")
     # standard \newtheorem preamble (03_latex_digest) so pandoc reads theorems as theorems
     pre = re.sub(r"\\ref\s*\{[^}]*\}", "", mac.get("preamble", ""))
+    thm_names = theorem_counter_names(mac.get("theorems") or [])
+    pre = rewrite_thm_counters(pre, thm_names)
+    body_tex = rewrite_thm_counters(body_tex, thm_names)
+    preamble_cmds = thm_counter_commands(preamble, thm_names)
+    if preamble_cmds:
+        body_tex = preamble_cmds + "\n" + body_tex
     write_text(out / "body.tex", wrap_document(body_tex, pre))
     write_text(out / "front_title.tex", wrap_document(title_tex))
     write_text(out / "front_subtitle.tex", wrap_document(subtitle_tex))

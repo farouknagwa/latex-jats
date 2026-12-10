@@ -1,5 +1,7 @@
 # A heading command whose first mandatory argument is not the title is read wrongly
 
+**Closed 2026-12-07.** `HeadingCommand.title_arg_n` (default 1) names which mandatory argument is the title. The digest verifier accepts `other-arg` when that argument lands in the produced title; the finder skips the earlier mandatory groups. `\topic{label}{title}` is `title_arg_n` 2. Live authorheads `\topic[nets]{…}` is unchanged (optional first argument, title is still the first mandatory).
+
 **Summary.** The digest describes an author heading command with a few flags: whether it takes a title argument, an optional short title, or a fixed title. It cannot say *which* mandatory argument is the title. A command such as `\topic{label}{title}`, whose first braced argument is a label key and whose second is the title, is therefore read as if its first argument were the title.
 
 ## What happens

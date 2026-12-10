@@ -1,5 +1,7 @@
 # A references retry re-sends the whole chunk, not only the failing entries
 
+**Closed 2026-12-07.** After `ask()` exhausts on a chunk, if every remaining hard problem is `key: …` for a key in that batch, a second `ask()` (`refs_NN_fix`) sends only those entries; the merge is checked against the full batch and stored in `references.json`. Missing / duplicate / unknown keys still re-ask the whole chunk. Global `ask()` still requires a complete reply.
+
 **Summary.** When the model's reply for a chunk of references fails the checks, the retry asks the model to tag the whole chunk again, including the entries it already tagged correctly. The final output is correct, but the retry costs more time and money than needed.
 
 ## What happens

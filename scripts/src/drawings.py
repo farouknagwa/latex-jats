@@ -10,9 +10,11 @@ was and is reported in the log.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -71,23 +73,57 @@ def _spans(body: str) -> list[tuple[int, int, str]]:
     return kept
 
 
-def _compile(tex: str, workdir: Path, name: str, timeout: float = COMPILE_SECONDS) -> Path | None:
+def _under(path: Path, root: Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def _copy_tex_inputs(tex: str, files_dir: Path, dest: Path) -> None:
+    """Copy `{relative/file.ext}` paths the drawing names, if they sit under the paper files/."""
+    for m in re.finditer(r"\{([^{}\n]+)\}", tex):
+        rel = m.group(1).strip()
+        if not rel or rel.startswith("/") or ".." in Path(rel).parts:
+            continue
+        src = files_dir / rel
+        if not src.is_file() or not _under(src, files_dir):
+            continue
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists():
+            shutil.copy2(src, target)
+
+
+def _compile(tex: str, workdir: Path, name: str, timeout: float = COMPILE_SECONDS,
+             files_dir: Path | None = None) -> Path | None:
     exe = shutil.which("pdflatex") or shutil.which("lualatex")
     if not exe:
         return None
-    (workdir / f"{name}.tex").write_text(tex, encoding="utf-8")
-    try:
-        # run from the paper's files folder: a drawing reads data files by the paper's relative
-        # paths (\addplot table {plot_data/x.csv}, \input{fig/plot.tex})
-        subprocess.run([exe, "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape",
-                        f"-output-directory={workdir.name}", f"{workdir.name}/{name}.tex"],
-                       cwd=workdir.parent, capture_output=True, timeout=timeout)
-    except (subprocess.SubprocessError, OSError):
-        return None
-    for ext in (".aux", ".log"):
-        (workdir / f"{name}{ext}").unlink(missing_ok=True)
-    pdf = workdir / f"{name}.pdf"
-    return pdf if pdf.is_file() and pdf.stat().st_size > 0 else None
+    files_dir = files_dir or workdir.parent
+    env = os.environ.copy()
+    env.setdefault("openin_any", "p")
+    env.setdefault("openout_any", "p")
+    workdir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="jats-draw-") as tmp:
+        tmp_p = Path(tmp)
+        (tmp_p / f"{name}.tex").write_text(tex, encoding="utf-8")
+        _copy_tex_inputs(tex, files_dir, tmp_p)
+        try:
+            # isolated cwd: the paper files/ is not the process directory; named inputs are copied
+            subprocess.run([exe, "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape",
+                            f"{name}.tex"],
+                           cwd=tmp_p, env=env, capture_output=True, timeout=timeout)
+        except (subprocess.SubprocessError, OSError):
+            return None
+        pdf_tmp = tmp_p / f"{name}.pdf"
+        if not pdf_tmp.is_file() or pdf_tmp.stat().st_size <= 0:
+            return None
+        dest = workdir / f"{name}.pdf"
+        shutil.copy2(pdf_tmp, dest)
+        shutil.copy2(tmp_p / f"{name}.tex", workdir / f"{name}.tex")
+        return dest
 
 
 def render_drawings(flat: str, files_dir: Path, log: list[str]) -> tuple[str, list[str], list[dict]]:
@@ -117,7 +153,7 @@ def render_drawings(flat: str, files_dir: Path, log: list[str]) -> tuple[str, li
                 break
             doc = (f"\\documentclass[border=2pt]{{standalone}}\n{pre}\n{needs}{extra}\\begin{{document}}\n"
                    f"{src}\n\\end{{document}}\n")
-            pdf = _compile(doc, out_dir, name, min(COMPILE_SECONDS, left))
+            pdf = _compile(doc, out_dir, name, min(COMPILE_SECONDS, left), files_dir=files_dir)
             if pdf:
                 break
         rec = {"kind": kind, "source": src, "file": None}

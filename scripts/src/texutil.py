@@ -276,14 +276,21 @@ def collect_macros(text: str) -> tuple[dict[str, Macro], list[str], list[tuple[i
     \\renewcommand is deliberately not expanded: it almost always restyles a
     LaTeX internal (\\thesection, \\abstractname), and expanding it would rewrite
     text the author never typed. Returns (macros, skipped definitions, spans of
-    the definitions in text).
+    the definitions in text). A definition inside verbatim / lstlisting / \\verb
+    is not a macro (same skip as latex_digest.locate_sites).
     """
     macros: dict[str, Macro] = {}
     skipped: list[str] = []
     spans: list[tuple[int, int]] = []
     defined_at: dict[str, int] = {}   # first definition of each name (not \providecommand)
     provided: list[tuple[int, Macro]] = []
+    verb_spans = [m.span() for m in VERBATIM_SPAN_RE.finditer(text)] if "\\" in text else []
+
+    def _in_verb(pos: int) -> bool:
+        return any(a <= pos < b for a, b in verb_spans)
     for m in DEF_RE.finditer(text):
+        if _in_verb(m.start()):
+            continue
         kind = m.group(1)
         i = m.end()
         name, i = read_arg(text, i)
@@ -532,6 +539,7 @@ class MathSpan:
     env: str          # "$$", "$", "\\[", "\\(", or an environment name
     inner: str        # content between the delimiters
     tags: list[str] = field(default_factory=list)
+    tag_starred: list[bool] = field(default_factory=list)
     labels: list[str] = field(default_factory=list)
     numbered: bool = False   # gets a number LaTeX assigns (no explicit tag)
     # each numbered row as (labels, explicit tag or None): None = LaTeX's next number.
@@ -640,8 +648,8 @@ WHOLE_ENVS = ("equation", "dmath", "multline")
 ROW_ENVS = ("align", "gather", "flalign", "alignat", "eqnarray")
 
 
-def find_tags(inner: str) -> list[tuple[int, int, str]]:
-    """Every \\tag{..} / \\tag*{..} as (start, end, content); the argument may hold braces."""
+def find_tags(inner: str) -> list[tuple[int, int, str, bool]]:
+    """Every \\tag{..} / \\tag*{..} as (start, end, content, starred); the argument may hold braces."""
     out = []
     for m in TAG_START_RE.finditer(inner):
         if m.start() and inner[m.start() - 1] == "\\" and not _escaped_backslash(inner, m.start() - 1):
@@ -649,12 +657,12 @@ def find_tags(inner: str) -> list[tuple[int, int, str]]:
         arg, end = read_arg(inner, m.end())
         if arg is None or end == m.end():
             continue
-        out.append((m.start(), end, arg.strip()))
+        out.append((m.start(), end, arg.strip(), bool(m.group(1))))
     return out
 
 
 def drop_tags(inner: str) -> str:
-    for start, end, _arg in reversed(find_tags(inner)):
+    for start, end, _arg, _star in reversed(find_tags(inner)):
         inner = inner[:start] + inner[end:]
     return inner
 
@@ -662,19 +670,25 @@ def drop_tags(inner: str) -> str:
 def _math(text, start, end, display, env, inner) -> MathSpan:
     span = MathSpan(start, end, display, env, inner)
     if display:
-        span.tags = [t[2] for t in find_tags(inner)]
+        found = find_tags(inner)
+        span.tags = [t[2] for t in found]
+        span.tag_starred = [t[3] for t in found]
         m = EQNO_RE.search(inner)
         if m:
             span.tags.append(m.group(2).strip())
+            span.tag_starred.append(False)
         span.labels = LABEL_RE.findall(inner)
         base = env.rstrip("*")
         if base in WHOLE_ENVS or base in ROW_ENVS:
             # one number per row of align/gather (one for equation/multline): its own \tag, else
             # LaTeX's next number unless the row has \nonumber (a starred environment numbers none)
             for row in ([inner] if base in WHOLE_ENVS else top_rows(inner)):
-                tags = [t[2] for t in find_tags(row)] + [e.group(2).strip() for e in [EQNO_RE.search(row)] if e]
-                if tags:
-                    span.rows.append((LABEL_RE.findall(row), tags[0]))
+                tagged = find_tags(row)
+                eqno = EQNO_RE.search(row)
+                if tagged:
+                    span.rows.append((LABEL_RE.findall(row), (tagged[0][2], tagged[0][3])))
+                elif eqno:
+                    span.rows.append((LABEL_RE.findall(row), (eqno.group(2).strip(), False)))
                 elif not env.endswith("*") and row.strip() and not NONUMBER_RE.search(row):
                     span.rows.append((LABEL_RE.findall(row), None))
             span.numbered = any(tag is None for _labels, tag in span.rows)

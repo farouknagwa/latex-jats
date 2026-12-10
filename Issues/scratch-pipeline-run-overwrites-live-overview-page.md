@@ -1,5 +1,7 @@
 # A scratch pipeline run overwrites the live overview page
 
+**Closed 2026-12-07.** `overview_dir()`: `LATEX_JATS_OVERVIEW` wins; else a scratch `LATEX_JATS_OUTPUT` writes `…/20_overview` next to that folder; unset both → `data/20_overview`.
+
 **Summary.** A pipeline run against a scratch output folder (`LATEX_JATS_OUTPUT` set to a test folder) still writes the overview page to the live location `data/20_overview/index.html`. The live page then lists only the scratch papers until `overview.py` is run again on the real output.
 
 ## What happens

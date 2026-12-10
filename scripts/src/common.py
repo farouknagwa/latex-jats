@@ -44,7 +44,22 @@ STAGE_DIRS = {  # one numbered folder per pipeline stage, in pipeline order (20_
     "cost": "18_cost",
     "preview": "19_preview",
 }
-OVERVIEW_DIR = Path(os.environ.get("LATEX_JATS_OVERVIEW", DATA_DIR / "20_overview"))  # override for tests only
+def overview_dir() -> Path:
+    """Where overview.py writes index.html.
+
+    LATEX_JATS_OVERVIEW wins. Else a scratch LATEX_JATS_OUTPUT writes next to that
+    folder (not into the live data/20_overview). Unset both: data/20_overview.
+    """
+    env = os.environ.get("LATEX_JATS_OVERVIEW")
+    if env:
+        return Path(env)
+    out = os.environ.get("LATEX_JATS_OUTPUT")
+    if out:
+        return Path(out).parent / "20_overview"
+    return DATA_DIR / "20_overview"
+
+
+OVERVIEW_DIR = overview_dir()
 
 
 def status_file(paper_id: str) -> Path:

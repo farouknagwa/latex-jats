@@ -137,6 +137,8 @@ class HeadingCommand(BaseModel):
     starred: bool = False
     star_from_call: bool = False
     title_arg: bool = True
+    title_arg_n: int = Field(default=1, ge=1, le=8, description=(
+        "which mandatory argument is the title (1 = first). \\topic{label}{title} is 2."))
     short_arg: bool = False
     fixed_title: str = ""
     title_after_call: bool = False
@@ -1247,6 +1249,57 @@ def heading_coverage_info_rows(
     return info
 
 
+_HEADING_DEF_PREFIX = re.compile(
+    r"\\(?:(?:re)?(?:new|provide)command|DeclareRobustCommand|(?:g|e|x)?def|let)\s*$"
+)
+
+
+def non_heading_wrapper_problems(
+    row: NonHeadingCommand,
+    macros: list[MacroDef],
+    sty_macros: dict[str, Macro] | None = None,
+) -> list[str]:
+    """A command whose expansion is a heading wrapper cannot sit in non_heading_commands.
+
+    Discriminator: the produced sectioning command takes a title from this call's arguments,
+    or the expansion is only that heading call (fixed title, nothing else). An \\appendix that
+    \\def's \\section, or a generated list with extra material after the title, stays allowed.
+    """
+    table = {k: v for k, v in _model_macros_dict(macros).items() if k not in STANDARD_HEADINGS}
+    for k, v in (sty_macros or {}).items():
+        if k not in STANDARD_HEADINGS and k not in table:
+            table[k] = v
+    mac = table.get(row.name)
+    if mac is None:
+        return []
+    mand = max(0, int(mac.nargs or 0) - (1 if mac.default is not None else 0))
+    groups = "".join("{ARG" + "ABCDEFGH"[i] + "}" for i in range(min(mand, 8)))
+    got = expand_macros(f"\\{row.name}{groups}{{ZZTAIL}}", table, max_rounds=8)
+    m = HEADING_EXP_RE.search(got)
+    if not m:
+        return []
+    if _HEADING_DEF_PREFIX.search(got[:m.start()]):
+        return []
+    cmd = m.group(1)
+    rest = got[m.end():]
+    j = skip_ws(rest, 0)
+    if j < len(rest) and rest[j] == "*":
+        j += 1
+    _slot, i_slot = read_arg(rest, j, optional=True)
+    title, i_title = read_arg(rest, i_slot)
+    if title is None:
+        return []
+    if re.search(r"ARG[A-H]|ZZTAIL", title):
+        return [f"\\{row.name}: expands to a heading (\\{cmd}); list it in heading_commands, "
+                f"not non_heading_commands"]
+    before = got[:m.start()]
+    after = _strip_tail(rest[i_title:])
+    if not ws_norm(before) and not ws_norm(after):
+        return [f"\\{row.name}: expands to a heading (\\{cmd}); list it in heading_commands, "
+                f"not non_heading_commands"]
+    return []
+
+
 def check_non_heading_row(
     row: NonHeadingCommand,
     headings: list[HeadingCommand],
@@ -1254,6 +1307,8 @@ def check_non_heading_row(
     main_flat: str,
     local_texts: dict[str, str],
     loaded_stems: set[str],
+    macros: list[MacroDef] | None = None,
+    sty_macros: dict[str, Macro] | None = None,
 ) -> list[str]:
     problems = check_verbatim_containment(row, main_flat, local_texts, loaded_stems)
     if row.name in STANDARD_HEADINGS:
@@ -1267,6 +1322,8 @@ def check_non_heading_row(
         problems.append(f"\\{row.name}: reason other requires a note")
     if "\n" in (row.note or ""):
         problems.append(f"\\{row.name}: note must be one line")
+    if macros is not None:
+        problems += non_heading_wrapper_problems(row, macros, sty_macros)
     return problems
 
 
@@ -1585,8 +1642,8 @@ def _zzshort_landing(h: HeadingCommand, mac: Macro, table: dict[str, Macro], cla
 
 def heading_field_problems(h: HeadingCommand, macros: list[MacroDef], sites: list[Site],
                            sty_macros: dict[str, Macro] | None = None) -> list[str]:
-    """Every field of a heading row (nargs, default, starred, star_from_call, title_arg, short_arg,
-    fixed_title, title_after_call, prefix, suffix, runs_appendix, startsection_level) against code's
+    """Every field of a heading row (nargs, default, starred, star_from_call, title_arg, title_arg_n,
+    short_arg, fixed_title, title_after_call, prefix, suffix, runs_appendix, startsection_level) against code's
     expansion of the verified definition with probe arguments. A row code cannot read fails loudly."""
     if h.origin == "class-knowledge" or not (h.source or "").strip():
         return []
@@ -1655,13 +1712,21 @@ def heading_field_problems(h: HeadingCommand, macros: list[MacroDef], sites: lis
     if not exp_sfc and bool(h.starred) != star:
         probs.append(f"{lab}: starred {h.starred} but the expansion gives \\{cmd}{'*' if star else ''}")
     if kind == "arg":
+        if int(h.title_arg_n or 1) != 1:
+            probs.append(f"{lab}: the title is the first mandatory argument: title_arg_n must be 1")
         if not h.title_arg or h.title_after_call or (h.fixed_title or "").strip():
             probs.append(f"{lab}: the title is the first mandatory argument: title_arg true, title_after_call "
                          f"false, fixed_title empty")
     elif kind == "other-arg":
-        probs.append(f"{lab}: the title of \\{cmd} is not the command's first mandatory argument "
-                     f"({title.strip()!r}); the heading finder reads the first mandatory argument as the title, "
-                     f"so this command is not supported")
+        want = int(h.title_arg_n or 1)
+        letter = "ABCDEFGH"[want - 1] if 1 <= want <= 8 else ""
+        if letter and f"ARG{letter}" in (title or ""):
+            if not h.title_arg or h.title_after_call or (h.fixed_title or "").strip():
+                probs.append(f"{lab}: the title is mandatory argument {want}: title_arg true, "
+                             f"title_arg_n {want}, title_after_call false, fixed_title empty")
+        else:
+            probs.append(f"{lab}: the title of \\{cmd} is not mandatory argument {want} "
+                         f"({title.strip()!r})")
     elif kind == "after":
         if mand > 0:
             probs.append(f"{lab}: the title comes after the command's own {mand} argument(s); the heading finder "
@@ -2379,7 +2444,10 @@ def run_digest(pid: str, model: str, thinking: str, update: bool) -> int:
                         | {_strip_name(x.name) for x in collected_ext if x.what == "environment"})
         body_cov = body_coverage_problems(b_cmds, b_envs, covered_cmds, covered_envs)
         for nh in collected_non_h:
-            p = check_non_heading_row(nh, collected_headings, sites, flat, local_texts, loaded_stems)
+            p = check_non_heading_row(
+                nh, collected_headings, sites, flat, local_texts, loaded_stems,
+                macros=collected_macros, sty_macros=sty_acc,
+            )
             if p:
                 outp["non_heading:" + nh.name] = p
         for idx, u in enumerate(collected_unres):

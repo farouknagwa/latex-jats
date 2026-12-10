@@ -44,6 +44,15 @@ class LayoutTest(unittest.TestCase):
             self.assertFalse(old.exists())
             self.assertFalse((dest / "macros.json").exists())
 
+    def test_overview_dir_follows_scratch_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "scratch" / "output"
+            env = {"LATEX_JATS_OUTPUT": str(out), "LATEX_JATS_OVERVIEW": ""}
+            with mock.patch.dict("os.environ", env, clear=False):
+                self.assertEqual(common.overview_dir(), Path(tmp) / "scratch" / "20_overview")
+            with mock.patch.dict("os.environ", {"LATEX_JATS_OVERVIEW": str(Path(tmp) / "ov")}, clear=False):
+                self.assertEqual(common.overview_dir(), Path(tmp) / "ov")
+
 
 if __name__ == "__main__":
     unittest.main()

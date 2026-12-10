@@ -364,6 +364,24 @@ def m_move_footnote(root, rnd):
     return f"moved footnote xref {x.get('rid')}"
 
 
+def m_reorder_caption_words(root, rnd):
+    """Swap two words inside one caption; CHK-02 sequence (not the bag) must catch it."""
+    nodes = []
+    for c in root.findall(".//{*}caption"):
+        for el in [c] + list(c.iter()):
+            if el.text and len(el.text.split()) >= 3:
+                w = el.text.split()
+                if w[0] != w[-1]:
+                    nodes.append(el)
+    if not nodes:
+        return False
+    el = rnd.choice(nodes)
+    w = el.text.split()
+    w[0], w[-1] = w[-1], w[0]
+    el.text = " ".join(w)
+    return "reordered caption words"
+
+
 def m_drop_caption_word(root, rnd):
     caps = [c for c in root.findall(".//{*}caption")
             if "".join(c.itertext()).split()]
@@ -901,6 +919,7 @@ EXPECTED_CATCHER = {
     "swap author order": "authors",
     "move a footnote marker": "footnotes",
     "drop-caption-word": "CHK-04 float_units (caption)",
+    "reorder-caption-words": "CHK-02 order (caption sequence)",
     "drop-panel-label": "CHK-04 float_units (panel labels)",
     "alter-page": "printed / pdf_labels",
     "swap-footnote-label": "footnotes",
@@ -949,6 +968,7 @@ MUTS = [
     ("swap author order", m_swap_authors),
     ("move a footnote marker", m_move_footnote),
     ("drop-caption-word", m_drop_caption_word),
+    ("reorder-caption-words", m_reorder_caption_words),
     ("drop-panel-label", m_drop_panel_label),
     ("alter-page", m_alter_page),
     ("swap-footnote-label", m_swap_footnote_label),

@@ -1,5 +1,7 @@
 # Crossref throttling when several papers run in parallel
 
+**Closed 2026-12-07.** `doi.query` takes the shared ledger flock (`_locked` / `_lock_file`) around the HTTP GET only; backoff `sleep` stays outside the lock. Parallel processes serialize Crossref requests.
+
 **Summary.** When several papers are converted at the same time, each in its own `pipeline.py` run, their `doi` stages query Crossref together. Crossref then answers some queries with HTTP 429 (Too Many Requests), even after the stage's own retries, and those references are built without their DOI until the DOI stage runs again. Nothing is lost and the failure is reported loudly, but the first output misses DOIs it would otherwise have.
 
 ## What happens

@@ -43,9 +43,12 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from src.common import rel, read_json, stage_dir, write_json  # noqa: E402
+from src.common import SCRIPTS_DIR, rel, read_json, stage_dir, write_json  # noqa: E402
 from src.config import CONFIG, workers_for  # noqa: E402
+from src.ledger import _lock_file, _locked  # noqa: E402
 from src.parallel import ordered_map  # noqa: E402
+
+_CROSSREF_LOCK = _lock_file(SCRIPTS_DIR / "crossref-api")
 
 CFG = CONFIG.get("crossref", {})
 CACHE_FORMAT = 2  # entries without this (old single-pick cache) are asked again
@@ -127,6 +130,15 @@ def ref_fields(ref: dict) -> tuple[str, str, bool, bool]:
     return (get("source") if book else title), get("year"), has, book
 
 
+def ref_journal(ref: dict) -> str:
+    """The reference's container name (`source`: journal, proceedings, book series)."""
+    e = ref.get("element") or {}
+    if e:
+        return str(e.get("source") or "")
+    segs = ref.get("segments") or []
+    return next((s["text"] for s in segs if s.get("field") == "source" and s.get("text", "").strip()), "")
+
+
 def ref_surnames(ref: dict) -> list[str]:
     """The reference's author (else editor) surnames and group authors, for the author rule."""
     e = ref.get("element") or {}
@@ -192,7 +204,8 @@ def backoff_seconds(attempt: int, error: Exception) -> float:
 
 
 def query(text: str) -> list[dict]:
-    q = {"query.bibliographic": text[:500], "rows": str(CFG.get("rows", 5)), "select": "DOI,title,issued,type,score,author"}
+    q = {"query.bibliographic": text[:500], "rows": str(CFG.get("rows", 5)),
+         "select": "DOI,title,issued,type,score,author,container-title"}
     if CFG.get("mailto"):
         q["mailto"] = CFG["mailto"]
     req = urllib.request.Request("https://api.crossref.org/works?" + urllib.parse.urlencode(q),
@@ -200,8 +213,9 @@ def query(text: str) -> list[dict]:
     attempts = max(1, int(CFG.get("max_attempts", 6)))
     for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(req, timeout=CFG.get("timeout_seconds", 20)) as r:
-                return json.loads(r.read().decode("utf-8"))["message"]["items"]
+            with _locked(_CROSSREF_LOCK):
+                with urllib.request.urlopen(req, timeout=CFG.get("timeout_seconds", 20)) as r:
+                    return json.loads(r.read().decode("utf-8"))["message"]["items"]
         except Exception as error:  # noqa: BLE001  (classified by transient(); anything else is raised at once)
             if not transient(error) or attempt == attempts - 1:
                 error.crossref_attempts = attempt + 1  # recorded with the error in doi.json
@@ -217,7 +231,8 @@ def candidates(items: list[dict]) -> list[dict]:
         parts = (it.get("issued") or {}).get("date-parts") or [[None]]
         out.append({"doi": it.get("DOI"), "title": " ".join(it.get("title") or []),
                     "year": str((parts[0] or [None])[0] or ""), "type": it.get("type") or "",
-                    "authors": [a.get("family") or a.get("name") or "" for a in it.get("author") or []]})
+                    "authors": [a.get("family") or a.get("name") or "" for a in it.get("author") or []],
+                    "container": " ".join(it.get("container-title") or [])})
     return out
 
 
@@ -228,10 +243,12 @@ def type_ok(ctype: str, book: bool) -> bool:
 
 
 def pick(items: list[dict], title: str, year: str, book: bool = False,
-         surnames: list[str] | None = None) -> dict | None:
+         surnames: list[str] | None = None, journal: str | None = None) -> dict | None:
     """First candidate whose title is the reference title (exact after match_key), year +-1, type fits,
     and authors agree (review 2026-12-02 design gap: title, year and type only matched any work of
     that title). With no reference year the authors must confirm the match.
+    When crossref.require_journal is true, a present journal name on both sides must match;
+    an empty side is skipped (not a reject).
 
     `items` are raw Crossref items or cached candidates()."""
     cands = candidates(items) if any("DOI" in it for it in items) else items
@@ -254,13 +271,19 @@ def pick(items: list[dict], title: str, year: str, book: bool = False,
             continue
         if not re.match(r"\d{4}", year or "") and not (surnames and authors and authors_agree(surnames, authors)):
             continue  # no year to check: only an author match confirms the title
+        if CFG.get("require_journal"):
+            want_j = match_key(journal or "")
+            got_j = match_key(c.get("container") or "")
+            if want_j and got_j and want_j != got_j:
+                continue
         return {"doi": c["doi"], "title": c["title"], "year": y, "type": c.get("type") or "", "similarity": round(sim, 3)}
     return None
 
 
-def judge(entry: dict, year: str, book: bool, surnames: list[str] | None = None) -> dict:
+def judge(entry: dict, year: str, book: bool, surnames: list[str] | None = None,
+          journal: str = "") -> dict:
     """Re-apply the current rules to a cached entry's candidates."""
-    hit = pick(entry.get("candidates") or [], entry["query_title"], year, book, surnames)
+    hit = pick(entry.get("candidates") or [], entry["query_title"], year, book, surnames, journal)
     keep = {k: entry[k] for k in ("format", "query_title", "query_text", "book", "candidates") if k in entry}
     return {**keep, **(hit or {"doi": None})}
 
@@ -292,17 +315,17 @@ def main() -> int:
             old = next((v for v in cache.values() if v.get("query_title") == title and not v.get("error")), {})
         if (old.get("format") == CACHE_FORMAT and old.get("query_title") == title and old.get("query_text") == text
                 and not old.get("error")):
-            new_cache[key] = judge(old, year, book, ref_surnames(ref))
+            new_cache[key] = judge(old, year, book, ref_surnames(ref), ref_journal(ref))
             found += bool(new_cache[key].get("doi"))
             continue
-        todo.append((key, text, title, year, book, ref_surnames(ref)))
+        todo.append((key, text, title, year, book, ref_surnames(ref), ref_journal(ref)))
 
     def one(job):
-        key, text, title, year, book, surnames = job
+        key, text, title, year, book, surnames, journal = job
         base = {"format": CACHE_FORMAT, "query_title": title, "query_text": text, "book": book}
         try:
             cands = candidates(query(text))
-            return judge({**base, "candidates": cands}, year, book, surnames)
+            return judge({**base, "candidates": cands}, year, book, surnames, journal)
         except Exception as error:  # noqa: BLE001  (network: the paper still builds without DOIs)
             tries = getattr(error, "crossref_attempts", 1)
             return {**base, "doi": None, "error": f"{type(error).__name__}: {error}"

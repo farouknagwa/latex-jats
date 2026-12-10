@@ -30,6 +30,8 @@ from latex_digest import (  # noqa: E402
 
 APPENDIX_SRC = r"\renewcommand{\appendix}{\setcounter{section}{0}\def\section{Y}}"
 FOO_SRC = r"\def\foo{\section*{X}}"
+TOPIC_SRC = r"\providecommand{\topic}[2][]{\section{#2}}"
+TOC_SRC = r"\newcommand{\mytoc}{\section*{Contents}\@starttoc{toc}}"
 
 
 class TestReachedNames(unittest.TestCase):
@@ -211,6 +213,62 @@ class TestNonHeadingCommands(unittest.TestCase):
         )
         p = check_non_heading_row(row, [], sites, flat, {}, set())
         self.assertTrue(any("cannot list a standard heading name" in x for x in p), p)
+
+    def test_topic_wrapper_cannot_be_non_heading(self):
+        """Title from a call argument (authorheads \\topic) is a heading, not non_heading."""
+        flat = (
+            r"\documentclass{article}" + TOPIC_SRC
+            + r"\begin{document}\topic[nets]{Adversarial nets}\end{document}"
+        )
+        sites = locate_all(flat, {})
+        m = MacroDef(
+            name="topic", kind="providecommand", nargs=2, default="",
+            body=r"\section{#2}", source=TOPIC_SRC, location="main_flat.tex preamble",
+        )
+        row = NonHeadingCommand(
+            name="topic", source=TOPIC_SRC, reason="other",
+            location="main_flat.tex preamble",
+            note="Title is in parameter #2 rather than #1",
+        )
+        p = check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m])
+        self.assertTrue(any("list it in heading_commands" in x for x in p), p)
+
+    def test_fixed_title_wrapper_cannot_be_non_heading(self):
+        flat = r"\documentclass{article}" + FOO_SRC + r"\begin{document}\foo\end{document}"
+        sites = locate_all(flat, {})
+        m = MacroDef(name="foo", kind="def", nargs=0, body=r"\section*{X}",
+                     source=FOO_SRC, location="main_flat.tex preamble")
+        row = NonHeadingCommand(
+            name="foo", source=FOO_SRC, reason="other",
+            location="main_flat.tex preamble", note="looks like a heading",
+        )
+        p = check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m])
+        self.assertTrue(any("list it in heading_commands" in x for x in p), p)
+
+    def test_generated_list_with_extra_material_stays_non_heading(self):
+        flat = r"\documentclass{article}" + TOC_SRC + r"\begin{document}\mytoc\end{document}"
+        sites = locate_all(flat, {})
+        m = MacroDef(
+            name="mytoc", kind="newcommand", nargs=0,
+            body=r"\section*{Contents}\@starttoc{toc}",
+            source=TOC_SRC, location="main_flat.tex preamble",
+        )
+        row = NonHeadingCommand(
+            name="mytoc", source=TOC_SRC, reason="generated_list",
+            location="main_flat.tex preamble",
+        )
+        p = check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m])
+        self.assertEqual(p, [])
+
+    def test_appendix_def_section_stays_non_heading_with_macros(self):
+        flat, m = self._appendix_doc()
+        sites = locate_all(flat, {})
+        row = NonHeadingCommand(
+            name="appendix", source=APPENDIX_SRC, reason="changes_state_only",
+            location="main_flat.tex preamble",
+        )
+        p = check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m])
+        self.assertEqual(p, [])
 
     def test_name_in_both_lists_is_hard(self):
         flat, _m = self._appendix_doc()

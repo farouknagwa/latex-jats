@@ -542,6 +542,17 @@ class Chk08FootnotesIdentity(unittest.TestCase):
         self.assertEqual(pl.title_labels, [])
         self.assertEqual(pl.main_labels, [])
 
+    def test_footnote_optional_nonzero_mark_is_kept(self):
+        from src.float_counters import footnote_label_plan
+        tex = (
+            r"\documentclass{article}"
+            r"\begin{document}\maketitle"
+            r"Hello.\footnote[9]{Probe note.}"
+            r"\end{document}"
+        )
+        pl = footnote_label_plan(tex)
+        self.assertEqual(pl.main_labels, ["9"])
+
 
 class Chk08LabelWarn(unittest.TestCase):
     def test_label_mismatch_is_warn_not_fail(self):

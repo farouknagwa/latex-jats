@@ -1939,7 +1939,126 @@ def _source_panel_labels(unit_body: str, env: str = "") -> list[str]:
         mark = canonical_panel(panel_plain(inner))
         if is_panel_marker(mark):
             labels.append(mark)
+    if labels:
+        return labels
+    return _source_tabular_panel_labels(unit_body)
+
+
+_DOTS_CELL_RE = re.compile(r"^\\(?:l?dots|cdots|ldots|dotsb|dotsc|dotsi|dotsm)\*?$|^\.{2,}$|^…$")
+_TABULAR_ENV_RE = re.compile(r"\\begin\{(tabular\*?|tabularx|longtable|tabulary)\}")
+_FIGURE_ENV_AT_RE = re.compile(r"\\begin\{((?:wrap|sideways)?figure\*?)\}")
+_WORD3_RE = re.compile(r"[A-Za-z]{3,}")
+
+
+def _pos_in_figure(text: str, pos: int) -> bool:
+    for m in _FIGURE_ENV_AT_RE.finditer(text):
+        e = _find_env_end(text, m.group(1), m.start())
+        if m.start() <= pos < e:
+            return True
+    return False
+
+
+def _is_panel_grid_inner(inner: str) -> bool:
+    """True when a tabular body (colspec already stripped) is only images + markers + dots."""
+    imgs = re.findall(r"\\includegraphics\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}", inner)
+    leftover = re.sub(r"\\includegraphics\s*(?:\[[^\]]*\])?\s*\{[^}]*\}", " ", inner)
+    leftover = re.sub(r"\\(?:l?dots|cdots|ldots|dotsb|dotsc|dotsi|dotsm)(?![A-Za-z])", " ", leftover)
+    leftover = re.sub(
+        r"\\(?:centering|hfill|hline|toprule|midrule|bottomrule|quad|qquad|vspace|hspace"
+        r"|small|large|Large)\*?(?:\s*\[[^\]]*\])?(?:\s*\{[^}]*\})?",
+        " ", leftover,
+    )
+    leftover = re.sub(r"\\(?:caption|label)\s*\{[^}]*\}", " ", leftover)
+    leftover = re.sub(r"[&\\\\]+", " ", leftover)
+    leftover = re.sub(r"\([A-Za-z]\)|[A-Za-z]\)|\.{3}|…", " ", leftover)
+    leftover = re.sub(r"[{}|*@!<>=\[\]]+", " ", leftover)
+    leftover = re.sub(r"\s+", " ", leftover).strip()
+    return len(imgs) >= 2 and not _WORD3_RE.findall(leftover)
+
+
+def _panel_labels_from_tex_tabular(inner: str) -> list[str]:
+    """Walker-style pairing of image cells with same-column/same-cell markers. No invented letters."""
+    from src.layout import canonical_panel, is_panel_marker, panel_plain
+
+    rows = re.split(r"\\\\", inner)
+    grid: list[list[tuple[str, str]]] = []
+    n_img = 0
+    for row in rows:
+        if not row.strip():
+            continue
+        kinds: list[tuple[str, str]] = []
+        for cell in row.split("&"):
+            if re.search(r"\\includegraphics\b", cell):
+                leftover = re.sub(r"\\includegraphics\s*(?:\[[^\]]*\])?\s*\{[^}]*\}", " ", cell)
+                leftover = canonical_panel(panel_plain(leftover))
+                mark = leftover if is_panel_marker(leftover) else ""
+                kinds.append(("image", mark))
+                n_img += 1
+                continue
+            plain = canonical_panel(panel_plain(cell))
+            raw_plain = panel_plain(cell).strip()
+            if is_panel_marker(plain) or is_panel_marker(raw_plain):
+                kinds.append(("marker", plain if is_panel_marker(plain) else raw_plain))
+            elif not raw_plain or _DOTS_CELL_RE.fullmatch(raw_plain) or _DOTS_CELL_RE.fullmatch(plain):
+                kinds.append(("dots" if raw_plain else "empty", ""))
+            elif _WORD3_RE.search(raw_plain):
+                return []
+            else:
+                kinds.append(("empty", ""))
+        if kinds:
+            grid.append(kinds)
+    if n_img < 2 or not grid:
+        return []
+    images: list[tuple[int, int, str]] = []
+    markers: dict[tuple[int, int], str] = {}
+    for r, row in enumerate(grid):
+        for c, (kind, mark) in enumerate(row):
+            if kind == "image":
+                images.append((r, c, mark))
+            elif kind == "marker" and mark:
+                markers[(r, c)] = mark
+    used: set[tuple[int, int]] = set()
+    out = []
+    for r, c, mark in images:
+        lab = mark
+        if not lab:
+            cands = [(rr, cc) for (rr, cc) in markers if cc == c and (rr, cc) not in used and rr != r]
+            cands.sort(key=lambda x: (0 if x[0] > r else 1, abs(x[0] - r)))
+            if cands:
+                lab = markers[cands[0]]
+                used.add(cands[0])
+        out.append(lab or "")
+    return out if any(out) else []
+
+
+def _source_tabular_panel_labels(unit_body: str) -> list[str]:
+    from src.texutil import read_arg
+
+    labels: list[str] = []
+    i = 0
+    while True:
+        m = re.search(r"\\begin\{(tabular\*?|tabularx|tabulary|array)\}", unit_body[i:])
+        if not m:
+            break
+        env = m.group(1)
+        e = _find_env_end(unit_body, env, i + m.start())
+        inner = re.sub(r"\\end\s*\{" + re.escape(env) + r"\}\s*$", "", unit_body[i + m.end():e])
+        j = 0
+        opt, k = read_arg(inner, 0, optional=True)
+        if opt is not None:
+            j = k
+        col, k = read_arg(inner, j)
+        if col is not None:
+            inner = inner[k:]
+        labs = _panel_labels_from_tex_tabular(inner)
+        if labs:
+            labels.extend(labs)
+        i = e
     return labels
+
+
+def _skip_figure_panel_tabular(text: str, start: int, inner: str) -> bool:
+    return _pos_in_figure(text, start) and _is_panel_grid_inner(inner)
 
 
 def _xml_panel_labels(el) -> list[str]:
@@ -2211,6 +2330,8 @@ def _source_table_cell_bag(flat_tex: str) -> Counter:
             _, j = read_arg(body, j)
         _, j = read_arg(body, j)
         body = _longtable_body_keep(body[j:])
+        if _pos_in_figure(text, m.start()) and _is_panel_grid_inner(body):
+            continue
         body = re.sub(
             r"\\(?:hline|toprule|midrule|bottomrule|cline\s*\{[^}]*\}|addlinespace)\*?",
             " ",
@@ -2260,6 +2381,8 @@ def _source_table_cell_sigs(flat_tex: str) -> list[str]:
             _, j = read_arg(body, j)
         _, j = read_arg(body, j)
         body = _longtable_body_keep(body[j:])
+        if _pos_in_figure(text, m.start()) and _is_panel_grid_inner(body):
+            continue
         body = re.sub(
             r"\\(?:hline|toprule|midrule|bottomrule|cline\s*\{[^}]*\}|addlinespace)\*?",
             " ",
@@ -2297,6 +2420,8 @@ def _source_table_word_seqs(flat_tex: str) -> list[list[str]]:
         _, j = read_arg(body, j, optional=True)
         _, j = read_arg(body, j)
         body = _longtable_body_keep(body[j:])
+        if _pos_in_figure(text, m.start()) and _is_panel_grid_inner(body):
+            continue
         body = re.sub(r"\\(?:hline|toprule|midrule|bottomrule|addlinespace)\*?(?:\[[^\]]*\])?"
                       r"|\\cline\s*\{[^}]*\}|\\cmidrule\s*(?:\[[^\]]*\])?\s*(?:\([^)]*\))?\s*\{[^}]*\}", " ", body)
         body = re.sub(r"\\multirow\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*(?:\[[^\]]*\])?", " ", body)
@@ -2934,14 +3059,13 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
 
     xml_labs_ordered: list[str] = []
     if root is not None:
-        body = root.find(".//{*}body")
-        scope = body if body is not None else root
-        for el in scope.iter():
+        for el in root.iter():
             if not isinstance(el.tag, str):
                 continue
             if _local(el.tag) != "disp-formula":
                 continue
-            if any(_local(a) in ("fig", "table-wrap") for a in el.iterancestors() if isinstance(a.tag, str)):
+            if any(_local(a) in ("fig", "table-wrap", "ref-list")
+                   for a in el.iterancestors() if isinstance(a.tag, str)):
                 continue
             xml_labs_ordered.append(el.get("id") or "")
 
@@ -2962,11 +3086,15 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
     xml_proj_ids: list[str] = []
     missing_labs: list[str] = []
     pool = list(xml_labs_ordered)
+    xml_lab_set = set(xml_labs_ordered)
     for lab in src_labs:
         hit = None
         prefer = lab_to_id.get(lab)
         if prefer and prefer in pool:
             hit = prefer
+        elif prefer and prefer in xml_lab_set:
+            # A second \\label on the same align/disp-formula (one XML id, two source labels).
+            continue
         if hit is None:
             hit = next(
                 (x for x in pool if x == lab or x.endswith("-" + lab) or x.endswith(lab)),
@@ -2982,12 +3110,12 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
     xml_order_ids = [x for x in xml_labs_ordered if x in mapped_set]
     d_main = _seq_source_deletions(xml_proj_ids, xml_order_ids)
     by_seg["main"] = d_main
-    # Labels present in source display envs but absent from walk/XML are not gated here
-    # (untagged/starred or non-disp registration); order only among successfully mapped ids.
+    # A source display \\label with no matching disp-formula id (body or app) is an error:
+    # the equation was dropped or never registered, so order among mapped ids is not enough.
     if missing_labs:
         by_seg["main_unmapped_labels"] = len(missing_labs)
 
-    # float caption bag (enriched pairing)
+    # float caption bag (enriched pairing); same-bag captions also compared as sequences
     src_units = _source_float_units(flat_tex)
     xml_units = _xml_float_units(root)
     pairs = _pair_float_units(src_units, xml_units, xref_ids_for(None, labels)["label"])
@@ -3006,13 +3134,16 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
         x = xml_units[j]
         bag_miss = Counter(s["cap_words"]) - Counter(x["cap_words"])
         n = sum(bag_miss.values())
+        if n == 0:
+            n = _seq_source_deletions(s["cap_words"], x["cap_words"])
         by_seg[f"float:caption{i}"] = n
         if n:
             d_float += n
             details.append({"src_i": i, "xml_id": x.get("id"), "miss_n": n,
                             "miss": dict(bag_miss.most_common(8)), "how": how})
 
-    total = d_prose + d_ack + d_main + d_float + by_seg["formula_order"] + by_seg["algorithm"]
+    unmapped_n = len(missing_labs)
+    total = d_prose + d_ack + d_main + d_float + by_seg["formula_order"] + by_seg["algorithm"] + unmapped_n
     problems = total > 0 or unpaired > 0 or bool(crashed)
     if crashed:  # not compared is not passed, in every mode
         level, ok = "error", False
@@ -3041,6 +3172,7 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
             "unpaired_captions": unpaired,
             "details": details[:15],
             "shadow": shadow,
+            "missing_labs": missing_labs[:20],
         },
     }
 
@@ -4299,29 +4431,6 @@ def check_funding_ack(root, flat_tex: str = "", *, shadow: bool = False) -> dict
             "shadow": shadow,
         },
     }
-
-
-def independent_formula_count(flat_tex: str) -> dict:
-    """CHK-12 helper: independent regex counter for display + inline math (excl. comments/iffalse)."""
-    from src.texutil import drop_dead_code
-    text = drop_dead_code(flat_tex or "")
-    # display: \[ \]  $$ $$  equation* etc.
-    disp = 0
-    disp += len(re.findall(r"\\\[", text))
-    disp += len(re.findall(r"\$\$", text)) // 2
-    for env in ("equation", "align", "gather", "multline", "flalign", "eqnarray", "displaymath"):
-        disp += len(re.findall(rf"\\begin\{{{env}\*?\}}", text))
-    # inline: single $...$ and \( \)
-    # rough: count \( and odd-$ pairs after removing $$ and displays
-    stripped = re.sub(r"\$\$.*?\$\$", " ", text, flags=re.S)
-    stripped = re.sub(r"\\\[.*?\\\]", " ", stripped, flags=re.S)
-    for env in ("equation", "align", "gather", "multline", "flalign", "eqnarray", "displaymath"):
-        stripped = re.sub(rf"\\begin\{{{env}\*?\}}.*?\\end\{{{env}\*?\}}", " ", stripped, flags=re.S)
-    inl = len(re.findall(r"\\\(", stripped))
-    # single-dollar inlines
-    dollars = re.findall(r"(?<!\$)\$(?!\$)", stripped)
-    inl += len(dollars) // 2
-    return {"display": disp, "inline": inl, "total": disp + inl}
 
 
 def build_integrity_report(

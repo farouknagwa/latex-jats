@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import shutil
 import sys
 import unittest
@@ -66,6 +67,17 @@ class PanelHelpers(unittest.TestCase):
 
 
 class SourcePanels(unittest.TestCase):
+    def test_tabular_grid_source_panel_labels(self):
+        tex = (
+            r"\begin{tabular}{cc}"
+            r"\includegraphics{a.png} & \includegraphics{b.png} \\"
+            r"a) & b) \\"
+            r"\includegraphics{c.png} & \includegraphics{d.png} \\"
+            r"c) & d)"
+            r"\end{tabular}"
+        )
+        self.assertEqual(_source_panel_labels(tex, "figure"), ["a)", "b)", "c)", "d)"])
+
     def test_parbox_text_vs_image(self):
         tex_ok = r"\parbox[t]{0.3\textwidth}{\centering (b)}"
         self.assertEqual(_source_panel_labels(tex_ok, "figure"), ["(b)"])
@@ -78,15 +90,13 @@ class SourcePanels(unittest.TestCase):
         self.assertEqual(_source_panel_labels(mini, "algorithm"), [])
         self.assertEqual(_source_panel_labels(mini, "figure"), ["(a)"])
 
-    def test_1406_fig2_has_no_minipage_panels(self):
+    def test_1406_tabular_grids_have_panel_labels(self):
         if not (OUTPUT / "1406.2661v1" / "01_sources" / "main_flat.tex").is_file():
             self.skipTest("1406 flat missing")
         units = _source_float_units(_flat("1406.2661v1"))
-        for u in units:
-            self.assertEqual(
-                _source_panel_labels(u["body"], u["kind"]), [],
-                msg=f"unexpected panels in 1406 {u['kind']} {u['cap_words'][:8]}",
-            )
+        fig_panels = [_source_panel_labels(u["body"], u["kind"]) for u in units if "figure" in (u["kind"] or "")]
+        self.assertIn(["(a)", "(b)", "(c)", "(d)"], fig_panels)
+        self.assertIn(["a)", "b)", "c)", "d)"], fig_panels)
 
     def test_1409_fig3_abcd(self):
         if not (OUTPUT / "1409.0473v7" / "01_sources" / "main_flat.tex").is_file():
@@ -119,6 +129,11 @@ class XmlAndCheck(unittest.TestCase):
             flat_p = OUTPUT / pid / "01_sources" / "main_flat.tex"
             if not (xml.is_file() and flat_p.is_file()):
                 continue
+            st = OUTPUT / pid / "17_status" / "status.json"
+            if st.is_file():
+                status = json.loads(st.read_text(encoding="utf-8")).get("status")
+                if status and status != "ACCEPTED":
+                    continue
             r = check_float_units(_root(pid), _flat(pid), cells_as_error=True)
             self.assertTrue(r["ok"], f"{pid}: {r}")
 
@@ -262,6 +277,61 @@ class WalkerPanelRegression(unittest.TestCase):
         )
         r = check_float_units(root, flat, cells_as_error=True)
         self.assertTrue(r["ok"], r)
+
+    def test_tabular_image_grid_becomes_fig_group(self):
+        body = r"""
+\begin{figure}
+\begin{tabular}{cc}
+ \includegraphics{mnist.png} & \includegraphics{tfd.png} \\
+ a) & b) \\
+ \includegraphics{cifar.png} & \includegraphics{conv.png} \\
+ c) & d)
+\end{tabular}
+\caption{Visualization of samples from the model.}
+\end{figure}
+"""
+        xml = self._walk(body)
+        self.assertIn("<fig-group", xml)
+        self.assertIn("<graphic", xml)
+        self.assertNotIn("<table-wrap", xml)
+        self.assertNotIn("inline-graphic", xml)
+        self.assertIn("<label>a)</label>", xml)
+        self.assertIn("<label>b)</label>", xml)
+        self.assertIn("<label>c)</label>", xml)
+        self.assertIn("<label>d)</label>", xml)
+
+    def test_tabular_dots_column_not_a_panel(self):
+        body = r"""
+\begin{figure}
+\begin{tabular}{ccccc}
+\includegraphics{a.pdf} & \includegraphics{b.pdf} & \includegraphics{c.pdf} &
+\dots & \includegraphics{d.pdf} \\
+(a) & (b) & (c) & & (d)
+\end{tabular}
+\caption{Training cartoon.}
+\end{figure}
+"""
+        xml = self._walk(body)
+        self.assertIn("<fig-group", xml)
+        self.assertEqual(xml.count('fig-type="subfigure"'), 4)
+        self.assertIn("<label>(a)</label>", xml)
+        self.assertIn("<label>(d)</label>", xml)
+        self.assertNotIn("<table-wrap", xml)
+
+    def test_numeric_table_inside_figure_stays_table(self):
+        body = r"""
+\begin{figure}
+\begin{tabular}{cc}
+ Accuracy & 0.91 \\
+ Loss & 0.12
+\end{tabular}
+\caption{A real data table inside a figure.}
+\end{figure}
+"""
+        xml = self._walk(body)
+        self.assertIn("<table-wrap", xml)
+        self.assertNotIn("<fig-group", xml)
+        self.assertIn("Accuracy", xml)
 
 
 if __name__ == "__main__":

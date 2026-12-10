@@ -321,9 +321,11 @@ class HeadingFields(unittest.TestCase):
         self.assertTrue(any("startsection_level" in x for x in self.p(name="lvl", produces="new-level", startsection_level=3,
                                                                       title_after_call=True, star_from_call=True, source=lvl)))
 
-    def test_title_in_second_argument_is_not_supported(self):
-        p = self.p(name="topic", produces="section", nargs=2, source=r"\newcommand{\topic}[2]{\section{#2}}")
-        self.assertTrue(any("not supported" in x for x in p), p)
+    def test_title_in_second_argument_needs_title_arg_n(self):
+        src = r"\newcommand{\topic}[2]{\section{#2}}"
+        p = self.p(name="topic", produces="section", nargs=2, source=src)
+        self.assertTrue(any("mandatory argument 1" in x for x in p), p)
+        self.assertEqual(self.p(name="topic", produces="section", nargs=2, title_arg_n=2, source=src), [])
 
     def test_row_with_no_readable_definition_fails(self):
         p = d.heading_field_problems(HeadingCommand(name="ghost", produces="section", source=r"\titleclass{\ghost}{straight}"),

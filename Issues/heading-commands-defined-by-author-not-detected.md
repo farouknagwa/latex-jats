@@ -9,7 +9,7 @@
 - A heading command that is not in the standard list and is not listed in `heading_commands` is still missed. `structure` never sends it to the model, so it gets no decision about its level, role or printed number. Class-specific commands such as KOMA-Script's `\addsec`, `\addchap` and `\minisec`, or an extra level a local style file defines (for example `\subsubsubsection`) fall here unless the digest describes them. When the digest does list a class-knowledge row, code checks only that the named package is loaded and that its file is not in the archive; the row's meaning fields are not verified. The same miss holds for an author macro the digest failed to list.
 - The author's macros are expanded later, in `normalize`. By then the structure decisions are already fixed. A heading that was not in the finder's list may reach pandoc as a plain `\section{...}` (or similar) with no heading token, or may not be a heading to pandoc at all.
 
-This remaining case was traced by reading the code. No current sample paper uses a class-specific heading command that the digest does not list, so the exact XML such a heading produces has not been observed in the sample outputs.
+This remaining case was traced by reading the code. No current sample paper uses a class-specific heading command that the digest does not list, so the exact XML such a heading produces has not been observed in the sample outputs. A unit fixture (`test_heading_finder.FinderForms.test_class_knowledge_addsec_is_found`) shows that a `class-knowledge` row for KOMA `\addsec` with `package: scrartcl` is found; code still does not verify that row's meaning.
 
 ## When it happens
 

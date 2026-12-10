@@ -382,7 +382,6 @@ def build_payload(pages: list[str], page_nums: list[int], n_total: int,
 
 
 def words_in_order(title: str, text: str) -> bool:
-    words = re.findall(r"[a-z0-9]{1,}", letters_digits(title) and title.casefold() or "")
     words = [w for w in re.findall(r"[a-z0-9]+", (title or "").casefold()) if w]
     hay = letters_digits(text)
     pos = 0

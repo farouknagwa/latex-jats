@@ -137,6 +137,38 @@ class FinderForms(unittest.TestCase):
         self.assertEqual(old["headings"][0]["via"], "mysection")
         self.assertEqual(old["headings"][0]["prefix"], r"\clearpage")
 
+    def test_title_is_second_mandatory_argument(self):
+        flat = (
+            r"\documentclass{article}\newcommand{\topic}[2]{\section{#2}}"
+            r"\begin{document}\topic{gan}{Adversarial nets}\end{document}"
+        )
+        _, body, _ = split_document(flat)
+        digest = {"heading_commands": [{
+            "name": "topic", "produces": "section", "nargs": 2, "title_arg": True, "title_arg_n": 2,
+            "short_arg": False, "star_from_call": False,
+            "source": r"\newcommand{\topic}[2]{\section{#2}}",
+            "location": "main_flat.tex preamble",
+        }]}
+        rows = [r for r in find_headings(body, digest, flat=flat) if "command" in r]
+        topic = next(r for r in rows if r.get("via") == "topic")
+        self.assertEqual(topic["title"], "Adversarial nets")
+
+    def test_class_knowledge_addsec_is_found(self):
+        flat = (
+            r"\documentclass{scrartcl}\begin{document}\addsec{Unnumbered}\section{Numbered}\end{document}"
+        )
+        _, body, _ = split_document(flat)
+        digest = {"heading_commands": [{
+            "name": "addsec", "produces": "section", "nargs": 1, "title_arg": True,
+            "starred": True, "star_from_call": False, "origin": "class-knowledge",
+            "package": "scrartcl", "source": "", "reason": "KOMA-Script unnumbered section",
+        }]}
+        rows = [r for r in find_headings(body, digest, flat=flat) if "command" in r]
+        add = next(r for r in rows if r.get("via") == "addsec")
+        self.assertEqual(add["title"], "Unnumbered")
+        self.assertEqual(add["command"], "section")
+        self.assertTrue(add["starred"])
+
 
 class FrontAck(unittest.TestCase):
     def test_ack_spans_without_heading_commands_unchanged(self):

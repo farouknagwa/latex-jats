@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tarfile
 import unittest
@@ -180,6 +181,37 @@ class RealData(unittest.TestCase):
             flat = sources.resolve_toggles(flat)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+        # Fidelity-promise probes (theorem counters, minipage figure) are extra vs 1406 XML.
+        # This test is heading-command word identity with the original paper.
+        flat = re.sub(
+            r"\\numberwithin\{probelemma\}\{section\}\s*"
+            r"\\setcounter\{probelemma\}\{4\}\s*"
+            r"\\begin\{probelemma\}.*?\\end\{probelemma\}\s*"
+            r"\\begin\{probetheorem\}.*?\\end\{probetheorem\}\s*"
+            r"See Lemma~\\ref\{lem:probe-counter\} and Theorem~\\ref\{thm:probe-counter\}\.\s*",
+            "",
+            flat,
+            flags=re.S,
+        )
+        flat = re.sub(
+            r"\\begin\{figure\}\[h\].*?\\label\{fig:probe-minipage\}.*?\\end\{figure\}",
+            "",
+            flat,
+            flags=re.S,
+        )
+        flat = re.sub(r"\\newtheorem\{probelemma\}\{ProbeLemma\}\s*", "", flat)
+        flat = re.sub(r"\\newtheorem\{probetheorem\}\[probelemma\]\{ProbeTheorem\}\s*", "", flat)
+        flat = re.sub(
+            r"\\newcommand\{\\skipeq\}\{\\addtocounter\{equation\}\{1\}\}\s*"
+            r"\\setcounter\{equation\}\{99\}\s*"
+            r"\\skipeq\s*"
+            r"\\begin\{equation\}\\tag\{ProbeA\}.*?\\end\{equation\}\s*"
+            r"\\footnote\[9\]\{Probe explicit footnote mark\.\}\s*"
+            r"\\begin\{verbatim\}.*?\\end\{verbatim\}\s*",
+            "",
+            flat,
+            flags=re.S,
+        )
         fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
         root = _parse(XML_1406)
         struct = json.loads(STRUCT_1406.read_text(encoding="utf-8"))

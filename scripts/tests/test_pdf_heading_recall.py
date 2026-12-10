@@ -220,7 +220,7 @@ class Wiring(TempPaper):
     def test_real_pdf_page_counts(self):
         from src.common import INPUT_DIR, PROJECT_ROOT
         expected = {
-            "1406.2661v1": 9, "1406.2661v1_authorheads": 9, "1409.0473v7": 15,
+            "1406.2661v1": 9, "1406.2661v1_authorheads": 10, "1409.0473v7": 15,
             "1801.00862v3": 20, "2106.09685v2": 26, "2610.35037v1": 14, "2610.35187v1": 33,
         }
         kept_min = {

@@ -124,6 +124,141 @@ def footnote_texts(body: str) -> list[str]:
     return out
 
 
+_FIG_BEGIN_RE = re.compile(r"\\begin\s*\{((?:wrap|sideways)?figure\*?)\}")
+_PKG_SUBFIG_RE = re.compile(r"\\begin\s*\{subfigure\}|\\subfloat(?![A-Za-z])|\\subcaptionbox(?![A-Za-z])")
+_TABULAR_BEGIN_RE = re.compile(r"\\begin\s*\{(tabular\*?|tabularx|tabulary|array)\}")
+_INCLUDEGRAPHICS_RE = re.compile(r"\\includegraphics\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+_WORD3_RE = re.compile(r"[A-Za-z]{3,}")
+
+
+def _env_inner(text: str, env: str, start: int) -> tuple[str, int]:
+    """(inner, index after \\end{env}) for the environment that begins at/after start."""
+    depth = 0
+    content_start = None
+    pat = re.compile(r"\\(begin|end)\s*\{" + re.escape(env) + r"\}")
+    for m in pat.finditer(text, start):
+        if m.group(1) == "begin":
+            depth += 1
+            if depth == 1:
+                content_start = m.end()
+        else:
+            depth -= 1
+            if depth == 0:
+                return text[content_start:m.start()], m.end()
+    return text[content_start or start:], len(text)
+
+
+def figure_bodies(body: str) -> list[str]:
+    """Inner text of each figure/wrapfigure/sidewaysfigure, nested-aware."""
+    out = []
+    i = 0
+    while True:
+        m = _FIG_BEGIN_RE.search(body, i)
+        if not m:
+            break
+        inner, i = _env_inner(body, m.group(1), m.start())
+        out.append(inner)
+    return out
+
+
+def _image_boxes(fig_body: str) -> list[str]:
+    """Minipage/parbox bodies that contain \\includegraphics."""
+    boxes = []
+    for m in re.finditer(r"\\begin\s*\{minipage\}", fig_body):
+        env_inner, _ = _env_inner(fig_body, "minipage", m.start())
+        j = 0
+        _, j = read_arg(env_inner, j, optional=True)
+        width, j = read_arg(env_inner, j)
+        if width is None:
+            continue
+        inner = env_inner[j:]
+        if _INCLUDEGRAPHICS_RE.search(inner):
+            boxes.append(inner)
+    for m in re.finditer(r"\\parbox\*?(?![A-Za-z])", fig_body):
+        j = m.end()
+        for _ in range(3):
+            opt, k = read_arg(fig_body, j, optional=True)
+            if opt is None:
+                break
+            j = k
+        width, j = read_arg(fig_body, j)
+        if width is None:
+            continue
+        inner, j = read_arg(fig_body, j)
+        if inner is None:
+            continue
+        if _INCLUDEGRAPHICS_RE.search(inner):
+            boxes.append(inner)
+    return boxes
+
+
+def _tabular_grid_in_figure(fig_body: str) -> tuple[int, int]:
+    """(n_grid_tabulars, n_images) when a figure tabular is only images + panel markers + dots."""
+    n_tabs = 0
+    n_imgs = 0
+    i = 0
+    while True:
+        m = _TABULAR_BEGIN_RE.search(fig_body, i)
+        if not m:
+            break
+        env = m.group(1)
+        rest, i = _env_inner(fig_body, env, m.start())
+        k = 0
+        opt, k2 = read_arg(rest, 0, optional=True)
+        if opt is not None:
+            k = k2
+        col, k2 = read_arg(rest, k)
+        if col is not None:
+            rest = rest[k2:]
+        imgs = _INCLUDEGRAPHICS_RE.findall(rest)
+        leftover = _INCLUDEGRAPHICS_RE.sub(" ", rest)
+        leftover = re.sub(r"\\(?:l?dots|cdots|ldots|dotsb|dotsc|dotsi|dotsm)(?![A-Za-z])", " ", leftover)
+        leftover = re.sub(
+            r"\\(?:centering|hfill|hline|toprule|midrule|bottomrule|quad|qquad|vspace|hspace"
+            r"|small|large|Large)\*?(?:\s*\[[^\]]*\])?(?:\s*\{[^}]*\})?",
+            " ", leftover,
+        )
+        leftover = re.sub(r"\\(?:caption|label)\s*\{[^}]*\}", " ", leftover)
+        leftover = re.sub(r"\\(?:multicolumn|multirow)\s*\{[^}]*\}\s*\{[^}]*\}\s*\{([^}]*)\}", r" \1 ", leftover)
+        leftover = re.sub(r"[&\\\\]+", " ", leftover)
+        leftover = re.sub(r"\([A-Za-z]\)|[A-Za-z]\)|\.{3}|…", " ", leftover)
+        leftover = re.sub(r"[{}|*@!<>=\[\]]+", " ", leftover)
+        leftover = re.sub(r"\s+", " ", leftover).strip()
+        if len(imgs) >= 2 and not _WORD3_RE.findall(leftover):
+            n_imgs += len(imgs)
+            if env != "array":
+                n_tabs += 1
+    return n_tabs, n_imgs
+
+
+def walker_style_panels(body: str) -> tuple[int, int]:
+    """Extra sub-figures the walker builds (minipage/parbox or tabular image grids), plus
+    how many tabulars those grids used (so they are not counted as data tables).
+
+    Package subfigure/subfloat/subcaptionbox in a figure are left to the global package count.
+    """
+    extra = 0
+    grid_tabs = 0
+    for fig in figure_bodies(body):
+        if _PKG_SUBFIG_RE.search(fig):
+            continue
+        boxes = _image_boxes(fig)
+        if len(boxes) >= 2:
+            extra += len(boxes)
+            continue
+        n_tabs, n_imgs = _tabular_grid_in_figure(fig)
+        if n_imgs >= 2:
+            extra += n_imgs
+            grid_tabs += n_tabs
+    return extra, grid_tabs
+
+
+def count_subfigures(body: str) -> int:
+    """Inventory subfigures: package commands plus walker-style minipage/tabular panels."""
+    extra, _grid = walker_style_panels(body)
+    return len(_PKG_SUBFIG_RE.findall(body)) + extra
+
+
 def build(paper_id: str) -> dict:
     flat = need(stage_dir(paper_id, "sources", create=False) / "main_flat.tex", "sources").read_text(encoding="utf-8")
     preamble, body, _ = split_document(flat)
@@ -178,6 +313,13 @@ def build(paper_id: str) -> dict:
     body = expand_bbl(body, bbl_macros)
     body_words = drop_short_captions(BBL_SETUP.sub(r"\1", body))
     words = tex_words(render_logos(mhchem(body_words)))  # \ce{H2O} is printed H<sub>2</sub>O, as normalize writes it
+    # \\tag{ProbeA} / \\eqno sit inside math, so tex_words on the body never sees them; they print
+    # as the formula <label> and must be in the source bag (CHK-01).
+    for s in display:
+        for t in s.tags:
+            words += tex_words(t)
+    extra_subs, grid_tabs = walker_style_panels(body)
+    n_tab = len(re.findall(r"\\begin\s*\{(?:tabular|tabularx|tabular\*|longtable|tabulary)\}", body))
     return {
         "paper_id": paper_id,
         "words_total": sum(words.values()),
@@ -193,9 +335,9 @@ def build(paper_id: str) -> dict:
         # captions printed inside figure floats only (tables excluded), sub-figure captions included
         "figure_captions": sum(count_captions(m.group(0)) + len(re.findall(r"\\subcaptionbox\s*\{|\\subfloat\s*\[\s*[^\]\s]", m.group(0)))
                                for m in re.finditer(r"\\begin\s*\{((?:wrap)?figure\*?)\}.*?\\end\s*\{\1\}", body, re.S)),
-        "subfigures": len(re.findall(r"\\begin\s*\{subfigure\}|\\subfloat(?![A-Za-z])|\\subcaptionbox(?![A-Za-z])", body)),
+        "subfigures": len(_PKG_SUBFIG_RE.findall(body)) + extra_subs,
         "tables": len(re.findall(r"\\begin\s*\{table\*?\}", body)),
-        "tabulars": len(re.findall(r"\\begin\s*\{(?:tabular|tabularx|tabular\*|longtable|tabulary)\}", body)),
+        "tabulars": n_tab - grid_tabs,
         "footnotes": len(re.findall(r"\\footnote(?:text)?(?![A-Za-z])", body)) + len(title_fn_texts),
         "footnote_texts": footnote_texts(body) + title_fn_texts,
         "headings": headings,

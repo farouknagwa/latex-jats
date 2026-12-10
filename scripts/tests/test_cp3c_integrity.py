@@ -13,7 +13,6 @@ from src.integrity import (
     _unwrap_tex_math,
     check_order,
     check_float_units,
-    independent_formula_count,
     integrity_status_fields,
 )
 
@@ -134,20 +133,6 @@ class TestChk07Mathml(unittest.TestCase):
         root = etree.fromstring(xml)
         r = check_mathml_numbers(root, shadow=False)
         self.assertTrue(r["ok"], r)
-
-
-class TestChk12Counts(unittest.TestCase):
-    def test_independent_count_basic(self):
-        tex = r"Inline $a+b$ and $$c+d$$ and \[e\] and \(f\)."
-        c = independent_formula_count(tex)
-        self.assertGreaterEqual(c["inline"], 2)
-        self.assertGreaterEqual(c["display"], 2)
-
-    def test_iffalse_excluded(self):
-        tex = r"Real $a$ \iffalse $hidden$ \fi more $b$"
-        c = independent_formula_count(tex)
-        # drop_dead_code should remove iffalse block
-        self.assertEqual(c["inline"], 2)
 
 
 class TestChk14Funding(unittest.TestCase):

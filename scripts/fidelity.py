@@ -125,6 +125,23 @@ def clean(label: str) -> str:
     return " ".join(label.split()).rstrip(". ")
 
 
+def compact_label_found(needle: str, compact: str) -> bool:
+    """True when whitespace-stripped `needle` occurs in compact PDF text as a whole number.
+
+    `Theorem1` must not match inside `Theorem1.5` or `Theorem11`.
+    """
+    if not needle:
+        return True
+    for m in re.finditer(re.escape(needle), compact):
+        after = compact[m.end():]
+        if after[:1].isdigit():
+            continue
+        if after.startswith(".") and len(after) > 1 and after[1].isdigit():
+            continue
+        return True
+    return False
+
+
 
 _BACK_TITLES = re.compile(
     r"^(?:statements?\s+and\s+declarations?|declarations?|competing\s+interests?|"
@@ -1544,7 +1561,7 @@ def main() -> int:
                 not_found.append(lab)
         st_labels = ["".join(l.itertext()) for l in root.iter("label") if l.getparent().tag == "statement"]
         for lab in st_labels:
-            if re.search(r"\d", lab) and re.sub(r"\s+", "", lab) not in compact:
+            if re.search(r"\d", lab) and not compact_label_found(re.sub(r"\s+", "", lab), compact):
                 not_found.append(f"statement {lab}")
         # sections: the number the PDF prints (structure keeps it beside the corrected one)
         sec_labels = [h.get("printed_label", h.get("label", "")) for h in structure_json.get("headings", [])

@@ -5,8 +5,10 @@ import io
 import json
 import socket
 import sys
+import time
 import unittest
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from email.message import Message
 from email.utils import format_datetime
 from datetime import datetime, timedelta, timezone
@@ -107,6 +109,24 @@ class QueryRetry(unittest.TestCase):
         self.assertEqual(net.calls, 6)
         self.assertEqual(len(sleeps), 5)
         self.assertEqual(getattr(err, "crossref_attempts", None), 6)
+
+    def test_query_serializes_across_threads(self):
+        order = []
+
+        def urlopen(req, timeout=None):
+            order.append("in")
+            time.sleep(0.05)
+            order.append("out")
+            return ok()
+
+        with mock.patch.object(doi.urllib.request, "urlopen", urlopen), \
+                mock.patch.object(doi.time, "sleep"):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                f1 = pool.submit(doi.query, "one")
+                f2 = pool.submit(doi.query, "two")
+                f1.result()
+                f2.result()
+        self.assertEqual(order, ["in", "out", "in", "out"])
 
 
 if __name__ == "__main__":

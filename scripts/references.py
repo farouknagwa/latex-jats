@@ -386,6 +386,19 @@ def structured_refs(pid: str, flat: str, style: CiteStyle | None = None) -> list
     return refs
 
 
+def subset_retry_keys(problems: list[str], batch_keys: set[str]) -> set[str] | None:
+    """Keys named by `key: ...` problems only. None = a chunk-level failure (full re-ask)."""
+    found: set[str] = set()
+    for p in problems:
+        if p.startswith("advice:"):
+            continue
+        m = re.match(r"^([A-Za-z][\w:.-]*): ", p)
+        if not m or m.group(1) not in batch_keys:
+            return None
+        found.add(m.group(1))
+    return found or None
+
+
 def make_check(batch: list[dict]):
     texts = {item["key"]: item["text"] for item in batch}
 
@@ -735,17 +748,52 @@ def main() -> int:
     results: dict[str, dict] = dict(existing_tagged)
     failures = []
 
+    def _payload(entries: list[dict]) -> str:
+        return ("Bibliography entries (key, text):\n" + "\n".join(
+            f"[{item['key']}] {item['text']}" for item in entries
+        ) + "\n\nKeys of all entries in this paper (for [[ref:KEY]]): " + ", ".join(sorted(keys)))
+
     def run(n: int, batch: list[dict]):
         if all(item["key"] in results for item in batch):
             return None
-        payload = "Bibliography entries (key, text):\n" + "\n".join(
-            f"[{item['key']}] {item['text']}" for item in batch
-        ) + "\n\nKeys of all entries in this paper (for [[ref:KEY]]): " + ", ".join(sorted(keys))
-        return ask(
-            args.paper_id, item=f"refs_{n:02d}", step=STEP, prompt_stage="references",
-            payload=payload, schema=RefsReply, check=make_check(batch),
-            model=args.model, thinking=args.thinking_level, context={"refs_chunk": n, "entries": len(batch)},
-        )
+        last: list = []
+
+        def capturing_check(reply: RefsReply) -> list[str]:
+            last.clear()
+            last.append(reply)
+            return make_check(batch)(reply)
+
+        try:
+            return ask(
+                args.paper_id, item=f"refs_{n:02d}", step=STEP, prompt_stage="references",
+                payload=_payload(batch), schema=RefsReply, check=capturing_check,
+                model=args.model, thinking=args.thinking_level, context={"refs_chunk": n, "entries": len(batch)},
+            )
+        except ModelFailed:
+            if not last:
+                raise
+            failed = last[0]
+            problems = [p for p in make_check(batch)(failed) if not p.startswith("advice:")]
+            bad = subset_retry_keys(problems, {item["key"] for item in batch})
+            if not bad:
+                raise
+            subset = [item for item in batch if item["key"] in bad]
+            if not subset or len(subset) >= len(batch):
+                raise
+            fix = ask(
+                args.paper_id, item=f"refs_{n:02d}_fix", step=STEP, prompt_stage="references",
+                payload=_payload(subset), schema=RefsReply, check=make_check(subset),
+                model=args.model, thinking=args.thinking_level,
+                context={"refs_chunk": n, "entries": len(subset), "subset_retry": True},
+            )
+            by_key = {r.key: r for r in failed.refs}
+            for r in fix.refs:
+                by_key[r.key] = r
+            merged = RefsReply(refs=[by_key[item["key"]] for item in batch if item["key"] in by_key])
+            leftover = [p for p in make_check(batch)(merged) if not p.startswith("advice:")]
+            if leftover:
+                raise ModelFailed(f"refs_{n:02d}: subset retry still has problems: {leftover[0]}")
+            return merged
 
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
         futures = {pool.submit(run, n, b): n for n, b in enumerate(batches, start=1)}

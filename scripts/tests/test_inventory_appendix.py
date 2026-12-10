@@ -35,6 +35,22 @@ Kept $a$ words.
 """
 
 
+class TagWords(unittest.TestCase):
+    def test_tag_argument_is_a_source_word(self):
+        tex = r"""\documentclass{article}
+\begin{document}
+Hello.
+\begin{equation}\tag{ProbeA}1=1\end{equation}
+\end{document}
+"""
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "main_flat.tex").write_text(tex, encoding="utf-8")
+            with mock.patch.object(inventory, "stage_dir", lambda *a, **k: Path(d)):
+                inv = inventory.build("x")
+        self.assertIn("probea", inv["words"])
+        self.assertEqual(inv["display_math"][0]["tags"], ["ProbeA"])
+
+
 class GobbledMacro(unittest.TestCase):
     def test_eaten_argument_not_counted(self):
         with tempfile.TemporaryDirectory() as d:

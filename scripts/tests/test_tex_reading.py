@@ -81,5 +81,15 @@ class DeadCode(unittest.TestCase):
         self.assertEqual(drop_dead_code(r"a \iffalse \ifbool{t}{y}{z} \ifdefined\foo q\fi \else K \fi b"), "a  K  b")
 
 
+class VerbatimDefs(unittest.TestCase):
+    def test_newcommand_inside_verbatim_is_not_a_macro(self):
+        macros, _, _ = collect_macros(
+            r"\begin{verbatim}\newcommand{\jatsProbeFake}{not a macro}\end{verbatim}"
+            r"\newcommand{\real}{ok}"
+        )
+        self.assertNotIn("jatsProbeFake", macros)
+        self.assertIn("real", macros)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -101,7 +101,7 @@ def heading_rows(flat: str, digest: dict | None) -> list[dict]:
     for name in HEADING_COMMANDS:
         specs.append({
             "name": name, "produces": name, "starred": True, "star_from_call": True,
-            "title_arg": True, "short_arg": True, "fixed_title": "", "title_after_call": False,
+            "title_arg": True, "title_arg_n": 1, "short_arg": True, "fixed_title": "", "title_after_call": False,
             "nargs": 1, "default": None, "prefix": "", "suffix": "", "runs_appendix": False,
             "via": None, "from_offset": 0, "origin": "standard",
         })
@@ -146,7 +146,9 @@ def heading_rows(flat: str, digest: dict | None) -> list[dict]:
         specs.append({
             "name": name, "produces": produces,
             "starred": bool(raw.get("starred")), "star_from_call": bool(raw.get("star_from_call", True)),
-            "title_arg": bool(raw.get("title_arg", True)), "short_arg": bool(raw.get("short_arg")),
+            "title_arg": bool(raw.get("title_arg", True)),
+            "title_arg_n": int(raw.get("title_arg_n") or 1),
+            "short_arg": bool(raw.get("short_arg")),
             "fixed_title": raw.get("fixed_title") or "", "title_after_call": title_after,
             "nargs": nargs, "default": raw.get("default"),
             "prefix": raw.get("prefix") or "", "suffix": raw.get("suffix") or "",
@@ -252,6 +254,16 @@ def find_heading_calls(body: str, specs: list[dict], *, skip_spans: list[tuple[i
                     elif unused_optional:
                         optional_arg = opt
                 if spec.get("title_arg", True):
+                    n_title = max(1, int(spec.get("title_arg_n") or 1))
+                    skip_fail = False
+                    for _ in range(n_title - 1):
+                        skipped, i = read_arg(body, i)
+                        if skipped is None:
+                            unlocated.append(name)
+                            skip_fail = True
+                            break
+                    if skip_fail:
+                        continue
                     title, end = read_arg(body, i)
                     if title is None:
                         unlocated.append(name)

@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from typing import Iterable
 from xml.sax.saxutils import escape, quoteattr
 
-from src.layout import is_panel_marker, layout_only
+from src.layout import canonical_panel, is_panel_marker, layout_only, panel_plain
 from src.refnames import autoref_name, cref_counter, cref_forms
 from src.texutil import MATH_ENVS, drop_dead_code, split_document, strip_comments
 
@@ -51,12 +51,24 @@ def attr(value: str) -> str:
     return quoteattr(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", value))
 
 
+def _raw_text_norm(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip())
+
+
 def raw_key(kind: str, fmt: str, text: str) -> str:
+    """Cache key for a raw node. Whitespace is collapsed so a comment-join or indent
+    change still hits the stored decision (1801 \\begin{description})."""
+    return hashlib.sha1(f"{kind}\x1f{fmt}\x1f{_raw_text_norm(text)}".encode("utf-8")).hexdigest()[:16]
+
+
+def raw_key_exact(kind: str, fmt: str, text: str) -> str:
+    """Pre-normalization key; kept so existing raw_decisions.json still hits."""
     return hashlib.sha1(f"{kind}\x1f{fmt}\x1f{text}".encode("utf-8")).hexdigest()[:16]
 
 
 ITEM_LABEL_RE = re.compile(r"\\jatsitemlabel\{(.*)\}", re.S)
 ALG_LINE_RE = re.compile(r"\\jatsalgline\{([^{}]*)\}")
+_DOTS_PLAIN_RE = re.compile(r"^\\(?:l?dots|cdots|ldots|dotsb|dotsc|dotsi|dotsm)\*?$|^\.{2,}$|^…$")
 # a block element of the walker's output (what may stand in a list-item without a <p>)
 BLOCK_START_RE = re.compile(r"<(?:p|list|def-list|disp-quote|disp-formula|disp-formula-group|table-wrap|fig|fig-group|"
                             r"boxed-text|preformat|statement|code|graphic|media|verse-group|speech|array|alternatives|sec)[\s>/]")
@@ -929,6 +941,132 @@ class Walker:
         cap_xml = f"<caption><p>{cap}</p></caption>" if cap else ""
         return f"<fig id={attr(sub_id)} fig-type=\"subfigure\">{lab_xml}{cap_xml}{''.join(graphics)}</fig>"
 
+    def _find_tables(self, blocks: list) -> list:
+        found = []
+        for b in blocks:
+            if b.get("t") == "Table":
+                found.append(b)
+            elif b.get("t") == "Div":
+                found.extend(self._find_tables(b["c"][1]))
+        return found
+
+    def _content_has_outside_images(self, blocks: list, skip) -> bool:
+        for b in blocks:
+            if b is skip or b.get("t") == "Table":
+                continue
+            if b.get("t") in ("Para", "Plain") and self._images_in(b["c"])[0]:
+                return True
+            if b.get("t") == "Div" and self._content_has_outside_images(b["c"][1], skip):
+                return True
+            if b.get("t") == "Figure":
+                return True
+        return False
+
+    def _blocks_images(self, blocks: list) -> list[str]:
+        targets: list[str] = []
+        for b in blocks or []:
+            t = b.get("t")
+            if t in ("Para", "Plain"):
+                targets.extend(self._images_in(b["c"])[0])
+            elif t == "Div":
+                targets.extend(self._blocks_images(b["c"][1]))
+            elif t == "Figure":
+                targets.append("\x00figure")
+            elif t == "Table":
+                targets.append("\x00table")
+        return targets
+
+    def _cell_panel_kind(self, blocks: list) -> tuple[str, str | None, str]:
+        """('image', target, marker) | ('marker', None, text) | ('dots'|'empty'|'other', None, '')."""
+        from src.pandoc_ast import stringify
+        targets = self._blocks_images(blocks)
+        if any(t.startswith("\x00") for t in targets):
+            return ("other", None, "")
+        leftover = panel_plain(stringify(blocks))
+        if targets:
+            for t in targets:
+                leftover = leftover.replace(t, " ")
+            leftover = re.sub(r"(?i)\bimage\b", " ", leftover)
+            leftover = panel_plain(leftover)
+            mark = canonical_panel(leftover)
+            marker = leftover if is_panel_marker(leftover) else (mark if is_panel_marker(mark) else "")
+            if leftover and not marker and re.search(r"[A-Za-z]{3,}", leftover) and not _DOTS_PLAIN_RE.fullmatch(leftover):
+                return ("other", None, leftover)
+            return ("image", targets[0], marker)
+        compact = canonical_panel(leftover)
+        if is_panel_marker(leftover) or is_panel_marker(compact):
+            return ("marker", None, leftover if is_panel_marker(leftover) else compact)
+        if not leftover or _DOTS_PLAIN_RE.fullmatch(leftover):
+            return ("dots" if leftover else "empty", None, "")
+        if not re.search(r"[A-Za-z0-9]", leftover):
+            return ("empty", None, "")
+        return ("other", None, leftover)
+
+    def _table_cell_grid(self, c) -> list[list[tuple[str, str | None, str]]] | None:
+        """Row-major panel kinds for a pandoc 3 table, or None when it is not a panel grid."""
+        if len(c) != 6:
+            return None
+        _attrs, _cap, _colspecs, head, bodies, foot = c
+        row_lists = [head[1]] + [r for b in bodies for r in (b[2], b[3])] + [foot[1]]
+        grid: list[list[tuple[str, str | None, str]]] = []
+        for row_list in row_lists:
+            for row in row_list or []:
+                line: list[tuple[str, str | None, str]] = []
+                for cell in row[1]:
+                    _a, _align, _rs, colspan, blocks = cell
+                    kind = self._cell_panel_kind(blocks)
+                    if kind[0] == "other":
+                        return None
+                    line.append(kind)
+                    for _ in range(max(int(colspan or 1), 1) - 1):
+                        line.append(("empty", None, ""))
+                if line:
+                    grid.append(line)
+        return grid
+
+    def _panel_grid_specs(self, c) -> list[dict] | None:
+        """Image cells of a figure tabular, paired with a same-column/same-cell marker. No invented letters."""
+        grid = self._table_cell_grid(c)
+        if not grid:
+            return None
+        images: list[tuple[int, int, str, str]] = []
+        markers: dict[tuple[int, int], str] = {}
+        for r, row in enumerate(grid):
+            for col, (kind, target, mark) in enumerate(row):
+                if kind == "image" and target:
+                    images.append((r, col, target, mark))
+                elif kind == "marker" and mark:
+                    markers[(r, col)] = mark
+        if len(images) < 2:
+            return None
+        used: set[tuple[int, int]] = set()
+        specs = []
+        for r, col, target, mark in images:
+            lab = mark
+            if not lab:
+                cands = [(rr, cc) for (rr, cc), _txt in markers.items()
+                         if cc == col and (rr, cc) not in used and rr != r]
+                cands.sort(key=lambda x: (0 if x[0] > r else 1, abs(x[0] - r)))
+                if cands:
+                    lab = markers[cands[0]]
+                    used.add(cands[0])
+            specs.append({"target": target, "label": lab or ""})
+        return specs
+
+    def _fig_group_from_grid(self, fig_id: str, cap: str, specs: list[dict], attrs) -> str:
+        subs = []
+        for k, spec in enumerate(specs):
+            sub_id = f"{fig_id}-{chr(97 + k)}" if k < 26 else f"{fig_id}-{k + 1}"
+            content = [{"t": "Para", "c": [
+                {"t": "Image", "c": [["", [], []], [], [spec["target"], ""]]},
+            ]}]
+            subs.append(self._panel(content, sub_id, label_text=spec.get("label") or ""))
+        frame = self.container.pop()
+        for key in frame["labels"] + ([attrs[0]] if attrs[0] else []):
+            self._register(key, "fig", fig_id, "", title=cap)
+        cap_xml = f"<caption><p>{cap}</p></caption>" if cap.strip() else ""
+        return f"<fig-group id={attr(fig_id)}>{cap_xml}{''.join(subs)}</fig-group>"
+
     def _figure(self, c) -> str:
         attrs, (short, cap_blocks), content = c
         self.fig_count += 1
@@ -978,6 +1116,33 @@ class Walker:
                 self._register(key, "fig", fig_id, "", title=cap)
             cap_xml = f"<caption>{f'<p>{cap}</p>' if cap.strip() else ''}{''.join(extra)}</caption>" if cap.strip() or extra else ""
             return f"<fig-group id={attr(fig_id)}>{cap_xml}{''.join(subs)}</fig-group>"
+
+        tables = self._find_tables(content)
+        if len(tables) == 1 and not self._content_has_outside_images(content, tables[0]):
+            specs = self._panel_grid_specs(tables[0]["c"])
+            if specs:
+                extra = []
+
+                def leftover(blocks):
+                    for b in blocks:
+                        if b is tables[0] or b.get("t") == "Table":
+                            continue
+                        if b.get("t") == "Div":
+                            leftover(b["c"][1])
+                            continue
+                        xml = self.block(b)
+                        if xml.strip():
+                            extra.append(xml if xml.startswith("<p>") else f"<p>{xml}</p>")
+
+                leftover(content)
+                xml = self._fig_group_from_grid(fig_id, cap, specs, attrs)
+                if extra:
+                    extra_xml = "".join(place_stray_captions(extra))
+                    if "<caption>" in xml:
+                        xml = xml.replace("</caption>", extra_xml + "</caption>", 1)
+                    else:
+                        xml = xml.replace(">", f"><caption>{extra_xml}</caption>", 1)
+                return xml
 
         graphics, extra = [], []
 
@@ -1310,9 +1475,81 @@ class Walker:
             self.r.labels[key]["title"] = title.strip()  # \nameref prints it
 
     # --------------------------------------------------------------------- raw
+    def _thm_set_within(self, name: str, within: str) -> None:
+        """Apply \\numberwithin/\\counterwithin/\\counterwithout to every theorem on this counter."""
+        within = (within or "").strip()
+        for t in self.ctx.theorems.values():
+            if t.get("env") == name or t.get("counter") == name:
+                t["within"] = within
+
+    def _thm_set_theformat(self, name: str, fmt: str) -> None:
+        """Simple \\renewcommand{\\theNAME}{...} only; anything else is a loud problem."""
+        fmt = re.sub(r"\s+", "", fmt or "")
+        if re.fullmatch(r"\\arabic\{" + re.escape(name) + r"\}", fmt):
+            self._thm_set_within(name, "")
+            return
+        if re.fullmatch(
+            r"(?:\\(?:arabic\{section\}|thesection))\.\\arabic\{" + re.escape(name) + r"\}",
+            fmt,
+        ):
+            self._thm_set_within(name, "section")
+            return
+        self.r.problems.append(
+            f"unknown \\the{name} format {fmt!r}: theorem numbers are not guessed"
+        )
+
+    def _apply_thm_cnt(self, op: str, name: str, val: str) -> None:
+        if op == "setcounter":
+            self.counters[name] = int(val)
+        elif op == "addtocounter":
+            self.counters[name] = self.counters.get(name, 0) + int(val)
+        elif op in ("stepcounter", "refstepcounter"):
+            self.counters[name] = self.counters.get(name, 0) + 1
+        elif op in ("numberwithin", "counterwithin"):
+            self._thm_set_within(name, val)
+        elif op == "counterwithout":
+            self._thm_set_within(name, "")
+        elif op == "theformat":
+            self._thm_set_theformat(name, val)
+
+    def _consume_thm_cnt(self, text: str) -> bool:
+        """True when this raw node is only \\jatsThmCnt commands (applied here, not sent to the model)."""
+        from src.texutil import read_arg
+        s = (text or "").strip()
+        if "\\jatsThmCnt" not in s:
+            return False
+        i, n = 0, 0
+        while i < len(s):
+            while i < len(s) and s[i].isspace():
+                i += 1
+            m = re.match(r"\\jatsThmCnt\s*", s[i:])
+            if not m:
+                break
+            j = i + m.end()
+            op, j = read_arg(s, j)
+            name, j = read_arg(s, j)
+            val, j = read_arg(s, j)
+            if op is None or name is None or val is None:
+                return False
+            self._apply_thm_cnt(op, name, val)
+            n += 1
+            i = j
+        rest = re.sub(r"\\relax", "", s[i:]).strip()
+        if n and rest:
+            self.r.problems.append(f"jatsThmCnt mixed with other raw: {s[:120]!r}")
+            return False
+        return n > 0
+
     def _raw(self, kind: str, fmt: str, text: str) -> str:
+        if self._consume_thm_cnt(text):
+            return ""
         key = raw_key(kind, fmt, text)
         decision = self.ctx.raw_decisions.get(key)
+        if decision is None:
+            old = raw_key_exact(kind, fmt, text)
+            decision = self.ctx.raw_decisions.get(old)
+            if decision is not None:
+                self.ctx.raw_decisions[key] = decision
         if decision is None:
             self.r.raw.append({"key": key, "kind": kind, "format": fmt, "text": text})
             return RAW_MARK.format(key)

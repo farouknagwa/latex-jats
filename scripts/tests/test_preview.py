@@ -20,17 +20,20 @@ from lxml import etree, html as lhtml
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "data" / "output"
-# Pinned from the XML on 2026-11-09; 1409 fig=6 is the fig-group (4 panels) plus 2 other figs.
+# Pinned from the XML; 1409 fig=6 is the fig-group (4 panels) plus 2 other figs.
+# 1406/authorheads: tabular image grids are fig-groups (4+4 panels) plus the remaining fig;
+# authorheads also has the injected two-panel minipage figure.
 PAPERS = {
-    "1406.2661v1": {"math": 200, "fig": 3, "table": 4},
+    "1406.2661v1": {"math": 200, "fig": 9, "table": 2},
     "1409.0473v7": {"math": 200, "fig": 6, "table": 3},
     "2610.35187v1": {"math": 505, "fig": 2, "table": 3},
     # samples 4-6 (2026-11-19), counted from the XML: 79 display + 313 inline formulas, no figures or tables
     "2610.35037v1": {"math": 392, "fig": 0, "table": 0},
     "2106.09685v2": {"math": 631, "fig": 8, "table": 18},
     "1801.00862v3": {"math": 69, "fig": 0, "table": 0},
-    # author-heading test variant of 1406 (data/input has its own tar+pdf), counted from its XML 2026-12-01
-    "1406.2661v1_authorheads": {"math": 200, "fig": 3, "table": 4},
+    # author-heading test variant of 1406 (data/input has its own tar+pdf), counted from its XML 2026-12-08
+    # (200 from 1406 + the injected \\tag{ProbeA} display)
+    "1406.2661v1_authorheads": {"math": 201, "fig": 11, "table": 2},
 }
 KEPT = ["{pid}.xml", "14_fidelity/fidelity.json", "15_pmc_style/pmc_style.json"]
 

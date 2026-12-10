@@ -19,7 +19,7 @@ os.environ.setdefault("LATEX_JATS_NO_MODEL", "1")
 
 import body  # noqa: E402
 import formulas  # noqa: E402
-from src.jats_walk import Context, Walker, WalkResult, raw_key  # noqa: E402
+from src.jats_walk import Context, Walker, WalkResult, raw_key, raw_key_exact  # noqa: E402
 from src.pandoc_ast import parse_latex  # noqa: E402
 
 HAVE_PANDOC = shutil.which("pandoc") is not None
@@ -92,6 +92,25 @@ class Formulas(unittest.TestCase):
         for bad in ("{", "}"):
             out = formulas.pandoc_batch([("ok1", "a+b", False), ("bad", bad, False), ("ok2", "c+d", True)])
             self.assertEqual(sorted(out), ["ok1", "ok2"], bad)
+
+
+class RawKeyWhitespace(unittest.TestCase):
+    def test_collapsed_whitespace_shares_the_key(self):
+        a = raw_key("block", "latex", "\\begin{description}\n  \\item x\n\\end{description}")
+        b = raw_key("block", "latex", "\\begin{description} \\item x \\end{description}")
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, raw_key_exact("block", "latex",
+                                             "\\begin{description}\n  \\item x\n\\end{description}"))
+
+    def test_old_exact_key_is_copied_onto_the_new_key(self):
+        text = "\\begin{description}\n  \\item x\n\\end{description}"
+        old = raw_key_exact("block", "latex", text)
+        ctx = Context(tokens={}, formulas={}, ref_ids={},
+                      raw_decisions={old: {"action": "drop"}}, image_names={})
+        res = WalkResult()
+        w = Walker(ctx, res)
+        self.assertEqual(w._raw("block", "latex", text), "")
+        self.assertIn(raw_key("block", "latex", text), ctx.raw_decisions)
 
 
 if __name__ == "__main__":
