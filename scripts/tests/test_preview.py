@@ -237,6 +237,31 @@ class PreviewSourceTest(unittest.TestCase):
         extras = extra_js_globals(JS)
         leftover = undeclared_js_uses(JS, extras)
         self.assertFalse(leftover, f"undeclared identifiers in preview.js: {sorted(leftover)}")
+        self.assertIn("isEvalSupported: false", JS)
+        self.assertIn("enableScripting: false", JS)
+        self.assertIn("pdf.min.mjs", JS)
+        self.assertIn("pdf.worker.min.mjs", JS)
+        self.assertNotIn("pdf.min.js", JS)
+        html = preview.page("0000.00000v1", "<div id='jats'></div>", False)
+        self.assertNotIn("pdf.min.js", html)
+        self.assertNotIn("pdf.worker.min.js", html)
+        self.assertNotIn('type="module"', html)
+
+    def test_pdfjs_pin_is_6_5_438(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import setup
+        import preview
+        pdf = [lib for lib in setup.WEB_VENDOR if lib["dir"].startswith("pdfjs-")]
+        self.assertEqual(len(pdf), 1)
+        self.assertEqual(pdf[0]["dir"], "pdfjs-6.5.438")
+        self.assertEqual(pdf[0]["sha256"], "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa")
+        dests = {dest for dest, _sha in pdf[0]["files"].values()}
+        self.assertIn("pdf.min.mjs", dests)
+        self.assertIn("pdf.worker.min.mjs", dests)
+        self.assertNotIn("pdf.min.js", dests)
+        self.assertEqual(preview.VENDOR_FILES["pdf.min.mjs"], "pdfjs-6.5.438/pdf.min.mjs")
+        self.assertEqual(preview.VENDOR_FILES["pdf.worker.min.mjs"], "pdfjs-6.5.438/pdf.worker.min.mjs")
+        self.assertNotIn("pdf.min.js", preview.VENDOR_FILES)
 
     def test_go_with_dom_stub(self):
         """Exercise go() with a minimal DOM stub (S2 verify route a)."""
@@ -291,7 +316,7 @@ class PreviewTest(unittest.TestCase):
             out = T / pid / "19_preview"
             assets = out / "assets"
             for name in ("data.js", "pdf-data.js", "pdf-text.js", "search-core.js", "preview.js", "preview.css",
-                         "vendor/mml-svg.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js"):
+                         "vendor/mml-svg.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs"):
                 self.assertTrue((assets / name).is_file(), name)
             page = (out / "index.html").read_text(encoding="utf-8")
             doc = lhtml.fromstring(page)

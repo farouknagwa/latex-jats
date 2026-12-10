@@ -53,8 +53,8 @@ from src.texutil import unwrap_tex  # noqa: E402
 
 MML = "http://www.w3.org/1998/Math/MathML"
 XLINK = "http://www.w3.org/1999/xlink"
-VENDOR_FILES = {"mml-svg.js": "mathjax-3.2.2/mml-svg.js", "pdf.min.js": "pdfjs-3.11.174/pdf.min.js",
-                "pdf.worker.min.js": "pdfjs-3.11.174/pdf.worker.min.js"}
+VENDOR_FILES = {"mml-svg.js": "mathjax-3.2.2/mml-svg.js", "pdf.min.mjs": "pdfjs-6.5.438/pdf.min.mjs",
+                "pdf.worker.min.mjs": "pdfjs-6.5.438/pdf.worker.min.mjs"}
 
 
 def e(text) -> str:
@@ -341,8 +341,6 @@ def page(pid: str, body: str, has_pandoc: bool) -> str:
 {body}</div>
 <div id="right"><div id="pdfbar">arXiv PDF · page <input id="pno" type="number" min="1" value="1"> <span id="pcount"></span>
 <button id="zout">−</button><button id="zin">+</button></div><div id="pdf"></div></div></div>
-<script src="assets/vendor/pdf.min.js"></script>
-<script src="assets/vendor/pdf.worker.min.js"></script>
 <script src="assets/pdf-data.js"></script>
 <script src="assets/pdf-text.js"></script>
 <script src="assets/search-core.js"></script>

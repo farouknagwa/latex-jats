@@ -42,10 +42,10 @@ WEB_VENDOR = [
      "sha256": "1b9c0a1c44df864e915690558e72adb9cc5203360daefd385084ced3b6c64c09",
      "files": {"package/es5/mml-svg.js": ("mml-svg.js", "f6db1c8582ca54695c5f2c8d9f0f99d33102c2f20b1c80a49ab1ac605e030cdc"),
                "package/LICENSE": ("LICENSE", None)}},
-    {"dir": "pdfjs-3.11.174", "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-3.11.174.tgz",
-     "sha256": "11402926f38e7d5c71e63f4c3fdcfcb9172afd5bd202900994cecfa8ee7a98c4",
-     "files": {"package/legacy/build/pdf.min.js": ("pdf.min.js", "978fd1b2d134a98e98966186a97777bebf87d8e770dadab1ece3687e21a5aa6c"),
-               "package/legacy/build/pdf.worker.min.js": ("pdf.worker.min.js", "38cde5311957b86bc3669f93e7d2566de333a90055ed6635bef60d9bf00e96f2"),
+    {"dir": "pdfjs-6.5.438", "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+     "sha256": "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa",
+     "files": {"package/legacy/build/pdf.min.mjs": ("pdf.min.mjs", "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42"),
+               "package/legacy/build/pdf.worker.min.mjs": ("pdf.worker.min.mjs", "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31"),
                "package/LICENSE": ("LICENSE", None)}},
 ]
 # PMC's official downloadable Style Checker (XSLT 1.0), from
@@ -135,7 +135,7 @@ def _sha256(path: Path) -> str:
 
 
 def fetch_web_vendor() -> bool:
-    """MathJax 3 (MathML -> SVG) and pdf.js (legacy UMD build) for the offline `preview` page."""
+    """MathJax 3 (MathML -> SVG) and pdf.js (legacy ESM build) for the offline `preview` page."""
     import hashlib
     import tarfile
     import tempfile

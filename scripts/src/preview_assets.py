@@ -132,14 +132,12 @@ navGroup('Figures', D.nav.filter(function(n){return n.kind==='fig';}));
 navGroup('Tables', D.nav.filter(function(n){return n.kind==='table';}));
 $('#navbtn').onclick = function(){ document.body.classList.toggle('navoff'); };
 
-/* ---------- PDF (pdf.js, fake worker in main thread so file:// works) */
+/* ---------- PDF (pdf.js 6 ESM via import() so file:// works without type=module) */
 var pages = [], scale = 1, pdfDoc = null, zoom = 1;
 function b64ToBytes(b){ var s = atob(b), n = s.length, u = new Uint8Array(n); for (var i=0;i<n;i++) u[i] = s.charCodeAt(i); return u; }
-var lib = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
-if (!window.PDF_B64 || !lib){ pdfBox.innerHTML = '<div id="nopdf">no arXiv PDF in data/input/ for this paper</div>'; }
-else {
-  lib.GlobalWorkerOptions.workerSrc = 'assets/vendor/pdf.worker.min.js';
-  lib.getDocument({data: b64ToBytes(window.PDF_B64), isEvalSupported: false, useSystemFonts: true}).promise.then(function(doc){
+function startPdf(lib){
+  lib.GlobalWorkerOptions.workerSrc = new URL('assets/vendor/pdf.worker.min.mjs', document.baseURI).href;
+  lib.getDocument({data: b64ToBytes(window.PDF_B64), isEvalSupported: false, enableScripting: false, useSystemFonts: true}).promise.then(function(doc){
     pdfDoc = doc; $('#pcount').textContent = '/ ' + doc.numPages; var jobs = [];
     for (var i=1;i<=doc.numPages;i++) jobs.push(doc.getPage(i));
     return Promise.all(jobs);
@@ -150,6 +148,12 @@ else {
     layout(); window.__previewPdfReady = true;
     if (window.__onPreviewPdfReady) window.__onPreviewPdfReady();
   }).catch(function(e){ pdfBox.innerHTML = '<div id="nopdf">PDF could not be opened: ' + String(e).replace(/</g,'&lt;') + '</div>'; });
+}
+if (!window.PDF_B64){ pdfBox.innerHTML = '<div id="nopdf">no arXiv PDF in data/input/ for this paper</div>'; }
+else {
+  import(new URL('assets/vendor/pdf.min.mjs', document.baseURI).href).then(function(mod){ startPdf(mod); }).catch(function(e){
+    pdfBox.innerHTML = '<div id="nopdf">PDF library could not be loaded: ' + String(e).replace(/</g,'&lt;') + '</div>';
+  });
 }
 function layout(){
   var w = (pdfBox.clientWidth - 24) * zoom;

@@ -436,7 +436,7 @@ Everything a run produces lands in <code>data/</code> inside the tool folder.</p
 <tr><td>TeX Live</td><td><code>pdflatex</code>, <code>lualatex</code></td><td><a class="gl" href="#g-tikz">TikZ</a> drawings in <code>sources</code>; the PDF re-typeset of <code>preview</code> (<code>lualatex</code>, else <code>xelatex</code>)</td></tr>
 <tr><td><a class="gl" href="#g-pdftotext">poppler</a></td><td><code>pdftoppm</code>, <code>pdftotext</code></td><td>PDF figures to PNG, PDF evidence checks in <code>fidelity</code>, the PDF text index of the preview find bar</td></tr>
 <tr><td>librsvg + cairo</td><td>installed by <code>setup.py</code> through Homebrew when missing</td><td>SVG figures in <code>package</code></td></tr>
-<tr><td>Vendored files</td><td>JATS 1.4 DTD + XSD (<a class="gl" href="#g-nlm">NLM</a>), PMC Style Checker 5.49, MathJax 3.2.2, pdf.js 3.11.174, downloaded by <code>setup.py</code> into <code>scripts/vendor/</code> with pinned checksums</td><td>validate, pmc_style, preview</td></tr>
+<tr><td>Vendored files</td><td>JATS 1.4 DTD + XSD (<a class="gl" href="#g-nlm">NLM</a>), PMC Style Checker 5.49, MathJax 3.2.2, pdf.js 6.5.438, downloaded by <code>setup.py</code> into <code>scripts/vendor/</code> with pinned checksums</td><td>validate, pmc_style, preview</td></tr>
 <tr><td><a class="gl" href="#g-api">API</a> key</td><td><code>GOOGLE_API_KEY</code> or <code>GEMINI_API_KEY</code>, read from the environment only. No <code>.env</code> file is read.</td><td>model stages</td></tr>
 </table></div>
 
@@ -452,7 +452,7 @@ export GOOGLE_API_KEY=...              # e.g. in ~/.zshrc</code></pre></figure><
 <figure class="ex"><figcaption><span class="t">python3 -B scripts/setup.py --check</span><span class="p">console capture, 11 Nov 2026, working copy of the tool</span><span class="lang">text</span></figcaption><pre><code class="language-text">OK: DTD already in vendor/jats-publishing-1.4-mathml3/dtd
 OK: XSD already in vendor/jats-publishing-1.4-mathml3/xsd
 OK: mathjax-3.2.2 already in vendor/mathjax-3.2.2
-OK: pdfjs-3.11.174 already in vendor/pdfjs-3.11.174
+OK: pdfjs-6.5.438 already in vendor/pdfjs-6.5.438
 OK: PMC Style Checker already in vendor/nlm-style
 OK: rsvg-convert (librsvg) and cairo for SVG figures
 OK: pdftoppm
@@ -5875,7 +5875,7 @@ filterwarnings =
 <tr><td>Shared library</td><td><code>scripts/src/</code>: paths, config, model client, ledger, walker, checks, renderers</td></tr>
 <tr><td>Knowledge</td><td><code>prompts/&lt;step&gt;/*.md</code>, <code>scripts/config.json</code>, <code>scripts/prices.json</code></td></tr>
 <tr><td>External tools</td><td>pandoc, LaTeXML, pdflatex/lualatex, poppler, Ghostscript, librsvg/cairo, lxml (DTD/XSD/XSLT), Crossref, arXiv, Gemini</td></tr>
-<tr><td>Vendored standards</td><td><code>scripts/vendor/</code>: JATS 1.4 DTD + XSD, PMC Style Checker 5.49, MathJax 3.2.2, pdf.js 3.11.174</td></tr>
+<tr><td>Vendored standards</td><td><code>scripts/vendor/</code>: JATS 1.4 DTD + XSD, PMC Style Checker 5.49, MathJax 3.2.2, pdf.js 6.5.438</td></tr>
 </table></div>
 
 <h3 id="dev-map">Module map</h3>
