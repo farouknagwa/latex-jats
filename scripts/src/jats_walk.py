@@ -26,6 +26,7 @@ from typing import Iterable
 from xml.sax.saxutils import escape, quoteattr
 
 from src.layout import canonical_panel, is_panel_marker, layout_only, panel_plain
+from src.script_marks import script_only_mark
 from src.refnames import autoref_name, cref_counter, cref_forms
 from src.texutil import MATH_ENVS, drop_dead_code, split_document, strip_comments
 
@@ -1414,9 +1415,14 @@ class Walker:
         self.r.used_tokens.add(token)
         if kind in ("DISP", "INL"):
             mathml = (self.ctx.formulas.get(token) or {}).get("mathml")
+            fid = f"{self.prefix}{token[5:-1].lower()}"
+            if kind == "INL":
+                mark = script_only_mark(data.get("tex") or "", mathml)
+                if mark:
+                    tag, text = mark
+                    return f"<{tag} id={attr(fid)}>{esc(text)}</{tag}>"
             alt = f"<tex-math><![CDATA[{data['tex'].replace(']]>', ']]]]><![CDATA[>')}]]></tex-math>" + (mathml or "")
             body = f"<alternatives>{alt}</alternatives>" if mathml else alt
-            fid = f"{self.prefix}{token[5:-1].lower()}"
             if kind == "INL":
                 return f"<inline-formula id={attr(fid)}>{body}</inline-formula>"
             tags = data.get("tags", [])

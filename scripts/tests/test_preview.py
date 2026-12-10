@@ -25,7 +25,7 @@ OUTPUT = ROOT / "data" / "output"
 # authorheads also has the injected two-panel minipage figure.
 PAPERS = {
     "1406.2661v1": {"math": 200, "fig": 9, "table": 2},
-    "1409.0473v7": {"math": 200, "fig": 6, "table": 3},
+    "1409.0473v7": {"math": 196, "fig": 6, "table": 3},
     "2610.35187v1": {"math": 505, "fig": 2, "table": 3},
     # samples 4-6 (2026-11-19), counted from the XML: 79 display + 313 inline formulas, no figures or tables
     "2610.35037v1": {"math": 392, "fig": 0, "table": 0},

@@ -1300,10 +1300,12 @@ def main() -> int:
 
     # ---- formulas (N-14: exclude every formula under ref-list; bib math is tex-math-only)
     by_id = {}
-    for el in root.iter("{*}disp-formula", "{*}inline-formula", "disp-formula", "inline-formula"):
+    for el in root.iter("{*}disp-formula", "{*}inline-formula", "{*}sup", "{*}sub",
+                        "disp-formula", "inline-formula", "sup", "sub"):
         if el.get("id") and not any(a.tag == "ref-list" for a in el.iterancestors()):
             tm = el.find(".//tex-math")
-            by_id[el.get("id")] = (unwrap_tex("".join(tm.itertext())) if tm is not None else None, el.find(f".//{{{MML}}}math") is not None)
+            tex_out = unwrap_tex("".join(tm.itertext())) if tm is not None else None
+            by_id[el.get("id")] = (tex_out, el.find(f".//{{{MML}}}math") is not None)
     formula_tokens = {t: d for t, d in tokens.items() if d["kind"] in ("DISP", "INL")}
     absent, changed, duplicated, mathml = [], [], [], 0
     for t, d in formula_tokens.items():
@@ -1314,9 +1316,10 @@ def main() -> int:
             continue
         if len(hits) > 1:
             duplicated.append(t)
-        if hits[0][0] != d["tex"]:
+        tex_out, has_mml = hits[0]
+        if tex_out is not None and tex_out != d["tex"]:
             changed.append(t)
-        mathml += hits[0][1]
+        mathml += has_mml
     toc_formulas = sum(d.get("formulas", 0) for d in drops)
     n_source = len(inv["display_math"]) + len(inv["inline_math"]) + inv.get("preamble_title_math", 0)
     marks = front_mark_formulas(pid, inv, formula_tokens, front)

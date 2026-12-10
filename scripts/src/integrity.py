@@ -15,6 +15,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Iterable
 
+from src.script_marks import is_jats_script_mark
 from src.texutil import LOGOS, WORD_RE, grouped_emails, render_logos, tex_text, words
 
 # Fields whose TeX contributes source words for a structured bibliography entry.
@@ -883,6 +884,8 @@ def xml_zone_bags(root) -> dict[str, Counter]:
         # skip identifier element text (checked by ref-identifier / orcid rows)
         par = t.getparent()
         if par is not None and _local(par) in ("pub-id", "ext-link", "uri", "contrib-id"):
+            continue
+        if _ancestor_script_mark(t):
             continue
         # alt-text placeholder handled by N-15; still count for extras detection
         raw = str(t)
@@ -2091,6 +2094,25 @@ def _xml_panel_labels(el) -> list[str]:
     return labels
 
 
+def _ancestor_script_mark(node) -> bool:
+    """True when `node` is the *content* of a script-only <sup>/<sub> (not its tail)."""
+    par = node.getparent() if hasattr(node, "getparent") else None
+    if par is None:
+        return False
+    if getattr(node, "is_tail", False):
+        if is_jats_script_mark(par):
+            return False
+        for anc in par.iterancestors():
+            if is_jats_script_mark(anc):
+                return True
+        return False
+    while par is not None:
+        if is_jats_script_mark(par):
+            return True
+        par = par.getparent()
+    return False
+
+
 def _prose_words_xml(el) -> list[str]:
     """XML prose words excluding tex-math and MathML (avoids pandoc wrapper dumps)."""
     texts = el.xpath(
@@ -2098,7 +2120,7 @@ def _prose_words_xml(el) -> list[str]:
         "and not(ancestor::*[namespace-uri()=$m])]",
         m=_MML_NS,
     )
-    return word_list(" ".join(str(t) for t in texts))
+    return word_list(" ".join(str(t) for t in texts if not _ancestor_script_mark(t)))
 
 
 def _strip_inline_math_tex(s: str) -> str:
@@ -2456,7 +2478,7 @@ def _xml_order_tokens(el) -> list[str]:
         if not isinstance(node.tag, str) or node.tag.startswith("{" + _MML_NS):
             return
         tag = _local(node.tag)
-        if tag in ("inline-formula", "disp-formula"):
+        if tag in ("inline-formula", "disp-formula") or is_jats_script_mark(node):
             out.append("qqmath")
             return
         if tag in ("graphic", "inline-graphic"):
@@ -2953,7 +2975,7 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
             return
         if tag in ("fn-group", "ref-list", "fn"):
             return
-        if tag in ("disp-formula", "inline-formula"):
+        if tag in ("disp-formula", "inline-formula") or is_jats_script_mark(el):
             if xref_ids is not None:
                 main.append("qqmath")
                 if info is not None:
@@ -3027,7 +3049,9 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
     # a theorem or proof (statement) stays where the source has it: its formulas are main stream.
     groups: dict[int, list[int]] = {}
     if root is not None:
-        for el in root.iter("{*}disp-formula", "{*}inline-formula"):
+        for el in root.iter("{*}disp-formula", "{*}inline-formula", "{*}sup", "{*}sub"):
+            if _local(el.tag) in ("sup", "sub") and not is_jats_script_mark(el):
+                continue
             m = re.search(r"(\d+)$", el.get("id") or "")
             anc = [a for a in el.iterancestors() if _local(a.tag) in
                    ("fig", "table-wrap", "fn", "boxed-text", "ref-list", "front")
@@ -3802,6 +3826,7 @@ def front_xml_words(el) -> list[str]:
         " or local-name()='disp-formula' or local-name()='fn' or local-name()='label'])"
         " and not(ancestor::*[namespace-uri()=$m]) and not(ancestor::*[local-name()='xref'][@ref-type='fn'])]",
         m=MML_NS)
+    texts = [t for t in texts if not _ancestor_script_mark(t)]
     return word_list(" ".join(str(t) for t in texts))
 
 
