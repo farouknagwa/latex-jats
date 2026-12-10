@@ -245,6 +245,20 @@ class TestNonHeadingCommands(unittest.TestCase):
         p = check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m])
         self.assertTrue(any("list it in heading_commands" in x for x in p), p)
 
+    def test_generated_list_fixed_title_stays_non_heading(self):
+        """natbib \\bibsection → \\chapter*{\\bibname} is a generated list, not a paper heading."""
+        src = r"\renewcommand\bibsection{\chapter*{\bibname}}"
+        flat = r"\documentclass{book}" + src + r"\begin{document}x\end{document}"
+        sites = locate_all(flat, {})
+        m = MacroDef(name="bibsection", kind="renewcommand", nargs=0, body=r"\chapter*{\bibname}",
+                     source=src, location="main_flat.tex preamble")
+        row = NonHeadingCommand(
+            name="bibsection", source=src, reason="generated_list",
+            location="main_flat.tex preamble",
+        )
+        p = check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m])
+        self.assertEqual(p, [])
+
     def test_generated_list_with_extra_material_stays_non_heading(self):
         flat = r"\documentclass{article}" + TOC_SRC + r"\begin{document}\mytoc\end{document}"
         sites = locate_all(flat, {})

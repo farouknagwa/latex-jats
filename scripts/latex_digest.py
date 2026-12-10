@@ -1263,8 +1263,11 @@ def non_heading_wrapper_problems(
 
     Discriminator: the produced sectioning command takes a title from this call's arguments,
     or the expansion is only that heading call (fixed title, nothing else). An \\appendix that
-    \\def's \\section, or a generated list with extra material after the title, stays allowed.
+    \\def's \\section, a generated list (bibliography ``\\bibsection`` → ``\\chapter*{\\bibname}``,
+    ``\\tableofcontents``), or extra material after the title, stays allowed.
     """
+    if getattr(row, "reason", None) == "generated_list":
+        return []
     table = {k: v for k, v in _model_macros_dict(macros).items() if k not in STANDARD_HEADINGS}
     for k, v in (sty_macros or {}).items():
         if k not in STANDARD_HEADINGS and k not in table:
