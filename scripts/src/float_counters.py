@@ -251,6 +251,53 @@ def expected_package_panel_labels(unit_body: str, style: str) -> list[str]:
     return labs if all(labs) else []
 
 
+# Last simple \thefigure / \thetable (same family as Tokens.set_format). Last event wins.
+_THEFLOAT_RE = re.compile(
+    r"\\renewcommand\*?\s*\{?\\the(figure|table)\}?\s*"
+    r"\{((?:[^{}]|\{[^{}]*\})*)\}"
+    r"|\\(?:numberwithin|counterwithin)\*?\s*\{(figure|table)\}\s*\{([A-Za-z@]+)\}"
+)
+
+
+def _parse_thefloat_body(kind: str, fmt: str):
+    """arabic | ('section', thesection|arabic) | ('prefix', 'B') | 'unknown'."""
+    fmt = re.sub(r"\s+", "", fmt or "")
+    if fmt == r"\arabic{" + kind + "}":
+        return "arabic"
+    m = re.fullmatch(
+        r"(?:\\(?:arabic\{section\}|thesection)|([A-Za-z0-9]+))"
+        r"\.\\arabic\{" + re.escape(kind) + r"\}",
+        fmt,
+    )
+    if not m:
+        return "unknown"
+    if m.group(1):
+        return ("prefix", m.group(1))
+    if "arabic{section}" in fmt:
+        return ("section", "arabic")
+    return ("section", "thesection")
+
+
+def thefloat_plan(flat: str, kind: str):
+    """How this paper prints figure/table numbers.
+
+    'default' — no renewcommand / numberwithin
+    'arabic' — \\arabic{figure}
+    'numberwithin' — \\numberwithin{kind}{section} (printed section label)
+    ('section', 'thesection'|'arabic') — \\thesection.\\arabic{kind} or \\arabic{section}.\\arabic{kind}
+    ('prefix', 'B') — B.\\arabic{kind}
+    'unknown' — any other format (or numberwithin a non-section counter): model
+    """
+    last = "default"
+    src = drop_dead_code(strip_comments(flat or ""))
+    for m in _THEFLOAT_RE.finditer(src):
+        if m.group(3) == kind:
+            last = "numberwithin" if m.group(4) == "section" else "unknown"
+        elif m.group(1) == kind:
+            last = _parse_thefloat_body(kind, m.group(2))
+    return last
+
+
 def _class_file_text(documentclass: str) -> str | None:
     """Contents of `{documentclass}.cls`, or of a path the source named, or None."""
     import shutil

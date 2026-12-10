@@ -37,7 +37,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
 
 from src.config import thinking_for  # noqa: E402
-from src.float_counters import Counters, match_caption, source_counters  # noqa: E402
+from src.float_counters import Counters, match_caption, source_counters, thefloat_plan  # noqa: E402
 from src.xmlpretty import pretty_fragment  # noqa: E402
 STEP = "links"
 DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
@@ -215,10 +215,21 @@ def top_sec(el) -> str:
 
 
 def within_section_numbers(items, kind: str, flat: str) -> dict | None:
-    """\\counterwithin{figure}{section} alone: "3.1, 3.2, 4.1" by the top section's printed label."""
-    if not re.search(r"\\(?:numberwithin|counterwithin)\*?\s*\{" + kind + r"\}\s*\{section\}", flat) or re.search(
-            r"\\renewcommand\s*\{?\\the" + kind + r"\b|\\(?:setcounter|addtocounter|stepcounter|refstepcounter)\s*\{" + kind + r"\}", flat):
+    """Section-prefixed float numbers from \\numberwithin or a simple \\thefigure/\\thetable.
+
+    Uses the enclosing section's printed label (structure/PDF), not a section counter we compute.
+    \\arabic{section}.\\arabic{figure} only when that label is already digits.
+    """
+    plan = thefloat_plan(flat, kind)
+    sectionish = plan == "numberwithin" or (isinstance(plan, tuple) and plan[0] == "section")
+    if not sectionish:
         return None
+    if re.search(
+        r"\\(?:setcounter|addtocounter|stepcounter|refstepcounter)\s*\{" + kind + r"\}",
+        flat,
+    ):
+        return None
+    arabic = isinstance(plan, tuple) and plan[1] == "arabic"
     out, seen = {}, {}
     for it in items:
         top, el = None, it.getparent()
@@ -227,11 +238,19 @@ def within_section_numbers(items, kind: str, flat: str) -> dict | None:
                 top = el
             el = el.getparent()
         lab = (top.find("label").text or "").strip().rstrip(".") if top is not None else ""
+        if arabic and lab and not lab.isdigit():
+            return None  # section numbers stay the model's printed labels; do not roman→arabic here
         if not lab:
             return None  # a float outside a numbered section: leave it to the model
         seen[lab] = seen.get(lab, 0) + 1
         out[it.get("id")] = f"{lab}.{seen[lab]}"
     return out
+
+
+def prefix_float_numbers(items, prefix: str, sc_numbers: list[str]) -> dict[str, str]:
+    """B.\\arabic{figure}: prefix plus the source counter (or 1,2,3 if the counts disagree)."""
+    nums = sc_numbers if len(items) == len(sc_numbers) else [str(n) for n in range(1, len(items) + 1)]
+    return {it.get("id"): f"{prefix}.{n}" for it, n in zip(items, nums)}
 
 
 def in_figure(el) -> bool:
@@ -494,7 +513,8 @@ def main() -> int:
     fig_items, tab_items, numbering = counted_floats(figs, tables, sc)
 
     def custom_format(kind: str) -> bool:
-        return bool(re.search(r"\\renewcommand\s*\{?\\the" + kind + r"\b|\\(?:numberwithin|counterwithin)\*?\s*\{" + kind + r"\}", flat))
+        """True only for an unknown \\thefigure/\\thetable (or numberwithin a non-section counter)."""
+        return thefloat_plan(flat, kind) == "unknown"
 
     def custom_counter(kind: str) -> bool:
         if custom_format(kind):
@@ -576,6 +596,11 @@ def main() -> int:
         fig_items = list(figs)  # numbered by the model, which sees the figure floats only
     fig_numbers = in_sec_figs or fig_numbers
     tab_numbers = within_section_numbers(tab_items, "table", flat) or tab_numbers
+    fig_plan, tab_plan = thefloat_plan(flat, "figure"), thefloat_plan(flat, "table")
+    if isinstance(fig_plan, tuple) and fig_plan[0] == "prefix":
+        fig_numbers = prefix_float_numbers(fig_items, fig_plan[1], sc.figure_numbers)
+    if isinstance(tab_plan, tuple) and tab_plan[0] == "prefix":
+        tab_numbers = prefix_float_numbers(tab_items, tab_plan[1], sc.table_numbers)
     need_model = (figs and any(f.get("id") not in fig_numbers for f in fig_items)) or (
         tab_items and any(t.get("id") not in tab_numbers for t in tab_items)) or any(
         m["mention_id"] not in decisions for m in mentions)

@@ -14,7 +14,7 @@ from lxml import etree  # noqa: E402
 
 import links  # noqa: E402
 import validate  # noqa: E402
-from src.float_counters import caption_words, match_caption, source_counters  # noqa: E402
+from src.float_counters import caption_words, match_caption, source_counters, thefloat_plan  # noqa: E402
 
 DOC = r"""\documentclass{article}
 \newcommand{\x}{\caption{Not in the document body}}
@@ -146,6 +146,81 @@ class CountedFloats(unittest.TestCase):
         sc = source_counters(src)
         self.assertEqual(sc.table_numbers, ["1", "3"])
         self.assertEqual(sc.figure_numbers, ["5", "7"])
+
+
+class TheFloatFormat(unittest.TestCase):
+    def test_plan_family(self):
+        self.assertEqual(thefloat_plan("", "figure"), "default")
+        self.assertEqual(thefloat_plan(r"\renewcommand{\thefigure}{\arabic{figure}}", "figure"), "arabic")
+        self.assertEqual(
+            thefloat_plan(r"\renewcommand{\thefigure}{\thesection.\arabic{figure}}", "figure"),
+            ("section", "thesection"),
+        )
+        self.assertEqual(
+            thefloat_plan(r"\renewcommand{\thefigure}{\arabic{section}.\arabic{figure}}", "figure"),
+            ("section", "arabic"),
+        )
+        self.assertEqual(thefloat_plan(r"\renewcommand{\thefigure}{B.\arabic{figure}}", "figure"), ("prefix", "B"))
+        self.assertEqual(thefloat_plan(r"\renewcommand{\thetable}{S\arabic{table}}", "table"), "unknown")
+        self.assertEqual(thefloat_plan(r"\renewcommand{\thefigure}{\Alph{figure}}", "figure"), "unknown")
+        self.assertEqual(thefloat_plan(r"\numberwithin{figure}{section}", "figure"), "numberwithin")
+        self.assertEqual(thefloat_plan(r"\numberwithin{figure}{chapter}", "figure"), "unknown")
+        self.assertEqual(thefloat_plan(r"\counterwithin{table}{section}", "table"), "numberwithin")
+
+    def test_last_event_wins(self):
+        src = r"\numberwithin{figure}{section}\renewcommand{\thefigure}{\arabic{figure}}"
+        self.assertEqual(thefloat_plan(src, "figure"), "arabic")
+        src = r"\renewcommand{\thefigure}{\arabic{figure}}\numberwithin{figure}{section}"
+        self.assertEqual(thefloat_plan(src, "figure"), "numberwithin")
+
+    def test_comment_ignored(self):
+        src = "% \\renewcommand{\\thefigure}{\\Alph{figure}}\n\\renewcommand{\\thefigure}{\\arabic{figure}}"
+        self.assertEqual(thefloat_plan(src, "figure"), "arabic")
+
+    def test_section_prefix_from_thefigure(self):
+        root = article(
+            "<sec id='s1'><label>1</label><fig id='f1'/></sec>"
+            "<sec id='s3'><label>3</label><fig id='f2'/><fig id='f3'/></sec>"
+        )
+        figs = [f for f in root.iter("fig")]
+        src = r"\renewcommand{\thefigure}{\thesection.\arabic{figure}}"
+        self.assertEqual(
+            links.within_section_numbers(figs, "figure", src),
+            {"f1": "1.1", "f2": "3.1", "f3": "3.2"},
+        )
+
+    def test_arabic_section_needs_digit_label(self):
+        root = article("<sec id='s1'><label>II</label><fig id='f1'/></sec>")
+        figs = list(root.iter("fig"))
+        src = r"\renewcommand{\thefigure}{\arabic{section}.\arabic{figure}}"
+        self.assertIsNone(links.within_section_numbers(figs, "figure", src))
+        root2 = article("<sec id='s1'><label>2</label><fig id='f1'/></sec>")
+        self.assertEqual(
+            links.within_section_numbers(list(root2.iter("fig")), "figure", src),
+            {"f1": "2.1"},
+        )
+
+    def test_prefix_uses_source_counter(self):
+        src = (
+            r"\renewcommand{\thefigure}{B.\arabic{figure}}"
+            r"\begin{document}\setcounter{figure}{0}"
+            r"\begin{figure}\caption{First appendix figure here}\end{figure}"
+            r"\begin{figure}\caption{Second appendix figure here}\end{figure}\end{document}"
+        )
+        root = article("<fig id='f1'/><fig id='f2'/>")
+        figs = list(root.iter("fig"))
+        sc = source_counters(src)
+        self.assertEqual(sc.figure_numbers, ["1", "2"])
+        self.assertEqual(
+            links.prefix_float_numbers(figs, "B", sc.figure_numbers),
+            {"f1": "B.1", "f2": "B.2"},
+        )
+
+    def test_unknown_stays_unmapped(self):
+        root = article("<sec id='s1'><label>1</label><fig id='f1'/></sec>")
+        src = r"\renewcommand{\thefigure}{\Alph{figure}}"
+        self.assertEqual(thefloat_plan(src, "figure"), "unknown")
+        self.assertIsNone(links.within_section_numbers(list(root.iter("fig")), "figure", src))
 
 
 def payload(*blocks):
