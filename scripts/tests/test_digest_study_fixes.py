@@ -460,6 +460,8 @@ class DigestNoModelHint(TempPaper):
         self.assertIn("no stub digest", msg)
 
     def test_stale_digest_no_model_names_paid_update(self):
+        import io
+        from contextlib import redirect_stderr
         src = self.dir / "01_sources"
         src.mkdir()
         (src / "main_flat.tex").write_text(
@@ -468,10 +470,11 @@ class DigestNoModelHint(TempPaper):
         digest_dir.mkdir()
         (digest_dir / "latex_digest.json").write_text(
             json.dumps({"schema_version": 3}), encoding="utf-8")
-        with mock.patch.dict(os.environ, {"LATEX_JATS_NO_MODEL": "1"}):
-            with self.assertRaises(ModelBlocked) as ctx:
-                d.run_digest(self.pid, "m", "medium", False)
-        self.assertIn("--only latex_digest --update", str(ctx.exception))
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, {"LATEX_JATS_NO_MODEL": "1"}), redirect_stderr(err):
+            rc = d.run_digest(self.pid, "m", "medium", False)
+        self.assertEqual(rc, 1)
+        self.assertIn("--only latex_digest --update", err.getvalue())
 
 
 if __name__ == "__main__":

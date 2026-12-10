@@ -14,8 +14,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from src.jats_html import render  # noqa: E402
 
 OUTPUT = ROOT / "data" / "output"
-# S0 nav counts (S2/S3 must not add a Funding entry).
-S0_NAV = {"1406.2661v1": 17, "1409.0473v7": 37, "2610.35187v1": 23,
+# S0 nav counts (S2/S3 must not add a Funding entry). 1406: 17→15 when Fig. 1–2
+# became fig-groups (one nav item each; panels are not extra entries).
+S0_NAV = {"1406.2661v1": 15, "1409.0473v7": 37, "2610.35187v1": 23,
           "2610.35037v1": 6, "2106.09685v2": 66, "1801.00862v3": 24}
 
 

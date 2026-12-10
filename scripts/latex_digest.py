@@ -1937,16 +1937,16 @@ def digest_update_hint(pid: str) -> str:
     )
 
 
-def _digest_need_model(pid: str) -> None:
-    """Refuse a paid digest under --no-model; there is no stub digest."""
-    from src.llm import ModelBlocked, model_blocked_reason  # noqa: PLC0415
-    reason = model_blocked_reason()
-    if not reason:
-        return
+def _blocked_digest(pid: str, error: Exception):
+    """Re-raise ModelBlocked from ask() with the paid-update command. Stubbed ask() is unchanged."""
+    from src.llm import ModelBlocked  # noqa: PLC0415
+    msg = str(error)
+    if "--only latex_digest --update" in msg:
+        raise error
     raise ModelBlocked(
-        f"{reason}. A new paper needs one paid latex_digest; there is no stub digest. "
+        f"{error}. A new paper needs one paid latex_digest; there is no stub digest. "
         f"Run: {digest_update_hint(pid)}"
-    )
+    ) from error
 
 
 def _simple_dump(mac: Macro) -> dict:
@@ -2157,7 +2157,7 @@ def rows_from(raws: list[dict], cls) -> list:
 
 
 def run_digest(pid: str, model: str, thinking: str, update: bool) -> int:
-    from src.llm import Degenerate, ModelFailed, Truncated, ask, logger_for, lower_thinking  # noqa: PLC0415
+    from src.llm import Degenerate, ModelBlocked, ModelFailed, Truncated, ask, logger_for, lower_thinking  # noqa: PLC0415
 
     out = stage_dir(pid, "latex_digest") / "latex_digest.json"
     flat = need(stage_dir(pid, "sources", create=False) / "main_flat.tex", "sources").read_text(encoding="utf-8")
@@ -2187,16 +2187,8 @@ def run_digest(pid: str, model: str, thinking: str, update: bool) -> int:
         try:
             reuse_ok(stored, flat, files_dir_ok)
         except DigestStale as error:
-            hint = digest_update_hint(pid)
-            from src.llm import ModelBlocked, model_blocked_reason  # noqa: PLC0415
-            reason = model_blocked_reason()
-            if reason:
-                raise ModelBlocked(f"{error}. {reason}. Run: {hint}") from error
-            print(f"FAILED: {error}\n  Run: {hint}", file=sys.stderr)
+            print(f"FAILED: {error}\n  Run: {digest_update_hint(pid)}", file=sys.stderr)
             return 1
-
-    if not reuse:
-        _digest_need_model(pid)
 
     sites = locate_all(flat, local_texts)
     b_cmds, b_envs = body_names(flat, sites)
@@ -2222,12 +2214,15 @@ def run_digest(pid: str, model: str, thinking: str, update: bool) -> int:
     def do_ask(item, schema, extra, check, thinking_level, n_rows: int = 0, max_attempts=None):
         payload = base_payload + (("\n\n" + extra) if extra else "")
         ceiling = digest_output_ceiling(thinking_level, n_rows)
-        return ask(
-            pid, item=item, step=STEP, prompt_stage="latex_digest", payload=payload,
-            schema=schema, check=check, model=model, thinking=thinking_level,
-            on_truncation="raise", max_attempts=max_attempts,
-            max_output_tokens=ceiling,
-        )
+        try:
+            return ask(
+                pid, item=item, step=STEP, prompt_stage="latex_digest", payload=payload,
+                schema=schema, check=check, model=model, thinking=thinking_level,
+                on_truncation="raise", max_attempts=max_attempts,
+                max_output_tokens=ceiling,
+            )
+        except ModelBlocked as error:
+            _blocked_digest(pid, error)
 
     collected_macros: list[MacroDef] = []
     collected_headings: list[HeadingCommand] = []

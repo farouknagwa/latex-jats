@@ -365,19 +365,30 @@ def m_move_footnote(root, rnd):
 
 
 def m_reorder_caption_words(root, rnd):
-    """Swap two words inside one caption; CHK-02 sequence (not the bag) must catch it."""
+    """Swap two words inside one caption; CHK-02 sequence (not the bag) must catch it.
+
+    First/last after split can be `The`/`the`: CHK-02 folds case, so that swap is a
+    no-op. Pick two tokens that still differ after `normalize_word`.
+    """
+    from src.integrity import normalize_word  # noqa: PLC0415
     nodes = []
     for c in root.findall(".//{*}caption"):
         for el in [c] + list(c.iter()):
-            if el.text and len(el.text.split()) >= 3:
-                w = el.text.split()
-                if w[0] != w[-1]:
-                    nodes.append(el)
+            if not el.text:
+                continue
+            w = el.text.split()
+            if len(w) >= 3 and len({normalize_word(x) for x in w}) >= 2:
+                nodes.append(el)
     if not nodes:
         return False
     el = rnd.choice(nodes)
     w = el.text.split()
-    w[0], w[-1] = w[-1], w[0]
+    pairs = [(i, j) for i in range(len(w)) for j in range(i + 1, len(w))
+             if normalize_word(w[i]) != normalize_word(w[j])]
+    if not pairs:
+        return False
+    i, j = rnd.choice(pairs)
+    w[i], w[j] = w[j], w[i]
     el.text = " ".join(w)
     return "reordered caption words"
 
@@ -1155,6 +1166,20 @@ def _smoke_paper() -> str:
     if not ACC:
         raise unittest.SkipTest(f"no paper with a final XML in {SOURCE_OUTPUT}")
     return "1406.2661v1" if "1406.2661v1" in ACC else ACC[0]
+
+
+class CaptionReorderMutation(unittest.TestCase):
+    def test_does_not_swap_case_only_first_last(self):
+        """1409 s2: a text node `The … the` before <sup> used to swap The/the, a CHK-02 no-op."""
+        xml = etree.fromstring(
+            b"<article><body><fig id='fig1'><caption><p>The cat sat the</p></caption></fig></body></article>"
+        )
+        self.assertTrue(m_reorder_caption_words(xml, random.Random(0)))
+        words = (xml.find(".//{*}p").text or "").split()
+        from src.integrity import normalize_word, word_list
+        self.assertEqual(sorted(normalize_word(w) for w in words),
+                         sorted(normalize_word(w) for w in "The cat sat the".split()))
+        self.assertNotEqual(word_list(" ".join(words)), word_list("The cat sat the"))
 
 
 class MutationHarnessWiringTest(unittest.TestCase):
