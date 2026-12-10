@@ -372,7 +372,26 @@ class ClassKnowledge(unittest.TestCase):
         self.assertEqual(d.class_knowledge_problems(h, self.LN, {}), [])
         self.assertIn("needs package", d.class_knowledge_problems(h.model_copy(update={"package": ""}), self.LN, {})[0])
         self.assertIn("not loaded", d.class_knowledge_problems(h.model_copy(update={"package": "memoir"}), self.LN, {})[0])
-        self.assertIn("in the archive", " ".join(d.class_knowledge_problems(h, self.LN, {"scrartcl.cls": "x"})))
+        self.assertEqual(d.class_knowledge_problems(h, self.LN, {"scrartcl.cls": "x"}), [])
+        self.assertEqual(
+            d.heading_field_problems(h, [], [], local_texts={}),
+            [],
+        )
+
+    def test_archive_cls_meaning_is_checked(self):
+        cls = r"\newcommand{\addsec}[1]{\section*{#1}}"
+        h = HeadingCommand(
+            name="addsec", produces="section", nargs=1, starred=True,
+            origin="class-knowledge", package="dummycls",
+            reason="local class unnumbered section",
+        )
+        texts = {"dummycls.cls": cls}
+        self.assertEqual(d.heading_field_problems(h, [], [], local_texts=texts), [])
+        bad = h.model_copy(update={"produces": "subsection", "starred": False})
+        p = d.heading_field_problems(bad, [], [], local_texts=texts)
+        self.assertTrue(any("produces" in x or "starred" in x for x in p), p)
+        missing = d.heading_field_problems(h, [], [], local_texts={"dummycls.cls": "% empty"})
+        self.assertTrue(any("no definition" in x for x in missing), missing)
 
     def test_schema_has_package(self):
         self.assertIn("package", d.HeadingCommand.model_json_schema()["properties"])

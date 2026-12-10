@@ -41,7 +41,10 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json  # noqa: E402
 from src.headings import find_headings as finder_headings  # noqa: E402
-from src.texutil import HEADING_COMMANDS, read_arg, scan_math, split_document, tex_text, tex_words  # noqa: E402
+from src.texutil import (  # noqa: E402
+    HEADING_COMMANDS, match_brace, read_arg, scan_math, skip_ws, split_document,
+    strip_comments, tex_text, tex_words,
+)
 
 from src.config import thinking_for  # noqa: E402
 STEP = "structure"
@@ -55,7 +58,7 @@ class HeadingDecision(BaseModel):
     role: Literal["section", "appendix", "ack", "drop"]
     level: int = Field(description="1 for top-level, 2 for its subsections, ...")
     printed_label: str = Field(description="The number exactly as the PDF prints it, e.g. 'VI', '§ 1.', '4.1'; empty when none")
-    label: str = Field(description="The corrected, consistent number for JATS: same style as printed, no trailing full stop, and in unbroken sequence (fixes counters the author set by hand, e.g. printed 'VI' after 'II' becomes 'III'); empty when none")
+    label: str = Field(description="The printed number for JATS, without a trailing full stop (skips and repeats follow the PDF: printed 'I','II','VI' stay those values); empty when none")
     title_latex: str = Field(description="The title without its number, copied character for character from the source title")
     reason: str = Field(default="", description="Why, for role 'drop' or anything unusual; else empty")
 
@@ -70,12 +73,144 @@ def find_headings(body: str, digest: dict | None = None, *, flat: str | None = N
     return finder_headings(body, digest, flat=flat)
 
 
-def payload(preamble: str, body: str, headings: list[dict]) -> str:
-    counters = [line.strip() for line in preamble.splitlines()
-                if re.search(r"\\(renewcommand|setcounter|numberwithin|counterwithin|titleformat)\b", line)
-                and re.search(r"section|chapter|paragraph|part|appendix", line)]
-    lines = ["PREAMBLE LINES THAT AFFECT HEADING NUMBERS:"]
-    lines += counters or ["(none)"]
+HEADING_COUNTERS = frozenset({
+    "section", "subsection", "subsubsection", "paragraph", "subparagraph",
+    "chapter", "part", "appendix", "secnumdepth",
+})
+THE_HEADING = frozenset({f"the{c}" for c in HEADING_COUNTERS if c != "secnumdepth"} | {"@seccntformat"})
+_SETTING_CMD_RE = re.compile(
+    r"\\(renewcommand|providecommand|newcommand|def|gdef|edef|xdef|let|"
+    r"setcounter|addtocounter|stepcounter|refstepcounter|"
+    r"numberwithin|counterwithin|counterwithout|titleformat)\*?(?![A-Za-z@])"
+)
+_USEPKG_RE = re.compile(r"\\usepackage\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+
+
+def _read_cs(text: str, i: int) -> tuple[str, int]:
+    """Control sequence name after i, or empty."""
+    j = skip_ws(text, i)
+    if j < len(text) and text[j] == "\\":
+        m = re.match(r"\\([A-Za-z@]+|.)", text[j:])
+        if m:
+            return m.group(1), j + len(m.group(0))
+    if j < len(text) and text[j] == "{":
+        arg, end = read_arg(text, j)
+        name = (arg or "").strip()
+        return (name[1:] if name.startswith("\\") else name), end
+    return "", i
+
+
+def _take_args(text: str, i: int, n: int) -> int:
+    """Advance past up to n mandatory groups (or unbraced tokens)."""
+    for _ in range(n):
+        arg, i2 = read_arg(text, i)
+        if arg is None:
+            return i
+        i = i2
+    return i
+
+
+def collect_heading_number_settings(tex: str) -> list[tuple[int, str]]:
+    """Whole heading-number commands (brace-matched), in source order.
+
+    Targets: heading counters, secnumdepth, \\the<counter>, \\@seccntformat.
+    Setters: renewcommand/def/let/setcounter/numberwithin/titleformat (not a printed-number engine).
+    """
+    src = strip_comments(tex or "")
+    out: list[tuple[int, str]] = []
+    for m in _SETTING_CMD_RE.finditer(src):
+        cmd = m.group(1)
+        start, i = m.start(), m.end()
+        end = None
+        if cmd in ("setcounter", "addtocounter"):
+            name, i = read_arg(src, i)
+            if (name or "").strip() not in HEADING_COUNTERS:
+                continue
+            end = _take_args(src, i, 1)
+        elif cmd in ("stepcounter", "refstepcounter"):
+            name, end = read_arg(src, i)
+            if (name or "").strip() not in HEADING_COUNTERS:
+                continue
+        elif cmd in ("numberwithin", "counterwithin", "counterwithout"):
+            name, i = read_arg(src, i)
+            if (name or "").strip() not in HEADING_COUNTERS:
+                continue
+            end = _take_args(src, i, 1)
+        elif cmd == "titleformat":
+            name, i = read_arg(src, i)
+            n = (name or "").strip().lstrip("\\")
+            if n not in HEADING_COMMANDS:
+                continue
+            for _ in range(6):
+                opt, i2 = read_arg(src, i, optional=True)
+                if opt is not None:
+                    i = i2
+                    continue
+                arg, i2 = read_arg(src, i)
+                if arg is None:
+                    break
+                i = i2
+            end = i
+        elif cmd == "let":
+            n1, i = _read_cs(src, i)
+            if n1 not in THE_HEADING:
+                continue
+            _n2, end = _read_cs(src, i)
+        elif cmd in ("def", "gdef", "edef", "xdef"):
+            n1, i = _read_cs(src, i)
+            if n1 not in THE_HEADING:
+                continue
+            j = i
+            while j < len(src) and src[j] not in "{\n":
+                j += 1
+            j = skip_ws(src, j)
+            if j < len(src) and src[j] == "{":
+                close = match_brace(src, j)
+                end = close + 1 if close >= 0 else j
+            else:
+                end = j
+        else:
+            n1, i = _read_cs(src, i)
+            if n1 not in THE_HEADING:
+                continue
+            _opt, i = read_arg(src, i, optional=True)
+            end = _take_args(src, i, 1)
+        if end and end > start:
+            out.append((start, src[start:end].strip()))
+    for m in _USEPKG_RE.finditer(src):
+        pkgs = {p.strip() for p in (m.group(1) or "").split(",")}
+        if pkgs & {"titlesec", "appendix"}:
+            out.append((m.start(), m.group(0).strip()))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def _format_settings(rows: list[tuple[int, str]]) -> list[str]:
+    if not rows:
+        return ["(none)"]
+    return [f"  at character {pos}: {snip}" for pos, snip in rows]
+
+
+def payload(preamble: str, body: str, headings: list[dict],
+            local_files: dict[str, str] | None = None) -> str:
+    """Settings the structure model needs for printed heading numbers (whole commands)."""
+    pre_set = collect_heading_number_settings(preamble)
+    body_set = collect_heading_number_settings(body)
+    lines = ["HEADING-NUMBER SETTINGS (whole commands, document order):"]
+    lines += _format_settings(pre_set)
+    lines.append("\nHEADING-NUMBER SETTINGS IN THE BODY (position = character offset in the body):")
+    lines += _format_settings(body_set)
+    if local_files:
+        lines.append("\nHEADING-NUMBER SETTINGS IN LOCAL CLASS/STYLE FILES:")
+        local_rows = []
+        for name in sorted(local_files):
+            for pos, snip in collect_heading_number_settings(local_files[name]):
+                local_rows.append((name, pos, snip))
+        if local_rows:
+            for name, pos, snip in local_rows:
+                lines.append(f"  {name} at character {pos}: {snip}")
+        else:
+            lines.append("(none)")
     doc_class = re.search(r"\\documentclass\s*(\[[^]]*\])?\s*\{([^}]*)\}", preamble)
     lines.append("\nDOCUMENT CLASS: " + (doc_class.group(2) if doc_class else "unknown"))
     markers = [f"- {m.group(0)} at character {m.start()}" for m in OTHER_MARKERS.finditer(body)]
@@ -87,14 +222,12 @@ def payload(preamble: str, body: str, headings: list[dict]) -> str:
     lines.append("\nHEADINGS IN ORDER:")
     for h in headings:
         after = body[h["end"]:h["end"] + 900]
-        setters = re.findall(r"\\setcounter\s*\{[^}]*\}\s*\{[^}]*\}", after[:300])
         via = h.get("via")
         written = f"  (written as \\{via}{{{h['title']}}})" if via else ""
         lines.append(
             f"\n[{h['id']}] position {h['start']}: \\{h['command']}{'*' if h['starred'] else ''}"
             f"{{{h['title']}}}"
             + written
-            + (f"  (counter settings right after it: {' '.join(setters)})" if setters else "")
             + f"\n  first words under it: {tex_text(after)[:220]}"
         )
     return "\n".join(lines)
@@ -436,7 +569,11 @@ def main() -> int:
 
     from src.llm import Degenerate, ModelFailed, ask
 
-    text = payload(preamble, body, headings)
+    from latex_digest import file_texts
+
+    files_dir = stage_dir(args.paper_id, "sources", create=False) / "files"
+    local_files = file_texts(flat, files_dir if files_dir.is_dir() else None)
+    text = payload(preamble, body, headings, local_files=local_files or None)
     try:
         reply = ask(
             args.paper_id, item="paper", step=STEP, prompt_stage="structure",

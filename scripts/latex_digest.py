@@ -1582,8 +1582,6 @@ def class_knowledge_problems(h: HeadingCommand, load_names: dict[str, str], loca
     if pkg not in load_names:
         probs.append(f"{label}: class-knowledge package {pkg!r} is not loaded by \\documentclass, \\usepackage, "
                      f"\\RequirePackage or \\LoadClass")
-    if any(Path(f).stem == pkg for f in local_texts):
-        probs.append(f"{label}: {pkg} is in the archive; give the heading row from its source, not class-knowledge")
     return probs
 
 
@@ -1640,15 +1638,39 @@ def _zzshort_landing(h: HeadingCommand, mac: Macro, table: dict[str, Macro], cla
     return in_slot, in_title, in_prefix, in_suffix, dropped
 
 
+def _local_pkg_text(pkg: str, local_texts: dict[str, str] | None) -> str | None:
+    if not pkg or not local_texts:
+        return None
+    for name, text in local_texts.items():
+        if Path(name).stem == pkg:
+            return text
+    return None
+
+
 def heading_field_problems(h: HeadingCommand, macros: list[MacroDef], sites: list[Site],
-                           sty_macros: dict[str, Macro] | None = None) -> list[str]:
+                           sty_macros: dict[str, Macro] | None = None,
+                           local_texts: dict[str, str] | None = None) -> list[str]:
     """Every field of a heading row (nargs, default, starred, star_from_call, title_arg, title_arg_n,
     short_arg, fixed_title, title_after_call, prefix, suffix, runs_appendix, startsection_level) against code's
     expansion of the verified definition with probe arguments. A row code cannot read fails loudly."""
-    if h.origin == "class-knowledge" or not (h.source or "").strip():
+    work = h
+    extra_sites = list(sites)
+    if h.origin == "class-knowledge":
+        pkg = (h.package or "").strip()
+        text = _local_pkg_text(pkg, local_texts)
+        if text is None:
+            return []
+        fname = next(n for n, t in local_texts.items() if Path(n).stem == pkg)
+        local_sites = [s for s in locate_all("", {fname: text}) if s.name == h.name]
+        if not local_sites:
+            return [f"\\{h.name}: class-knowledge package {pkg} is in the archive but has no definition "
+                    f"of \\{h.name} code can read"]
+        work = h.model_copy(update={"origin": None, "source": local_sites[0].source})
+        extra_sites = local_sites
+    if not (work.source or "").strip():
         return []
-    lab = f"\\{h.name}"
-    mac = _heading_reading(h, macros, sites)
+    lab = f"\\{work.name}"
+    mac = _heading_reading(work, macros, extra_sites)
     if mac is None:
         return [f"{lab}: heading row has no definition code can read (no macro row with the same source "
                 f"and no readable definition site), so its fields cannot be checked"]
@@ -2427,8 +2449,9 @@ def run_digest(pid: str, model: str, thinking: str, update: bool) -> int:
             p = check_verbatim_containment(h, flat, local_texts, loaded_stems)
             if h.origin == "class-knowledge":
                 p += class_knowledge_problems(h, load_names, local_texts)
+                p += heading_field_problems(h, collected_macros, sites, sty_acc, local_texts)
             elif not p:
-                p += heading_field_problems(h, collected_macros, sites, sty_acc)
+                p += heading_field_problems(h, collected_macros, sites, sty_acc, local_texts)
             if p:
                 outp["heading:" + h.name] = p
         outp.update(environment_problems(collected_envs, sites, hay_norm))

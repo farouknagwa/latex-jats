@@ -35,14 +35,12 @@ and the title.
     looks wrong.
   - Empty when the heading prints no number (Acknowledgements, most starred
     headings without a typed number).
-- `label`: the number JATS will carry — the printed one, made consistent:
-  - the same style as printed (Roman stays Roman, `§` stays), never a trailing
-    full stop (`§ 1.` → `§ 1`, `3.1.` → `3.1`);
-  - in unbroken sequence at its level: when the author's hand-set counters make
-    the printed numbers skip or repeat (printed `I`, `II`, `VI`), give the
-    corrected number (`III`) here and keep `VI` in `printed_label`;
-  - a dotted number starts with its parent's number (`4.1` under `§ 4`).
-  An automatic check rejects labels that skip, repeat or do not match their parent.
+- `label`: the number JATS will carry — the printed number without a trailing
+  full stop (`§ 1.` → `§ 1`, `3.1.` → `3.1`). Skips and repeats **follow the
+  PDF**: printed `I`, `II`, `VI` stay `I`, `II`, `VI` in `label` as well. A
+  dotted number starts with its parent's printed number (`4.1` under `§ 4`).
+  The code copies `printed_label` into `label`; do not invent a “corrected”
+  sequence that the PDF does not show.
 - `title_latex`: the title without its number, copied **character for
   character** from the source title (keep its LaTeX, math and spacing as
   written). Only cut the number off the start; never reword, translate, fix
