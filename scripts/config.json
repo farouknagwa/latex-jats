@@ -48,7 +48,7 @@
     "rows": 5,
     "timeout_seconds": 60,
     "workers": 6,
-    "require_journal": false
+    "require_journal": true
   },
   "concurrency": {
     "_comment": "max_workers caps model calls in flight per process (shared by every stage thread). On 429/RESOURCE_EXHAUSTED the cap drops temporarily and recovers after successes. Stage counts are thread pools feeding that cap.",

@@ -15,7 +15,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import doi  # noqa: E402
-from doi import match_key, norm, pick, ref_fields, type_ok  # noqa: E402
+from doi import (  # noqa: E402
+    journals_agree, match_key, norm, pick, ref_fields, token_prefix_match, type_ok,
+)
 
 
 def item(title, year, doi_="10.1/x", type_="journal-article", container=None):
@@ -108,6 +110,7 @@ class ExactMatch(unittest.TestCase):
     def test_config_is_exact(self):
         cfg = json.loads((Path(__file__).resolve().parents[1] / "config.json").read_text())
         self.assertEqual(cfg["crossref"]["min_score"], 1.0)
+        self.assertTrue(cfg["crossref"]["require_journal"])
 
 
 class TypeGuard(unittest.TestCase):
@@ -206,12 +209,24 @@ class Cache(unittest.TestCase):
         self.assertIsNone(got["r1"]["doi"])
         self.assertEqual(got["r1"]["candidates"][0]["doi"], "10.1/wrong")
 
+    def test_format2_without_authors_is_requeried(self):
+        refs = [seg_ref([("article-title", "Defending against neural fake news"), ("year", "2019")], "confproc")]
+        refs[0]["text"] = "x"
+        old = {"r1": {"format": 2, "query_title": "Defending against neural fake news", "query_text": "x",
+                      "book": False, "doi": "10.1/x",
+                      "candidates": [{"doi": "10.1/x", "title": "Defending against neural fake news",
+                                      "year": "2019", "type": "journal-article"}]}}
+        got, asked = self.run_stage(refs, old, {"x": [item("Defending against neural fake news", 2019, "10.1/x")]})
+        self.assertEqual(asked, ["x"])
+        self.assertIn("authors", got["r1"]["candidates"][0])
+        self.assertEqual(got["r1"]["format"], doi.CACHE_FORMAT)
+
     def test_cached_candidates_rejudged_without_query(self):
         refs = [seg_ref([("article-title", "Defending against neural fake news"), ("year", "2019")], "confproc")]
         cached = {"r1": {"format": doi.CACHE_FORMAT, "query_title": "Defending against neural fake news", "query_text": "x",
                          "book": False, "doi": "10.1/wrong", "title": "Defending against fake news", "similarity": 0.885,
                          "candidates": [{"doi": "10.1/wrong", "title": "Defending against fake news", "year": "2019",
-                                         "type": "journal-article"}]}}
+                                         "type": "journal-article", "authors": [], "container": ""}]}}
         got, asked = self.run_stage(refs, cached, {})
         self.assertEqual(asked, [])
         self.assertIsNone(got["r1"]["doi"])
@@ -258,18 +273,42 @@ class AssembleDoiAttach(unittest.TestCase):
 
 
 class RequireJournal(unittest.TestCase):
-    def test_off_by_default_ignores_container(self):
+    def test_on_by_default_rejects_mismatch(self):
         items = [item("A paper title here", 2001, container="Nature")]
-        self.assertIsNotNone(pick(items, "A paper title here", "2001", journal="Science"))
+        self.assertIsNone(pick(items, "A paper title here", "2001", journal="Science"))
+        self.assertIsNotNone(pick(items, "A paper title here", "2001", journal="Nature"))
+
+    def test_off_ignores_container(self):
+        items = [item("A paper title here", 2001, container="Nature")]
+        with mock.patch.dict(doi.CFG, {"require_journal": False}):
+            self.assertIsNotNone(pick(items, "A paper title here", "2001", journal="Science"))
 
     def test_on_rejects_mismatch_skips_empty(self):
         items = [item("A paper title here", 2001, container="Nature")]
         with mock.patch.dict(doi.CFG, {"require_journal": True}):
-            self.assertIsNone(pick(items, "A paper title here", "2001", journal="Science"))
+            cands = doi.candidates(items)
+            self.assertIsNone(pick(cands, "A paper title here", "2001", journal="Science"))
+            self.assertEqual(cands[0].get("rejected_reason"), "journal_mismatch")
             self.assertIsNotNone(pick(items, "A paper title here", "2001", journal="Nature"))
             self.assertIsNotNone(pick(items, "A paper title here", "2001", journal=""))
             self.assertIsNotNone(pick([item("A paper title here", 2001)], "A paper title here", "2001",
                                       journal="Nature"))
+
+    def test_normalized_and_short_and_prefix(self):
+        self.assertTrue(journals_agree("Physical Review Letters", "physical review letters")[0])
+        self.assertTrue(journals_agree("Phys. Rev. Lett.", "Physical Review Letters")[0])
+        self.assertEqual(journals_agree("Phys. Rev. Lett.", "Physical Review Letters")[1], "token_prefix")
+        self.assertTrue(token_prefix_match("Phys. Rev. Lett.", "Physical Review Letters"))
+        self.assertTrue(journals_agree("PRL", "Physical Review Letters", "PRL")[0])
+        self.assertEqual(journals_agree("PRL", "Physical Review Letters", "PRL")[1], "short_container")
+        self.assertTrue(journals_agree("A & B Journal", "A and B Journal")[0])
+        self.assertFalse(journals_agree("Nature", "Nature Communications")[0])  # one token: no prefix match
+        self.assertTrue(journals_agree("arXiv preprint", "Nature")[0])  # preprint venue skips
+        self.assertEqual(journals_agree("arXiv preprint", "Nature")[1], "skip_empty")
+        self.assertTrue(journals_agree("", "Nature")[0])
+        ok, reason = journals_agree("Science", "Nature")
+        self.assertFalse(ok)
+        self.assertEqual(reason, "journal_mismatch")
 
 
 if __name__ == "__main__":

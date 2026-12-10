@@ -168,6 +168,11 @@ def main() -> int:
                         help="fidelity: send only pages code is unsure about (default: every page)")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    doi_j = parser.add_mutually_exclusive_group()
+    doi_j.add_argument("--require-journal", action="store_true",
+                       help="doi: require a normalized journal match when both sides name one")
+    doi_j.add_argument("--no-require-journal", action="store_true",
+                       help="doi: do not reject on journal mismatch")
     args = parser.parse_args()
 
     if args.list:
@@ -248,6 +253,11 @@ def main() -> int:
             cmd += ["--update"]
         if has_no_model and args.no_model:
             cmd += ["--no-model"]
+        if name == "doi":
+            if args.require_journal:
+                cmd += ["--require-journal"]
+            if args.no_require_journal:
+                cmd += ["--no-require-journal"]
         print(f"\n=== {name} ===", flush=True)
         if args.dry_run:
             print(" ".join(cmd))

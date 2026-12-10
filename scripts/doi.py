@@ -11,9 +11,12 @@ kept only when
     i.e. crossref.min_score 1.0 in config.json;
   - the years agree within +-1 when both are known; a reference with no year
     matches only a candidate whose authors confirm it (below);
-  - when the reference has author surnames and the candidate lists authors, at
-    least one surname is the same (a cache from before 3 Dec 2026 recorded no
-    candidate authors: those candidates are judged without this rule);
+    - when the reference has author surnames and the candidate lists authors, at
+    least one surname is the same (a cache from before format 3 recorded no
+    candidate authors: those rows are queried again);
+    - when require_journal is true (config default), a journal name present on
+    both sides must agree after match_key / short-container / token-prefix;
+    empty either side, or a preprint venue (arxiv/preprint/corr), skips;
   - its Crossref `type` fits: a book (no article/chapter title, publication
     type book, queried by its `source` title) only matches a book type, and no
     reference matches a component, peer review, `other` or a container
@@ -30,6 +33,7 @@ import argparse
 import difflib
 import html
 import json
+import os
 import random
 import re
 import sys
@@ -51,7 +55,7 @@ from src.parallel import ordered_map  # noqa: E402
 _CROSSREF_LOCK = _lock_file(SCRIPTS_DIR / "crossref-api")
 
 CFG = CONFIG.get("crossref", {})
-CACHE_FORMAT = 2  # entries without this (old single-pick cache) are asked again
+CACHE_FORMAT = 3  # 3: candidates store authors + container + container_short; older formats are asked again
 
 # Crossref work types a book reference may match (book reviews are journal-article)
 BOOK_TYPES = {"book", "monograph", "edited-book", "reference-book", "book-set"}
@@ -109,6 +113,67 @@ def norm(s: str) -> str:
 def match_key(s: str) -> str:
     """norm() without spaces: hyphen, space and nothing are the same (U-net, U net; String-like, Stringlike)."""
     return norm(s).replace(" ", "")
+
+
+PREPRINT_VENUE_TOKENS = frozenset({"arxiv", "preprint", "corr"})
+_REQUIRE_JOURNAL_CLI: bool | None = None
+
+
+def journal_required() -> bool:
+    """config crossref.require_journal (default true), LATEX_JATS_REQUIRE_JOURNAL, then CLI flags."""
+    env = os.environ.get("LATEX_JATS_REQUIRE_JOURNAL")
+    if env is not None and env.strip() != "":
+        return env.strip().lower() not in {"0", "false", "no", "off"}
+    if _REQUIRE_JOURNAL_CLI is not None:
+        return _REQUIRE_JOURNAL_CLI
+    return bool(CFG.get("require_journal", True))
+
+
+def is_preprint_venue(name: str) -> bool:
+    """True when the reference venue is only preprint tokens (arxiv / preprint / corr)."""
+    toks = [t for t in norm(name).split() if t]
+    return bool(toks) and all(t in PREPRINT_VENUE_TOKENS for t in toks)
+
+
+def token_prefix_match(a: str, b: str) -> bool:
+    """Every token of the shorter name is a prefix of an unused token of the longer.
+
+    Phys. Rev. Lett. vs Physical Review Letters. A single token is not enough
+    (Nature must not match Nature Communications).
+    """
+    ta = [t for t in norm(a).split() if t]
+    tb = [t for t in norm(b).split() if t]
+    if not ta or not tb:
+        return False
+    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    if len(short) < 2:
+        return False
+    used = [False] * len(long_)
+    for s in short:
+        hit = next((i for i, L in enumerate(long_) if not used[i] and L.startswith(s)), None)
+        if hit is None:
+            return False
+        used[hit] = True
+    return True
+
+
+def journals_agree(ref_journal: str, container: str, container_short: str = "") -> tuple[bool, str]:
+    """Whether a present journal name on both sides agrees. Empty either side skips (ok).
+
+    Returns (ok, reason). ok True: match or skip. ok False: reject.
+    """
+    if is_preprint_venue(ref_journal):
+        ref_journal = ""
+    if not (ref_journal or "").strip() or not (container or "").strip():
+        return True, "skip_empty"
+    if match_key(ref_journal) == match_key(container):
+        return True, "match_key"
+    if container_short and match_key(ref_journal) == match_key(container_short):
+        return True, "short_container"
+    if token_prefix_match(ref_journal, container) or (
+            container_short and token_prefix_match(ref_journal, container_short)):
+        return True, "token_prefix"
+    return False, "journal_mismatch"
 
 
 def ref_fields(ref: dict) -> tuple[str, str, bool, bool]:
@@ -205,7 +270,7 @@ def backoff_seconds(attempt: int, error: Exception) -> float:
 
 def query(text: str) -> list[dict]:
     q = {"query.bibliographic": text[:500], "rows": str(CFG.get("rows", 5)),
-         "select": "DOI,title,issued,type,score,author,container-title"}
+         "select": "DOI,title,issued,type,score,author,container-title,short-container-title"}
     if CFG.get("mailto"):
         q["mailto"] = CFG["mailto"]
     req = urllib.request.Request("https://api.crossref.org/works?" + urllib.parse.urlencode(q),
@@ -232,7 +297,8 @@ def candidates(items: list[dict]) -> list[dict]:
         out.append({"doi": it.get("DOI"), "title": " ".join(it.get("title") or []),
                     "year": str((parts[0] or [None])[0] or ""), "type": it.get("type") or "",
                     "authors": [a.get("family") or a.get("name") or "" for a in it.get("author") or []],
-                    "container": " ".join(it.get("container-title") or [])})
+                    "container": " ".join(it.get("container-title") or []),
+                    "container_short": " ".join(it.get("short-container-title") or [])})
     return out
 
 
@@ -271,10 +337,12 @@ def pick(items: list[dict], title: str, year: str, book: bool = False,
             continue
         if not re.match(r"\d{4}", year or "") and not (surnames and authors and authors_agree(surnames, authors)):
             continue  # no year to check: only an author match confirms the title
-        if CFG.get("require_journal"):
-            want_j = match_key(journal or "")
-            got_j = match_key(c.get("container") or "")
-            if want_j and got_j and want_j != got_j:
+        if journal_required():
+            ok, reason = journals_agree(journal or "", c.get("container") or "", c.get("container_short") or "")
+            if not ok:
+                c["rejected_reason"] = reason
+                print(f"  doi: reject {c.get('doi')} ({reason}): ref journal {journal!r} vs "
+                      f"{c.get('container')!r}", file=sys.stderr)
                 continue
         return {"doi": c["doi"], "title": c["title"], "year": y, "type": c.get("type") or "", "similarity": round(sim, 3)}
     return None
@@ -288,10 +356,26 @@ def judge(entry: dict, year: str, book: bool, surnames: list[str] | None = None,
     return {**keep, **(hit or {"doi": None})}
 
 
+def _cache_fresh(old: dict, title: str, text: str) -> bool:
+    """Format-3 row with authors recorded on every candidate; else re-query."""
+    if old.get("format") != CACHE_FORMAT or old.get("error"):
+        return False
+    if old.get("query_title") != title or old.get("query_text") != text:
+        return False
+    return all("authors" in c for c in (old.get("candidates") or []))
+
+
 def main() -> int:
+    global _REQUIRE_JOURNAL_CLI
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
+    g = parser.add_mutually_exclusive_group()
+    g.add_argument("--require-journal", action="store_true",
+                   help="require a normalized journal match when both sides name one (default: config)")
+    g.add_argument("--no-require-journal", action="store_true",
+                   help="do not reject on journal mismatch")
     args = parser.parse_args()
+    _REQUIRE_JOURNAL_CLI = True if args.require_journal else (False if args.no_require_journal else None)
     out = stage_dir(args.paper_id, "doi")
     cache_path = out / "doi.json"
     cache = read_json(cache_path) if cache_path.exists() else {}
@@ -313,8 +397,7 @@ def main() -> int:
         old = cache.get(key) or {}
         if old.get("query_title") != title:
             old = next((v for v in cache.values() if v.get("query_title") == title and not v.get("error")), {})
-        if (old.get("format") == CACHE_FORMAT and old.get("query_title") == title and old.get("query_text") == text
-                and not old.get("error")):
+        if _cache_fresh(old, title, text):
             new_cache[key] = judge(old, year, book, ref_surnames(ref), ref_journal(ref))
             found += bool(new_cache[key].get("doi"))
             continue
