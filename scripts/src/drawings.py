@@ -1,23 +1,24 @@
 """Render drawings pandoc cannot read (TikZ, pgfplots, circuitikz, chemfig) to images.
 
-Each drawing is compiled on its own with pdflatex in a `standalone` document that
-reuses the paper's preamble, and the source text is replaced by
-\\includegraphics{jats-drawings/drawing-N.pdf}. The PDF is the vector original;
-`sources` converts it to PNG like any other PDF figure. The drawing's LaTeX is
-kept next to it (drawing-N.tex). A drawing that does not compile stays as it
-was and is reported in the log.
+Each drawing is compiled in Docker (never on the host) with pdflatex, then
+lualatex, in a `standalone` document that reuses the paper's preamble, and the
+source text is replaced by \\includegraphics{jats-drawings/drawing-N.pdf}. The
+PDF is the vector original; `sources` converts it to PNG like any other PDF
+figure. The drawing's LaTeX is kept next to it (drawing-N.tex). A drawing that
+does not compile stays as it was and is reported in the log. If Docker is down,
+compilation stops with DockerRequired (the drawing is not left as silent LaTeX).
 """
 
 from __future__ import annotations
 
-import os
 import re
 import shutil
-import subprocess
 import tempfile
 import time
 from pathlib import Path
+from subprocess import TimeoutExpired
 
+from src.tex_docker import engines_for, run_command
 from src.texutil import read_arg, split_document
 
 OUT_DIR = "jats-drawings"
@@ -97,36 +98,34 @@ def _copy_tex_inputs(tex: str, files_dir: Path, dest: Path) -> None:
 
 
 def _compile(tex: str, workdir: Path, name: str, timeout: float = COMPILE_SECONDS,
-             files_dir: Path | None = None) -> Path | None:
-    exe = shutil.which("pdflatex") or shutil.which("lualatex")
-    if not exe:
-        return None
+             files_dir: Path | None = None, pending_dir: Path | None = None) -> Path | None:
     files_dir = files_dir or workdir.parent
-    env = os.environ.copy()
-    env.setdefault("openin_any", "p")
-    env.setdefault("openout_any", "p")
     workdir.mkdir(parents=True, exist_ok=True)
+    flags = ["-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape"]
     with tempfile.TemporaryDirectory(prefix="jats-draw-") as tmp:
         tmp_p = Path(tmp)
         (tmp_p / f"{name}.tex").write_text(tex, encoding="utf-8")
         _copy_tex_inputs(tex, files_dir, tmp_p)
-        try:
-            # isolated cwd: the paper files/ is not the process directory; named inputs are copied
-            subprocess.run([exe, "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape",
-                            f"{name}.tex"],
-                           cwd=tmp_p, env=env, capture_output=True, timeout=timeout)
-        except (subprocess.SubprocessError, OSError):
-            return None
         pdf_tmp = tmp_p / f"{name}.pdf"
-        if not pdf_tmp.is_file() or pdf_tmp.stat().st_size <= 0:
-            return None
-        dest = workdir / f"{name}.pdf"
-        shutil.copy2(pdf_tmp, dest)
-        shutil.copy2(tmp_p / f"{name}.tex", workdir / f"{name}.tex")
-        return dest
+        for engine in engines_for(tex, "drawing"):
+            try:
+                run_command(
+                    [engine, *flags, f"{name}.tex"],
+                    cwd=tmp_p, timeout=timeout,
+                    pending_dir=pending_dir, stage="drawings",
+                )
+            except TimeoutExpired:
+                return None
+            if pdf_tmp.is_file() and pdf_tmp.stat().st_size > 0:
+                dest = workdir / f"{name}.pdf"
+                shutil.copy2(pdf_tmp, dest)
+                shutil.copy2(tmp_p / f"{name}.tex", workdir / f"{name}.tex")
+                return dest
+        return None
 
 
-def render_drawings(flat: str, files_dir: Path, log: list[str]) -> tuple[str, list[str], list[dict]]:
+def render_drawings(flat: str, files_dir: Path, log: list[str],
+                    pending_dir: Path | None = None) -> tuple[str, list[str], list[dict]]:
     """Returns (flat with drawings replaced, new asset names, drawing records)."""
     preamble, body, offset = split_document(flat)
     spans = _spans(body)
@@ -153,7 +152,8 @@ def render_drawings(flat: str, files_dir: Path, log: list[str]) -> tuple[str, li
                 break
             doc = (f"\\documentclass[border=2pt]{{standalone}}\n{pre}\n{needs}{extra}\\begin{{document}}\n"
                    f"{src}\n\\end{{document}}\n")
-            pdf = _compile(doc, out_dir, name, min(COMPILE_SECONDS, left), files_dir=files_dir)
+            pdf = _compile(doc, out_dir, name, min(COMPILE_SECONDS, left),
+                           files_dir=files_dir, pending_dir=pending_dir)
             if pdf:
                 break
         rec = {"kind": kind, "source": src, "file": None}

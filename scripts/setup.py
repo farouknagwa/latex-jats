@@ -234,9 +234,15 @@ def main() -> int:
     ok &= fetch_web_vendor()
     ok &= fetch_pmc_style()
     ok &= svg_converter()
-    for tool, why in (("pdftoppm", "PDF figures -> PNG"), ("pdftotext", "printed-number check and preview PDF sync"),
-                      ("lualatex", "optional pandoc PDF in the preview stage (article.pdf; --no-pdf skips it)")):
+    for tool, why in (("pdftoppm", "PDF figures -> PNG"), ("pdftotext", "printed-number check and preview PDF sync")):
         print(f"OK: {tool}" if shutil.which(tool) else f"note: {tool} not found ({why} is skipped)")
+    from src.tex_docker import DockerRequired, ensure_daemon, image_name  # noqa: PLC0415
+    try:
+        ensure_daemon()
+        print(f"OK: docker (TeX compiles use image {image_name()}; article.pdf; --no-pdf skips it)")
+    except DockerRequired as err:
+        print(f"FAILED: {err}")
+        ok = False
 
     try:
         version = pandoc_version()

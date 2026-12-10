@@ -10,11 +10,12 @@ needs a human look.
 Everything works from file:// with no network: data comes in as <script>
 files (no fetch, no modules, no web fonts).
 
-The article is also re-typeset from the XML with pandoc + LuaLaTeX
+The article is also re-typeset from the XML with pandoc + LuaLaTeX inside Docker
 (19_preview/article.pdf, the "pandoc PDF" button), a cold-reader test of the JATS.
-This is the default, in the pipeline's `preview` stage too. If it cannot be built
-(pandoc or lualatex missing, a LaTeX error) a `warning:` line says why, the HTML
-preview is still written without the button, and the exit code stays 0.
+This is the default, in the pipeline's `preview` stage too. A LaTeX error prints a
+`warning:` line, the HTML preview is still written without the button, and the
+exit code stays 0. If Docker is down, the stage stops (exit 5) and writes
+docker_pending.json; it does not compile on the host.
 --no-pdf skips it. --pdf is accepted for old command lines and does nothing.
 
 Output: data/output/<paper_id>/19_preview/index.html (+ assets/),
@@ -47,6 +48,7 @@ from src.preview_assets import CSS, JS, SEARCH_CORE_JS  # noqa: E402
 from src.pdf_packages import SourcePackages, isolate, source_packages  # noqa: E402
 from src.pdf_prepare import collect_sidecar, prepared_for_pdf, ref_label_mode, write_sidecar  # noqa: E402
 from src.pdf_text import build_index, read_words  # noqa: E402
+from src.tex_docker import DOCKER_EXIT, DockerRequired, engines_for, run_command  # noqa: E402
 from src.texutil import unwrap_tex  # noqa: E402
 
 MML = "http://www.w3.org/1998/Math/MathML"
@@ -171,32 +173,28 @@ HEADER_INCLUDES = (
 
 
 def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
-    engine = next((e for e in ("lualatex", "xelatex") if shutil.which(e)), None)
-    if engine is None:
-        print("  warning: no lualatex/xelatex; article.pdf not built")
-        return None
     src = out_dir / "for_pandoc.xml"
     sidecar_path = out_dir / "for_pandoc.meta.json"
     flat_path = files_dir.parent / "main_flat.tex"
     flat = flat_path.read_text(encoding="utf-8", errors="replace") if flat_path.is_file() else ""
+    engine = engines_for(flat, "preview")[0]
     meta = collect_sidecar(root, files_dir, flat)
+    meta["resource_path"] = "/files"
     write_sidecar(sidecar_path, meta)
     doc = prepared(root, "tex", "")
     doc = prepared_for_pdf(doc, ref_label_mode(out_dir.parent / STAGE_DIRS["references"] / "references.json"))
     src.write_text(etree.tostring(doc, encoding="unicode"), encoding="utf-8")
     out = out_dir / "article.pdf"
     lua = SCRIPT_DIR / "src" / "pdf_filter.lua"
-    gdir = files_dir.resolve()
-    rel_g = Path(os.path.relpath(gdir, out_dir.resolve())).as_posix().rstrip("/") + "/"
     # packages the paper itself loads (stmaryrd for \llbracket, mathrsfs, ...), minus those that
     # clash with the pandoc template (src/pdf_packages.py). A package that breaks the build is
     # isolated and dropped alone; the rest stay (src/pdf_packages.isolate).
     pkgs = source_packages(flat)
 
     def command(extra_header: str, fonts: bool) -> list[str]:
-        headers = HEADER_INCLUDES + extra_header + r"\graphicspath{{" + rel_g + "}}"
-        cmd = [pandoc_bin(), "-f", "jats", str(src), "-o", str(out), f"--pdf-engine={engine}",
-               f"--resource-path={files_dir}",
+        headers = HEADER_INCLUDES + extra_header + r"\graphicspath{{/files/}}"
+        cmd = ["pandoc", "-f", "jats", str(src), "-o", str(out), f"--pdf-engine={engine}",
+               "--resource-path=/files",
                "--lua-filter", str(lua),
                "-M", f"sidecar={sidecar_path.resolve()}",
                "-V", "geometry:margin=2.2cm", "-V", "colorlinks=true",
@@ -205,13 +203,17 @@ def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
             cmd += ["-V", "mainfont=STIX Two Text", "-V", "mathfont=STIX Two Math"]
         return cmd
 
-    env = {**os.environ, "LATEX_JATS_SIDECAR": str(sidecar_path.resolve())}
     run = None
+    mounts = [(files_dir.resolve(), "/files"), (lua, "/filters/pdf_filter.lua")]
 
     def build(extra_header: str, fonts: bool = True) -> tuple[bool, str]:
         nonlocal run
         out.unlink(missing_ok=True)  # a leftover PDF of an earlier build must not pass for this one
-        run = subprocess.run(command(extra_header, fonts), capture_output=True, text=True, timeout=900, env=env)
+        run = run_command(
+            command(extra_header, fonts), cwd=out_dir, timeout=900,
+            env={"LATEX_JATS_SIDECAR": "/work/for_pandoc.meta.json"},
+            extra_mounts=mounts, pending_dir=out_dir, stage="preview",
+        )
         return run.returncode == 0 and out.exists(), run.stderr or ""
 
     def with_packages(pkg_list, fonts: bool = True) -> tuple[bool, str]:
@@ -268,10 +270,16 @@ def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
 
 
 def build_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
-    """article.pdf for the preview, or None with a `warning:` line. Never raises: the HTML
-    preview does not depend on it. (SystemExit is caught too: pandoc_bin() exits when pandoc is absent.)"""
+    """article.pdf for the preview, or None with a `warning:` line.
+
+    DockerRequired is not swallowed: the HTML preview does not depend on the PDF,
+    but the stage must stop rather than compile on the host. Other errors (a LaTeX
+    failure, missing pandoc inside the image) stay warnings. SystemExit is caught
+    too for older call sites that used host pandoc_bin()."""
     try:
         pdf = pandoc_pdf(root, out_dir, files_dir)
+    except DockerRequired:
+        raise
     except (Exception, SystemExit) as ex:  # noqa: BLE001
         reason = ex.code if isinstance(ex, SystemExit) else f"{type(ex).__name__}: {ex}"
         print(f"  warning: article.pdf not built ({str(reason).strip()})")
@@ -420,9 +428,14 @@ def main() -> int:
     write_text(assets / "search-core.js", SEARCH_CORE_JS)
 
     has_pandoc = False
+    docker_failed = None
     if not args.no_pdf:
         files_dir = stage_dir(pid, "sources", create=False) / "files"
-        pdf = build_pdf(root, out_dir, files_dir)
+        try:
+            pdf = build_pdf(root, out_dir, files_dir)
+        except DockerRequired as err:
+            docker_failed = err
+            pdf = None
         if pdf:
             has_pandoc = True
             print(f"  PDF re-typeset from the JATS by pandoc -> {rel(pdf)}")
@@ -435,6 +448,9 @@ def main() -> int:
     print(f"  {len(re.findall(r'<math', result.html))} formulas, {len(result.nav)} nav entries, "
           f"review: {s['red']} red / {s['info']} info")
     print(f"  all papers: {rel(write_index())}")
+    if docker_failed is not None:
+        print(f"FAILED: {docker_failed}")
+        return DOCKER_EXIT
     print(f"OK: open {rel(out_dir / 'index.html')}")
     return 0
 

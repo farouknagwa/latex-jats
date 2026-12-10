@@ -1,4 +1,4 @@
-import sys, unittest
+import os, sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.latexfix import page_layout
@@ -24,8 +24,11 @@ class DrawingDataFiles(unittest.TestCase):
     def test_drawing_reads_paper_relative_files(self):
         import shutil, tempfile
         from src.drawings import render_drawings
-        if not shutil.which("pdflatex"):
-            self.skipTest("no pdflatex")
+        from src.tex_docker import daemon_available
+        if os.environ.get("LATEX_JATS_DOCKER_TESTS") != "1" and os.environ.get("LATEX_JATS_PDF_TESTS") != "1":
+            self.skipTest("set LATEX_JATS_DOCKER_TESTS=1 to compile drawings in Docker")
+        if not daemon_available():
+            self.skipTest("docker daemon is not running")
         d = Path(tempfile.mkdtemp())
         try:
             (d / "data").mkdir()

@@ -298,7 +298,8 @@ class PandocPdfIntegrationTest(unittest.TestCase):
             root = etree.parse(str(src / "1406.2661v1.xml"),
                                etree.XMLParser(load_dtd=False, no_network=True, huge_tree=True)).getroot()
 
-            def fake_run(cmd, **kw):
+            def fake_run(cmd, *, cwd=None, timeout=None, env=None, extra_mounts=None,
+                         pending_dir=None, stage=None, paper_id=None):
                 header = next(c for c in cmd if c.startswith("header-includes="))
                 have = tuple(n for n in packages if "\\usepackage{" + n + "}" in header)
                 fonts = "mainfont=STIX Two Text" in cmd
@@ -311,7 +312,7 @@ class PandocPdfIntegrationTest(unittest.TestCase):
             fixed = pp.SourcePackages(P(*packages), [("geometry", "layout")])
             buf = StringIO()
             with mock.patch.object(preview, "source_packages", return_value=fixed), \
-                    mock.patch.object(preview.subprocess, "run", side_effect=fake_run), redirect_stdout(buf):
+                    mock.patch.object(preview, "run_command", side_effect=fake_run), redirect_stdout(buf):
                 got = preview.build_pdf(root, out_dir, files)
             note = out_dir / "pdf_packages.json"
             return (got, seen, buf.getvalue(), json.loads(note.read_text()) if note.exists() else None,
@@ -374,21 +375,26 @@ class PandocPdfIntegrationTest(unittest.TestCase):
 
 class LuaLatexTest(unittest.TestCase):
     def test_llbracket_builds_with_the_source_package(self):
-        if os.environ.get("LATEX_JATS_PDF_TESTS") != "1" or not shutil.which("pandoc") or not shutil.which("lualatex"):
-            raise unittest.SkipTest("set LATEX_JATS_PDF_TESTS=1 (needs pandoc + lualatex)")
+        from src.tex_docker import daemon_available, run_command
+        if os.environ.get("LATEX_JATS_PDF_TESTS") != "1" or not daemon_available():
+            raise unittest.SkipTest("set LATEX_JATS_PDF_TESTS=1 (needs Docker TeX image)")
         flat = r"\usepackage{stmaryrd}\begin{document}\end{document}"
         header = preview.HEADER_INCLUDES + pp.source_packages(flat).header()
         with tempfile.TemporaryDirectory() as tmp:
             T = Path(tmp)
             (T / "m.md").write_text("Range $(i,j)\\in \\llbracket 1,k\\rrbracket^2$.\n", encoding="utf-8")
-            run = subprocess.run([preview.pandoc_bin(), str(T / "m.md"), "-o", str(T / "m.pdf"),
-                                  "--pdf-engine=lualatex", "-V", "header-includes=" + header],
-                                 capture_output=True, text=True, timeout=300)
+            run = run_command(
+                ["pandoc", str(T / "m.md"), "-o", str(T / "m.pdf"),
+                 "--pdf-engine=lualatex", "-V", "header-includes=" + header],
+                cwd=T, timeout=300,
+            )
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertEqual((T / "m.pdf").read_bytes()[:4], b"%PDF")
-            without = subprocess.run([preview.pandoc_bin(), str(T / "m.md"), "-o", str(T / "n.pdf"),
-                                      "--pdf-engine=lualatex", "-V", "header-includes=" + preview.HEADER_INCLUDES],
-                                     capture_output=True, text=True, timeout=300)
+            without = run_command(
+                ["pandoc", str(T / "m.md"), "-o", str(T / "n.pdf"),
+                 "--pdf-engine=lualatex", "-V", "header-includes=" + preview.HEADER_INCLUDES],
+                cwd=T, timeout=300,
+            )
             self.assertNotEqual(without.returncode, 0, "without the package the formula must fail (the bug)")
 
 

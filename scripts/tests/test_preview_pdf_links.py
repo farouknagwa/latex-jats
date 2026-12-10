@@ -36,10 +36,11 @@ _TMP: tempfile.TemporaryDirectory | None = None
 
 
 def _opt_in() -> None:
+    from src.tex_docker import daemon_available
     if os.environ.get("LATEX_JATS_PDF_TESTS") != "1":
-        raise unittest.SkipTest("set LATEX_JATS_PDF_TESTS=1 to run pandoc/LuaLaTeX --pdf tests")
-    if not shutil.which("pandoc") or not shutil.which("lualatex"):
-        raise unittest.SkipTest("pandoc or lualatex missing")
+        raise unittest.SkipTest("set LATEX_JATS_PDF_TESTS=1 to run Docker TeX --pdf tests")
+    if not daemon_available():
+        raise unittest.SkipTest("docker daemon is not running")
     try:
         import pymupdf  # noqa: F401
     except ImportError as e:

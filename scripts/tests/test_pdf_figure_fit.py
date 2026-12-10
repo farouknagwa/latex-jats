@@ -36,8 +36,9 @@ class HeaderTest(unittest.TestCase):
 
 class LuaLatexTest(unittest.TestCase):
     def test_tall_and_late_figures_stay_inside_the_page(self):
-        if os.environ.get("LATEX_JATS_PDF_TESTS") != "1" or not shutil.which("pandoc") or not shutil.which("lualatex"):
-            raise unittest.SkipTest("set LATEX_JATS_PDF_TESTS=1 (needs pandoc + lualatex)")
+        from src.tex_docker import daemon_available, run_command
+        if os.environ.get("LATEX_JATS_PDF_TESTS") != "1" or not daemon_available():
+            raise unittest.SkipTest("set LATEX_JATS_PDF_TESTS=1 (needs Docker TeX image)")
         try:
             import pdfplumber
             from PIL import Image
@@ -55,12 +56,13 @@ class LuaLatexTest(unittest.TestCase):
                    '<article-title>T</article-title></title-group></article-meta></front><body><sec><title>S</title>'
                    + "<p>" + "filler " * 700 + "</p>" + figs + "</sec></body></article>")
             (T / "a.xml").write_text(xml, encoding="utf-8")
-            env = {**os.environ, "LATEX_JATS_SIDECAR": ""}
-            run = subprocess.run(
-                [preview.pandoc_bin(), "-f", "jats", str(T / "a.xml"), "-o", str(T / "a.pdf"), "--pdf-engine=lualatex",
-                 f"--resource-path={T}", "--lua-filter", str(LUA), "-V", "geometry:margin=2.2cm",
-                 "-V", "header-includes=" + preview.HEADER_INCLUDES + r"\graphicspath{{" + str(T) + "/}}"],
-                capture_output=True, text=True, timeout=300, env=env)
+            run = run_command(
+                ["pandoc", "-f", "jats", str(T / "a.xml"), "-o", str(T / "a.pdf"), "--pdf-engine=lualatex",
+                 "--resource-path=/files", "--lua-filter", str(LUA), "-V", "geometry:margin=2.2cm",
+                 "-V", "header-includes=" + preview.HEADER_INCLUDES + r"\graphicspath{{/files/}}"],
+                cwd=T, timeout=300, extra_mounts=[(T, "/files"), (LUA, "/filters/pdf_filter.lua")],
+                env={"LATEX_JATS_SIDECAR": ""},
+            )
             self.assertEqual(run.returncode, 0, run.stderr[-800:])
             with pdfplumber.open(T / "a.pdf") as pdf:
                 images = 0

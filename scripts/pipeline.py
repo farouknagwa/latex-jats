@@ -9,8 +9,9 @@
 
 The last stages, `preview` (19_preview/index.html and article.pdf, the pandoc re-typeset
 of the XML) and `overview`, cost nothing. article.pdf is built by default through
-scripts/preview.py; if pandoc or lualatex is missing or fails, the stage prints a
-`warning:` line, still writes the HTML preview and does not fail.
+scripts/preview.py inside Docker (LuaLaTeX). A LaTeX error still prints a `warning:`
+line, writes the HTML preview and does not fail. If Docker is down, the stage stops
+(exit 5) with docker_pending.json; it does not compile on the host.
 (`python3 -B scripts/preview.py <id> --no-pdf` skips the PDF.)
 
 Model stages fall into three groups. latex_digest, structure, front and references skip
@@ -275,6 +276,15 @@ def main() -> int:
             finish(args.paper_id, started_at, names, time.time() - started, f"{name} (killed by {KILLED['signal']})")
             return 130
         print(f"--- {name}: {'ok' if code == 0 else f'exit {code}'} ({time.time() - t0:.0f}s)", flush=True)
+        if code == 5:
+            stopped = f"{name} (Docker required)"
+            print(f"\nSTOPPED at `{name}`: Docker is required for TeX compiles. "
+                  f"Start Docker Desktop, then resume with --from {name}", flush=True)
+            t1 = time.time()
+            subprocess.call([sys.executable, "-B", str(SCRIPT_DIR / "status.py"), args.paper_id, "--stopped", stopped])
+            if not status_fresh(args.paper_id, t1):
+                no_verdict(args.paper_id, f"{stopped}; then status.py crashed")
+            break
         if name == "status" and not status_fresh(args.paper_id, t0):
             # QUARANTINED exits 1 too: only a status.json written by this stage proves it decided
             print(f"\nSTOPPED at `status`: status.py crashed (exit {code}) before writing status.json. "

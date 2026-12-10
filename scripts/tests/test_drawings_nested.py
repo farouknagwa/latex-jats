@@ -29,16 +29,32 @@ class NestedTikz(unittest.TestCase):
             (data / "x.csv").write_text("1,2\n", encoding="utf-8")
             tex = r"\documentclass{standalone}\begin{document}{plot_data/x.csv}\end{document}"
 
-            def fake_run(cmd, cwd=None, **kw):
+            def fake_run(cmd, *, cwd, **kw):
                 recorded["cwd"] = Path(cwd)
+                recorded["cmd"] = list(cmd)
                 recorded["has_csv"] = (Path(cwd) / "plot_data" / "x.csv").is_file()
                 Path(cwd, "drawing-1.pdf").write_bytes(b"%PDF-1.4")
                 return mock.Mock(returncode=0)
 
-            with mock.patch("src.drawings.shutil.which", return_value="/usr/bin/pdflatex"), \
-                    mock.patch("src.drawings.subprocess.run", fake_run):
+            with mock.patch("src.drawings.run_command", fake_run):
                 pdf = _compile(tex, out, "drawing-1", files_dir=files)
             self.assertIsNotNone(pdf)
             self.assertTrue(pdf.is_file())
             self.assertNotEqual(recorded["cwd"].resolve(), files.resolve())
             self.assertTrue(recorded["has_csv"])
+            self.assertEqual(recorded["cmd"][0], "pdflatex")
+            self.assertIn("-no-shell-escape", recorded["cmd"])
+
+    def test_docker_required_is_not_left_as_latex(self):
+        from src.drawings import render_drawings
+        from src.tex_docker import DockerRequired
+        flat = ("\\documentclass{article}\\begin{document}\n"
+                "\\begin{tikzpicture}\\draw(0,0)--(1,1);\\end{tikzpicture}\n"
+                "\\end{document}\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            files = Path(tmp)
+            log = []
+            with mock.patch("src.drawings.run_command",
+                            side_effect=DockerRequired("docker CLI not found")):
+                with self.assertRaises(DockerRequired):
+                    render_drawings(flat, files, log)

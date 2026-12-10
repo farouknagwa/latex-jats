@@ -1,8 +1,8 @@
 """Stage 19 builds article.pdf by default; --no-pdf skips it; a failed PDF only warns.
 
-Pure tests (no pandoc needed): build_pdf() never raises, and preview.py with a broken
-pandoc still writes the HTML, prints `warning:` and exits 0. The pipeline test needs
-pandoc + LuaLaTeX, so it is opt-in like the other --pdf tests (LATEX_JATS_PDF_TESTS=1).
+Pure tests (no TeX needed): build_pdf() swallows LaTeX errors, and DockerRequired
+stops the CLI (exit 5). The pipeline test needs Docker, so it is opt-in
+(LATEX_JATS_PDF_TESTS=1).
 """
 
 from __future__ import annotations
@@ -76,6 +76,14 @@ class BuildPdfNeverRaisesTest(unittest.TestCase):
         self.assertIsNone(got)
         self.assertFalse(stale)
 
+    def test_docker_required_is_not_swallowed(self):
+        from src.tex_docker import DockerRequired
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            with mock.patch.object(preview, "pandoc_pdf", side_effect=DockerRequired("docker CLI not found")):
+                with self.assertRaises(DockerRequired):
+                    preview.build_pdf(None, out, out / "files")
+
     def test_success_passes_the_path_through(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
@@ -101,18 +109,20 @@ class PreviewCliTest(unittest.TestCase):
         self.assertIn("by default", flat)
         self.assertIn("warning:", flat)
 
-    def test_failed_pdf_gives_warning_and_html_only(self):
+    def test_docker_missing_stops_preview_pdf(self):
         for flags in ([], ["--pdf"]):  # default and the old alias behave the same
             with self.subTest(flags=flags), tempfile.TemporaryDirectory() as tmp:
                 T = Path(tmp)
                 _copy_paper(T)
-                run = _run([str(ROOT / "scripts" / "preview.py"), PID, *flags], _env(T, PANDOC=BROKEN_PANDOC))
-                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-                self.assertIn("warning:", run.stdout)
+                run = _run([str(ROOT / "scripts" / "preview.py"), PID, *flags],
+                           _env(T, LATEX_JATS_DOCKER=str(T / "no-docker")))
+                self.assertEqual(run.returncode, 5, run.stdout + run.stderr)
+                self.assertIn("FAILED:", run.stdout)
+                self.assertIn("Docker", run.stdout)
                 out = T / PID / "19_preview"
                 self.assertTrue((out / "index.html").is_file())
                 self.assertFalse((out / "article.pdf").exists())
-                self.assertNotIn("pandoc PDF", (out / "index.html").read_text(encoding="utf-8"))
+                self.assertTrue((out / "docker_pending.json").is_file())
 
     def test_no_pdf_skips_the_build(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -131,10 +141,11 @@ class PreviewCliTest(unittest.TestCase):
 class PipelineStage19PdfTest(unittest.TestCase):
     @staticmethod
     def _opt_in() -> None:
+        from src.tex_docker import daemon_available
         if os.environ.get("LATEX_JATS_PDF_TESTS") != "1":
-            raise unittest.SkipTest("set LATEX_JATS_PDF_TESTS=1 to run pandoc/LuaLaTeX --pdf tests")
-        if not shutil.which("pandoc") or not shutil.which("lualatex"):
-            raise unittest.SkipTest("pandoc or lualatex missing")
+            raise unittest.SkipTest("set LATEX_JATS_PDF_TESTS=1 to run Docker TeX --pdf tests")
+        if not daemon_available():
+            raise unittest.SkipTest("docker daemon is not running")
 
     def test_pipeline_preview_stage_builds_article_pdf_and_leaves_xml_alone(self):
         self._opt_in()
@@ -180,11 +191,13 @@ Longer words follow so that the caption wraps across the line, yes indeed it doe
             lua = ROOT / "scripts" / "src" / "pdf_filter.lua"
 
             def build(header: str) -> subprocess.CompletedProcess:
-                return subprocess.run(
-                    [preview.pandoc_bin(), "-f", "jats", str(T / "m.xml"), "-o", str(T / "m.pdf"),
+                from src.tex_docker import run_command
+                return run_command(
+                    ["pandoc", "-f", "jats", str(T / "m.xml"), "-o", str(T / "m.pdf"),
                      "--pdf-engine=lualatex", "--lua-filter", str(lua), "-V", "colorlinks=true",
                      "-V", "header-includes=" + header],
-                    capture_output=True, text=True, timeout=300)
+                    cwd=T, timeout=300, extra_mounts=[(lua, "/filters/pdf_filter.lua")],
+                )
 
             ok = build(preview.HEADER_INCLUDES)
             self.assertEqual(ok.returncode, 0, ok.stderr)
