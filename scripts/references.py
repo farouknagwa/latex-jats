@@ -387,7 +387,12 @@ def structured_refs(pid: str, flat: str, style: CiteStyle | None = None) -> list
 
 
 def subset_retry_keys(problems: list[str], batch_keys: set[str]) -> set[str] | None:
-    """Keys named by `key: ...` problems only. None = a chunk-level failure (full re-ask)."""
+    """Keys named by `key: ...` problems only. None = a chunk-level failure (full re-ask).
+
+    Missing, duplicate, and keyed field problems all use `key: …`. An unknown extra
+    key is dropped in `make_check` (not a problem). If the subset is the whole batch,
+    the caller still re-asks the chunk.
+    """
     found: set[str] = set()
     for p in problems:
         if p.startswith("advice:"):
@@ -404,13 +409,17 @@ def make_check(batch: list[dict]):
 
     def check(reply: RefsReply) -> list[str]:
         problems = []
-        got = [r.key for r in reply.refs]
+        # Extra keys not in this batch are dropped; missing/duplicate batch keys
+        # are `key: …` so subset_retry_keys can retry only those entries.
+        got = [r.key for r in reply.refs if r.key in texts]
         for key in texts:
-            if got.count(key) != 1:
-                problems.append(f"entry {key!r} must appear exactly once (found {got.count(key)})")
+            n = got.count(key)
+            if n == 0:
+                problems.append(f"{key}: missing from the reply")
+            elif n != 1:
+                problems.append(f"{key}: appears more than once")
         for r in reply.refs:
             if r.key not in texts:
-                problems.append(f"unknown entry key {r.key!r}")
                 continue
             joined = "".join(s.text for s in r.segments)
             if joined != texts[r.key]:
@@ -445,8 +454,19 @@ def make_check(batch: list[dict]):
                     problems.append(f"{r.key}: given-names segment {s.text!r} holds more than one name part")
                 if s.field == "year" and not re.search(r"\d{4}", s.text):
                     problems.append(f"{r.key}: year segment {s.text!r} has no 4-digit year")
+                if s.field == "article-title":
+                    t = s.text.strip()
+                    if t and re.fullmatch(r"(?:\d{4}[a-z]?|\d+)", t):
+                        problems.append(f"{r.key}: article-title segment {s.text!r} is only a year or volume")
                 if s.field != "none" and not s.text.strip():
                     problems.append(f"{r.key}: empty {s.field} segment")
+            years = re.findall(r"\d{4}", texts[r.key])
+            if len(set(years)) == 1:
+                year_joined = "".join(s.text for s in r.segments if s.field == "year")
+                if year_joined and years[0] not in year_joined:
+                    problems.append(
+                        f"{r.key}: year segment {year_joined!r} is not the entry's year {years[0]}"
+                    )
         return problems
 
     return check

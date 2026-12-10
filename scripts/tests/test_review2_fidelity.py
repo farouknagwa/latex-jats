@@ -283,6 +283,52 @@ class StructuredRefs(unittest.TestCase):
     def test_swapped_year_volume_fail(self):
         self.assertTrue(I.structured_ref_field_problems(self.ENTRY, self.ref("Smith", "Jones", "3", "2001")))
 
+    def test_article_title_and_source_match(self):
+        entry = {"type": "article", "fields": {"author": "Smith, John", "title": "On nets",
+                                              "journal": "Nature", "year": "2001"}}
+        el = xml('<ref id="bib1"><element-citation><article-title>On nets</article-title>'
+                 '<source>Nature</source><year>2001</year></element-citation></ref>')
+        self.assertEqual(I.structured_ref_field_problems(entry, el), [])
+
+    def test_swapped_title_fails(self):
+        entry = {"type": "article", "fields": {"title": "On nets", "journal": "Nature", "year": "2001"}}
+        el = xml('<ref id="bib1"><element-citation><article-title>Nature</article-title>'
+                 '<source>On nets</source><year>2001</year></element-citation></ref>')
+        probs = I.structured_ref_field_problems(entry, el)
+        self.assertTrue(any("article-title" in p for p in probs), probs)
+        self.assertTrue(any(p.startswith("source ") for p in probs), probs)
+
+    def test_arxiv_id_stripped_from_journal_still_matches(self):
+        entry = {"type": "article",
+                 "fields": {"title": "Learning", "journal": "arXiv preprint arXiv:2606.26478", "year": "2026"}}
+        el = xml('<ref id="bib1"><element-citation><article-title>Learning</article-title>'
+                 '<source>arXiv preprint</source><year>2026</year></element-citation></ref>')
+        self.assertEqual(I.structured_ref_field_problems(entry, el), [])
+
+    def test_empty_title_either_side_skips(self):
+        entry = {"type": "article", "fields": {"title": "On nets", "journal": "Nature"}}
+        el = xml('<ref id="bib1"><element-citation><source>Nature</source></element-citation></ref>')
+        self.assertEqual(I.structured_ref_field_problems(entry, el), [])
+
+    def test_live_2610_structured_xml_passes_title_source(self):
+        root = Path(__file__).resolve().parents[2] / "data" / "output" / "2610.35187v1"
+        xml_path = root / "2610.35187v1.xml"
+        refs_path = root / "06_references" / "references.json"
+        if not xml_path.is_file() or not refs_path.is_file():
+            self.skipTest("no live 2610.35187v1 output")
+        tree = etree.parse(str(xml_path))
+        refs = json.loads(refs_path.read_text(encoding="utf-8"))["refs"]
+        n = 0
+        for r in refs:
+            if not r.get("element"):
+                continue
+            el = tree.find(f".//ref[@id='{r['id']}']")
+            self.assertIsNotNone(el, r.get("key"))
+            probs = I.structured_ref_field_problems(r.get("raw"), el)
+            self.assertEqual(probs, [], f"{r.get('key')}: {probs}")
+            n += 1
+        self.assertGreater(n, 0)
+
     def test_element_citation_parts_joined_with_space(self):
         root = xml('<article><back><ref-list><ref id="bib1"><element-citation><person-group>'
                    '<name><surname>Smith</surname><given-names>J</given-names></name></person-group>'

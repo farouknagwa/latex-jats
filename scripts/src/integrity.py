@@ -289,6 +289,22 @@ def _fold_name(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", s.casefold())
 
 
+def _fold_plain(s: str) -> str:
+    """Alphanumeric fold of already-plain text (titles, journal names). No TeX pass."""
+    s = unicodedata.normalize("NFKD", s or "")
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "", s.casefold())
+
+
+def _strip_arxiv_venue(s: str) -> str:
+    """Drop an arXiv id from a venue string the way element_from does."""
+    from src.bibtex import ARXIV_IN_TEXT  # noqa: PLC0415
+    m = ARXIV_IN_TEXT.search(s or "")
+    if not m:
+        return s
+    return re.sub(r"\s+", " ", ((s[:m.start()] + s[m.end():])).strip())
+
+
 def _split_bib_names(field: str) -> tuple[list[str], bool]:
     """Folded surnames of a .bib author/editor field, in order, and whether it ends in "and others".
 
@@ -323,8 +339,9 @@ def _split_bib_names(field: str) -> tuple[list[str], bool]:
 
 def structured_ref_field_problems(entry: dict | None, ref_el) -> list[str]:
     """REVIEW 2.7: a structured (.bib / biblatex) reference field by field against its source entry:
-    author / editor surnames in order, year, volume, issue, first and last page. A word bag
-    cannot see two surnames swapped or the year and volume exchanged."""
+    author / editor surnames in order, year, volume, issue, first and last page, and
+    article-title / source when both sides are non-empty (folded text, no punctuation oracle).
+    A word bag cannot see two surnames swapped or the year and volume exchanged."""
     if entry is None or ref_el is None:
         return []
     fields = entry.get("fields") or {}
@@ -370,6 +387,22 @@ def structured_ref_field_problems(entry: dict | None, ref_el) -> list[str]:
         got = xml_text(tag)
         if got is not None and got != val:
             problems.append(f"{tag} {got!r} vs source pages {fields.get('pages')!r}")
+    src_title = tex_text(fields.get("title") or "")
+    got_title = xml_text("article-title")
+    if src_title.strip() and got_title:
+        if _fold_plain(src_title) != _fold_plain(got_title):
+            problems.append(f"article-title {got_title!r} vs source title {src_title!r}")
+    src_source = tex_text(
+        fields.get("journal") or fields.get("journaltitle") or fields.get("booktitle") or ""
+    )
+    kind = (entry.get("type") or "").lower()
+    if not src_source.strip() and kind in ("book", "mvbook", "booklet"):
+        src_source = src_title
+    src_source = _strip_arxiv_venue(src_source)
+    got_source = xml_text("source")
+    if src_source.strip() and got_source:
+        if _fold_plain(src_source) != _fold_plain(got_source):
+            problems.append(f"source {got_source!r} vs bibliography {src_source!r}")
     return problems
 
 

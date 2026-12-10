@@ -1,36 +1,28 @@
 # A references retry re-sends the whole chunk, not only the failing entries
 
-**Closed 2026-12-07.** After `ask()` exhausts on a chunk, if every remaining hard problem is `key: …` for a key in that batch, a second `ask()` (`refs_NN_fix`) sends only those entries; the merge is checked against the full batch and stored in `references.json`. Missing / duplicate / unknown keys still re-ask the whole chunk. Global `ask()` still requires a complete reply.
+**Closed 2026-12-07** for keyed field problems (`refs_NN_fix`). **Closed 2026-12-10** for missing, duplicate, and unknown extra keys: those messages are now `key: …` (extras are dropped, then missing keys retried). A subset that is the whole batch still re-asks the chunk. Global `ask()` still requires a complete reply for the payload it was given.
 
-**Summary.** When the model's reply for a chunk of references fails the checks, the retry asks the model to tag the whole chunk again, including the entries it already tagged correctly. The final output is correct, but the retry costs more time and money than needed.
+**Summary.** When the model's reply for a chunk of references fails the checks, a second `ask()` (`refs_NN_fix`) sends only the failing entries; passing entries are kept and the merge is checked against the full batch.
 
 ## What happens
 
-- `references.py` sends the bibliography to the model in chunks (batches of entries). Each reply is checked per entry (`make_check`), and each problem names the entry key it belongs to, for example `smith2014: ...`. Some problems are about the chunk as a whole: an entry missing from the reply, an entry that appears twice, or an unknown key.
-- When a reply has a hard problem, the shared retry in `src/llm.py` (`ask()`) sends the same prompt and the same full payload again, with feedback that lists the problems found so far. The previous reply is not sent back.
-- So the model regenerates every entry of the chunk on each attempt. Entries that were already correct are tagged again, and may come back different.
-- The retry goes up to 4 attempts with the usual escalation. The accepted reply replaces the whole chunk.
+- `references.py` sends the bibliography to the model in chunks. Each reply is checked per entry (`make_check`). Hard problems name the entry key (`smith2014: …`), including missing from the reply and appearing more than once.
+- An extra key that is not in the chunk is dropped (it is not a chunk-level failure). Missing keys of that chunk are then retried.
+- When `ask()` exhausts, if every remaining hard problem is `key: …` for a key in that batch and the subset is smaller than the batch, `refs_NN_fix` asks only those entries. The merge is stored in `references.json`.
+- Inner `ask()` attempts still send the current payload (full chunk or subset), not a third protocol.
 
 ## When it happens
 
-Any time one or more entries in a chunk fail a hard check, even if all the other entries in that chunk are correct. Longer chunks and longer entries make each retry more expensive.
-
-## Example
-
-A chunk holds 10 entries. The model tags 9 correctly and puts natbib's disambiguation letter (`\natexlab{a}`) of one entry into `year`. The retry sends all 10 entries again, so the model spends thinking tokens and time on the 9 entries that were already right.
+When one or more entries in a chunk fail a hard check and at least one other entry in that chunk is already correct.
 
 ## Effect on the output
 
-None on correctness: an accepted reply passes the same checks, and the final XML is right. The cost is extra model spend and wall-clock time per retry.
+None on correctness: an accepted merge passes the same checks. The cost is one smaller retry instead of regenerating the whole chunk.
 
 ## Sample papers affected
 
-2106.09685v2, references chunk `refs_03`: the first attempt was rejected after about 27,851 thinking tokens and 258 s; the second attempt (whole chunk again, with feedback) was accepted after about 3,097 thinking tokens and 104 s. The output is correct. The prompt was later clarified so that this case is tagged correctly the first time.
+2106.09685v2, references chunk `refs_03` (historical whole-chunk retry; output correct). Stored replies of the sample papers were not re-asked.
 
 ## Found
 
 2026-11-23
-
-## Possible direction
-
-When every hard problem names an entry key, re-ask the model about only the failing entries, keep the passing ones, merge the answers, and check the merged chunk again. Problems about the chunk as a whole would still re-ask the whole chunk. A cached merged reply would also need to be replayable at $0.
