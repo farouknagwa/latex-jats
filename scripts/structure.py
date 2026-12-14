@@ -81,8 +81,14 @@ THE_HEADING = frozenset({f"the{c}" for c in HEADING_COUNTERS if c != "secnumdept
 _SETTING_CMD_RE = re.compile(
     r"\\(renewcommand|providecommand|newcommand|def|gdef|edef|xdef|let|"
     r"setcounter|addtocounter|stepcounter|refstepcounter|"
-    r"numberwithin|counterwithin|counterwithout|titleformat)\*?(?![A-Za-z@])"
+    r"numberwithin|counterwithin|counterwithout|titleformat|@addtoreset|@removefromreset)\*?(?![A-Za-z@])"
 )
+# Definitions (or additions) whose body runs only when the macro is used: \renewcommand\appendix{..}
+_WRAPPER_RE = re.compile(
+    r"\\(?:(?:re)?newcommand|providecommand|DeclareRobustCommand|[gex]?def|g@addto@macro|appto|gappto)\*?(?![A-Za-z@])"
+    r"|\\(?:apptocmd|pretocmd|patchcmd)(?![A-Za-z@])"
+)
+WRAPPER_SHOWN = 1500  # characters of a wrapper definition shown to the model
 _USEPKG_RE = re.compile(r"\\usepackage\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
 
 
@@ -98,6 +104,37 @@ def _read_cs(text: str, i: int) -> tuple[str, int]:
         name = (arg or "").strip()
         return (name[1:] if name.startswith("\\") else name), end
     return "", i
+
+
+def _take_braced(text: str, i: int, n: int) -> int:
+    """Advance past up to n {groups}; an unbraced token is not taken (it is the next command)."""
+    for _ in range(n):
+        j = skip_ws(text, i)
+        if j >= len(text) or text[j] != "{":
+            return i
+        close = match_brace(text, j)
+        if close < 0:
+            return i
+        i = close + 1
+    return i
+
+
+def _wrapper_end(src: str, m: re.Match) -> int | None:
+    """End of a macro definition / addition starting at m (its last {body} group), or None."""
+    i = m.end()
+    if m.group(0).lstrip("\\").startswith(("apptocmd", "pretocmd", "patchcmd")):
+        return _take_braced(src, i, 4 if "patchcmd" in m.group(0) else 2) or None
+    name, i = _read_cs(src, i)
+    if not name:
+        return None
+    j = i
+    while j < len(src) and src[j] not in "{\n":  # [n][default] or #1#2 parameter text
+        j += 1
+    j = skip_ws(src, j)
+    if j >= len(src) or src[j] != "{":
+        return None
+    close = match_brace(src, j)
+    return close + 1 if close >= 0 else None
 
 
 def _take_args(text: str, i: int, n: int) -> int:
@@ -118,11 +155,30 @@ def collect_heading_number_settings(tex: str) -> list[tuple[int, str]]:
     """
     src = strip_comments(tex or "")
     out: list[tuple[int, str]] = []
+    covered: list[tuple[int, int]] = []
+    for m in _WRAPPER_RE.finditer(src):
+        if any(a <= m.start() < b for a, b in covered):
+            continue
+        end = _wrapper_end(src, m)
+        if end is None:
+            continue
+        name, _ = _read_cs(src, m.end())
+        if name in THE_HEADING:
+            continue  # a \the<counter> definition is itself a setting (below)
+        body = src[m.end():end]
+        if collect_heading_number_settings(body):
+            whole = src[m.start():end].strip()
+            if len(whole) > WRAPPER_SHOWN:
+                whole = whole[:WRAPPER_SHOWN] + " ...[cut]"
+            out.append((m.start(), whole))
+            covered.append((m.start(), end))
     for m in _SETTING_CMD_RE.finditer(src):
+        if any(a <= m.start() < b for a, b in covered):
+            continue  # inside a wrapper shown whole: applies only where the wrapper runs
         cmd = m.group(1)
         start, i = m.start(), m.end()
         end = None
-        if cmd in ("setcounter", "addtocounter"):
+        if cmd in ("setcounter", "addtocounter", "@addtoreset", "@removefromreset"):
             name, i = read_arg(src, i)
             if (name or "").strip() not in HEADING_COUNTERS:
                 continue
@@ -141,16 +197,12 @@ def collect_heading_number_settings(tex: str) -> list[tuple[int, str]]:
             n = (name or "").strip().lstrip("\\")
             if n not in HEADING_COMMANDS:
                 continue
-            for _ in range(6):
-                opt, i2 = read_arg(src, i, optional=True)
-                if opt is not None:
-                    i = i2
-                    continue
-                arg, i2 = read_arg(src, i)
-                if arg is None:
-                    break
-                i = i2
-            end = i
+            if m.group(0).endswith("*"):  # \titleformat*{cmd}{format}
+                end = _take_braced(src, i, 1)
+            else:  # \titleformat{cmd}[shape]{format}{label}{sep}{before}[after]
+                _opt, i = read_arg(src, i, optional=True)
+                i = _take_braced(src, i, 4)
+                _opt, end = read_arg(src, i, optional=True)
         elif cmd == "let":
             n1, i = _read_cs(src, i)
             if n1 not in THE_HEADING:

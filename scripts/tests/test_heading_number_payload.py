@@ -40,6 +40,39 @@ class CollectSettings(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertIn(r"\titleformat*{\section}{\large\bfseries}", rows[0][1])
 
+    def test_appendix_wrapper_is_one_unit(self):
+        """REVIEW_2026-12-14 N9: settings inside \\renewcommand\\appendix{..} apply only there."""
+        src = (r"\makeatletter\renewcommand\appendix{\par\setcounter{section}{0}"
+               r"\renewcommand\thesection{\Alph{section}}}\makeatother")
+        rows = collect_heading_number_settings(src)
+        self.assertEqual(len(rows), 1, rows)
+        self.assertEqual(rows[0][1], r"\renewcommand\appendix{\par\setcounter{section}{0}"
+                                     r"\renewcommand\thesection{\Alph{section}}}")
+        add = r"\g@addto@macro\appendix{\renewcommand\thesection{\Alph{section}}}\setcounter{secnumdepth}{2}"
+        rows = collect_heading_number_settings(add)
+        self.assertEqual([r for _, r in rows],
+                         [r"\g@addto@macro\appendix{\renewcommand\thesection{\Alph{section}}}",
+                          r"\setcounter{secnumdepth}{2}"])
+        # a plain macro without heading settings is not shown
+        self.assertEqual(collect_heading_number_settings(r"\newcommand\foo{\textbf{x}}"), [])
+
+    def test_titleformat_does_not_swallow_next_heading(self):
+        src = r"\titleformat*{\section}{\large\bfseries}\titleformat*{\subsection}{\it}"
+        self.assertEqual([r for _, r in collect_heading_number_settings(src)],
+                         [r"\titleformat*{\section}{\large\bfseries}", r"\titleformat*{\subsection}{\it}"])
+        body = r"\titleformat*{\section}{\bf}\section{Intro} Text."
+        self.assertEqual([r for _, r in collect_heading_number_settings(body)], [r"\titleformat*{\section}{\bf}"])
+        full = r"\titleformat{\section}{\bf}{\thesection.}{1em}{}\section{Intro}"
+        self.assertEqual([r for _, r in collect_heading_number_settings(full)],
+                         [r"\titleformat{\section}{\bf}{\thesection.}{1em}{}"])
+        full_opts = r"\titleformat{\section}[hang]{\bf}{\thesection}{1em}{}[\hrule] Text"
+        self.assertEqual([r for _, r in collect_heading_number_settings(full_opts)],
+                         [r"\titleformat{\section}[hang]{\bf}{\thesection}{1em}{}[\hrule]"])
+
+    def test_addtoreset_collected(self):
+        rows = collect_heading_number_settings(r"\makeatletter\@addtoreset{section}{part}\@addtoreset{figure}{section}")
+        self.assertEqual([r for _, r in rows], [r"\@addtoreset{section}{part}"])
+
     def test_payload_shows_issue_settings_and_body_offset(self):
         body = r"\setcounter{section}{0}\section{Appendix}"
         text = payload(ISSUE_PREAMBLE, body, [{
