@@ -1,0 +1,158 @@
+# latex_digest v5 — design (approved direction 2026-12-14)
+
+Goal: the model decides what LaTeX *means*; code measures, verifies and assembles. Hard-coded name tables
+(CITE_COMMANDS, REF_COMMANDS, FRONT_COMMANDS, env-kind sets, LAYOUT, numbering regexes) stop being the decision
+and become cross-checks. See REVIEW_2026-12-14.md §3–§5 for the evidence.
+
+## 0. Rules every new fact follows
+
+1. **Completeness comes from code.** The token census (every body command and environment, after blanking
+   definition sites and verbatim) already exists in `latex_digest.body_names`. Every census name must get
+   exactly one `roles` row. A missing or duplicate row is a hard problem and comes back in a fix round.
+2. **Every fact carries a witness code can check**: a verbatim `source` (from the paper or a local file), or
+   `origin: package|class|latex-kernel` with the package really loaded, or a class-knowledge reason (stored with a
+   warning, PDF is the evidence).
+3. **Code cross-checks.** Where code has an independent reading (an argument that is a bib key, a `\label` key,
+   an archive file; a probe expansion; the PDF text), a contradiction is a hard problem.
+4. **Old tables become fallback + witness.** With a v4 digest (no facts) stages behave as today and log
+   `facts: none (v4 digest)`. With v5, a table/model disagreement is written to the integrity report; the
+   model's verified answer wins.
+5. **No silent default.** A stage that needs a fact the digest marked `unknown` defers to its own model call
+   or the PDF check; it never falls back to a guessed default.
+
+## 1. Phase 2 — consume what is already paid for ($0, no schema change)
+
+| Already returned | New consumer |
+|---|---|
+| `other_definitions` with `form` in `\newfloat`, `\DeclareFloatingEnvironment`, `\DeclareCaptionType` | float env names + own counter (float_counters, jats_walk `_scope_kind`, integrity) |
+| `form` in `\lstnewenvironment`, `\DefineVerbatimEnvironment`, `\newminted`, `\newtcblisting` | verbatim env names (texutil VERB_ENV_NAMES, normalize, source_check) |
+| `form` = `\newlist` (enumitem) | list env names (latexfix LIST_ENVS) |
+| `form` = `\newif`, `\newtoggle` | conditional names (drop_dead_code input; values come in phase 4) |
+| `non_heading_commands` reason `generated_list` | structure OTHER_MARKERS / layout generated lists |
+| `theorems[].within` any counter | jats_walk theorem numbering (not only section/chapter) |
+| `unresolved` | flag/gate the stages that touch those names (status note, body_raw payload) |
+| macro `meaning` | body_raw payload for raw nodes that use the macro |
+
+`form` is model text, so code checks that `\<form>` occurs in the verbatim `source` before using it.
+
+## 2. Phase 3 — new `facts` call (schema v5)
+
+A separate call (`item = "facts"`), same base payload as call A (whole paper + local files + census), schema
+`DigestFacts`. Reasons: call A already truncates on big papers (2106 needed 7 calls); facts can be re-asked
+alone (a v4 digest upgrades with one call, not a full re-run); fix rounds stay small.
+
+```text
+DigestFacts
+  roles: [RoleRow]                one per census name (command or environment)
+  counters: [CounterRow]          phase 4
+  conditionals: [ConditionalRow]  phase 4
+  cite_style: CiteStyle | null    phase 5
+  ref_names: [RefName]            phase 5
+  printed_text: [PrintedText]     phase 5
+
+RoleRow
+  name, what: command|environment
+  role: one of
+    text            ordinary content (prints its arguments as text)          – default bulk
+    math            math-mode command or environment content
+    formatting      font/size/spacing; prints its argument(s) unchanged
+    no_print        prints nothing (\label-like, \vspace, \phantomsection, setup)
+    citation        cite_form: paren|text|author|year|number|nocite|other; key_arg (1-based)
+    reference       ref_form: plain|page|name|auto|cref|Cref|sub|range; label_arg
+    front           part: title|subtitle|author|affiliation|address|email|orcid|thanks|abstract|keywords|
+                    date|msc|pacs|running_head|funding|other; content_arg
+    back_block      part: ack|funding|data|code|coi|contrib|other
+    float           float_kind: figure|table|algorithm|listing|scheme|chart|other; counter; printed_name
+    subfloat        parent float_kind; counter
+    caption         \caption-like; content_arg
+    theorem         (already in theorems; role row only points there)
+    proof
+    math_display    numbering: whole|rows|none
+    verbatim
+    list            base: itemize|enumerate|description; label_format (e.g. "(\roman*)")
+    graphic         file_arg
+    drawing         tikz/xy/pstricks/quantikz… picture
+    bibliography
+    generated_list  toc/lof/lot/index/nomenclature/todos
+    heading         (already in heading_commands)
+    fixed_text      text: the words it prints (e.g. \etal → "et al.")
+    other           note (≤200 chars)
+  origin: local|package|class|latex-kernel ; package (as loaded)
+```
+
+Code checks for `roles`:
+- every census name exactly once; `local` names are defined in the archive, `package/class` names are loaded
+  (same rules as `external_names` today);
+- `citation`: in ≥1 call the `key_arg` group holds keys that exist in the .bib/.bbl/thebibliography;
+  conversely, a command whose argument is a bib key in every call but whose role is not `citation` is a problem;
+- `reference`: the `label_arg` group is a `\label` key (or a list/range of them);
+- `graphic`: `file_arg` resolves to an archive file (with TeX extension search);
+- `float`/`subfloat`/`proof`/`verbatim`/`list`: environment names only; `float` with own counter must match a
+  `\newfloat`/`\DeclareFloatingEnvironment` row or a loaded package;
+- `front` content_arg / `caption` content_arg within nargs;
+- `fixed_text`: the text appears in the expansion (local) or in the PDF text (package).
+
+Consumers: one helper `src/facts.py` (`names_with(role, **fields)`, `role_of(name)`, `facts_or_fallback`)
+replaces direct use of CITE_COMMANDS, REF_COMMANDS, FRONT_COMMANDS, VERB_ENV_NAMES, LIST_ENVS, MATH_ENVS,
+float sets, GRAPHIC_CMD, LAYOUT, NON_TEXT_ARG_COMMANDS in normalize, references, front, body, jats_walk,
+latexfix, integrity, fidelity. front.py sends every `front` command to the front model (complete input).
+
+## 3. Phase 4 — counters and conditionals
+
+```text
+CounterRow
+  counter                     equation|figure|table|footnote|subfigure|subtable|<theorem counter>|<float>
+  region: body|appendix|title (footnotes in \maketitle)
+  format                      LaTeX text of \the<counter> in that region, e.g. "\thesection.\arabic{figure}",
+                              "S\arabic{equation}", "\fnsymbol{footnote}", "(\alph{subfigure})" as printed in a label
+  reset_by: [counter]         from \numberwithin, \counterwithin, \@addtoreset, \newtheorem[..], class rules
+  source | origin class-knowledge + package + reason
+
+ConditionalRow
+  name                        ifanon, ifCLASSOPTIONcompsoc, toggle name, comment-env name
+  kind: newif|class_option|toggle|comment_env|ifdefined|other
+  value: true|false|unknown   at \begin{document} (and per-site if it changes)
+  source                      the setting site(s), verbatim; class_option: the \documentclass line
+```
+
+Code checks: `source` verbatim; `format` probe-expanded with sample counter values gives a well-formed label;
+the generated labels are compared with PDF labels where the PDF check exists (equations, floats, footnotes).
+`unknown` → the stage defers (links model / PDF), never a default. Conditionals with a known value feed one
+shared `live_text()` used by structure, front, normalize and the float counters, so every stage sees the same
+typeset branch (fixes IEEEtran duplicated text).
+
+Replaces: normalize `set_format`, float_counters `thefloat_plan`/`subfloat_style`/footnote plan regexes,
+jats_walk theorem `\the<thm>` forms, links `within_section_numbers`.
+
+## 4. Phase 5 — style and words
+
+- `cite_style {mode: numeric|author_year|alpha|superscript|other, open, close, sep, aysep, source|package}` →
+  citestyle.py (replaces .bst tables and presets).
+- `ref_names [{counter, autoref, cref, Cref, source|package}]` → refnames.py (babel-aware).
+- `printed_text [{name, text, source|package}]` → algorithmic keywords (`\algorithmicrequire` → "Input:"),
+  `\abstractname`, `\refname`, `\figurename`, `\tablename`, `\proofname`.
+
+## 5. Rollout
+
+1. Phase 2 code ($0) with tests; 7 papers rerun `--no-model`, must stay ACCEPTED.
+2. Phase 3–5 schema + checks + prompt; stubbed tests; one paid `facts` call per paper (estimated $0.10–0.30
+   each: same input as call A, small output) only with the owner's OK.
+3. Switch consumers one family at a time (citations → front → env kinds → counters → conditionals → style),
+   each with a simulation variant (below) and the 7-paper rerun.
+
+## 6. Simulation variants (test inputs built from existing papers)
+
+Each variant copies an existing paper's archive, injects the construct, compiles the PDF in the Docker TeX
+image, and is stored like `1406.2661v1_authorheads` (`data/input/<id>_<tag>.tar.gz` + `.pdf`).
+
+| Variant | Injected construct | Proves |
+|---|---|---|
+| `_cites` | `\onlinecite`, `\citeauthoryear`-style class cite, `\Textcite` | citation role, keys kept |
+| `_front` | `\emailAdd`, preamble `\abstract{..}`, `\altaffiliation` | front roles, abstract not lost |
+| `_numbers` | `S\arabic{equation}`, `\thesection.\arabic{figure}` without reset, appendix `\thefigure` | counters |
+| `_subfig` | `\captionsetup[sub]{labelformat=simple}`, uncaptioned first panel, `\ContinuedFloat` | subfloat counters |
+| `_cond` | IEEEtran-style `\ifCLASSOPTIONcompsoc..\else..\fi`, `\newif\ifanon` | conditionals |
+| `_envs` | `\DeclareFloatingEnvironment{suppfigure}`, `\lstnewenvironment{python}`, enumitem `\newlist`, `IEEEproof` | env roles |
+| `_alg` | `\algrenewcommand\algorithmicrequire{\textbf{Input:}}` | printed_text |
+| `_marks` | `$^{12}$`, `$^{1,2}$`, `${}^{13}$C`, `CO$_2$` in a title | script marks (N6–N8) |
+| `_refs` | bib titles with `$\alpha$`, Cyrillic title, ADS-bibcode keys | R1, R9, R11 |

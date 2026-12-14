@@ -406,13 +406,13 @@ class PdfPaneFromDiskTest(unittest.TestCase):
             self.skipTest(f"no data/output/{pid} or its arXiv PDF")
         with tempfile.TemporaryDirectory() as tmp:
             T = Path(tmp)
-            shutil.copytree(src, T / pid, ignore=lambda d, names: ["19_preview"] if Path(d) == src else [])
+            shutil.copytree(src, T / pid, ignore=lambda d, names: ["18_preview"] if Path(d) == src else [])
             run = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "preview.py"), pid, "--no-pdf"],
                                  cwd=ROOT, capture_output=True, text=True, timeout=300,
                                  env={**os.environ, "LATEX_JATS_OUTPUT": str(T),
-                                      "LATEX_JATS_OVERVIEW": str(T / "20_overview")})
+                                      "LATEX_JATS_OVERVIEW": str(T / "19_overview")})
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            got = cdp_poll((T / pid / "19_preview" / "index.html").as_uri(),
+            got = cdp_poll((T / pid / "18_preview" / "index.html").as_uri(),
                            "(document.getElementById('nopdf') ? 'FAILED ' + document.getElementById('nopdf').textContent"
                            " : document.querySelectorAll('#pdf canvas').length ? 'DRAWN ' +"
                            " document.querySelectorAll('#pdf .pg').length : 'waiting')", ("DRAWN", "FAILED"))

@@ -220,7 +220,7 @@ class ScratchFolderTest(unittest.TestCase):
     def _setup(self, tmp: Path):
         from lxml import etree
         paper = tmp / "paper"
-        out, files = paper / "19_preview", paper / "01_sources" / "files"
+        out, files = paper / "18_preview", paper / "01_sources" / "files"
         (out / "assets").mkdir(parents=True)
         files.mkdir(parents=True)
         (out / "assets" / "preview.js").write_text("ORIGINAL", encoding="utf-8")
