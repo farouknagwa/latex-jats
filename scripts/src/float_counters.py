@@ -251,12 +251,19 @@ def expected_package_panel_labels(unit_body: str, style: str) -> list[str]:
     return labs if all(labs) else []
 
 
-# Last simple \thefigure / \thetable (same family as Tokens.set_format). Last event wins.
+# Events that change how \thefigure / \thetable prints or when the counter resets.
 _THEFLOAT_RE = re.compile(
-    r"\\renewcommand\*?\s*\{?\\the(figure|table)\}?\s*"
+    r"\\(?:renewcommand\*?\s*\{?|def\s*)\\the(figure|table)\}?\s*"
     r"\{((?:[^{}]|\{[^{}]*\})*)\}"
-    r"|\\(?:numberwithin|counterwithin)\*?\s*\{(figure|table)\}\s*\{([A-Za-z@]+)\}"
+    r"|\\(numberwithin|counterwithin|counterwithout)(\*?)\s*(\[)?"
+    r"|\\@(addtoreset|removefromreset)\s*\{(figure|table)\}\s*\{([A-Za-z@]+)\}"
 )
+_FIRST_FLOAT = {
+    "figure": re.compile(r"\\begin\s*\{(?:" + "|".join(re.escape(e) for e in sorted(FIGURE_ENVS)) + r")\}"
+                         r"|\\captionof\s*\{figure\}"),
+    "table": re.compile(r"\\begin\s*\{(?:" + "|".join(re.escape(e) for e in sorted(TABLE_ENVS | {LONG})) + r")\}"
+                        r"|\\captionof\s*\{table\}"),
+}
 
 
 def _parse_thefloat_body(kind: str, fmt: str):
@@ -278,24 +285,74 @@ def _parse_thefloat_body(kind: str, fmt: str):
     return ("section", "thesection")
 
 
+def _brace_depth(src: str, pos: int) -> int:
+    """Group depth at pos: >0 means inside a definition or \\AtBeginDocument body."""
+    depth, i = 0, 0
+    while i < pos:
+        ch = src[i]
+        if ch == "\\":
+            i += 2
+            continue
+        depth += (ch == "{") - (ch == "}")
+        i += 1
+    return depth
+
+
 def thefloat_plan(flat: str, kind: str):
-    """How this paper prints figure/table numbers.
+    """How this paper prints figure/table numbers, for the whole document.
 
     'default' — no renewcommand / numberwithin
-    'arabic' — \\arabic{figure}
-    'numberwithin' — \\numberwithin{kind}{section} (printed section label)
-    ('section', 'thesection'|'arabic') — \\thesection.\\arabic{kind} or \\arabic{section}.\\arabic{kind}
-    ('prefix', 'B') — B.\\arabic{kind}
-    'unknown' — any other format (or numberwithin a non-section counter): model
+    'arabic' — \\arabic{figure}, one running counter
+    ('section', 'thesection'|'arabic', reset) — \\thesection.\\arabic{kind} (also from
+        \\numberwithin / \\counterwithin) or \\arabic{section}.\\arabic{kind}; reset is True
+        when the counter restarts at each \\section (\\numberwithin, \\counterwithin[*],
+        \\@addtoreset), False when it keeps running (1.1, 3.2, 3.3)
+    ('prefix', 'B') — B.\\arabic{kind}, one running counter
+    'unknown' — anything else: the links model decides. This includes a setting made
+        inside a group or definition (\\renewcommand\\appendix{..}, \\AtBeginDocument{..})
+        or after the first float of this kind (it applies only from there on), a reset
+        without a section prefix (1, 2, 1, 2), and a reset by any counter but section.
     """
-    last = "default"
     src = drop_dead_code(strip_comments(flat or ""))
+    first = _FIRST_FLOAT[kind].search(src)
+    fmt, reset = "default", None
     for m in _THEFLOAT_RE.finditer(src):
-        if m.group(3) == kind:
-            last = "numberwithin" if m.group(4) == "section" else "unknown"
-        elif m.group(1) == kind:
-            last = _parse_thefloat_body(kind, m.group(2))
-    return last
+        if m.group(1):
+            if m.group(1) != kind:
+                continue
+            new_fmt, new_reset = _parse_thefloat_body(kind, m.group(2)), reset
+        elif m.group(3):
+            i = m.end()
+            if m.group(5):
+                i = max(match_brace(src, m.start(5), "[", "]"), m.start(5)) + 1
+            what, i = read_arg(src, i)
+            if (what or "").strip() != kind:
+                continue
+            within, _ = read_arg(src, i)
+            within = (within or "").strip()
+            if m.group(5):  # \numberwithin[\roman]{..}{..}: own format
+                new_fmt, new_reset = "unknown", within
+            elif m.group(3) == "counterwithout":
+                new_fmt = fmt if m.group(4) else "arabic"
+                new_reset = None if reset == within else reset
+            else:
+                new_fmt = fmt if m.group(4) else ("section", "thesection") if within == "section" else "unknown"
+                new_reset = within
+        else:
+            if m.group(7) != kind:
+                continue
+            new_fmt = fmt
+            new_reset = m.group(8) if m.group(6) == "addtoreset" else (None if reset == m.group(8) else reset)
+        if _brace_depth(src, m.start()) > 0 or (first is not None and m.start() > first.start()):
+            return "unknown"
+        fmt, reset = new_fmt, new_reset
+    if reset not in (None, "section"):
+        return "unknown"
+    if isinstance(fmt, tuple) and fmt[0] == "section":
+        return ("section", fmt[1], reset == "section")
+    if reset == "section":
+        return "unknown"  # 1, 2, 1, 2 or a prefix that repeats: not a number code can link
+    return fmt
 
 
 def _class_file_text(documentclass: str) -> str | None:

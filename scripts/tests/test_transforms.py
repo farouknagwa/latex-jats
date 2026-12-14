@@ -247,10 +247,11 @@ class ColumnTypesSubequations(unittest.TestCase):
         self.assertEqual(links.within_section_numbers(figs, "figure", "\\counterwithin{figure}{section}"),
                          {"f1": "1.1", "f2": "3.1", "f3": "3.2"})
         self.assertIsNone(links.within_section_numbers(figs, "figure", ""))
-        self.assertEqual(
-            links.within_section_numbers(figs, "figure", r"\renewcommand{\thefigure}{\thesection.\arabic{figure}}"),
-            {"f1": "1.1", "f2": "3.1", "f3": "3.2"},
-        )
+        # review 2026-12-14 N1: \thesection prefix without a reset keeps ONE running counter
+        running = r"\renewcommand{\thefigure}{\thesection.\arabic{figure}}"
+        self.assertEqual(links.within_section_numbers(figs, "figure", running, ["1", "2", "3"]),
+                         {"f1": "1.1", "f2": "3.2", "f3": "3.3"})
+        self.assertIsNone(links.within_section_numbers(figs, "figure", running))  # counter unknown: model
 
     def test_stacked_cells_keep_words(self):
         # regression (2005.14165): pandoc dropped \shortstack{.. \\ ..} cells and their formulas
