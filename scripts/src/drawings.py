@@ -74,27 +74,16 @@ def _spans(body: str) -> list[tuple[int, int, str]]:
     return kept
 
 
-def _under(path: Path, root: Path) -> bool:
-    try:
-        path.resolve().relative_to(root.resolve())
-        return True
-    except (OSError, ValueError):
-        return False
-
-
-def _copy_tex_inputs(tex: str, files_dir: Path, dest: Path) -> None:
-    """Copy `{relative/file.ext}` paths the drawing names, if they sit under the paper files/."""
-    for m in re.finditer(r"\{([^{}\n]+)\}", tex):
-        rel = m.group(1).strip()
-        if not rel or rel.startswith("/") or ".." in Path(rel).parts:
-            continue
-        src = files_dir / rel
-        if not src.is_file() or not _under(src, files_dir):
-            continue
-        target = dest / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if not target.exists():
-            shutil.copy2(src, target)
+def _copy_files(files_dir: Path, dest: Path) -> None:
+    """Copy the paper's files/ tree into the scratch folder, so TeX resolves inputs as it would
+    beside main.tex (\\input without .tex, a local .sty, \\includegraphics without extension,
+    nested inputs). Links and the drawings' own output folder are left out; the container only
+    ever writes to this copy."""
+    def skip(folder: str, names: list[str]) -> list[str]:
+        here = Path(folder)
+        return [n for n in names
+                if (here / n).is_symlink() or (here == files_dir and n == OUT_DIR)]
+    shutil.copytree(files_dir, dest, ignore=skip, dirs_exist_ok=True)
 
 
 def _compile(tex: str, workdir: Path, name: str, timeout: float = COMPILE_SECONDS,
@@ -104,10 +93,12 @@ def _compile(tex: str, workdir: Path, name: str, timeout: float = COMPILE_SECOND
     flags = ["-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape"]
     with tempfile.TemporaryDirectory(prefix="jats-draw-") as tmp:
         tmp_p = Path(tmp)
-        (tmp_p / f"{name}.tex").write_text(tex, encoding="utf-8")
-        _copy_tex_inputs(tex, files_dir, tmp_p)
+        if files_dir.is_dir():
+            _copy_files(files_dir, tmp_p)
+        (tmp_p / f"{name}.tex").write_text(tex, encoding="utf-8")  # after the copy: a paper file of that name loses
         pdf_tmp = tmp_p / f"{name}.pdf"
         for engine in engines_for(tex, "drawing"):
+            pdf_tmp.unlink(missing_ok=True)  # only a PDF this run wrote counts (the paper may ship one)
             try:
                 run_command(
                     [engine, *flags, f"{name}.tex"],
