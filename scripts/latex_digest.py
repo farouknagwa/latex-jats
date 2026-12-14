@@ -1681,7 +1681,12 @@ def heading_field_problems(h: HeadingCommand, macros: list[MacroDef], sites: lis
         if not local_sites:
             return [f"\\{h.name}: class-knowledge package {pkg} is in the archive but has no definition "
                     f"of \\{h.name} code can read"]
-        work = h.model_copy(update={"origin": None, "source": local_sites[0].source})
+        if len({ws_norm(re.sub(r"^\s*\\[A-Za-z@]+\*?", "", s.source)) for s in local_sites}) > 1:
+            # TeX uses the definition in effect when the heading runs; with several different ones
+            # (conditional branches, redefinitions) code cannot tell which: the row must come from source
+            return [f"\\{h.name}: class-knowledge package {pkg} is in the archive and defines \\{h.name} "
+                    f"{len(local_sites)} different ways; give the heading row from its source, not class-knowledge"]
+        work = h.model_copy(update={"origin": None, "source": local_sites[-1].source})
         extra_sites = local_sites
     if not (work.source or "").strip():
         return []

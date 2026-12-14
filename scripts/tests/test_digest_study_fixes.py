@@ -394,6 +394,18 @@ class ClassKnowledge(unittest.TestCase):
         missing = d.heading_field_problems(h, [], [], local_texts={"dummycls.cls": "% empty"})
         self.assertTrue(any("no definition" in x for x in missing), missing)
 
+    def test_archive_cls_with_several_definitions_asks_for_source_row(self):
+        """REVIEW_2026-12-14 N10: the first definition is not the one in effect; with several different
+        ones code cannot tell which TeX uses, so the row must come from source."""
+        cls = (r"\newcommand{\addsec}[1]{\section*{#1}}" "\n"
+               r"\renewcommand{\addsec}[1]{\subsection*{#1}}")
+        h = HeadingCommand(name="addsec", produces="section", nargs=1, starred=True,
+                           origin="class-knowledge", package="dummycls", reason="local class")
+        p = d.heading_field_problems(h, [], [], local_texts={"dummycls.cls": cls})
+        self.assertTrue(any("give the heading row from its source" in x for x in p), p)
+        same = r"\newcommand{\addsec}[1]{\section*{#1}}" "\n" r"\providecommand{\addsec}[1]{\section*{#1}}"
+        self.assertEqual(d.heading_field_problems(h, [], [], local_texts={"dummycls.cls": same}), [])
+
     def test_schema_has_package(self):
         self.assertIn("package", d.HeadingCommand.model_json_schema()["properties"])
         props = d.DigestReply.model_json_schema()["properties"]
