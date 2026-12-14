@@ -267,6 +267,32 @@ def parse_biblatex_bbl(text: str) -> list[tuple[str, dict]]:
     return out
 
 
+def arxiv_eprint(fields: dict) -> str:
+    """The arXiv id an entry gives in `eprint` (eprinttype / archiveprefix arxiv), else ''."""
+    eprint_type = (fields.get("eprinttype") or fields.get("archiveprefix") or "").lower()
+    return (fields.get("eprint") or "").strip() if eprint_type == "arxiv" else ""
+
+
+def split_arxiv_id(text: str) -> tuple[str, str]:
+    """(id, text without it) for the first arXiv:ID / arxiv.org/abs/ID in `text`; ('', text) if none.
+    The one rule for moving a printed arXiv id into pub-id (element_from; integrity mirrors it)."""
+    m = ARXIV_IN_TEXT.search(text or "")
+    if not m:
+        return "", text
+    return m.group(2), re.sub(r"\s+", " ", (text[:m.start()] + text[m.end():]).strip()).strip()
+
+
+def arxiv_moved_from(fields: dict, source: str, comment: str) -> str:
+    """Which of element_from's `source` / `comment` loses a printed arXiv id ('' = none): only with
+    no arXiv `eprint`, and only the first of source, comment that prints one."""
+    if arxiv_eprint(fields):
+        return ""
+    for key, text in (("source", source), ("comment", comment)):
+        if split_arxiv_id(text)[0]:
+            return key
+    return ""
+
+
 def element_from(key: str, entry: dict) -> dict:
     """Our neutral record for assemble.py's <element-citation>."""
     f = entry["fields"]
@@ -291,18 +317,12 @@ def element_from(key: str, entry: dict) -> dict:
         "year": latex_to_text(year), "volume": latex_to_text(f.get("volume", "")), "issue": latex_to_text(f.get("number", "") or f.get("issue", "")),
         "fpage": fpage.strip(), "lpage": lpage.strip("- "), "publisher-name": latex_to_text(f.get("publisher", "") or f.get("school", "") or f.get("institution", "")),
         "publisher-loc": latex_to_text(f.get("address", "") or f.get("location", "")), "edition": latex_to_text(f.get("edition", "")),
-        "doi": f.get("doi", "").strip(), "arxiv": f.get("eprint", "").strip() if eprint_type == "arxiv" else "",
+        "doi": f.get("doi", "").strip(), "arxiv": arxiv_eprint(f),
         "url": f.get("url", "").strip(), "comment": latex_to_text(f.get("note", "") or f.get("howpublished", "")),
     }
-    if not rec["arxiv"]:
-        for key in ("source", "comment"):
-            m = ARXIV_IN_TEXT.search(rec[key] or "")
-            if not m:
-                continue
-            rec["arxiv"] = m.group(2)
-            rec[key] = ((rec[key][:m.start()] + rec[key][m.end():])).strip()
-            rec[key] = re.sub(r"\s+", " ", rec[key]).strip()
-            break
+    moved = arxiv_moved_from(f, rec["source"], rec["comment"])
+    if moved:
+        rec["arxiv"], rec[moved] = split_arxiv_id(rec[moved])
     return rec
 
 

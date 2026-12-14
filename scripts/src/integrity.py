@@ -206,11 +206,18 @@ def ref_source_words(entry: dict) -> Counter:
     as already-decoded strings (parse stores them that way); .bib author/editor
     fields still go through tex_text.
     """
-    from src.bibtex import ARXIV_IN_TEXT  # same move-to-pub-id rule as element_from
+    from src.bibtex import TYPE_MAP, arxiv_moved_from, latex_to_text, split_arxiv_id  # element_from's rule
 
     fields = entry.get("fields") or {}
     people = entry.get("people") or {}
     need: Counter = Counter()
+    # the field element_from prints as <source>, and whether it moves that field's arXiv id to pub-id
+    book = TYPE_MAP.get(entry.get("type") or "", "other") == "book"
+    source_key = "title" if book else next(
+        (k for k in ("journal", "journaltitle", "booktitle") if fields.get(k)), "")
+    strip_source = bool(source_key) and arxiv_moved_from(
+        fields, latex_to_text(fields.get(source_key) or ""),
+        latex_to_text(fields.get("note", "") or fields.get("howpublished", ""))) == "source"
     for key in REF_SOURCE_FIELDS:
         raw = fields.get(key) or ""
         if not raw:
@@ -221,11 +228,10 @@ def ref_source_words(entry: dict) -> Counter:
         if key in ("author", "editor") and people.get(key):
             continue
         text = tex_text(render_logos(raw))
-        # element_from moves arXiv:NNNN into pub-id and strips it from the
-        # journal/source text; mirror that so id digits are not "lost".
-        if key in ("journal", "journaltitle", "booktitle", "publisher"):
-            text = ARXIV_IN_TEXT.sub("", text)
-            text = " ".join(text.split())
+        # element_from moves arXiv:NNNN into pub-id and strips it from the source text (only
+        # with no arXiv eprint, R6); mirror that so id digits are not "lost".
+        if key == source_key and strip_source:
+            text = split_arxiv_id(text)[1]
         bag = _bag(text)
         if key in ("author", "editor"):
             bag.pop("and", None)
@@ -290,19 +296,40 @@ def _fold_name(s: str) -> str:
 
 
 def _fold_plain(s: str) -> str:
-    """Alphanumeric fold of already-plain text (titles, journal names). No TeX pass."""
+    """Letter-and-digit fold of already-plain text (titles, journal names). No TeX pass.
+
+    Letters of every script are kept (accents dropped): a CJK, Cyrillic or Greek title must not
+    fold to "" on both sides, and a Greek-only difference must show (review 2026-12-14 R11)."""
     s = unicodedata.normalize("NFKD", s or "")
     s = "".join(ch for ch in s if not unicodedata.combining(ch))
-    return re.sub(r"[^a-z0-9]+", "", s.casefold())
+    return re.sub(r"[\W_]+", "", s.casefold())
 
 
-def _strip_arxiv_venue(s: str) -> str:
-    """Drop an arXiv id from a venue string the way element_from does."""
-    from src.bibtex import ARXIV_IN_TEXT  # noqa: PLC0415
-    m = ARXIV_IN_TEXT.search(s or "")
-    if not m:
-        return s
-    return re.sub(r"\s+", " ", ((s[:m.start()] + s[m.end():])).strip())
+def _fold_ref_field(s: str) -> str:
+    """The one fold of a reference title / source on both sides (R1): math stays, as its letters
+    and command names ($\\sin^2\\theta_W$ -> sin2thetaW), with $ and backslashes dropped. Source side:
+    _tex_text_keep_math(field); XML side: the element's text (element_from keeps math as TeX)."""
+    s = re.sub(r"\\([A-Za-z]+)", r" \1 ", s or "")
+    return _fold_plain(s.replace("$", " "))
+
+
+def _tex_text_keep_math(raw: str) -> str:
+    """tex_text of a .bib field with each math span kept as written: tex_text drops math, but the
+    converter prints it, so `Measurement of $\\sin^2\\theta_W$ at LEP` lost words on one side only."""
+    from src.texutil import scan_math  # noqa: PLC0415
+    raw = raw or ""
+    spans = scan_math(raw)
+    if not spans:
+        return tex_text(raw)
+    parts, kept, pos = [], [], 0
+    for k, span in enumerate(spans):
+        parts.append(raw[pos:span.start])
+        parts.append(f" JATSKEEPMATH{k}X ")
+        kept.append(raw[span.start:span.end])
+        pos = span.end
+    parts.append(raw[pos:])
+    text = tex_text("".join(parts))
+    return re.sub(r"JATSKEEPMATH(\d+)X", lambda m: kept[int(m.group(1))], text)
 
 
 def _split_bib_names(field: str) -> tuple[list[str], bool]:
@@ -387,21 +414,25 @@ def structured_ref_field_problems(entry: dict | None, ref_el) -> list[str]:
         got = xml_text(tag)
         if got is not None and got != val:
             problems.append(f"{tag} {got!r} vs source pages {fields.get('pages')!r}")
-    src_title = tex_text(fields.get("title") or "")
+    src_title = _tex_text_keep_math(fields.get("title") or "")
     got_title = xml_text("article-title")
     if src_title.strip() and got_title:
-        if _fold_plain(src_title) != _fold_plain(got_title):
+        if _fold_ref_field(src_title) != _fold_ref_field(got_title):
             problems.append(f"article-title {got_title!r} vs source title {src_title!r}")
-    src_source = tex_text(
+    src_source = _tex_text_keep_math(
         fields.get("journal") or fields.get("journaltitle") or fields.get("booktitle") or ""
     )
     kind = (entry.get("type") or "").lower()
     if not src_source.strip() and kind in ("book", "mvbook", "booklet"):
         src_source = src_title
-    src_source = _strip_arxiv_venue(src_source)
+    # element_from's own rule: the printed arXiv id leaves the source only with no arXiv eprint (R6)
+    from src.bibtex import arxiv_moved_from, split_arxiv_id  # noqa: PLC0415
+    note = _tex_text_keep_math(fields.get("note", "") or fields.get("howpublished", ""))
+    if arxiv_moved_from(fields, src_source, note) == "source":
+        src_source = split_arxiv_id(src_source)[1]
     got_source = xml_text("source")
     if src_source.strip() and got_source:
-        if _fold_plain(src_source) != _fold_plain(got_source):
+        if _fold_ref_field(src_source) != _fold_ref_field(got_source):
             problems.append(f"source {got_source!r} vs bibliography {src_source!r}")
     return problems
 
