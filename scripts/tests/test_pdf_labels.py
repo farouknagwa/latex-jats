@@ -1,4 +1,4 @@
-"""14_fidelity check "pdf_labels": XML table/figure labels vs the arXiv PDF's caption lines.
+"""13_fidelity check "pdf_labels": XML table/figure labels vs the arXiv PDF's caption lines.
 Regression (2005.14165v4): the SuperGLUE table was duplicated, so the XML ran to Table 3.13
 while the PDF stops at Table 3.12. The check must fail only on such a confirmed mismatch and
 leave everything ambiguous as an informational note (it must never stop a good paper)."""

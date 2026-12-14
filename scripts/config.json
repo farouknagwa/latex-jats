@@ -40,16 +40,6 @@
     "_comment": "figure_format: png (default; lossless, PMC accepts it, much smaller) or tiff (LZW). Both at 1200 dpi line art / 900 dpi combination, RGB, flattened on white.",
     "figure_format": "png"
   },
-  "crossref": {
-    "enabled": true,
-    "mailto": "muhammad.farouk@nagwa.com",
-    "_comment": "min_score 1.0 = the normalized titles must be identical (doi.py norm/match_key); year within +-1; Crossref type guard (books match only book types). rows = Crossref candidates per query.",
-    "min_score": 1.0,
-    "rows": 5,
-    "timeout_seconds": 60,
-    "workers": 6,
-    "require_journal": true
-  },
   "concurrency": {
     "_comment": "max_workers caps model calls in flight per process (shared by every stage thread). On 429/RESOURCE_EXHAUSTED the cap drops temporarily and recovers after successes. Stage counts are thread pools feeding that cap.",
     "max_workers": 15,
@@ -61,7 +51,6 @@
       "formulas": 15,
       "body": 15,
       "validate": 15,
-      "doi": 6,
       "package": 8
     },
     "batch_size": {

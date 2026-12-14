@@ -13,7 +13,7 @@ stage adds MathML for <alternatives>, trying in order:
 
 A formula no engine converts keeps tex-math alone — valid JATS, nothing lost.
 
-Output: 09_formulas/formulas.json  {token: {mathml, engine, tex_for_mathml?}}
+Output: 08_formulas/formulas.json  {token: {mathml, engine, tex_for_mathml?}}
 """
 
 from __future__ import annotations

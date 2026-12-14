@@ -86,7 +86,7 @@ class PrepareIdentityTest(unittest.TestCase):
 
     def test_html_path_hash_fixture(self):
         # Pinned on the in-file fixture (no live data): any change to prepared()'s HTML-path
-        # output shows up here. Digest taken before this plan's stage-19 change, with the code
+        # output shows up here. Digest taken before this plan's stage-18 change, with the code
         # that also reproduced the old 1406 digest e929872e… from the old 1406 XML.
         root = parse(FIXTURE)
         got = sha(etree.tostring(preview.prepared(root, "mathml", "")))

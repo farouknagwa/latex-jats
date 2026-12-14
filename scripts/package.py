@@ -3,7 +3,7 @@
 
     python3 -B scripts/package.py 1706.03762v7
 
-data/output/<id>/16_package/ gets
+data/output/<id>/15_package/ gets
   <id>.xml          the final JATS, graphic hrefs pointing at the files below
   <id>.pdf          the arXiv PDF, when there is one
   <figure files>    PMC formats (Image Quality Specifications):
@@ -20,7 +20,7 @@ data/output/<id>/16_package/ gets
                       no TIFF/EPS exists; converting would not add resolution)
   manifest.json     every file: role, source, size, sha256, pixel size; status of the article
   checksums.sha256  `shasum -a 256 -c checksums.sha256` checks the folder
-and data/output/<id>/<id>.zip holds the folder (16_package/).
+and data/output/<id>/<id>.zip holds the folder (15_package/).
 """
 
 from __future__ import annotations

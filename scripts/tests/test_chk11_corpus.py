@@ -70,7 +70,7 @@ class TestChk11Corpus(unittest.TestCase):
     def _refresh_assemble(self, src: Path) -> tuple[Path | None, str]:
         tmp = Path(tempfile.mkdtemp(prefix="chk11-refresh-"))
         dest = tmp / src.name
-        shutil.copytree(src, dest, ignore=shutil.ignore_patterns("19_preview", "*.zip"))
+        shutil.copytree(src, dest, ignore=shutil.ignore_patterns("18_preview", "19_preview", "*.zip"))
         env = os.environ.copy()
         env["LATEX_JATS_OUTPUT"] = str(tmp)
         env["LATEX_JATS_OVERVIEW"] = str(tmp / "_ov")
@@ -81,7 +81,7 @@ class TestChk11Corpus(unittest.TestCase):
              "--only", "body", "links", "assemble"],
             cwd=str(TOOL), env=env, capture_output=True, text=True, timeout=300,
         )
-        assembled = dest / "12_assemble" / f"{src.name}.xml"
+        assembled = dest / "11_assemble" / f"{src.name}.xml"
         if run.returncode != 0 or not assembled.is_file():
             log = ((run.stdout or "") + (run.stderr or "")).strip() or f"exit {run.returncode}, no assemble xml"
             shutil.rmtree(tmp, ignore_errors=True)

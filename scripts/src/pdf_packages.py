@@ -1,4 +1,4 @@
-"""LaTeX packages for the stage-19 pandoc PDF, taken from the paper's own source preamble.
+"""LaTeX packages for the stage-18 pandoc PDF, taken from the paper's own source preamble.
 
 A paper that writes \\llbracket loaded stmaryrd in its preamble; pandoc's LaTeX template
 does not, so the PDF failed ("Undefined control sequence"). Instead of hard-coding symbol

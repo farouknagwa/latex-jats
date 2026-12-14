@@ -3,7 +3,7 @@
 5.1 Mackay/$k$ and 5.2 mention ids are in test_ref_math_n14.py / test_links_mentions.py.
 5.3–5.4 front checks and editor-in-prose are in test_front_recheck.py / test_cp2_integrity.py.
 5.5 ATLAS / plain.bst / alpha labels: test_bibtex.py / test_cite_style.py.
-5.6 DOI title match and disabled cache: test_doi_match.py.
+5.6 DOI title match and disabled cache: gone with the 07_doi stage (removed 2026-12-14).
 This file covers remaining 5.7 text-not-length reuse, 5.8 MSC heads, and alpha labels on refs.
 """
 from __future__ import annotations

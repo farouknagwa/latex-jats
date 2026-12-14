@@ -19,7 +19,7 @@ Deterministic. Uses the decisions of `structure` and `front`:
 
 The title and abstract that `front` copied go through steps 3–5 too.
 
-Output: 08_normalize/body.tex, front_title.tex, front_abstract.tex,
+Output: 07_normalize/body.tex, front_title.tex, front_abstract.tex,
         tokens.json, drops.json
 """
 

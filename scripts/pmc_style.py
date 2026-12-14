@@ -11,7 +11,7 @@ Exit 1 if PMC reports any <error> not in ACCEPTED_ERRORS (below); accepted
 errors and warnings are listed but do not fail.
 No model is called and the article is not changed.
 
-Output: 15_pmc_style/pmc_style.json, 15_pmc_style/pmc_style_report.html
+Output: 14_pmc_style/pmc_style.json, 14_pmc_style/pmc_style_report.html
 """
 
 from __future__ import annotations

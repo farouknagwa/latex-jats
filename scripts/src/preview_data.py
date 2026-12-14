@@ -1,7 +1,7 @@
 """Data for the `preview` page: status badges and review overlays.
 
 Read-only: reads stage outputs, returns JSON-serialisable dicts, writes nothing.
-Hrefs are relative to data/output/<pid>/19_preview/index.html.
+Hrefs are relative to data/output/<pid>/18_preview/index.html.
 """
 
 from __future__ import annotations
@@ -35,22 +35,22 @@ def status(pid: str) -> dict:
     else:
         checks = [{"check": c["check"], "ok": bool(c["ok"]), "detail": c.get("detail", "")} for c in fid.get("checks", [])]
         out["fidelity"] = {"passed": bool(fid.get("passed")), "failed_checks": [c["check"] for c in checks if not c["ok"]],
-                           "checks": checks, "href": "../14_fidelity/fidelity_report.html"}
+                           "checks": checks, "href": "../13_fidelity/fidelity_report.html"}
     val = _load(stage_dir(pid, "validate", create=False) / "validation.json")
     if val is None:
         out["schema"] = {"missing": True}
     else:
         rounds = val.get("rounds") or [{}]
         out["schema"] = {"valid": bool(val.get("valid")), "errors": int(rounds[-1].get("errors", 0) or 0),
-                         "href": "../13_validate/validation.json"}
+                         "href": "../12_validate/validation.json"}
     pmc = _load(stage_dir(pid, "pmc_style", create=False) / "pmc_style.json")
     if pmc is None:
         out["pmc"] = {"missing": True}
     else:
         out["pmc"] = {"errors": len(pmc.get("errors", [])), "accepted": len(pmc.get("accepted_errors", [])),
                       "warnings": len(pmc.get("warnings", [])), "version": pmc.get("checker_version", ""),
-                      "href": "../15_pmc_style/pmc_style_report.html"}
-    out["cost"] = {"usd": None, "href": "../18_cost/cost_report.html"}
+                      "href": "../14_pmc_style/pmc_style_report.html"}
+    out["cost"] = {"usd": None, "href": "../17_cost/cost_report.html"}
     if any((pdir / "00_api_call_logs").glob("*/call.json")):
         try:
             import cost  # scripts/cost.py (read-only use of its summarize())
@@ -135,7 +135,7 @@ def review(pid: str, root, blocks: dict) -> dict:
             add(xid, "link-decision", "link chosen by the model", f"{key} → {target}")
     if links.get("ambiguous_equations"):
         add(None, "link-decision", f"{links['ambiguous_equations']} ambiguous equation reference(s)",
-            "see 11_links/links.json", "red")
+            "see 10_links/links.json", "red")
 
     for name in sorted(set(blocks.get("_unknown") or [])):
         add(None, "render", f"element <{name}> shown without special formatting",

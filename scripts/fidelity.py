@@ -30,13 +30,12 @@ Checks:
     raw         no unconverted LaTeX left
     schema      valid against JATS 1.4 DTD and XSD
 
-Output: 14_fidelity/fidelity.json, 14_fidelity/fidelity_report.html
+Output: 13_fidelity/fidelity.json, 13_fidelity/fidelity_report.html
 """
 
 from __future__ import annotations
 
 import argparse
-import copy
 import html
 import os
 import re
@@ -1408,16 +1407,6 @@ def main() -> int:
             continue
         # thebibliography: exact printed text (N-14: unwrap PMC tex-math document wrapper)
         mc = el.find("mixed-citation")
-        if mc is not None:  # the DOI Crossref found is added by us, not printed in the source
-            mc = copy.deepcopy(mc)
-            for pid_el in mc.findall("pub-id[@assigning-authority='crossref']"):
-                prev = pid_el.getprevious()
-                tail = (pid_el.tail or "")
-                if prev is not None:
-                    prev.tail = ((prev.tail or "") .rstrip(" ") if not tail else (prev.tail or "")) + tail
-                else:
-                    mc.text = ((mc.text or "").rstrip(" ") if not tail else (mc.text or "")) + tail
-                mc.remove(pid_el)
         text = mixed_citation_compare_text(mc)
         expected = re.sub(r"\[\[ref:([^\]]+)\]\]", lambda m: c_open + next((x["label"] for x in refs if x["key"] == m.group(1)), m.group(1)) + c_close, r.get("text", ""))
         if text != fold_dotless(expected):  # the writer folds ı + accent the same way

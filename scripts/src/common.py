@@ -23,40 +23,55 @@ OUTPUT_DIR = Path(os.environ.get("LATEX_JATS_OUTPUT", DATA_DIR / "output"))  # o
 VENDOR_DIR = SCRIPTS_DIR / "vendor"  # scripts/vendor (JATS DTD/XSD, PMC Style Checker, MathJax, pdf.js)
 PRICES_PATH = SCRIPTS_DIR / "prices.json"
 
-STAGE_DIRS = {  # one numbered folder per pipeline stage, in pipeline order (20_overview is global: data/20_overview)
+STAGE_DIRS = {  # one numbered folder per pipeline stage, in pipeline order (19_overview is global: data/19_overview)
     "sources": "01_sources",
     "inventory": "02_inventory",
     "latex_digest": "03_latex_digest",
     "structure": "04_structure",
     "front": "05_front",
     "references": "06_references",
-    "doi": "07_doi",
-    "normalize": "08_normalize",
-    "formulas": "09_formulas",
-    "body": "10_body",
-    "links": "11_links",
-    "assemble": "12_assemble",
-    "validate": "13_validate",
-    "fidelity": "14_fidelity",
-    "pmc_style": "15_pmc_style",
-    "package": "16_package",
-    "status": "17_status",
-    "cost": "18_cost",
-    "preview": "19_preview",
+    "normalize": "07_normalize",
+    "formulas": "08_formulas",
+    "body": "09_body",
+    "links": "10_links",
+    "assemble": "11_assemble",
+    "validate": "12_validate",
+    "fidelity": "13_fidelity",
+    "pmc_style": "14_pmc_style",
+    "package": "15_package",
+    "status": "16_status",
+    "cost": "17_cost",
+    "preview": "18_preview",
 }
+OVERVIEW_NAME = "19_overview"
+LEGACY_OVERVIEW_NAMES = ("20_overview",)  # before 2026-12-14 (07_doi removed): renamed by migrate_overview()
+
+
 def overview_dir() -> Path:
     """Where overview.py writes index.html.
 
     LATEX_JATS_OVERVIEW wins. Else a scratch LATEX_JATS_OUTPUT writes next to that
-    folder (not into the live data/20_overview). Unset both: data/20_overview.
+    folder (not into the live data/19_overview). Unset both: data/19_overview.
     """
     env = os.environ.get("LATEX_JATS_OVERVIEW")
     if env:
         return Path(env)
     out = os.environ.get("LATEX_JATS_OUTPUT")
     if out:
-        return Path(out).parent / "20_overview"
-    return DATA_DIR / "20_overview"
+        return Path(out).parent / OVERVIEW_NAME
+    return DATA_DIR / OVERVIEW_NAME
+
+
+def migrate_overview(path: Path) -> None:
+    """A numbered overview folder (not one named by LATEX_JATS_OVERVIEW) takes over its old name's
+    folder, e.g. data/20_overview -> data/19_overview, when the new one does not exist yet."""
+    if path.name != OVERVIEW_NAME or path.exists():
+        return
+    for name in LEGACY_OVERVIEW_NAMES:
+        old = path.with_name(name)
+        if old.is_dir():
+            old.rename(path)
+            return
 
 
 OVERVIEW_DIR = overview_dir()
@@ -82,19 +97,51 @@ def paper_dir(paper_id: str) -> Path:
     return OUTPUT_DIR / paper_id
 
 
-LEGACY_DIRS = {"latex_digest": "03_macros",  # 2026-11: macros → latex_digest
-               "structure": "03_structure", "front": "04_front", "references": "05_references",
-               "doi": "05b_doi", "normalize": "06_normalize", "formulas": "07_formulas", "body": "08_body", "links": "09_links",
-               "assemble": "10_assemble", "validate": "11_validate", "fidelity": "12_fidelity", "preview": "13_preview",
-               "pmc_style": "14_pmc_style", "package": "package"}  # layout before 2026-10-29: renamed on first use
+# Earlier names of each stage folder, newest first; renamed to STAGE_DIRS on first use (stage_dir).
+# 2026-12-14: 07_doi removed, 08_normalize .. 19_preview renumbered to 07_normalize .. 18_preview.
+# Before 2026-10-29: the first layout (03_macros, 05_references, 06_normalize ..., package).
+# An old 07_doi (or 05b_doi) folder is left where it is: nothing reads it any more.
+LEGACY_DIRS = {
+    "latex_digest": ("03_macros",),  # 2026-11: macros → latex_digest
+    "structure": ("03_structure",),
+    "front": ("04_front",),
+    "references": ("05_references",),
+    "normalize": ("08_normalize", "06_normalize"),
+    "formulas": ("09_formulas", "07_formulas"),
+    "body": ("10_body", "08_body"),
+    "links": ("11_links", "09_links"),
+    "assemble": ("12_assemble", "10_assemble"),
+    "validate": ("13_validate", "11_validate"),
+    "fidelity": ("14_fidelity", "12_fidelity"),
+    "pmc_style": ("15_pmc_style",),  # the first layout's 14_pmc_style is today's name
+    "package": ("16_package", "package"),
+    "status": ("17_status",),
+    "cost": ("18_cost",),
+    "preview": ("19_preview", "13_preview"),
+}
 LEGACY_FILES = {"fidelity": "fidelity_report.html", "status": "status.json", "cost": "cost_report.html"}  # were at the paper root
 LEGACY_INNER_FILES = {"latex_digest": ("macros.json", "latex_digest.json")}  # file name inside the renamed folder
 
 
+def _migrate_dirs(paper_id: str) -> None:
+    """Rename every stage folder that still has an earlier name (all stages at once, so code that
+    joins paper_dir / STAGE_DIRS[...] directly sees the new names too). A stage whose new folder
+    exists keeps it; its old folders stay untouched. No legacy name is another stage's new name
+    (tests/test_layout.py), so a rename never lands on a folder in use."""
+    base = paper_dir(paper_id)
+    if not base.is_dir():
+        return
+    for stage, names in LEGACY_DIRS.items():
+        new = base / STAGE_DIRS[stage]
+        if new.exists():
+            continue
+        old = next((base / n for n in names if (base / n).is_dir()), None)
+        if old is not None:
+            old.rename(new)
+
+
 def _migrate(paper_id: str, stage: str, path: Path) -> None:
-    old = paper_dir(paper_id) / LEGACY_DIRS.get(stage, "")
-    if stage in LEGACY_DIRS and old.is_dir() and not path.exists():
-        old.rename(path)
+    _migrate_dirs(paper_id)
     loose = paper_dir(paper_id) / LEGACY_FILES.get(stage, "")
     if stage in LEGACY_FILES and loose.is_file():
         path.mkdir(parents=True, exist_ok=True)

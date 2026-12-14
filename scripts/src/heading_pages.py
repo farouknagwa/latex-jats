@@ -615,7 +615,7 @@ def run_recall(pid: str, root, pdf: Path, *, unsure_only: bool = False,
         "expected_cost_usd": [lo, hi],
     }
     print(f"pdf_heading_recall: {len(nums)} pages, {n_calls} calls, expected ${lo:.3f}-${hi:.3f}")
-    # Marker before the page-call step so a stop keeps 14_fidelity/ and paid logs.
+    # Marker before the page-call step so a stop keeps 13_fidelity/ and paid logs.
     if write_marker:
         stage_dir(pid, "fidelity").mkdir(parents=True, exist_ok=True)
         write_json(stage_dir(pid, "fidelity") / "heading_pages_plan.json", plan)

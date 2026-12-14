@@ -1,4 +1,4 @@
-"""Stage 19 loads the packages the paper's own preamble loads (src/pdf_packages.py).
+"""Stage 18 loads the packages the paper's own preamble loads (src/pdf_packages.py).
 
 2610.35037v1 uses \\llbracket (stmaryrd): pandoc's template does not load that package, so
 the PDF failed. Pure tests: extraction, filtering, fallback order. The LuaLaTeX test is
@@ -292,7 +292,7 @@ class PandocPdfIntegrationTest(unittest.TestCase):
             raise unittest.SkipTest("no data/output/1406.2661v1")
         seen = []
         with tempfile.TemporaryDirectory() as tmp:
-            out_dir = Path(tmp) / "19_preview"
+            out_dir = Path(tmp) / "18_preview"
             out_dir.mkdir()
             files = src / "01_sources" / "files"
             root = etree.parse(str(src / "1406.2661v1.xml"),

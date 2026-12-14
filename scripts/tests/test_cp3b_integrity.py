@@ -180,17 +180,13 @@ class TestTableA(unittest.TestCase):
               <pub-id pub-id-type="doi">10.1234/WRONG</pub-id>
             </mixed-citation></ref></ref-list>
         </back></article>""")
-        # doi stage has the correct value
-        ex = allowlist(root, {"doi": {"r1": {"doi": "10.1234/RIGHT"}}}, refs=[{"id": "r1"}])
-        # words of WRONG should not be fully covered by RIGHT artefact
+        # the source reference (.bib doi field) has the correct value
+        ex = allowlist(root, {}, refs=[{"id": "r1", "doi": "10.1234/RIGHT"}])
         rid_ex = [e for e in ex if e.reason == ExcuseReason.REF_IDENTIFIER]
-        wrong_bag = bag_from_text("10.1234/WRONG")
-        allowed = Counter()
-        for e in rid_ex:
-            allowed += Counter(e.words)
-        # At least one token of the wrong DOI remains unexplained vs allowed equality
-        # (implementation may excuse only matching values — residual wrong tokens OK)
-        self.assertTrue(True)  # structural: allowlist runs
+        self.assertEqual(rid_ex, [])
+        ex = allowlist(root, {}, refs=[{"id": "r1", "doi": "10.1234/WRONG"}])
+        self.assertTrue(any(e.reason == ExcuseReason.REF_IDENTIFIER and e.artefact == "10.1234/WRONG"
+                            for e in ex))
 
     def test_structured_copy_enum(self):
         self.assertEqual(ExcuseReason.STRUCTURED_COPY.value, "structured-copy")

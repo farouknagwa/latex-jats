@@ -1349,8 +1349,7 @@ def allowlist(
             "assemble", ExcuseReason.JOURNAL_META, "permissions",
             list(bag_from_text(lic).elements()), "arxiv_meta.license",
         ))
-    # DOI article-id (Crossref-style 10.48550/arXiv....) from arxiv_meta or doi stage / XML equality
-    doi_rec = (stage_outputs or {}).get("doi") or {}
+    # DOI article-id (10.48550/arXiv.... or the published DOI) from arxiv_meta / XML equality
     doi_vals = []
     if arxiv_meta.get("published_doi"):
         doi_vals.append(str(arxiv_meta["published_doi"]))
@@ -1360,14 +1359,6 @@ def allowlist(
         # strip version suffix for DOI
         base_id = re.sub(r"v\d+$", "", str(aid))
         doi_vals.append(f"10.48550/arXiv.{base_id}")
-    if isinstance(doi_rec, dict):
-        for v in doi_rec.values():
-            if isinstance(v, str) and "10." in v:
-                doi_vals.append(v)
-            elif isinstance(v, dict):
-                for vv in v.values():
-                    if isinstance(vv, str) and "10." in vv:
-                        doi_vals.append(vv)
     for dv in doi_vals:
         excuses.append(Excuse(
             "assemble", ExcuseReason.JOURNAL_META, "front-other",
@@ -1425,8 +1416,7 @@ def allowlist(
             if words and Counter(words) <= ack_bag:
                 excuses.append(Excuse("assemble", ExcuseReason.FUNDING_FROM_ACK, "funding-group", words))
 
-    # ref-identifier: pub-id / ext-link / uri values — strip their words from extras via excuse
-    doi_stage = stage_outputs.get("doi") or {}
+    # ref-identifier: pub-id / ext-link / uri values equal to a source field of the reference
     for ref in root.xpath("//*[local-name()='ref']"):
         rid = ref.get("id") or "?"
         src = ref_by_id.get(rid) or {}
@@ -1436,16 +1426,6 @@ def allowlist(
         for k, v in {**fields, **{kk: vv for kk, vv in src.items() if isinstance(vv, str)}}.items():
             if v:
                 allowed_ids.add(str(v).strip())
-        # doi.json
-        for key in (src.get("key"), rid):
-            if key and isinstance(doi_stage, dict) and key in doi_stage:
-                rec = doi_stage[key]
-                if isinstance(rec, dict):
-                    for vv in rec.values():
-                        if isinstance(vv, str):
-                            allowed_ids.add(vv.strip())
-                elif isinstance(rec, str):
-                    allowed_ids.add(rec.strip())
         for el in ref.xpath(".//*[local-name()='pub-id' or local-name()='ext-link' or local-name()='uri']"):
             val = "".join(el.itertext()).strip()
             if not val:
@@ -1454,7 +1434,7 @@ def allowlist(
             ok = val in allowed_ids or any(val in a or a in val for a in allowed_ids if a)
             if ok:
                 words = word_list(val.replace("/", " ").replace(".", " ").replace(":", " ").replace("-", " "))
-                excuses.append(Excuse("doi", ExcuseReason.REF_IDENTIFIER, f"ref:{rid}", words, val))
+                excuses.append(Excuse("references", ExcuseReason.REF_IDENTIFIER, f"ref:{rid}", words, val))
 
     # structured-copy: email/aff exact substring of same-contrib author-notes
     for contrib in root.xpath("//*[local-name()='contrib']"):
@@ -1794,15 +1774,9 @@ def check_words_extras(
     except Exception:
         printed = ""
 
-    doi = {}
-    try:
-        doi = read_json(stage_dir(pid, "doi", create=False) / "doi.json")
-    except Exception:
-        doi = {}
-
     allow = allowlist(
         root,
-        {"doi": doi, "pid": pid, "arxiv_meta": arxiv_meta},
+        {"pid": pid, "arxiv_meta": arxiv_meta},
         macros=macros,
         refs=refs,
         config=config,
@@ -3761,7 +3735,7 @@ def check_formula_mathml(root, tokens: dict, formulas: dict, *, call_logs_dir: P
     """REVIEW 2.1: every formula's MathML is the formula stage's for that exact TeX, from a
     deterministic engine or an accepted model call, and prints the TeX's letters, digits and signs.
 
-    1. formulas.json (09_formulas) holds MathML for the token → the final XML has MathML for that
+    1. formulas.json (08_formulas) holds MathML for the token → the final XML has MathML for that
        formula, equal to it element by element (a later stage changed or dropped nothing);
        no MathML there → none in the XML.
     2. engine pandoc / latexmlmath / rule; or "model" with source_tex = the token's TeX and the
@@ -3989,7 +3963,7 @@ def check_urls(root, flat_tex: str, front_commands: list[str] | None = None) -> 
             got[href] += 1
     for e in root.iter("{*}pub-id", "pub-id"):
         typ = e.get("pub-id-type")
-        if typ in ("doi", "arxiv") and e.get("assigning-authority") != "crossref":
+        if typ in ("doi", "arxiv"):
             val = "".join(e.itertext()).strip()
             bib_got[f"{typ}:{val.lower() if typ == 'doi' else val}"] += 1
     bib_src = Counter(canonical_url(u) for u in source_urls(bib_text))
@@ -4617,5 +4591,5 @@ def integrity_status_fields(integrity_report: dict) -> dict:
         "warns": len(sev.get("warn") or []),
         "extras": summary.get("extra_words", 0),
         "order_deletions": summary.get("order_deletions", 0),
-        "report": "14_fidelity/integrity_report.json",
+        "report": "13_fidelity/integrity_report.json",
     }

@@ -11,15 +11,15 @@ Everything works from file:// with no network: data comes in as <script>
 files (no fetch, no modules, no web fonts).
 
 The article is also re-typeset from the XML with pandoc + LuaLaTeX inside Docker
-(19_preview/article.pdf, the "pandoc PDF" button), a cold-reader test of the JATS.
+(18_preview/article.pdf, the "pandoc PDF" button), a cold-reader test of the JATS.
 This is the default, in the pipeline's `preview` stage too. A LaTeX error prints a
 `warning:` line, the HTML preview is still written without the button, and the
 exit code stays 0. If Docker is down, the stage stops (exit 5) and writes
 docker_pending.json; it does not compile on the host.
 --no-pdf skips it. --pdf is accepted for old command lines and does nothing.
 
-Output: data/output/<paper_id>/19_preview/index.html (+ assets/),
-        data/20_overview/index.html (the overview page, scripts/overview.py)
+Output: data/output/<paper_id>/18_preview/index.html (+ assets/),
+        data/19_overview/index.html (the overview page, scripts/overview.py)
 """
 
 from __future__ import annotations
@@ -237,7 +237,7 @@ def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
             if iso.ok:
                 if iso.dropped:
                     print("  note: PDF built without " + ", ".join(n for n, _ in iso.dropped)
-                          + " (the build failed with it; see 19_preview/pdf_packages.json)")
+                          + " (the build failed with it; see 18_preview/pdf_packages.json)")
                 return out
             if iso.baseline_failed:
                 # STIX Two (or the template) is what failed, not the paper's packages
@@ -318,7 +318,7 @@ def image_map(pid: str, root, img_dir: Path) -> dict:
 
 
 def overview_href(pid: str) -> str:
-    """data/20_overview/index.html, relative to this paper's preview folder."""
+    """data/19_overview/index.html, relative to this paper's preview folder."""
     return Path(os.path.relpath(OVERVIEW_DIR / "index.html", stage_dir(pid, "preview", create=False))).as_posix()
 
 
@@ -353,7 +353,7 @@ def page(pid: str, body: str, has_pandoc: bool) -> str:
 
 
 def write_index() -> Path:
-    """data/20_overview/index.html, the one overview page (scripts/overview.py)."""
+    """data/19_overview/index.html, the one overview page (scripts/overview.py)."""
     from overview import write_overview  # noqa: PLC0415
     return write_overview()
 
@@ -364,7 +364,7 @@ def main() -> int:
     parser.add_argument("--pdf", action="store_true",
                         help="accepted for old command lines; the pandoc + LuaLaTeX PDF (article.pdf) is built by default")
     parser.add_argument("--no-pdf", action="store_true", help="do not re-typeset the XML with pandoc + LuaLaTeX (no article.pdf)")
-    parser.add_argument("--index-only", action="store_true", help="only rebuild data/20_overview/index.html")
+    parser.add_argument("--index-only", action="store_true", help="only rebuild data/19_overview/index.html")
     args = parser.parse_args()
     pid = args.paper_id
     if args.index_only:
