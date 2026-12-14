@@ -1,5 +1,5 @@
 """Structured reference checks against what element_from + assemble really print (review 2026-12-14
-R1 math in titles, R6 arXiv id rule, R11 non-Latin scripts)."""
+R1 math in titles, R6 arXiv id rule, R11 non-Latin scripts, R13 math as inline-formula)."""
 from __future__ import annotations
 
 import sys
@@ -18,7 +18,7 @@ from src.bibtex import element_from  # noqa: E402
 def built(entry: dict):
     """The <ref> assemble writes for this .bib entry."""
     rec = element_from("k", entry)
-    xml = assemble.element_citation({"element": rec})
+    xml = assemble.element_citation({"id": "r1", "element": rec, "raw": entry})
     return etree.fromstring(f'<ref id="bib1" xmlns:xlink="http://www.w3.org/1999/xlink">{xml}</ref>'.encode())
 
 
@@ -53,6 +53,45 @@ class MathInTitles(unittest.TestCase):
     def test_escaped_dollar_is_not_math(self):
         entry = {"type": "article", "fields": {"title": r"Costs \$5 and \$10", "journal": "J", "year": "1980"}}
         self.assertEqual(I.structured_ref_field_problems(entry, built(entry)), [])
+
+
+class MathAsInlineFormula(unittest.TestCase):
+    """R13: a .bib title's math is inline-formula/tex-math in the JATS, never raw $..$ text."""
+
+    TITLES = (r"Measurement of $\sin^2\theta_W$ in a simulated likelihood",
+              r"Robust regression with $\alpha$-stable errors")
+
+    def test_titles_carry_tex_math_not_dollars(self):
+        for title, tex in zip(self.TITLES, (r"\sin^2\theta_W", r"\alpha")):
+            entry = {"type": "article", "fields": {"title": title, "journal": "J. Sim.", "year": "2026"}}
+            el = built(entry)
+            at = el.find(".//article-title")
+            self.assertNotIn("$", "".join(t for t in at.itertext() if t != tex), title)
+            self.assertEqual([t.text for t in at.iter("tex-math")], [tex])
+            self.assertEqual(at.find("inline-formula").get("id"), "r1-rm1")
+            self.assertEqual(problems(entry, el), [])
+
+    def test_pmc_wrapped_tex_math_still_matches(self):
+        # package wraps each tex-math as a minimal LaTeX document (PMC style); 2610.35187v1_simrefs
+        from src.texutil import wrap_tex
+        for title in self.TITLES:
+            entry = {"type": "article", "fields": {"title": title, "journal": "J. Sim.", "year": "2026"}}
+            el = built(entry)
+            for tm in el.iter("tex-math"):
+                tm.text = wrap_tex(tm.text, False)
+            self.assertEqual(problems(entry, el), [], title)
+
+    def test_book_title_math_goes_to_source(self):
+        entry = {"type": "book", "fields": {"title": r"Lectures on $C^*$-algebras", "publisher": "P", "year": "2000"}}
+        el = built(entry)
+        self.assertEqual([t.text for t in el.find(".//source").iter("tex-math")], ["C^*"])
+        self.assertEqual(problems(entry, el), [])
+
+    def test_escaped_dollars_stay_text(self):
+        entry = {"type": "article", "fields": {"title": r"Costs \$5 and \$10", "journal": "J", "year": "1980"}}
+        el = built(entry)
+        self.assertIsNone(el.find(".//inline-formula"))
+        self.assertEqual("".join(el.find(".//article-title").itertext()), "Costs $5 and $10")
 
 
 class ArxivIdRule(unittest.TestCase):

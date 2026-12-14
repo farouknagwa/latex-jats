@@ -381,6 +381,35 @@ def structured_ref_field_problems(entry: dict | None, ref_el) -> list[str]:
             el = ref_el.find(f".//{tag}")
         return None if el is None else " ".join("".join(el.itertext()).split())
 
+    from src.texutil import unwrap_tex  # noqa: PLC0415
+
+    def xml_field_text(tag: str) -> str | None:
+        """A title / source with each inline-formula written back as $tex-math$ (R13: assemble emits
+        a .bib field's math as inline-formula/tex-math), so _fold_ref_field sees the same math on
+        both sides; MathML (none in element-citation today) adds nothing."""
+        el = ref_el.find(f".//{{*}}{tag}")
+        if el is None:
+            el = ref_el.find(f".//{tag}")
+        if el is None:
+            return None
+        parts: list[str] = [el.text or ""]
+
+        def walk(node):
+            for child in node:
+                name = child.tag.split("}")[-1] if isinstance(child.tag, str) else ""
+                if name == "inline-formula":
+                    tex = next((t for t in child.iter() if isinstance(t.tag, str)
+                                and t.tag.split("}")[-1] == "tex-math"), None)
+                    # package wraps every tex-math as a PMC minimal document: the formula is inside
+                    inner = unwrap_tex("".join(tex.itertext())).strip() if tex is not None else ""
+                    parts.append(f" ${inner}$ " if inner else " ")
+                else:
+                    parts.append(child.text or "")
+                    walk(child)
+                parts.append(child.tail or "")
+        walk(el)
+        return " ".join("".join(parts).split())
+
     for role in ("author", "editor"):
         if people.get(role):
             src = [_fold_name(p.get("surname") or p.get("collab") or "") for p in people[role]]
@@ -415,7 +444,7 @@ def structured_ref_field_problems(entry: dict | None, ref_el) -> list[str]:
         if got is not None and got != val:
             problems.append(f"{tag} {got!r} vs source pages {fields.get('pages')!r}")
     src_title = _tex_text_keep_math(fields.get("title") or "")
-    got_title = xml_text("article-title")
+    got_title = xml_field_text("article-title")
     if src_title.strip() and got_title:
         if _fold_ref_field(src_title) != _fold_ref_field(got_title):
             problems.append(f"article-title {got_title!r} vs source title {src_title!r}")
@@ -430,7 +459,7 @@ def structured_ref_field_problems(entry: dict | None, ref_el) -> list[str]:
     note = _tex_text_keep_math(fields.get("note", "") or fields.get("howpublished", ""))
     if arxiv_moved_from(fields, src_source, note) == "source":
         src_source = split_arxiv_id(src_source)[1]
-    got_source = xml_text("source")
+    got_source = xml_field_text("source")
     if src_source.strip() and got_source:
         if _fold_ref_field(src_source) != _fold_ref_field(got_source):
             problems.append(f"source {got_source!r} vs bibliography {src_source!r}")
