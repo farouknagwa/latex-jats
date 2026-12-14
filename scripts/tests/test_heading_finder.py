@@ -126,6 +126,27 @@ class FinderForms(unittest.TestCase):
         self.assertIsNone(topic.get("short_title"))
         self.assertEqual(topic.get("optional_arg"), "nets")
 
+    def test_arguments_after_the_title_are_part_of_the_call(self):
+        """REVIEW_2026-12-14 N12: \\topic{gan}{Adversarial nets}{sec:a} -- {sec:a} is not body text."""
+        flat = (r"\documentclass{article}\newcommand{\topic}[3]{\section{#2}}"
+                r"\newcommand{\relwork}[1]{\section{Related Work}}"
+                r"\begin{document}\topic{gan}{Adversarial nets}{sec:a} Text.\relwork{x} More.\end{document}")
+        _, body, _ = split_document(flat)
+        digest = {"heading_commands": [
+            {"name": "topic", "produces": "section", "nargs": 3, "title_arg": True, "title_arg_n": 2,
+             "short_arg": False, "star_from_call": False, "source": r"\newcommand{\topic}[3]{\section{#2}}",
+             "location": "main_flat.tex preamble"},
+            {"name": "relwork", "produces": "section", "nargs": 1, "title_arg": False,
+             "fixed_title": "Related Work", "short_arg": False, "star_from_call": False,
+             "source": r"\newcommand{\relwork}[1]{\section{Related Work}}", "location": "main_flat.tex preamble"},
+        ]}
+        rows = [r for r in find_headings(body, digest, flat=flat) if "command" in r]
+        topic = next(r for r in rows if r.get("via") == "topic")
+        self.assertEqual(topic["title"], "Adversarial nets")
+        self.assertEqual(body[topic["end"]:].lstrip()[:5], "Text.")
+        rel = next(r for r in rows if r.get("via") == "relwork")
+        self.assertEqual(body[rel["end"]:].lstrip()[:5], "More.")
+
     def test_refresh_offsets_copies_via(self):
         old = {"headings": [{"id": "h01", "command": "section", "title": "Related work",
                              "start": 0, "end": 1}]}

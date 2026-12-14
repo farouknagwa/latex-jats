@@ -17,7 +17,7 @@ from typing import Iterable
 
 from src.float_counters import subfloat_style
 from src.script_marks import is_jats_script_mark
-from src.texutil import LOGOS, WORD_RE, grouped_emails, render_logos, tex_text, words
+from src.texutil import LOGOS, WORD_RE, grouped_emails, render_logos, skip_ws, tex_text, words
 
 # Fields whose TeX contributes source words for a structured bibliography entry.
 REF_SOURCE_FIELDS = (
@@ -1957,14 +1957,52 @@ def _parbox_bodies(text: str) -> list[tuple[int, str]]:
     return out
 
 
-def _source_panel_labels(unit_body: str, env: str = "", style: str = "alph") -> list[str]:
+_SUBFLOAT_TOKEN_RE = re.compile(
+    r"\\begin\s*\{(sub(?:figure|table))\}|\\subfloat(?![A-Za-z@])|\\subcaptionbox(?![A-Za-z@])(\*?)")
+
+
+def _source_subfloat_labels(unit_body: str, styles: dict) -> list[str]:
+    """Letters the sub-caption packages print in a figure unit, read from the source here (not the
+    walker's rule, which counts captions in the pandoc tree). Only a captioned panel prints a letter
+    and steps its own counter: subfigure / subtable environment with a \\caption (also an empty one;
+    not \\caption*), \\subfloat[..]{..} (no optional argument: no label), \\subcaptionbox (not *).
+    [] when a needed style is unknown: the walker leaves those labels out too."""
+    from src.float_counters import format_panel_letter
+    labels, count, i = [], {"figure": 0, "table": 0}, 0
+    while True:
+        m = _SUBFLOAT_TOKEN_RE.search(unit_body, i)
+        if not m:
+            break
+        i = m.end()
+        if m.group(1):
+            kind, depth, j = m.group(1)[3:], 1, m.end()
+            for e in re.finditer(r"\\(begin|end)\s*\{" + m.group(1) + r"\}", unit_body[m.end():]):
+                depth += 1 if e.group(1) == "begin" else -1
+                if depth == 0:
+                    j = m.end() + e.start()
+                    i = m.end() + e.end()
+                    break
+            captioned = bool(re.search(r"\\caption(?![A-Za-z@])(?!\s*\*)", unit_body[m.end():j]))
+        else:
+            kind = "figure"
+            captioned = (m.group(2) == "" if m.group(2) is not None
+                         else unit_body[skip_ws(unit_body, m.end()):].startswith("["))
+        if captioned:
+            count[kind] += 1
+            lab = format_panel_letter(count[kind], styles.get(kind, "unknown"))
+            if not lab:
+                return []
+            labels.append(lab)
+    return labels
+
+
+def _source_panel_labels(unit_body: str, env: str = "", style: str | dict = "alph") -> list[str]:
     """Panel markers in a figure/wrapfigure/sidewaysfigure unit, source order.
 
-    Hand-typed minipage/parbox/tabular markers win. Otherwise the sub-figure
-    package counter (simple \\thesubfigure) when the unit has those envs/commands.
+    Hand-typed minipage/parbox/tabular markers win. Otherwise the sub-caption package letters
+    (_source_subfloat_labels; `style` is the \\thesubfigure style or {kind: style}).
     Table/algorithm units and minipage candidates containing \\includegraphics are ignored.
     """
-    from src.float_counters import expected_package_panel_labels
     from src.layout import canonical_panel, is_panel_marker, panel_plain
 
     if not _FIGURE_PANEL_ENV_RE.fullmatch(env or ""):
@@ -1983,7 +2021,8 @@ def _source_panel_labels(unit_body: str, env: str = "", style: str = "alph") -> 
     tab = _source_tabular_panel_labels(unit_body)
     if tab:
         return tab
-    return expected_package_panel_labels(unit_body, style)
+    styles = style if isinstance(style, dict) else {"figure": style, "table": style}
+    return _source_subfloat_labels(unit_body, styles)
 
 
 _DOTS_CELL_RE = re.compile(r"^\\(?:l?dots|cdots|ldots|dotsb|dotsc|dotsi|dotsm)\*?$|^\.{2,}$|^…$")
@@ -3251,7 +3290,7 @@ def check_float_units(root, flat_tex: str, inv: dict | None = None, *, shadow: b
     src_units = _source_float_units(flat_tex)
     xml_units = _xml_float_units(root)
     pairs = _pair_float_units(src_units, xml_units, xref_ids_for(None, labels)["label"])
-    panel_style = subfloat_style(flat_tex)
+    panel_style = {"figure": subfloat_style(flat_tex, "figure"), "table": subfloat_style(flat_tex, "table")}
     for i, j, how in pairs:
         s = src_units[i]
         src_panels = _source_panel_labels(s.get("body") or "", s.get("kind") or "", style=panel_style)

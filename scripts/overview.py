@@ -45,7 +45,9 @@ def row(pid: str, prices: dict) -> dict:
     checks = fid if isinstance(fid, list) else fid.get("checks", [])
     xml_path = d / f"{pid}.xml"
     xml = xml_path.read_text(encoding="utf-8") if xml_path.is_file() else ""
-    n_math = xml.count("<inline-formula") + xml.count("<disp-formula")
+    # a script-mark <sup>/<sub> (src/script_marks) is an inline formula of the source
+    n_math = (xml.count("<inline-formula") + xml.count("<disp-formula")
+              + len(re.findall(r'<su[pb] id="[^"]*inl\d+"', xml)))
     n_mml = len(re.findall(r"<mml:math\b", xml))
     refs = xml.count("<ref ")
     dois = len(re.findall(r'<pub-id pub-id-type="doi"', xml))

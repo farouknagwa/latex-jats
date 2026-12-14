@@ -12,7 +12,6 @@ from lxml import etree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.float_counters import (  # noqa: E402
-    expected_package_panel_labels,
     format_panel_letter,
     subfloat_style,
 )
@@ -464,14 +463,70 @@ class SubfloatStyle(unittest.TestCase):
             r"\begin{subfigure}{.4\linewidth}\includegraphics{a}\caption{Train}\end{subfigure}"
             r"\begin{subfigure}{.4\linewidth}\includegraphics{b}\caption{Test}\end{subfigure}"
         )
-        self.assertEqual(expected_package_panel_labels(body, "alph"), ["(a)", "(b)"])
-        self.assertEqual(expected_package_panel_labels(body, "unknown"), [])
+        self.assertEqual(_source_panel_labels(body, "figure", style="unknown"), [])
         self.assertEqual(
             _source_panel_labels(body, "figure", style="alph"),
             ["(a)", "(b)"],
         )
         mini = r"\begin{minipage}{1em}(a)\end{minipage}"
         self.assertEqual(_source_panel_labels(mini, "figure"), ["(a)"])
+
+
+class PanelLettersReview1214(unittest.TestCase):
+    """REVIEW_2026-12-14 N5: letters only where LaTeX prints them; never invented."""
+
+    def _walk_labels(self, doc: str) -> list:
+        from src.jats_walk import Context, WalkResult, Walker
+        from src.pandoc_ast import parse_latex
+        xml = Walker(Context(tokens={}, formulas={}, ref_ids={}, image_names={}, raw_decisions={},
+                             subfig_style=subfloat_style(doc)), WalkResult()).body(parse_latex(doc)["blocks"])
+        root = etree.fromstring(f'<article xmlns:xlink="http://www.w3.org/1999/xlink"><body>{xml}</body></article>')
+        return root, [lab.text for lab in root.findall(".//{*}fig[@fig-type='subfigure']/{*}label")]
+
+    def test_first_uncaptioned_panel_prints_nothing(self):
+        doc = (r"\documentclass{article}\usepackage{graphicx,subcaption}\begin{document}\begin{figure}"
+               r"\begin{subfigure}{.3\linewidth}\includegraphics{a.pdf}\end{subfigure}"
+               r"\begin{subfigure}{.3\linewidth}\includegraphics{b.pdf}\caption{Bee}\end{subfigure}"
+               r"\begin{subfigure}{.3\linewidth}\includegraphics{c.pdf}\caption{Cee}\end{subfigure}"
+               r"\caption{Three panels unique zzqfirst.}\end{figure}\end{document}")
+        root, labs = self._walk_labels(doc)
+        self.assertEqual(labs, ["(a)", "(b)"])
+        self.assertTrue(check_float_units(root, doc, cells_as_error=True)["ok"])
+
+    def test_label_changes_defer(self):
+        for setting in (r"\captionsetup[sub]{labelformat=simple}", r"\captionsetup[subfigure]{labelformat=empty}",
+                        r"\usepackage[labelformat=brace]{subcaption}"):
+            self.assertEqual(subfloat_style(setting + r"\begin{document}\end{document}"), "unknown", setting)
+        self.assertEqual(subfloat_style(r"\begin{figure}\ContinuedFloat\end{figure}"), "unknown")
+        star = r"\begin{subfigure}{1em}\caption*{x}\end{subfigure}"
+        self.assertEqual(subfloat_style(star), "unknown")
+        self.assertEqual(subfloat_style(r"\begin{subfigure}{1em}\caption{}\end{subfigure}"), "unknown")
+        doc = (r"\documentclass{article}\usepackage{graphicx,subcaption}\captionsetup[sub]{labelformat=simple}"
+               r"\begin{document}\begin{figure}"
+               r"\begin{subfigure}{.4\linewidth}\includegraphics{a.pdf}\caption{Train}\end{subfigure}"
+               r"\begin{subfigure}{.4\linewidth}\includegraphics{b.pdf}\caption{Test}\end{subfigure}"
+               r"\caption{Simple labels unique zzqsimple.}\end{figure}\end{document}")
+        self.assertEqual(self._walk_labels(doc)[1], [])
+
+    def test_per_type_style(self):
+        src = r"\renewcommand\thesubtable{\Roman{subtable}}"
+        self.assertEqual(subfloat_style(src, "figure"), "alph")
+        self.assertEqual(subfloat_style(src, "table"), "Roman")
+        self.assertEqual(subfloat_style(r"\def\thesubfigure{\Alph{subfigure}}", "figure"), "Alph")
+        self.assertEqual(subfloat_style(r"\def\thesubfigure{\Alph{subfigure}}", "table"), "alph")
+
+    def test_check_reads_source_independently(self):
+        styles = {"figure": "alph", "table": "Roman"}
+        body = (r"\subfloat{\includegraphics{a}}\subfloat[]{\includegraphics{b}}"
+                r"\subfloat[Cap]{\includegraphics{c}}\subcaptionbox*{x}{\includegraphics{d}}"
+                r"\subcaptionbox{Box}{\includegraphics{e}}")
+        self.assertEqual(_source_panel_labels(body, "figure", style=styles), ["(a)", "(b)", "(c)"])
+        mixed = (r"\begin{subfigure}{1em}\includegraphics{a}\end{subfigure}"
+                 r"\begin{subfigure}{1em}\includegraphics{b}\caption{B}\end{subfigure}"
+                 r"\begin{subtable}{1em}\begin{tabular}{c}x\end{tabular}\caption{T}\end{subtable}"
+                 r"\begin{subfigure}{1em}\includegraphics{c}\caption*{C}\end{subfigure}")
+        self.assertEqual(_source_panel_labels(mixed, "figure", style=styles), ["(a)", "(I)"])
+        self.assertEqual(_source_panel_labels(mixed, "figure", style={"figure": "alph", "table": "unknown"}), [])
 
 
 if __name__ == "__main__":

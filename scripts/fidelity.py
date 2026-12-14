@@ -69,6 +69,84 @@ from body import LEAK_RX  # noqa: E402
 MML = "http://www.w3.org/1998/Math/MathML"
 
 
+# Glyphs a symbol-command mark may print as (the converters differ: \\ast is * or ∗).
+_MARK_GLYPHS = {
+    "star": {"\u22c6"}, "ast": {"*", "\u2217"}, "dagger": {"\u2020"}, "dag": {"\u2020"},
+    "ddagger": {"\u2021"}, "ddag": {"\u2021"}, "S": {"\u00a7"}, "P": {"\u00b6"}, "circ": {"\u2218"},
+    "bullet": {"\u2022", "\u2219"}, "prime": {"\u2032"}, "sharp": {"\u266f"}, "flat": {"\u266d"},
+    "natural": {"\u266e"}, "diamond": {"\u22c4"}, "|": {"\u2016", "\u2225"},
+}
+
+
+def script_mark_matches(el, tex: str) -> bool:
+    """A <sup>/<sub> standing for an inline formula prints what its TeX says, read here and not
+    by src/script_marks: ^ for sup and _ for sub, the script's characters once braces, spaces and
+    an empty base `{}` are dropped (- as - or the minus sign), a symbol command by its glyph,
+    and every Latin letter in <italic> as math mode prints it."""
+    t = re.sub(r"\s+", "", tex or "")
+    if t.startswith("{}"):
+        t = t[2:]
+    name = el.tag.rsplit("}", 1)[-1]
+    if not t or t[0] != {"sup": "^", "sub": "_"}.get(name):
+        return False
+    body = t[1:]
+    if body.startswith("{") and body.endswith("}"):
+        body = body[1:-1]
+    got = re.sub(r"\s+", "", "".join(el.itertext()))
+    cmd = re.fullmatch(r"\\([A-Za-z]+|.)", body)
+    if cmd:
+        return got in _MARK_GLYPHS.get(cmd.group(1), set())
+    if not body or re.search(r"[\\{}^_]", body) or got.replace("\u2212", "-") != body:
+        return False
+    for node in el.xpath(".//text()"):
+        holder = node.getparent() if not node.is_tail else node.getparent().getparent()
+        if re.search(r"[A-Za-z]", node) and (holder is None or holder.tag.rsplit("}", 1)[-1] != "italic"):
+            return False
+    return True
+
+
+def title_formula_count(title) -> int:
+    """Inline formulas in a section title, a script-mark <sup>/<sub> (CO$_2$) included."""
+    from src.script_marks import is_jats_script_mark
+    return len(title.findall(".//inline-formula")) + sum(
+        1 for el in title.iter("sup", "sub") if is_jats_script_mark(el))
+
+
+def formula_placement(root, formula_tokens: dict) -> tuple[list, list, list, int]:
+    """(absent, changed, duplicated, with MathML) for the source's formula tokens in the JATS.
+
+    A formula is found by its token id on disp-formula / inline-formula, or on a script-mark
+    <sup>/<sub> (src/script_marks). A formula's tex-math must equal the token's TeX (a formula that
+    lost its tex-math is changed); a script mark must print its TeX (script_mark_matches)."""
+    from src.script_marks import is_jats_script_mark
+    by_id = {}
+    for el in root.iter("{*}disp-formula", "{*}inline-formula", "{*}sup", "{*}sub",
+                        "disp-formula", "inline-formula", "sup", "sub"):
+        if el.get("id") and not any(a.tag == "ref-list" for a in el.iterancestors()):
+            if el.tag.rsplit("}", 1)[-1] in ("sup", "sub") and not is_jats_script_mark(el):
+                continue
+            tm = el.find(".//tex-math")
+            tex_out = unwrap_tex("".join(tm.itertext())) if tm is not None else None
+            by_id[el.get("id")] = (tex_out, el.find(f".//{{{MML}}}math") is not None, el)
+    absent, changed, duplicated, mathml = [], [], [], 0
+    for t, d in formula_tokens.items():
+        fid = t[5:-1].lower()
+        hits = [v for k, v in by_id.items() if k == fid or k.endswith("-" + fid)]
+        if not hits:
+            absent.append(t)
+            continue
+        if len(hits) > 1:
+            duplicated.append(t)
+        tex_out, has_mml, el = hits[0]
+        if is_jats_script_mark(el):
+            if not script_mark_matches(el, d["tex"]):
+                changed.append(t)
+        elif tex_out != d["tex"]:
+            changed.append(t)
+        mathml += has_mml
+    return absent, changed, duplicated, mathml
+
+
 def _fn_norm(t: str) -> str:
     # Drop pandoc/texmath dump wrappers that can appear inside footnote prose
     # (e.g. 1512: 3$\times$ -> 3\documentclass...\end{document}×).
@@ -1299,27 +1377,8 @@ def main() -> int:
     results.append(integrity_mod.check_funding_ack(root, flat_tex, shadow=_shadow))
 
     # ---- formulas (N-14: exclude every formula under ref-list; bib math is tex-math-only)
-    by_id = {}
-    for el in root.iter("{*}disp-formula", "{*}inline-formula", "{*}sup", "{*}sub",
-                        "disp-formula", "inline-formula", "sup", "sub"):
-        if el.get("id") and not any(a.tag == "ref-list" for a in el.iterancestors()):
-            tm = el.find(".//tex-math")
-            tex_out = unwrap_tex("".join(tm.itertext())) if tm is not None else None
-            by_id[el.get("id")] = (tex_out, el.find(f".//{{{MML}}}math") is not None)
     formula_tokens = {t: d for t, d in tokens.items() if d["kind"] in ("DISP", "INL")}
-    absent, changed, duplicated, mathml = [], [], [], 0
-    for t, d in formula_tokens.items():
-        fid = t[5:-1].lower()
-        hits = [v for k, v in by_id.items() if k == fid or k.endswith("-" + fid)]
-        if not hits:
-            absent.append(t)
-            continue
-        if len(hits) > 1:
-            duplicated.append(t)
-        tex_out, has_mml = hits[0]
-        if tex_out is not None and tex_out != d["tex"]:
-            changed.append(t)
-        mathml += has_mml
+    absent, changed, duplicated, mathml = formula_placement(root, formula_tokens)
     toc_formulas = sum(d.get("formulas", 0) for d in drops)
     n_source = len(inv["display_math"]) + len(inv["inline_math"]) + inv.get("preamble_title_math", 0)
     marks = front_mark_formulas(pid, inv, formula_tokens, front)
@@ -1488,7 +1547,7 @@ def main() -> int:
     kept = [h for h in struct.get("headings", []) if h.get("role") != "drop" and h["start"] >= front.get("region_end", 0)]
     lost_titles = [h["title"] for h in kept if len(scan_math(h.get("title_latex", ""))) < len(scan_math(h["title"]))]
     src_title_math = sum(len(scan_math(h["title"])) for h in kept)
-    jats_title_math = sum(len(t.findall(".//inline-formula")) for t in root.iter("title")
+    jats_title_math = sum(title_formula_count(t) for t in root.iter("title")
                           if t.getparent() is not None and t.getparent().tag in ("sec", "app", "ack"))
     results.append(check("titles", not lost_titles and jats_title_math >= src_title_math,
                          f"{src_title_math} formulas in {len(kept)} source headings, {jats_title_math} in JATS section titles; "

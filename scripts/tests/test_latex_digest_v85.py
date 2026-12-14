@@ -259,6 +259,28 @@ class TestNonHeadingCommands(unittest.TestCase):
         p = check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m])
         self.assertEqual(p, [])
 
+    def test_generated_list_label_does_not_hide_a_real_heading(self):
+        """REVIEW_2026-12-14 N4: the model's generated_list label alone cannot drop a heading."""
+        src = r"\newcommand\relwork{\section{Related Work}}"
+        flat = r"\documentclass{article}" + src + r"\begin{document}\relwork x\end{document}"
+        sites = locate_all(flat, {})
+        m = MacroDef(name="relwork", kind="newcommand", nargs=0, body=r"\section{Related Work}",
+                     source=src, location="main_flat.tex preamble")
+        row = NonHeadingCommand(name="relwork", source=src, reason="generated_list",
+                                location="main_flat.tex preamble")
+        p = check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m])
+        self.assertTrue(any("list it in heading_commands" in x for x in p), p)
+
+    def test_generated_list_runs_a_list_command(self):
+        src = r"\newcommand\mybib[1]{\section*{#1}\bibliography{refs}}"
+        flat = r"\documentclass{article}" + src + r"\begin{document}\mybib{Sources}\end{document}"
+        sites = locate_all(flat, {})
+        m = MacroDef(name="mybib", kind="newcommand", nargs=1, body=r"\section*{#1}\bibliography{refs}",
+                     source=src, location="main_flat.tex preamble")
+        row = NonHeadingCommand(name="mybib", source=src, reason="generated_list",
+                                location="main_flat.tex preamble")
+        self.assertEqual(check_non_heading_row(row, [], sites, flat, {}, set(), macros=[m]), [])
+
     def test_generated_list_with_extra_material_stays_non_heading(self):
         flat = r"\documentclass{article}" + TOC_SRC + r"\begin{document}\mytoc\end{document}"
         sites = locate_all(flat, {})

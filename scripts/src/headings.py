@@ -42,13 +42,23 @@ def _in_span(pos: int, skip_spans: list[tuple[int, int]]) -> bool:
     return any(a <= pos < b for a, b in skip_spans)
 
 
-def _sub_hash(template: str, title: str, short: str | None = None) -> str:
+def _sub_hash(template: str, title: str, short: str | None = None, args: list[str] | None = None,
+              opt_n: int = 0) -> str:
+    """Fill a heading row's prefix/suffix: #1 is the title (latex_digest's rule), #2 the short title
+    when there is one, any other #k the call's argument k as the definition numbers it (`opt_n` 1
+    when the definition's #1 is its optional argument), e.g. \\label{#3} of \\topicx{a}{T}{sec:t}."""
     if not template:
         return ""
-    out = template.replace("#1", title)
-    if short is not None:
-        out = out.replace("#2", short)
-    return out
+
+    def fill(m: re.Match) -> str:
+        k = int(m.group(1))
+        if k == 1:
+            return title
+        if k == 2 and short is not None:
+            return short
+        idx = k - 1 - opt_n
+        return args[idx] if args and 0 <= idx < len(args) else m.group(0)
+    return re.sub(r"#([1-9])", fill, template)
 
 
 def _standard_rows(body: str, skip_spans: list[tuple[int, int]] | None = None) -> list[dict]:
@@ -200,6 +210,18 @@ def _spec_in_effect(specs: list[dict], name: str, pos: int) -> dict | None:
     return found
 
 
+def _skip_mandatory(body: str, i: int, n: int, into: list[str] | None = None) -> int | None:
+    """Index after n more mandatory arguments at i (TeX takes an unbraced token too), or None.
+    The arguments read are appended to `into`."""
+    for _ in range(max(0, n)):
+        arg, i = read_arg(body, i)
+        if arg is None:
+            return None
+        if into is not None:
+            into.append(arg)
+    return i
+
+
 def find_heading_calls(body: str, specs: list[dict], *, skip_spans: list[tuple[int, int]] | None = None) -> list[dict]:
     """One row per heading in source order. Literal standard headings use today's regex and read_arg."""
     skip_spans = skip_spans or []
@@ -222,12 +244,16 @@ def find_heading_calls(body: str, specs: list[dict], *, skip_spans: list[tuple[i
         starred_tok = bool(m.group(2))
         i = m.end()
         short = None
+        call_args: list[str] = []  # the call's mandatory arguments, in order
         title = spec.get("fixed_title") or ""
         end = i
         try:
             # Consume a declared optional argument even when it is not a heading
             # short title (short_arg false; e.g. \providecommand{\topic}[2][]{\section{#2}}).
             has_optional = bool(spec.get("short_arg")) or spec.get("default") is not None
+            # mandatory arguments of an author wrapper (\\newcommand[n][default]: the optional is one of n)
+            opt_n = 1 if spec.get("default") is not None else 0
+            mand = max(0, int(spec.get("nargs") or 0) - opt_n)
             optional_arg = None
             # Excuse [..] only when #1 is absent from the verified replacement
             # (it is not printed). If the body prints #1, the optional still counts.
@@ -244,7 +270,12 @@ def find_heading_calls(body: str, specs: list[dict], *, skip_spans: list[tuple[i
                     unlocated.append(name)
                     continue
             elif spec.get("fixed_title") and not spec.get("title_arg"):
-                end = i
+                if has_optional:
+                    _opt, i = read_arg(body, i, optional=True)
+                end = _skip_mandatory(body, i, mand, call_args)
+                if end is None:
+                    unlocated.append(name)
+                    continue
                 title = spec["fixed_title"]
             else:
                 if has_optional:
@@ -262,14 +293,24 @@ def find_heading_calls(body: str, specs: list[dict], *, skip_spans: list[tuple[i
                             unlocated.append(name)
                             skip_fail = True
                             break
+                        call_args.append(skipped)
                     if skip_fail:
                         continue
                     title, end = read_arg(body, i)
                     if title is None:
                         unlocated.append(name)
                         continue
+                    # arguments after the title belong to the call, not to the body text
+                    call_args.append(title)
+                    end = _skip_mandatory(body, end, mand - n_title, call_args)
+                    if end is None:
+                        unlocated.append(name)
+                        continue
                 else:
-                    end = i
+                    end = _skip_mandatory(body, i, mand, call_args)
+                    if end is None:
+                        unlocated.append(name)
+                        continue
                     title = spec.get("fixed_title") or ""
         except Exception:
             unlocated.append(name)
@@ -285,8 +326,8 @@ def find_heading_calls(body: str, specs: list[dict], *, skip_spans: list[tuple[i
             "short_title": short,
             "optional_arg": optional_arg,
             "via": spec.get("via"),
-            "prefix": _sub_hash(spec.get("prefix") or "", title or "", short),
-            "suffix": _sub_hash(spec.get("suffix") or "", title or "", short),
+            "prefix": _sub_hash(spec.get("prefix") or "", title or "", short, call_args, opt_n),
+            "suffix": _sub_hash(spec.get("suffix") or "", title or "", short, call_args, opt_n),
             "runs_appendix": bool(spec.get("runs_appendix")),
         })
     # drop a standard row that sits inside an author-command call span

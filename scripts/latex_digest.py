@@ -1249,6 +1249,16 @@ def heading_coverage_info_rows(
     return info
 
 
+# Titles and commands that mark a heading as a generated list (bibliography, contents, index...).
+_LIST_NAME_RE = re.compile(
+    r"\{?\s*\\(?:refname|bibname|contentsname|listfigurename|listtablename|indexname|abstractname"
+    r"|glossaryname|nomname|listalgorithmname|lstlistlistingname|acronymname)\s*\}?"
+)
+_LIST_COMMAND_RE = re.compile(
+    r"\\(?:tableofcontents|listoffigures|listoftables|listofalgorithms|lstlistoflistings|printbibliography"
+    r"|bibliography|printindex|printglossar(?:y|ies)|printnomenclature|printacronyms)(?![A-Za-z@])"
+    r"|\\begin\s*\{(?:thebibliography|theindex)\}"
+)
 _HEADING_DEF_PREFIX = re.compile(
     r"\\(?:(?:re)?(?:new|provide)command|DeclareRobustCommand|(?:g|e|x)?def|let)\s*$"
 )
@@ -1264,10 +1274,10 @@ def non_heading_wrapper_problems(
     Discriminator: the produced sectioning command takes a title from this call's arguments,
     or the expansion is only that heading call (fixed title, nothing else). An \\appendix that
     \\def's \\section, a generated list (bibliography ``\\bibsection`` → ``\\chapter*{\\bibname}``,
-    ``\\tableofcontents``), or extra material after the title, stays allowed.
+    ``\\tableofcontents``), or extra material after the title, stays allowed. The model's own
+    ``generated_list`` label is believed only when the code sees it too: the heading title is a
+    list-name macro (``\\refname``, ``\\bibname``…) or the expansion runs a list command.
     """
-    if getattr(row, "reason", None) == "generated_list":
-        return []
     table = {k: v for k, v in _model_macros_dict(macros).items() if k not in STANDARD_HEADINGS}
     for k, v in (sty_macros or {}).items():
         if k not in STANDARD_HEADINGS and k not in table:
@@ -1291,6 +1301,9 @@ def non_heading_wrapper_problems(
     _slot, i_slot = read_arg(rest, j, optional=True)
     title, i_title = read_arg(rest, i_slot)
     if title is None:
+        return []
+    if getattr(row, "reason", None) == "generated_list" and (
+            _LIST_NAME_RE.fullmatch(title.strip()) or _LIST_COMMAND_RE.search(got)):
         return []
     if re.search(r"ARG[A-H]|ZZTAIL", title):
         return [f"\\{row.name}: expands to a heading (\\{cmd}); list it in heading_commands, "
@@ -1362,7 +1375,11 @@ def consistency_problems(
         if mac is None:
             body = (h.prefix or "") + "\\" + (h.produces if h.produces != "new-level" else "@startsection") + (h.suffix or "")
             mac = Macro(h.name, h.nargs, h.default, body, h.source)
-        probe = f"\\{h.name}" + ("{ARGA}" if (h.nargs or h.title_arg) else "") + "{ZZTAIL}"
+        # every mandatory argument (\\topicx[3]{..}{..}{..} needs three groups to expand)
+        mand_h = max(0, (h.nargs or 0) - (1 if h.default is not None else 0))
+        if mand_h == 0 and (h.nargs or h.title_arg):
+            mand_h = 1
+        probe = f"\\{h.name}" + "".join("{ARG" + "ABCDEFGH"[i] + "}" for i in range(min(mand_h, 8))) + "{ZZTAIL}"
         got = expand_macros(probe, {**chain_table, h.name: mac}, max_rounds=8)
         claimed = h.produces if h.produces != "new-level" else "@startsection"
         if claimed != "new-level" and ("\\" + claimed) not in got and claimed not in STANDARD_HEADINGS:
@@ -1668,7 +1685,12 @@ def heading_field_problems(h: HeadingCommand, macros: list[MacroDef], sites: lis
         if not local_sites:
             return [f"\\{h.name}: class-knowledge package {pkg} is in the archive but has no definition "
                     f"of \\{h.name} code can read"]
-        work = h.model_copy(update={"origin": None, "source": local_sites[0].source})
+        if len({ws_norm(re.sub(r"^\s*\\[A-Za-z@]+\*?", "", s.source)) for s in local_sites}) > 1:
+            # TeX uses the definition in effect when the heading runs; with several different ones
+            # (conditional branches, redefinitions) code cannot tell which: the row must come from source
+            return [f"\\{h.name}: class-knowledge package {pkg} is in the archive and defines \\{h.name} "
+                    f"{len(local_sites)} different ways; give the heading row from its source, not class-knowledge"]
+        work = h.model_copy(update={"origin": None, "source": local_sites[-1].source})
         extra_sites = local_sites
     if not (work.source or "").strip():
         return []
@@ -1767,11 +1789,28 @@ def heading_field_problems(h: HeadingCommand, macros: list[MacroDef], sites: lis
                 probs.append(f"{lab}: fixed_title is empty but the expansion prints {title.strip()!r}")
         elif ws_norm(h.fixed_title) != ws_norm(title):
             probs.append(f"{lab}: fixed_title {h.fixed_title!r} != {title.strip()!r} in the expansion")
-    title_ph = "ARGA" if kind == "arg" else "ZZTITLE"
+    if kind == "arg":
+        title_ph = "ARGA"
+    elif kind == "other-arg" and 1 <= int(h.title_arg_n or 1) <= 8:
+        title_ph = "ARG" + "ABCDEFGH"[int(h.title_arg_n or 1) - 1]
+    else:
+        title_ph = "ZZTITLE"
+    opt_n = 1 if mac.default is not None else 0
+
+    def hash_ph(m: re.Match) -> str:
+        """#1 is the title (the prompt's rule); #k (k > 1) is the definition's argument k."""
+        k = int(m.group(1))
+        if k == 1:
+            return title_ph
+        idx = k - 1 - opt_n
+        return "ARG" + "ABCDEFGH"[idx] if 0 <= idx < min(mand, 8) else m.group(0)
 
     def model_side(text: str) -> str:
-        return ws_norm(expand_macros((text or "").replace("#1", title_ph), table, max_rounds=8))
+        return ws_norm(expand_macros(re.sub(r"#([1-9])", hash_ph, text or ""), table, max_rounds=8))
 
+    if re.search(r"ARG[A-H]|ZZ[A-Z]+", (h.prefix or "") + (h.suffix or "")):
+        probs.append(f"{lab}: prefix/suffix carry a probe placeholder; write #1 for the title and #k for "
+                     f"the definition's argument k (\\label{{#3}})")
     if model_side(h.prefix) != ws_norm(before):
         probs.append(f"{lab}: prefix {h.prefix!r} but the expansion has {before.strip()!r} before \\{cmd}")
     exp_suffix = after if tail_fed else _strip_tail(after)

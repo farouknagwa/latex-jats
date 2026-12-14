@@ -33,19 +33,37 @@ class ParseShape(unittest.TestCase):
         self.assertEqual(parse_script_only("^{a}"), ("sup", "a"))
         self.assertEqual(parse_script_only("_{2}"), ("sub", "2"))
 
+    def test_runs_and_empty_base(self):
+        """REVIEW_2026-12-14 N8: one rule for 1-9 and 10+, lists, letters, charges, {}^{13}."""
+        self.assertEqual(parse_script_only("^{12}"), ("sup", "12"))
+        self.assertEqual(parse_script_only("^{1,2}"), ("sup", "1,2"))
+        self.assertEqual(parse_script_only("^{1, 2, 3}"), ("sup", "1, 2, 3"))
+        self.assertEqual(parse_script_only("_{10}"), ("sub", "10"))
+        self.assertEqual(parse_script_only("{}^{13}"), ("sup", "13"))
+        self.assertEqual(parse_script_only(r"^{\dagger}"), ("sup", r"\dagger"))
+        self.assertEqual(parse_script_only("^{ab}"), ("sup", "ab"))
+        self.assertEqual(parse_script_only("^{2+}"), ("sup", "2+"))
+        self.assertEqual(parse_script_only("^-"), ("sup", "-"))
+
     def test_not_script_only(self):
         self.assertIsNone(parse_script_only("^{a+b}"))
         self.assertIsNone(parse_script_only(r"x^\star"))
         self.assertIsNone(parse_script_only(r"^\star x"))
         self.assertIsNone(parse_script_only(r"\circ"))
-        self.assertIsNone(parse_script_only("^{ab}"))
+        self.assertIsNone(parse_script_only("x^2"))
+        self.assertIsNone(parse_script_only("^12"))  # TeX raises only the 1
+        self.assertIsNone(parse_script_only(r"^{\alpha}"))
+        self.assertIsNone(parse_script_only("^{1}_{2}"))
         self.assertIsNone(parse_script_only(""))
 
 
 class Glyph(unittest.TestCase):
     def test_ascii_needs_no_mathml(self):
         self.assertEqual(script_only_mark("^*"), ("sup", "*"))
-        self.assertEqual(script_only_mark("^{a}"), ("sup", "a"))
+        self.assertEqual(script_only_mark("^{a}"), ("sup", "<italic>a</italic>"))
+        self.assertEqual(script_only_mark("^{1a}"), ("sup", "1<italic>a</italic>"))
+        self.assertEqual(script_only_mark("^{1, 2}"), ("sup", "1,2"))
+        self.assertEqual(script_only_mark("^{-}"), ("sup", "\u2212"))
         self.assertEqual(script_only_mark("_{2}"), ("sub", "2"))
 
     def test_command_needs_mathml(self):
@@ -75,7 +93,18 @@ class WalkerEmits(unittest.TestCase):
         self.assertEqual(walk_inl("_{2}"), '<sub id="inl0001">2</sub>')
 
     def test_letter_sup(self):
-        self.assertEqual(walk_inl("^{a}"), '<sup id="inl0001">a</sup>')
+        self.assertEqual(walk_inl("^{a}"), '<sup id="inl0001"><italic>a</italic></sup>')
+
+    def test_multi_digit_and_list_marks(self):
+        self.assertEqual(walk_inl("^{12}"), '<sup id="inl0001">12</sup>')
+        self.assertEqual(walk_inl("^{1,2}"), '<sup id="inl0001">1,2</sup>')
+        self.assertEqual(walk_inl("_{10}"), '<sub id="inl0001">10</sub>')
+        self.assertEqual(walk_inl("{}^{13}"), '<sup id="inl0001">13</sup>')
+        self.assertEqual(walk_inl(r"^{\dagger}", f"{MML}<mml:mo>†</mml:mo></mml:math>"), '<sup id="inl0001">†</sup>')
+
+    def test_real_math_stays_formula(self):
+        xml = walk_inl("x^2", f"{MML}<mml:msup><mml:mi>x</mml:mi><mml:mn>2</mml:mn></mml:msup></mml:math>")
+        self.assertIn("inline-formula", xml)
 
     def test_asterisk(self):
         self.assertEqual(walk_inl("^*"), '<sup id="inl0001">*</sup>')
@@ -111,25 +140,39 @@ class IntegritySlots(unittest.TestCase):
         self.assertFalse(_ancestor_script_mark([t for t in texts if t.is_tail][0]))
 
 
-class FidelityIds(unittest.TestCase):
-    def test_sup_id_counts_as_placed(self):
-        """The formulas check looks up the token id on sup/sub as well as inline-formula."""
+class FidelityPlacement(unittest.TestCase):
+    """The real fidelity.formula_placement (review 2026-12-14 N6, N11)."""
+
+    @staticmethod
+    def place(xml: str, tex: str):
         import fidelity
-        from src.texutil import unwrap_tex
-        MMLNS = "http://www.w3.org/1998/Math/MathML"
-        root = etree.fromstring(
-            b'<article><body><p>RNNsearch-50<sup id="inl0001">\xe2\x8b\x86</sup></p></body></article>'
-        )
-        by_id = {}
-        for el in root.iter("disp-formula", "inline-formula", "sup", "sub"):
-            if el.get("id"):
-                tm = el.find(".//tex-math")
-                tex_out = unwrap_tex("".join(tm.itertext())) if tm is not None else None
-                by_id[el.get("id")] = (tex_out, el.find(f".//{{{MMLNS}}}math") is not None)
-        self.assertIn("inl0001", by_id)
-        self.assertIsNone(by_id["inl0001"][0])
-        self.assertFalse(by_id["inl0001"][1])
-        self.assertTrue(callable(fidelity.check))
+        root = etree.fromstring(f"<article><body><p>{xml}</p></body></article>".encode("utf-8"))
+        return fidelity.formula_placement(root, {"XJATSINL0001X": {"kind": "INL", "tex": tex}})
+
+    def test_mark_placed_and_matches_source(self):
+        self.assertEqual(self.place('RNNsearch-50<sup id="inl0001">⋆</sup>', r"^\star"), ([], [], [], 0))
+        self.assertEqual(self.place('<sup id="inl0001">1,2</sup>', "^{1,2}"), ([], [], [], 0))
+        self.assertEqual(self.place('<sup id="inl0001">13</sup>C', "{}^{13}"), ([], [], [], 0))
+        self.assertEqual(self.place('<sup id="inl0001"><italic>a</italic></sup>', "^{a}"), ([], [], [], 0))
+
+    def test_mark_text_or_direction_wrong_is_changed(self):
+        changed = ["XJATSINL0001X"]
+        self.assertEqual(self.place('<sup id="inl0001">12</sup>', "^{13}")[1], changed)
+        self.assertEqual(self.place('<sub id="inl0001">2</sub>', "^{2}")[1], changed)
+        self.assertEqual(self.place('<sup id="inl0001">a</sup>', "^{a}")[1], changed)  # lost italic
+        self.assertEqual(self.place('<sup id="inl0001">†</sup>', r"^\star")[1], changed)
+
+    def test_formula_that_lost_tex_math_is_changed(self):
+        self.assertEqual(self.place('<inline-formula id="inl0001"/>', "x^2")[1], ["XJATSINL0001X"])
+        self.assertEqual(self.place('<inline-formula id="inl0001"><tex-math>x^2</tex-math></inline-formula>', "x^2"),
+                         ([], [], [], 0))
+
+    def test_title_counts_script_marks(self):
+        """N7: \\section{CO$_2$ capture} has one formula in its JATS title."""
+        import fidelity
+        title = etree.fromstring('<title>CO<sub id="inl0003">2</sub> capture</title>')
+        self.assertEqual(fidelity.title_formula_count(title), 1)
+        self.assertEqual(fidelity.title_formula_count(etree.fromstring("<title>x<sup>2</sup></title>")), 0)
 
 
 if __name__ == "__main__":

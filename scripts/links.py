@@ -214,24 +214,29 @@ def top_sec(el) -> str:
     return last
 
 
-def within_section_numbers(items, kind: str, flat: str) -> dict | None:
+def within_section_numbers(items, kind: str, flat: str, sc_numbers: list[str] | None = None) -> dict | None:
     """Section-prefixed float numbers from \\numberwithin or a simple \\thefigure/\\thetable.
 
     Uses the enclosing section's printed label (structure/PDF), not a section counter we compute.
-    \\arabic{section}.\\arabic{figure} only when that label is already digits.
+    \\arabic{section}.\\arabic{figure} only when that label is already digits. With a reset at
+    each \\section the float part counts within the section; without one LaTeX keeps a single
+    running counter (1.1, 3.2, 3.3), taken from the source counter `sc_numbers` and only when it
+    matches the floats one to one. None when code cannot be sure: the caller asks the model.
     """
     plan = thefloat_plan(flat, kind)
-    sectionish = plan == "numberwithin" or (isinstance(plan, tuple) and plan[0] == "section")
-    if not sectionish:
+    if not (isinstance(plan, tuple) and plan[0] == "section"):
         return None
-    if re.search(
+    reset = plan[2]
+    if not reset and (sc_numbers is None or len(sc_numbers) != len(items)):
+        return None
+    if reset and re.search(
         r"\\(?:setcounter|addtocounter|stepcounter|refstepcounter)\s*\{" + kind + r"\}",
         flat,
     ):
         return None
-    arabic = isinstance(plan, tuple) and plan[1] == "arabic"
+    arabic = plan[1] == "arabic"
     out, seen = {}, {}
-    for it in items:
+    for n, it in enumerate(items):
         top, el = None, it.getparent()
         while el is not None:
             if local(el) in ("sec", "app") and el.find("label") is not None:
@@ -243,14 +248,23 @@ def within_section_numbers(items, kind: str, flat: str) -> dict | None:
         if not lab:
             return None  # a float outside a numbered section: leave it to the model
         seen[lab] = seen.get(lab, 0) + 1
-        out[it.get("id")] = f"{lab}.{seen[lab]}"
+        out[it.get("id")] = f"{lab}.{seen[lab] if reset else sc_numbers[n]}"
     return out
 
 
-def prefix_float_numbers(items, prefix: str, sc_numbers: list[str]) -> dict[str, str]:
-    """B.\\arabic{figure}: prefix plus the source counter (or 1,2,3 if the counts disagree)."""
-    nums = sc_numbers if len(items) == len(sc_numbers) else [str(n) for n in range(1, len(items) + 1)]
-    return {it.get("id"): f"{prefix}.{n}" for it, n in zip(items, nums)}
+def prefix_float_numbers(items, prefix: str, sc_numbers: list[str]) -> dict[str, str] | None:
+    """B.\\arabic{figure}: prefix plus the source counter; None when the counts disagree."""
+    if len(items) != len(sc_numbers):
+        return None
+    return {it.get("id"): f"{prefix}.{n}" for it, n in zip(items, sc_numbers)}
+
+
+def code_float_numbers(items, kind: str, flat: str, sc_numbers: list[str]) -> dict | None:
+    """Numbers code is sure of for a section or prefix \\thefigure/\\thetable plan, else None."""
+    plan = thefloat_plan(flat, kind)
+    if isinstance(plan, tuple) and plan[0] == "prefix":
+        return prefix_float_numbers(items, plan[1], sc_numbers)
+    return within_section_numbers(items, kind, flat, sc_numbers)
 
 
 def in_figure(el) -> bool:
@@ -512,9 +526,16 @@ def main() -> int:
     sc = source_counters(flat)
     fig_items, tab_items, numbering = counted_floats(figs, tables, sc)
 
+    code_fig = code_float_numbers(fig_items, "figure", flat, sc.figure_numbers)
+    code_tab = code_float_numbers(tab_items, "table", flat, sc.table_numbers)
+
     def custom_format(kind: str) -> bool:
-        """True only for an unknown \\thefigure/\\thetable (or numberwithin a non-section counter)."""
-        return thefloat_plan(flat, kind) == "unknown"
+        """True for a \\thefigure/\\thetable code cannot print with certainty: an unknown plan, or a
+        section / prefix plan whose numbers code could not work out (the model decides, never 1..n)."""
+        plan = thefloat_plan(flat, kind)
+        if plan == "unknown":
+            return True
+        return isinstance(plan, tuple) and (code_fig if kind == "figure" else code_tab) is None
 
     def custom_counter(kind: str) -> bool:
         if custom_format(kind):
@@ -591,16 +612,12 @@ def main() -> int:
             tab_numbers = {t.get("id"): num for t, num in zip(tab_items, sc.table_numbers)}
         else:
             tab_numbers = {t.get("id"): str(n) for n, t in enumerate(tab_items, start=1)}
-    in_sec_figs = within_section_numbers(fig_items, "figure", flat)
-    if fig_custom and not in_sec_figs:
+    if code_fig and not fig_custom:
+        fig_numbers = code_fig
+    if fig_custom:
         fig_items = list(figs)  # numbered by the model, which sees the figure floats only
-    fig_numbers = in_sec_figs or fig_numbers
-    tab_numbers = within_section_numbers(tab_items, "table", flat) or tab_numbers
-    fig_plan, tab_plan = thefloat_plan(flat, "figure"), thefloat_plan(flat, "table")
-    if isinstance(fig_plan, tuple) and fig_plan[0] == "prefix":
-        fig_numbers = prefix_float_numbers(fig_items, fig_plan[1], sc.figure_numbers)
-    if isinstance(tab_plan, tuple) and tab_plan[0] == "prefix":
-        tab_numbers = prefix_float_numbers(tab_items, tab_plan[1], sc.table_numbers)
+    if code_tab and not tab_custom:
+        tab_numbers = code_tab
     need_model = (figs and any(f.get("id") not in fig_numbers for f in fig_items)) or (
         tab_items and any(t.get("id") not in tab_numbers for t in tab_items)) or any(
         m["mention_id"] not in decisions for m in mentions)
@@ -610,7 +627,8 @@ def main() -> int:
         from src.llm import Degenerate, ModelFailed, ask
 
         counters = [line.strip() for line in flat.splitlines() if re.search(
-            r"\\(renewcommand\s*\{?\\the(figure|table)\b|(?:setcounter|addtocounter|stepcounter|refstepcounter)\s*\{(figure|table|section|chapter)\}|(?:numberwithin|counterwithin)\*?\s*\{(figure|table)\})",
+            r"\\(renewcommand\s*\{?\\the(figure|table)\b|(?:setcounter|addtocounter|stepcounter|refstepcounter)\s*\{(figure|table|section|chapter)\}|(?:numberwithin|counterwithin)\*?\s*\{(figure|table)\})"
+            r"|\\(?:def\s*\\the(?:figure|table)\b|(?:numberwithin|counterwithin|counterwithout)\*?\s*\[|counterwithout\*?\s*\{(?:figure|table)\}|@addtoreset\s*\{(?:figure|table)\}|appendix(?![A-Za-z@]))",
             line)]
         fig_lines = []
         for f in figs:

@@ -921,18 +921,18 @@ class Walker:
             return txt
         return None
 
-    def _is_package_subfloat(self, b: dict) -> bool:
-        """True for a nested subcaption/subfig Figure (or a Div classed as one). Not a minipage."""
-        if b.get("t") == "Figure":
-            return True
-        if b.get("t") == "Div" and b.get("c"):
-            classes = b["c"][0][1] or []
-            return "subfigure" in classes or "subtable" in classes
-        return False
+    def _captioned_subfigure(self, b: dict) -> bool:
+        """True for a nested subcaption Figure with a caption: LaTeX steps the subfigure counter
+        and prints its letter. An uncaptioned panel prints nothing and steps nothing; a Div
+        (pandoc's subtable, or no caption structure) is left unlabeled rather than guessed."""
+        if b.get("t") != "Figure":
+            return False
+        cap = b["c"][1][1]
+        return bool(cap) and any(x.get("t") in ("Para", "Plain") and x["c"] for x in cap)
 
     def _auto_panel_label(self, n: int) -> str:
         """Source-order sub-float letter, e.g. '(a)'. Empty when \\thesubfigure is unknown."""
-        return format_panel_letter(n, self.ctx.subfig_style or "alph")
+        return format_panel_letter(n, self.ctx.subfig_style or "unknown")
 
     def _panel(self, content: list, sub_id: str, caption_xml: str = "", label_text: str = "") -> str:
         """One sub-figure: its images; text beside the image in a minipage is its caption."""
@@ -1114,7 +1114,7 @@ class Walker:
             for k, (b, p_lbl) in enumerate(zip(panels, paired_labels)):
                 sub_id = f"{fig_id}-{chr(97 + k)}"
                 label = p_lbl
-                if not (label or "").strip() and self._is_package_subfloat(b):
+                if not (label or "").strip() and self._captioned_subfigure(b):
                     sub_n += 1
                     label = self._auto_panel_label(sub_n)
                 if b.get("t") == "Figure":
@@ -1440,8 +1440,8 @@ class Walker:
             if kind == "INL":
                 mark = script_only_mark(data.get("tex") or "", mathml)
                 if mark:
-                    tag, text = mark
-                    return f"<{tag} id={attr(fid)}>{esc(text)}</{tag}>"
+                    tag, inner_xml = mark  # already escaped; letters in <italic>
+                    return f"<{tag} id={attr(fid)}>{inner_xml}</{tag}>"
             alt = f"<tex-math><![CDATA[{data['tex'].replace(']]>', ']]]]><![CDATA[>')}]]></tex-math>" + (mathml or "")
             body = f"<alternatives>{alt}</alternatives>" if mathml else alt
             if kind == "INL":

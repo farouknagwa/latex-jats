@@ -364,6 +364,53 @@ class Environments(unittest.TestCase):
         self.assertIn("nargs", " ".join(d.environment_problems([bad_n], sites, hay)["environment:boxed"]))
 
 
+class MultiArgHeadingWrapper(_Paper):
+    """N13 (1406.2661v1_simnum): \\topicx[3]{\\section{#2}\\label{#3}} was rejected four times ("heading
+    chain does not reach a sectioning command"): the consistency probe gave the macro one group."""
+
+    SRC = r"\newcommand{\topicx}[3]{\section{#2}\label{#3}}"
+
+    def row(self, suffix=r"\label{#3}"):
+        return HeadingCommand(name="topicx", produces="section", title_arg=True, title_arg_n=2, nargs=3,
+                              suffix=suffix, location="main_flat.tex preamble", source=self.SRC)
+
+    def test_row_passes_the_whole_digest_check(self):
+        self.write(r"\documentclass{article}" + self.SRC + "\n\\begin{document}"
+                   r"\topicx{adv}{Adversarial nets}{sec:advnets} Text \ref{sec:advnets}.\end{document}")
+        fake = FakeAsk()
+        fake.by_item["paper"] = DigestReply(heading_commands=[self.row()], external_names=[
+            ExternalName(name="ref", origin="latex-kernel")], macros=[MacroDef(
+                name="topicx", kind="newcommand", nargs=3, body=r"\section{#2}\label{#3}",
+                location="main_flat.tex preamble", source=self.SRC)])
+        self.assertEqual(self.run_digest(fake), 0)
+        self.assertEqual(len([c for c in fake.calls if c["item"] == "paper"]), 1)  # no fix round
+        self.assertEqual(self.stored()["heading_commands"][0]["suffix"], r"\label{#3}")
+
+    def test_probes_feed_every_mandatory_argument(self):
+        macros = [MacroDef(name="topicx", kind="newcommand", nargs=3, body=r"\section{#2}\label{#3}",
+                           location="main_flat.tex preamble", source=self.SRC)]
+        flat = r"\documentclass{article}" + self.SRC + r"\begin{document}\end{document}"
+        sites = d.locate_all(flat, {})
+        cons = d.consistency_problems(macros, [self.row()])
+        self.assertFalse([p for p in cons if "topicx" in p], cons)
+        self.assertEqual(d.heading_field_problems(self.row(), macros, sites), [])
+        # the probe placeholder is not a valid suffix, nor is a wrong argument
+        self.assertTrue(d.heading_field_problems(self.row(r"\label{ARGC}"), macros, sites))
+        self.assertTrue(d.heading_field_problems(self.row(r"\label{#1}"), macros, sites))
+
+    def test_finder_fills_the_label_from_the_call(self):
+        from src.headings import find_headings
+        from src.texutil import split_document
+        flat = (r"\documentclass{article}" + self.SRC +
+                r"\begin{document}\topicx{adv}{Adversarial nets}{sec:advnets} Text.\end{document}")
+        _, body, _ = split_document(flat)
+        rows = [r for r in find_headings(body, {"heading_commands": [self.row().model_dump()]}, flat=flat)
+                if r.get("via") == "topicx"]
+        self.assertEqual(rows[0]["title"], "Adversarial nets")
+        self.assertEqual(rows[0]["suffix"], r"\label{sec:advnets}")
+        self.assertEqual(body[rows[0]["end"]:].lstrip()[:5], "Text.")
+
+
 class ClassKnowledge(unittest.TestCase):
     LN = {"scrartcl": "class", "hyperref": "package"}
 
@@ -393,6 +440,18 @@ class ClassKnowledge(unittest.TestCase):
         self.assertTrue(any("produces" in x or "starred" in x for x in p), p)
         missing = d.heading_field_problems(h, [], [], local_texts={"dummycls.cls": "% empty"})
         self.assertTrue(any("no definition" in x for x in missing), missing)
+
+    def test_archive_cls_with_several_definitions_asks_for_source_row(self):
+        """REVIEW_2026-12-14 N10: the first definition is not the one in effect; with several different
+        ones code cannot tell which TeX uses, so the row must come from source."""
+        cls = (r"\newcommand{\addsec}[1]{\section*{#1}}" "\n"
+               r"\renewcommand{\addsec}[1]{\subsection*{#1}}")
+        h = HeadingCommand(name="addsec", produces="section", nargs=1, starred=True,
+                           origin="class-knowledge", package="dummycls", reason="local class")
+        p = d.heading_field_problems(h, [], [], local_texts={"dummycls.cls": cls})
+        self.assertTrue(any("give the heading row from its source" in x for x in p), p)
+        same = r"\newcommand{\addsec}[1]{\section*{#1}}" "\n" r"\providecommand{\addsec}[1]{\section*{#1}}"
+        self.assertEqual(d.heading_field_problems(h, [], [], local_texts={"dummycls.cls": same}), [])
 
     def test_schema_has_package(self):
         self.assertIn("package", d.HeadingCommand.model_json_schema()["properties"])
