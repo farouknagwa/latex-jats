@@ -239,13 +239,19 @@ class PreviewSourceTest(unittest.TestCase):
         self.assertFalse(leftover, f"undeclared identifiers in preview.js: {sorted(leftover)}")
         self.assertIn("isEvalSupported: false", JS)
         self.assertIn("enableScripting: false", JS)
-        self.assertIn("pdf.min.mjs", JS)
-        self.assertIn("pdf.worker.min.mjs", JS)
         self.assertNotIn("pdf.min.js", JS)
+        # Chrome refuses module loads from file:// (S4): no import() of a file URL, the module texts
+        # come in classic scripts and run from blob:/data: URLs
+        self.assertNotIn("import(new URL(", JS)
+        self.assertNotIn("workerSrc", JS)
+        self.assertIn("import(URL.createObjectURL(new Blob([window.PDFJS_LIB_SRC]", JS)
+        self.assertIn("new Worker('data:text/javascript;charset=utf-8,' + encodeURIComponent(window.PDFJS_WORKER_SRC)", JS)
         html = preview.page("0000.00000v1", "<div id='jats'></div>", False)
         self.assertNotIn("pdf.min.js", html)
         self.assertNotIn("pdf.worker.min.js", html)
         self.assertNotIn('type="module"', html)
+        self.assertLess(html.index("assets/vendor/pdfjs-lib.js"), html.index("assets/preview.js"))
+        self.assertLess(html.index("assets/vendor/pdfjs-worker.js"), html.index("assets/preview.js"))
 
     def test_pdfjs_pin_is_6_5_438(self):
         sys.path.insert(0, str(ROOT / "scripts"))
@@ -316,8 +322,16 @@ class PreviewTest(unittest.TestCase):
             out = T / pid / "19_preview"
             assets = out / "assets"
             for name in ("data.js", "pdf-data.js", "pdf-text.js", "search-core.js", "preview.js", "preview.css",
-                         "vendor/mml-svg.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs"):
+                         "vendor/mml-svg.js", "vendor/pdfjs-lib.js", "vendor/pdfjs-worker.js"):
                 self.assertTrue((assets / name).is_file(), name)
+            sys.path.insert(0, str(ROOT / "scripts"))
+            import preview
+            for name, (dest, var) in preview.MODULE_TEXT.items():  # the module text, unchanged, in a classic script
+                wrapped = (assets / "vendor" / dest).read_text(encoding="utf-8")
+                self.assertTrue(wrapped.startswith(f"window.{var}="), dest)
+                self.assertEqual(json.loads(wrapped[len(f"window.{var}="):].rstrip().rstrip(";")),
+                                 (ROOT / "scripts" / "vendor" / preview.VENDOR_FILES[name]).read_text(encoding="utf-8"))
+                self.assertFalse((assets / "vendor" / name).exists(), name)
             page = (out / "index.html").read_text(encoding="utf-8")
             doc = lhtml.fromstring(page)
             self.assertIsNotNone(doc.get_element_by_id("q", None))

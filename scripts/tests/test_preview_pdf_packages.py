@@ -306,7 +306,9 @@ class PandocPdfIntegrationTest(unittest.TestCase):
                 seen.append((have, fonts))
                 if fail_when(have, fonts):
                     return subprocess.CompletedProcess(cmd, 1, "", log)
-                (out_dir / "article.pdf").write_bytes(b"%PDF fake")
+                # the build runs in an empty scratch folder, never in the preview folder (S1)
+                self.assertNotEqual(Path(cwd).resolve(), out_dir.resolve())
+                (Path(cwd) / "article.pdf").write_bytes(b"%PDF fake")
                 return subprocess.CompletedProcess(cmd, 0, "", "")
 
             fixed = pp.SourcePackages(P(*packages), [("geometry", "layout")])

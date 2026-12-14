@@ -132,11 +132,13 @@ navGroup('Figures', D.nav.filter(function(n){return n.kind==='fig';}));
 navGroup('Tables', D.nav.filter(function(n){return n.kind==='table';}));
 $('#navbtn').onclick = function(){ document.body.classList.toggle('navoff'); };
 
-/* ---------- PDF (pdf.js 6 ESM via import() so file:// works without type=module) */
+/* ---------- PDF. pdf.js 6 is ESM only and Chrome refuses module loads from file:// (opaque origin), so
+   preview.py ships both modules as text (assets/vendor/pdfjs-lib.js, pdfjs-worker.js): the library is
+   imported from a blob: URL, the worker started from a data: URL (a blob: module worker is refused there). */
 var pages = [], scale = 1, pdfDoc = null, zoom = 1;
 function b64ToBytes(b){ var s = atob(b), n = s.length, u = new Uint8Array(n); for (var i=0;i<n;i++) u[i] = s.charCodeAt(i); return u; }
 function startPdf(lib){
-  lib.GlobalWorkerOptions.workerSrc = new URL('assets/vendor/pdf.worker.min.mjs', document.baseURI).href;
+  lib.GlobalWorkerOptions.workerPort = new Worker('data:text/javascript;charset=utf-8,' + encodeURIComponent(window.PDFJS_WORKER_SRC), {type: 'module'});
   lib.getDocument({data: b64ToBytes(window.PDF_B64), isEvalSupported: false, enableScripting: false, useSystemFonts: true}).promise.then(function(doc){
     pdfDoc = doc; $('#pcount').textContent = '/ ' + doc.numPages; var jobs = [];
     for (var i=1;i<=doc.numPages;i++) jobs.push(doc.getPage(i));
@@ -150,8 +152,9 @@ function startPdf(lib){
   }).catch(function(e){ pdfBox.innerHTML = '<div id="nopdf">PDF could not be opened: ' + String(e).replace(/</g,'&lt;') + '</div>'; });
 }
 if (!window.PDF_B64){ pdfBox.innerHTML = '<div id="nopdf">no arXiv PDF in data/input/ for this paper</div>'; }
+else if (!window.PDFJS_LIB_SRC || !window.PDFJS_WORKER_SRC){ pdfBox.innerHTML = '<div id="nopdf">PDF library missing (assets/vendor/pdfjs-*.js)</div>'; }
 else {
-  import(new URL('assets/vendor/pdf.min.mjs', document.baseURI).href).then(function(mod){ startPdf(mod); }).catch(function(e){
+  import(URL.createObjectURL(new Blob([window.PDFJS_LIB_SRC], {type: 'text/javascript'}))).then(function(mod){ startPdf(mod); }).catch(function(e){
     pdfBox.innerHTML = '<div id="nopdf">PDF library could not be loaded: ' + String(e).replace(/</g,'&lt;') + '</div>';
   });
 }
