@@ -82,7 +82,7 @@ class TestAskOutputCeilingAndEstIn(TempPaper):
         self.assertEqual(captured["est_in"], expected_est_in)
         self.assertEqual(captured["log_kwargs"]["extra"]["max_output_tokens"], 39500)
 
-    def test_default_max_output_tokens_is_65536(self):
+    def test_default_max_output_tokens_follows_thinking_level_and_input(self):
         captured = {}
 
         def gen(model, contents, config, report):
@@ -106,7 +106,10 @@ class TestAskOutputCeilingAndEstIn(TempPaper):
                 thinking="medium",
                 report=None,
             )
-        self.assertEqual(captured["cfg"].max_output_tokens, 65536)
+        # B1 (review 2026-12-14): no flat 65536; thinking allowance of the level plus room for the answer
+        got = captured["cfg"].max_output_tokens
+        self.assertGreaterEqual(got, llm.THINK_ALLOWANCE["medium"])
+        self.assertLess(got, 65536)
 
 
 if __name__ == "__main__":

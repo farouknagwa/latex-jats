@@ -39,6 +39,14 @@ from src.prompting import assemble
 MAX_ATTEMPTS = 4
 LEVEL_RANK = {"minimal": 0, "low": 1, "medium": 2, "high": 3}
 MAX_OUTPUT_TOKENS = 65536
+# Thinking tokens count against max_output_tokens, so the ceiling of a call is the thinking allowance of its
+# level plus room for the answer (3x the input, at least 4096). Charged to the ledger while a call is in flight,
+# a flat 65536 made a few parallel body_raw calls look like $1 of spend at a real $0.02 each (B1).
+THINK_ALLOWANCE = {"minimal": 8000, "low": 12000, "medium": 24000, "high": MAX_OUTPUT_TOKENS}
+
+
+def default_output_ceiling(level: str, est_input_tokens: int) -> int:
+    return min(MAX_OUTPUT_TOKENS, THINK_ALLOWANCE.get(level, 24000) + max(4096, 3 * int(est_input_tokens)))
 IMAGE_TOKENS = 1120  # Gemini 3 default media resolution, one image part
 
 _client = None
@@ -479,7 +487,9 @@ def ask(
     from google.genai import types
 
     logger = logger_for(paper_id)
-    out_tokens = int(max_output_tokens) if max_output_tokens is not None else MAX_OUTPUT_TOKENS
+    fixed_ceiling = int(max_output_tokens) if max_output_tokens is not None else None
+    est_first = (len(prompt.text) + len(payload)) // 3 + IMAGE_TOKENS * len(attachments)
+    out_tokens = fixed_ceiling if fixed_ceiling is not None else default_output_ceiling(thinking, est_first)
     def make_config(level: str):
         return types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -513,6 +523,8 @@ def ask(
             if report:
                 report(f"  {item}: {attempt - 1} rejected replies, thinking {thinking} -> {escalate_to}")
             thinking = escalate_to
+            if fixed_ceiling is None:
+                out_tokens = default_output_ceiling(thinking, est_first)
             config = make_config(thinking)
         # [prompt, payload, *images, feedback?] — payload stays contents_02_text.txt
         parts = [payload, *image_parts] if feedback is None else [payload, *image_parts, feedback]

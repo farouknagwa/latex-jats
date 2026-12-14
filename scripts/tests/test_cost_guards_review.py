@@ -585,3 +585,19 @@ class SmallFixes(Paper):
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+class DefaultOutputCeiling(unittest.TestCase):
+    """B1 (review 2026-12-14): a call without an explicit ceiling gets one from its thinking level and
+    input size, so an in-flight small call is not charged as 65536 output tokens."""
+
+    def test_small_call_is_far_below_the_global_maximum(self):
+        from src import llm
+        self.assertEqual(llm.default_output_ceiling("medium", 864), 24000 + 4096)
+        self.assertLess(llm.default_output_ceiling("medium", 864), llm.MAX_OUTPUT_TOKENS // 2)
+
+    def test_large_input_gets_room_and_high_thinking_keeps_the_maximum(self):
+        from src import llm
+        self.assertEqual(llm.default_output_ceiling("low", 20000), llm.MAX_OUTPUT_TOKENS)  # 12000 + 60000 is capped
+        self.assertEqual(llm.default_output_ceiling("low", 10000), 12000 + 30000)
+        self.assertEqual(llm.default_output_ceiling("high", 100), llm.MAX_OUTPUT_TOKENS)
