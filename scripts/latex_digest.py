@@ -1249,6 +1249,16 @@ def heading_coverage_info_rows(
     return info
 
 
+# Titles and commands that mark a heading as a generated list (bibliography, contents, index...).
+_LIST_NAME_RE = re.compile(
+    r"\{?\s*\\(?:refname|bibname|contentsname|listfigurename|listtablename|indexname|abstractname"
+    r"|glossaryname|nomname|listalgorithmname|lstlistlistingname|acronymname)\s*\}?"
+)
+_LIST_COMMAND_RE = re.compile(
+    r"\\(?:tableofcontents|listoffigures|listoftables|listofalgorithms|lstlistoflistings|printbibliography"
+    r"|bibliography|printindex|printglossar(?:y|ies)|printnomenclature|printacronyms)(?![A-Za-z@])"
+    r"|\\begin\s*\{(?:thebibliography|theindex)\}"
+)
 _HEADING_DEF_PREFIX = re.compile(
     r"\\(?:(?:re)?(?:new|provide)command|DeclareRobustCommand|(?:g|e|x)?def|let)\s*$"
 )
@@ -1264,10 +1274,10 @@ def non_heading_wrapper_problems(
     Discriminator: the produced sectioning command takes a title from this call's arguments,
     or the expansion is only that heading call (fixed title, nothing else). An \\appendix that
     \\def's \\section, a generated list (bibliography ``\\bibsection`` → ``\\chapter*{\\bibname}``,
-    ``\\tableofcontents``), or extra material after the title, stays allowed.
+    ``\\tableofcontents``), or extra material after the title, stays allowed. The model's own
+    ``generated_list`` label is believed only when the code sees it too: the heading title is a
+    list-name macro (``\\refname``, ``\\bibname``…) or the expansion runs a list command.
     """
-    if getattr(row, "reason", None) == "generated_list":
-        return []
     table = {k: v for k, v in _model_macros_dict(macros).items() if k not in STANDARD_HEADINGS}
     for k, v in (sty_macros or {}).items():
         if k not in STANDARD_HEADINGS and k not in table:
@@ -1291,6 +1301,9 @@ def non_heading_wrapper_problems(
     _slot, i_slot = read_arg(rest, j, optional=True)
     title, i_title = read_arg(rest, i_slot)
     if title is None:
+        return []
+    if getattr(row, "reason", None) == "generated_list" and (
+            _LIST_NAME_RE.fullmatch(title.strip()) or _LIST_COMMAND_RE.search(got)):
         return []
     if re.search(r"ARG[A-H]|ZZTAIL", title):
         return [f"\\{row.name}: expands to a heading (\\{cmd}); list it in heading_commands, "
