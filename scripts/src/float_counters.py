@@ -317,7 +317,8 @@ def thefloat_plan(flat: str, kind: str):
         without a section prefix (1, 2, 1, 2), and a reset by any counter but section.
     """
     src = drop_dead_code(strip_comments(flat or ""))
-    first = _FIRST_FLOAT[kind].search(src)
+    doc = re.search(r"\\begin\s*\{document\}", src)
+    first = _FIRST_FLOAT[kind].search(src, doc.end() if doc else 0)  # a float, not a preamble definition
     fmt, reset = "default", None
     for m in _THEFLOAT_RE.finditer(src):
         if m.group(1):

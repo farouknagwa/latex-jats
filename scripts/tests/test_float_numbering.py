@@ -278,6 +278,10 @@ class FloatPlanReview1214(unittest.TestCase):
         self.assertEqual(thefloat_plan(tab, "figure"), "default")
         self.assertEqual(thefloat_plan(tab, "table"), ("prefix", "B"))
         self.assertEqual(thefloat_plan(r"\def\thefigure{S\arabic{figure}}", "figure"), "unknown")
+        # a float environment inside a preamble definition is not the first float
+        env = (r"\newenvironment{myfig}{\begin{figure}}{\end{figure}}\renewcommand\thefigure{S.\arabic{figure}}"
+               + body + r"\end{document}")
+        self.assertEqual(thefloat_plan(env, "figure"), ("prefix", "S"))
 
 
 class LinksMainDefersToModel(unittest.TestCase):
