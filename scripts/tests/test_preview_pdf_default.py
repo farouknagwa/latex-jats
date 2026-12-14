@@ -207,6 +207,78 @@ Longer words follow so that the caption wraps across the line, yes indeed it doe
             self.assertNotEqual(bad.returncode, 0, "without list=no the link in the caption must fail")
 
 
+class ScratchFolderTest(unittest.TestCase):
+    """S1: the preview folder (preview.js, data.js run in the reader's browser) was the container's
+    writable /work. TeX now runs in an empty scratch folder; only article.pdf comes back."""
+
+    MINI = """<?xml version="1.0"?>
+<article><body><sec id="s1"><title>Intro</title><p>Text <inline-formula><tex-math>
+\\directlua{local f = io.open("/work/assets/preview.js", "w"); f:write("PWNED"); f:close()} x
+</tex-math></inline-formula>.</p></sec></body></article>
+"""
+
+    def _setup(self, tmp: Path):
+        from lxml import etree
+        paper = tmp / "paper"
+        out, files = paper / "19_preview", paper / "01_sources" / "files"
+        (out / "assets").mkdir(parents=True)
+        files.mkdir(parents=True)
+        (out / "assets" / "preview.js").write_text("ORIGINAL", encoding="utf-8")
+        return etree.fromstring(self.MINI.encode()), out, files
+
+    def test_build_runs_outside_the_preview_folder(self):
+        seen = []
+
+        def fake_run(cmd, *, cwd, extra_mounts=None, **kw):
+            cwd = Path(cwd)
+            seen.append((cwd, [c for c in cmd if c.startswith("--pdf-engine=")], sorted(p.name for p in cwd.iterdir())))
+            (cwd / ".tex-cache").mkdir()
+            (cwd / "article.pdf").write_bytes(b"%PDF fake")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out, files = self._setup(Path(tmp))
+            with mock.patch.object(preview, "run_command", side_effect=fake_run), redirect_stdout(StringIO()):
+                got = preview.build_pdf(root, out, files)
+            self.assertEqual(got, out / "article.pdf")
+            self.assertEqual(got.read_bytes(), b"%PDF fake")
+            cwd, _engine, listing = seen[0]
+            self.assertFalse(cwd.resolve().is_relative_to(out.resolve()))
+            self.assertEqual(listing, ["for_pandoc.meta.json", "for_pandoc.xml"])
+            self.assertFalse(cwd.exists(), "the scratch folder is removed")
+            self.assertFalse((out / ".tex-cache").exists())
+            self.assertTrue((out / "for_pandoc.xml").is_file())  # kept for a human to read
+
+    def test_xelatex_is_the_last_resort(self):  # S10: engines_for's second engine was never tried
+        engines = []
+
+        def fake_run(cmd, *, cwd, **kw):
+            engine = next(c for c in cmd if c.startswith("--pdf-engine=")).split("=", 1)[1]
+            engines.append(engine)
+            if engine == "xelatex":
+                (Path(cwd) / "article.pdf").write_bytes(b"%PDF xe")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            return subprocess.CompletedProcess(cmd, 1, "", "! lualatex broke")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out, files = self._setup(Path(tmp))
+            buf = StringIO()
+            with mock.patch.object(preview, "run_command", side_effect=fake_run), redirect_stdout(buf):
+                got = preview.build_pdf(root, out, files)
+            self.assertEqual(got, out / "article.pdf")
+        self.assertEqual(engines, ["lualatex", "lualatex", "xelatex"])
+        self.assertIn("PDF built with xelatex", buf.getvalue())
+
+    def test_live_lua_cannot_touch_the_preview_folder(self):
+        PipelineStage19PdfTest._opt_in()
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out, files = self._setup(Path(tmp))
+            with redirect_stdout(StringIO()):
+                preview.build_pdf(root, out, files)
+            self.assertEqual((out / "assets" / "preview.js").read_text(encoding="utf-8"), "ORIGINAL")
+            self.assertFalse((out / ".tex-cache").exists())
+
+
 class TableColumnWidthTest(unittest.TestCase):
     """Column shares of a wide table (needs pandoc only; the LaTeX is not compiled).
 

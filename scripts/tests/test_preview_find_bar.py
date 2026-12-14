@@ -343,5 +343,82 @@ class FindBarChromeTest(unittest.TestCase):
                         )
 
 
+def cdp_poll(url: str, expr: str, done: tuple[str, ...], seconds: float = 60) -> str:
+    """Open url in headless Chrome with no file-access flags (as a reader double-clicks
+    index.html) and poll a JS expression in real time until it contains one of `done`."""
+    import json
+    import shutil
+    import time
+    import urllib.request
+    try:
+        import websocket  # websocket-client
+    except ImportError:
+        raise unittest.SkipTest("websocket-client missing (pip install websocket-client)")
+    profile = Path(tempfile.mkdtemp(prefix="ljcdp_"))
+    proc = subprocess.Popen([chrome_bin(), "--headless=new", "--disable-gpu", f"--user-data-dir={profile}",
+                             "--remote-debugging-port=0", "about:blank"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        port_file = profile / "DevToolsActivePort"
+        for _ in range(200):
+            if port_file.is_file() and port_file.read_text().strip():
+                break
+            time.sleep(0.1)
+        port = port_file.read_text().split()[0]
+        tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=10))
+        ws = websocket.create_connection(next(t for t in tabs if t["type"] == "page")["webSocketDebuggerUrl"], timeout=30)
+        seq = [0]
+
+        def call(method: str, **params) -> dict:
+            seq[0] += 1
+            ws.send(json.dumps({"id": seq[0], "method": method, "params": params}))
+            while True:
+                msg = json.loads(ws.recv())
+                if msg.get("id") == seq[0]:
+                    return msg
+
+        call("Page.navigate", url=url)
+        value, end = "", time.time() + seconds
+        while time.time() < end:
+            value = str(call("Runtime.evaluate", expression=expr, returnByValue=True)
+                        .get("result", {}).get("result", {}).get("value"))
+            if any(d in value for d in done):
+                break
+            time.sleep(0.5)
+        ws.close()
+        return value
+    finally:
+        proc.kill()
+        proc.wait()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+class PdfPaneFromDiskTest(unittest.TestCase):
+    """S4: pdf.js 6 is ESM; Chrome refuses module loads from file://. The PDF pane must still
+    draw when index.html is opened from disk without --allow-file-access-from-files."""
+
+    def test_pdf_pane_draws_from_file_url(self):
+        _opt_in()
+        import shutil
+        pid = "1409.0473v7"
+        src = ROOT / "data" / "output" / pid
+        if not (src / f"{pid}.xml").is_file() or not (ROOT / "data" / "input" / f"{pid}.pdf").is_file():
+            self.skipTest(f"no data/output/{pid} or its arXiv PDF")
+        with tempfile.TemporaryDirectory() as tmp:
+            T = Path(tmp)
+            shutil.copytree(src, T / pid, ignore=lambda d, names: ["19_preview"] if Path(d) == src else [])
+            run = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "preview.py"), pid, "--no-pdf"],
+                                 cwd=ROOT, capture_output=True, text=True, timeout=300,
+                                 env={**os.environ, "LATEX_JATS_OUTPUT": str(T),
+                                      "LATEX_JATS_OVERVIEW": str(T / "20_overview")})
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            got = cdp_poll((T / pid / "19_preview" / "index.html").as_uri(),
+                           "(document.getElementById('nopdf') ? 'FAILED ' + document.getElementById('nopdf').textContent"
+                           " : document.querySelectorAll('#pdf canvas').length ? 'DRAWN ' +"
+                           " document.querySelectorAll('#pdf .pg').length : 'waiting')", ("DRAWN", "FAILED"))
+            self.assertRegex(got, r"^DRAWN \d+$", got)
+            self.assertGreater(int(got.split()[1]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

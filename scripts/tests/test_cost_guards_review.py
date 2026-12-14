@@ -353,6 +353,31 @@ class PipelineDriver(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("failed after `status`: cost", out)
 
+    def test_docker_down_at_preview_keeps_the_verdict(self):  # S3: exit 5 re-ran status with --stopped
+        self.script("status.py", self.write_status("ACCEPTED"))
+        self.script("preview.py", "print('FAILED: Docker is required'); sys.exit(5)\n")
+        self.script("overview.py", f"pathlib.Path({str(self.tmp / 'overview_ran')!r}).write_text('1')\n")
+        code, out = self.run_pipeline([("status", "status.py", False, False, False),
+                                       ("preview", "preview.py", False, False, False),
+                                       ("overview", "overview.py", False, False, False)])
+        self.assertEqual(json.loads(self.status.read_text())["status"], "ACCEPTED")
+        self.assertNotIn("--stopped", (self.tmp / "status_calls.txt").read_text())
+        self.assertTrue((self.tmp / "overview_ran").exists())
+        self.assertEqual(code, 5)
+        self.assertIn("FAILED: `preview` needs Docker", out)
+        self.assertIn("failed after `status`: preview (Docker required)", out)
+
+    def test_docker_down_at_sources_still_stops(self):
+        self.script("sources.py", "sys.exit(5)\n")
+        self.script("status.py", self.write_status("QUARANTINED") + "sys.exit(1)\n")
+        self.script("overview.py", f"pathlib.Path({str(self.tmp / 'overview_ran')!r}).write_text('1')\n")
+        code, out = self.run_pipeline([("sources", "sources.py", False, False, False),
+                                       ("status", "status.py", False, False, False),
+                                       ("overview", "overview.py", False, False, False)])
+        self.assertEqual(code, 5)
+        self.assertIn("--stopped sources (Docker required)", (self.tmp / "status_calls.txt").read_text())
+        self.assertFalse((self.tmp / "overview_ran").exists())
+
     def test_references_output_is_shown_when_front_fails(self):  # 3.9
         self.script("front.py", "sys.exit(1)\n")
         self.script("references.py", "print('REFERENCES SAID THIS')\n")

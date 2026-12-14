@@ -8,7 +8,9 @@ The top bar shows fidelity / schema / PMC / cost; "Review" overlays mark what
 needs a human look.
 
 Everything works from file:// with no network: data comes in as <script>
-files (no fetch, no modules, no web fonts).
+files (no fetch, no module loads from disk, no web fonts). pdf.js 6 is ESM only and
+Chrome refuses module loads from file://, so its two module files are shipped as
+text in classic scripts (assets/vendor/pdfjs-*.js) and started from blob:/data: URLs.
 
 The article is also re-typeset from the XML with pandoc + LuaLaTeX inside Docker
 (19_preview/article.pdf, the "pandoc PDF" button), a cold-reader test of the JATS.
@@ -34,6 +36,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -55,6 +58,9 @@ MML = "http://www.w3.org/1998/Math/MathML"
 XLINK = "http://www.w3.org/1999/xlink"
 VENDOR_FILES = {"mml-svg.js": "mathjax-3.2.2/mml-svg.js", "pdf.min.mjs": "pdfjs-6.5.438/pdf.min.mjs",
                 "pdf.worker.min.mjs": "pdfjs-6.5.438/pdf.worker.min.mjs"}
+# ES modules shipped as text in a classic script: vendor name -> (assets/vendor file, window global)
+MODULE_TEXT = {"pdf.min.mjs": ("pdfjs-lib.js", "PDFJS_LIB_SRC"),
+               "pdf.worker.min.mjs": ("pdfjs-worker.js", "PDFJS_WORKER_SRC")}
 
 
 def e(text) -> str:
@@ -173,17 +179,28 @@ HEADER_INCLUDES = (
 
 
 def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
-    src = out_dir / "for_pandoc.xml"
-    sidecar_path = out_dir / "for_pandoc.meta.json"
+    """article.pdf, compiled in an empty scratch folder: the container never sees the preview
+    folder (its JS runs in the reader's browser), and only the PDF is copied back."""
+    with tempfile.TemporaryDirectory(prefix="jats-preview-") as tmp:
+        return _pandoc_pdf(root, out_dir, files_dir, Path(tmp))
+
+
+def _pandoc_pdf(root, out_dir: Path, files_dir: Path, work: Path) -> Path | None:
     flat_path = files_dir.parent / "main_flat.tex"
     flat = flat_path.read_text(encoding="utf-8", errors="replace") if flat_path.is_file() else ""
-    engine = engines_for(flat, "preview")[0]
+    engines = engines_for(flat, "preview")
+    engine = engines[0]
     meta = collect_sidecar(root, files_dir, flat)
     meta["resource_path"] = "/files"
-    write_sidecar(sidecar_path, meta)
+    write_sidecar(out_dir / "for_pandoc.meta.json", meta)
     doc = prepared(root, "tex", "")
     doc = prepared_for_pdf(doc, ref_label_mode(out_dir.parent / STAGE_DIRS["references"] / "references.json"))
-    src.write_text(etree.tostring(doc, encoding="unicode"), encoding="utf-8")
+    write_text(out_dir / "for_pandoc.xml", etree.tostring(doc, encoding="unicode"))
+    # the container gets copies; out_dir keeps the originals for a human to read
+    src, sidecar_path = work / "for_pandoc.xml", work / "for_pandoc.meta.json"
+    shutil.copy2(out_dir / "for_pandoc.xml", src)
+    shutil.copy2(out_dir / "for_pandoc.meta.json", sidecar_path)
+    built = work / "article.pdf"
     out = out_dir / "article.pdf"
     lua = SCRIPT_DIR / "src" / "pdf_filter.lua"
     # packages the paper itself loads (stmaryrd for \llbracket, mathrsfs, ...), minus those that
@@ -193,7 +210,7 @@ def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
 
     def command(extra_header: str, fonts: bool) -> list[str]:
         headers = HEADER_INCLUDES + extra_header + r"\graphicspath{{/files/}}"
-        cmd = ["pandoc", "-f", "jats", str(src), "-o", str(out), f"--pdf-engine={engine}",
+        cmd = ["pandoc", "-f", "jats", str(src), "-o", str(built), f"--pdf-engine={engine}",
                "--resource-path=/files",
                "--lua-filter", str(lua),
                "-M", f"sidecar={sidecar_path.resolve()}",
@@ -208,13 +225,18 @@ def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
 
     def build(extra_header: str, fonts: bool = True) -> tuple[bool, str]:
         nonlocal run
-        out.unlink(missing_ok=True)  # a leftover PDF of an earlier build must not pass for this one
+        # a leftover PDF of an earlier build must not pass for this one
+        built.unlink(missing_ok=True)
+        out.unlink(missing_ok=True)
         run = run_command(
-            command(extra_header, fonts), cwd=out_dir, timeout=900,
+            command(extra_header, fonts), cwd=work, timeout=900,
             env={"LATEX_JATS_SIDECAR": "/work/for_pandoc.meta.json"},
             extra_mounts=mounts, pending_dir=out_dir, stage="preview",
         )
-        return run.returncode == 0 and out.exists(), run.stderr or ""
+        ok = run.returncode == 0 and built.is_file() and not built.is_symlink()
+        if ok:
+            shutil.copyfile(built, out)
+        return ok, run.stderr or ""
 
     def with_packages(pkg_list, fonts: bool = True) -> tuple[bool, str]:
         return build(SourcePackages(list(pkg_list), []).header(), fonts=fonts)
@@ -249,11 +271,14 @@ def pandoc_pdf(root, out_dir: Path, files_dir: Path) -> Path | None:
             print(f"  note: {iso.outcome}; building without the paper's packages")
             baseline_failed = iso.baseline_failed
         last = []
-        for fonts in ((True, False) if not baseline_failed else (False,)):
-            ok, log = build("", fonts)
-            if ok:
-                return out
-            last = log.strip().splitlines()[-3:]
+        for engine in engines:  # command() reads `engine`: XeLaTeX is the last resort after LuaLaTeX
+            for fonts in ((True, False) if not baseline_failed else (False,)):
+                ok, log = build("", fonts)
+                if ok:
+                    if engine != engines[0]:
+                        print(f"  note: PDF built with {engine} ({engines[0]} failed)")
+                    return out
+                last = log.strip().splitlines()[-3:]
     except subprocess.TimeoutExpired:
         print("  warning: PDF rendering timed out; article.pdf not built")
         return None
@@ -347,6 +372,8 @@ def page(pid: str, body: str, has_pandoc: bool) -> str:
 <script src="assets/data.js"></script>
 <script>window.MathJax={{loader:{{load:[]}},options:{{enableMenu:false}},svg:{{fontCache:"global"}},startup:{{typeset:true}}}};</script>
 <script src="assets/vendor/mml-svg.js"></script>
+<script src="assets/vendor/pdfjs-lib.js"></script>
+<script src="assets/vendor/pdfjs-worker.js"></script>
 <script src="assets/preview.js"></script>
 </body></html>
 """
@@ -402,7 +429,11 @@ def main() -> int:
         print(f"  note: no {rel(pdf_in)}; the PDF pane will say so")
 
     for name, src in vendor.items():
-        shutil.copy2(src, assets / "vendor" / name)
+        if name in MODULE_TEXT:
+            dest, var = MODULE_TEXT[name]
+            write_text(assets / "vendor" / dest, f"window.{var}={json.dumps(src.read_text(encoding='utf-8'))};\n")
+        else:
+            shutil.copy2(src, assets / "vendor" / name)
     if pdf_in.exists():
         write_text(assets / "pdf-data.js", 'window.PDF_B64="' + base64.b64encode(pdf_in.read_bytes()).decode("ascii") + '";\n')
     else:

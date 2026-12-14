@@ -18,8 +18,9 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = SCRIPTS_DIR.parent
 PROMPTS_DIR = PROJECT_ROOT / "prompts"
 DATA_DIR = PROJECT_ROOT / "data"
-INPUT_DIR = Path(os.environ.get("LATEX_JATS_INPUT", DATA_DIR / "input"))  # override for mature/read-only inputs
-OUTPUT_DIR = Path(os.environ.get("LATEX_JATS_OUTPUT", DATA_DIR / "output"))  # override for tests / scratch reruns
+# overrides are made absolute here: a relative one means the same folder in every stage and message
+INPUT_DIR = Path(os.environ.get("LATEX_JATS_INPUT", DATA_DIR / "input")).absolute()  # mature/read-only inputs
+OUTPUT_DIR = Path(os.environ.get("LATEX_JATS_OUTPUT", DATA_DIR / "output")).absolute()  # tests / scratch reruns
 VENDOR_DIR = SCRIPTS_DIR / "vendor"  # scripts/vendor (JATS DTD/XSD, PMC Style Checker, MathJax, pdf.js)
 PRICES_PATH = SCRIPTS_DIR / "prices.json"
 
@@ -52,10 +53,10 @@ def overview_dir() -> Path:
     """
     env = os.environ.get("LATEX_JATS_OVERVIEW")
     if env:
-        return Path(env)
+        return Path(env).absolute()
     out = os.environ.get("LATEX_JATS_OUTPUT")
     if out:
-        return Path(out).parent / "20_overview"
+        return Path(out).absolute().parent / "20_overview"
     return DATA_DIR / "20_overview"
 
 
