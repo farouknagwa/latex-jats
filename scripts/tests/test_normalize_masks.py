@@ -37,6 +37,15 @@ class Verbatim(unittest.TestCase):
         out = protect(r"\verb|\R| and \begin{verbatim}\R\end{verbatim}", Tokens(), macros, "body")
         self.assertEqual(out.count(r"\R"), 2)
 
+    def test_definitions_shown_in_code_are_not_macros(self):
+        # REVIEW_2026-12-02 / 2026-12-14 section 2: the \def loop skips verbatim like \newcommand
+        tex = ("\\def\\real{R}\n\\begin{lstlisting}\n\\def\\baz{Z}\n\\gdef\\qux#1{Q#1}\n"
+               "\\newcommand{\\foo}{F}\n\\end{lstlisting}\n\\verb|\\edef\\vv{V}| and "
+               "\\begin{verbatim}\\def\\vb{B}\\end{verbatim}")
+        macros, _, spans = collect_macros(tex)
+        self.assertEqual(set(macros), {"real"})
+        self.assertEqual(len(spans), 1)
+
     def test_mask_restores_exactly(self):
         tex = r"a \verb+$x$+ b \begin{Verbatim}%\cite{k}\end{Verbatim} c"
         masked, restore = mask_verbatim(tex)
