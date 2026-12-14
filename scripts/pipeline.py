@@ -11,7 +11,9 @@ The last stages, `preview` (19_preview/index.html and article.pdf, the pandoc re
 of the XML) and `overview`, cost nothing. article.pdf is built by default through
 scripts/preview.py inside Docker (LuaLaTeX). A LaTeX error still prints a `warning:`
 line, writes the HTML preview and does not fail. If Docker is down, the stage stops
-(exit 5) with docker_pending.json; it does not compile on the host.
+(exit 5) with docker_pending.json; it does not compile on the host. At `sources` that
+stops the run; at `preview` (after `status`) the verdict stands, `overview` still runs,
+and the run ends with exit 5.
 (`python3 -B scripts/preview.py <id> --no-pdf` skips the PDF.)
 
 Model stages fall into three groups. latex_digest, structure, front and references skip
@@ -286,6 +288,12 @@ def main() -> int:
             finish(args.paper_id, started_at, names, time.time() - started, f"{name} (killed by {KILLED['signal']})")
             return 130
         print(f"--- {name}: {'ok' if code == 0 else f'exit {code}'} ({time.time() - t0:.0f}s)", flush=True)
+        if code == 5 and name in AFTER_STATUS:
+            # the verdict is already written: Docker being down is loud, but never turns it into QUARANTINED
+            after_status_failed.append(f"{name} (Docker required)")
+            print(f"FAILED: `{name}` needs Docker for TeX (exit 5); status.json is unchanged. "
+                  f"Start Docker Desktop, then rerun with --only {name}", flush=True)
+            continue
         if code == 5:
             stopped = f"{name} (Docker required)"
             print(f"\nSTOPPED at `{name}`: Docker is required for TeX compiles. "
@@ -332,7 +340,7 @@ def main() -> int:
     if after_status_failed:
         print(f"\nDONE in {time.time() - started:.0f}s, but failed after `status`: {', '.join(after_status_failed)} "
               "(the verdict in status.json stands)")
-        return 1
+        return 5 if any("Docker required" in f for f in after_status_failed) else 1
     print(f"\nDONE in {time.time() - started:.0f}s")
     return 0
 
