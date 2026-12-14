@@ -36,7 +36,7 @@ from src.common import rel, INPUT_DIR, PROJECT_ROOT, is_arxiv_id, stage_dir, wri
 from src.pubdate import local_publication_dates, placeholder_message  # noqa: E402
 from src.texutil import drop_dead_code, read_arg, resolve_toggles, strip_comments  # noqa: E402
 from src.drawings import render_drawings  # noqa: E402
-from src.tex_docker import DOCKER_EXIT, DockerRequired  # noqa: E402
+from src.tex_docker import DOCKER_EXIT, DockerRequired, clear_pending  # noqa: E402
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".eps", ".svg", ".tif", ".tiff", ".ps"}
 USER_AGENT = "latex-jats PoC (research; contact via arXiv API terms)"
@@ -512,6 +512,7 @@ def main() -> int:
     flat = flatten(main_tex, files_dir, {main_tex.resolve()}, log)
     flat, bbl = inline_bbl(flat, main_tex, log)
     flat = resolve_toggles(flat)  # \iftoggle{hq}{a.pdf}{b.jpg} in graphic paths and text
+    clear_pending(out)  # a record of an earlier run must not outlive it (rewritten if Docker is still down)
     try:
         flat, drawn, drawings = render_drawings(flat, files_dir, log, pending_dir=out)
     except DockerRequired as err:

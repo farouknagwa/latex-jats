@@ -74,8 +74,8 @@
   "body_raw_regate_paid": true,
   "_body_raw_regate_paid_comment": "Paid FIX-14d: raw body nodes the rules cannot decide are sent to the model (open by default, bounded by budget.max_usd_per_paper_run + max_usd_run + max_usd_per_paper). Close it: set false here, or run with --no-model. --approve-paid-regate is no longer needed and does nothing.",
   "tex": {
-    "_comment": "Every TeX compile (TikZ drawings, preview article.pdf) runs in Docker. Host engines are never used. Image latex-jats-tex:1 is built on first compile from scripts/docker/texlive.Dockerfile (TeX Live + pandoc). If Docker is down the stage stops with exit 5 and docker_pending.json; it does not compile on the host.",
-    "docker_image": "latex-jats-tex:1",
+    "_comment": "Every TeX compile (TikZ drawings, preview article.pdf) runs in Docker. Host engines are never used. Image latex-jats-tex:<first 12 hex of the Dockerfile sha256> is built on first compile from scripts/docker/texlive.Dockerfile (TeX Live + pandoc), and again whenever that file changes; a docker_image with a tag (name:tag) is used as it is and never rebuilt. If Docker is down the stage stops with exit 5 and docker_pending.json; it does not compile on the host.",
+    "docker_image": "latex-jats-tex",
     "cpus": "2",
     "memory": "2g",
     "pids": 256
