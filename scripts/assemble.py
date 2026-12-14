@@ -335,10 +335,56 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
     return f"<mixed-citation publication-type={attr(ptype)}{lang}>{inner}</mixed-citation>"
 
 
+def _field_math_spans(text: str) -> list:
+    return [m for m in scan_math(text or "") if m.env in ("$", "\\(") and m.inner.strip()] \
+        if ("$" in (text or "") or "\\(" in (text or "")) else []
+
+
+def emit_field_math(text: str, id_prefix: str, counter: list[int], source_spans: int | None = None) -> str:
+    """A structured reference field whose text keeps TeX math (element_from: latex_to_text leaves
+    `$\\sin^2\\theta_W$` as written): each $...$ / \\(...\\) span becomes inline-formula/tex-math,
+    the rest is escaped text (review 2026-12-14 R13: raw TeX in <article-title>). tex-math only, as
+    emit_with_ref_math (N-14).
+
+    `source_spans`: how many math spans the .bib field itself has. latex_to_text also turns `\\$5`
+    into `$5`, so the text's spans are math only when they are as many as the source's (an escaped
+    dollar is never a span in the source); otherwise the text is left as it is."""
+    spans = _field_math_spans(text)
+    if not spans or (source_spans is not None and source_spans != len(spans)):
+        return esc(text)
+    out, pos = [], 0
+    for span in spans:
+        out.append(esc(text[pos:span.start]))
+        counter[0] += 1
+        fid = f"{id_prefix}-rm{counter[0]}"
+        body = span.inner.strip().replace("]]>", "]]]]><![CDATA[>")
+        out.append(f'<inline-formula id="{fid}"><tex-math id="{fid}-tex"><![CDATA[{body}]]></tex-math></inline-formula>')
+        pos = span.end
+    out.append(esc(text[pos:]))
+    return "".join(out)
+
+
+def _source_math_counts(ref: dict) -> dict:
+    """Math spans in the .bib fields element_from read article-title and source from (ref["raw"]);
+    {} when the entry is not at hand (every span of the text is then taken as math)."""
+    raw = ref.get("raw") or {}
+    fields = raw.get("fields") if isinstance(raw, dict) else None
+    if not isinstance(fields, dict):
+        return {}
+    e = ref.get("element") or {}
+    book = e.get("publication_type") == "book"
+    title = fields.get("title") or ""
+    source = title if book else (fields.get("journal") or fields.get("journaltitle") or fields.get("booktitle") or "")
+    return {"article-title": 0 if book else len(_field_math_spans(title)), "source": len(_field_math_spans(source))}
+
+
 def element_citation(ref: dict) -> str:
     """A structured entry (.bib / biblatex) as <element-citation>."""
     e = ref["element"]
     out = []
+    math_counter = [0]
+    rid = ref.get("id") or "r"
+    source_math = _source_math_counts(ref)
 
     def people(rows, role, etal=False):
         if not rows and not etal:
@@ -363,7 +409,9 @@ def element_citation(ref: dict) -> str:
     for field in ("article-title", "source", "edition", "publisher-loc", "publisher-name", "year",
                   "volume", "issue", "fpage", "lpage"):
         if e.get(field):
-            out.append(f"<{field}>{esc(e[field])}</{field}>")
+            text = (emit_field_math(e[field], rid, math_counter, source_math.get(field))
+                    if field in REF_MATH_FIELDS else esc(e[field]))
+            out.append(f"<{field}>{text}</{field}>")
     if e.get("doi") and is_doi(e["doi"]):
         out.append(f"<pub-id pub-id-type=\"doi\">{esc(e['doi'])}</pub-id>")
     elif e.get("doi"):

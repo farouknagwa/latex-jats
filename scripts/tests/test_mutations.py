@@ -368,25 +368,30 @@ def m_reorder_caption_words(root, rnd):
     """Swap two words inside one caption; CHK-02 sequence (not the bag) must catch it.
 
     First/last after split can be `The`/`the`: CHK-02 folds case, so that swap is a
-    no-op. Pick two tokens that still differ after `normalize_word`.
+    no-op. Pick two tokens whose swap changes the caption's word sequence: a
+    punctuation-only token ("—", ":") moved past a word changes no word a reader
+    reads, so it is no mutation to catch (review 2026-12-14 R12).
     """
-    from src.integrity import normalize_word  # noqa: PLC0415
+    from src.integrity import word_list  # noqa: PLC0415
+
+    def visible_pairs(w):
+        def swapped(i, j):
+            v = list(w)
+            v[i], v[j] = v[j], v[i]
+            return v
+        return [(i, j) for i in range(len(w)) for j in range(i + 1, len(w))
+                if word_list(" ".join(swapped(i, j))) != word_list(" ".join(w))]
+
     nodes = []
     for c in root.findall(".//{*}caption"):
         for el in [c] + list(c.iter()):
-            if not el.text:
-                continue
-            w = el.text.split()
-            if len(w) >= 3 and len({normalize_word(x) for x in w}) >= 2:
+            if el.text and len(el.text.split()) >= 3 and visible_pairs(el.text.split()):
                 nodes.append(el)
     if not nodes:
         return False
     el = rnd.choice(nodes)
     w = el.text.split()
-    pairs = [(i, j) for i in range(len(w)) for j in range(i + 1, len(w))
-             if normalize_word(w[i]) != normalize_word(w[j])]
-    if not pairs:
-        return False
+    pairs = visible_pairs(w)
     i, j = rnd.choice(pairs)
     w[i], w[j] = w[j], w[i]
     el.text = " ".join(w)
@@ -881,8 +886,10 @@ def m_swap_graphics(root, rnd):
 
 def m_swap_fig_captions(root, rnd):
     floats = [f for f in root.iter("{*}fig", "{*}table-wrap") if f.find("{*}caption") is not None]
+    from src.integrity import word_list  # noqa: PLC0415
+    # captions that differ only in punctuation swap invisibly: not a mutation (R12)
     pairs = [(floats[i], floats[i + 1]) for i in range(len(floats) - 1)
-             if _text(floats[i].find("{*}caption")) != _text(floats[i + 1].find("{*}caption"))]
+             if word_list(_text(floats[i].find("{*}caption"))) != word_list(_text(floats[i + 1].find("{*}caption")))]
     if not pairs:
         return False
     a, b = rnd.choice(pairs)
@@ -1180,6 +1187,21 @@ class CaptionReorderMutation(unittest.TestCase):
         self.assertEqual(sorted(normalize_word(w) for w in words),
                          sorted(normalize_word(w) for w in "The cat sat the".split()))
         self.assertNotEqual(word_list(" ".join(words)), word_list("The cat sat the"))
+
+
+    def test_punctuation_only_swap_is_not_a_mutation(self):
+        xml = etree.fromstring(
+            "<article><body><fig id='fig1'><caption><p>Loss \u2014 :</p></caption></fig></body></article>".encode()
+        )
+        self.assertFalse(m_reorder_caption_words(xml, random.Random(0)))
+        self.assertEqual(xml.find(".//{*}p").text, "Loss \u2014 :")
+
+    def test_swapped_captions_must_differ_in_words(self):
+        xml = etree.fromstring(
+            b"<article><body><fig id='f1'><caption><p>Training loss.</p></caption></fig>"
+            b"<fig id='f2'><caption><p>Training loss</p></caption></fig></body></article>"
+        )
+        self.assertFalse(m_swap_fig_captions(xml, random.Random(0)))
 
 
 class MutationHarnessWiringTest(unittest.TestCase):

@@ -397,11 +397,19 @@ def subset_retry_keys(problems: list[str], batch_keys: set[str]) -> set[str] | N
     for p in problems:
         if p.startswith("advice:"):
             continue
-        m = re.match(r"^([A-Za-z][\w:.-]*): ", p)
-        if not m or m.group(1) not in batch_keys:
+        # the batch's own keys, not a key pattern: real keys start with digits and hold + & / . :
+        # (ADS bibcodes 2019ApJ...882L..12S, 1998A&A...331..L41S; Smith+2019); the longest wins
+        # when one key is a prefix of another ("a" and "a: b")
+        key = max((k for k in batch_keys if p.startswith(k + ": ")), key=len, default=None)
+        if key is None:
             return None
-        found.add(m.group(1))
+        found.add(key)
     return found or None
+
+
+# A printed year in an entry's text: 1500-2099, not part of a longer number, a page or year range,
+# an arXiv id or a DOI (review 2026-12-14 R12: \d{4} also matched pages "1234-1240", "12345", "1706.03762")
+YEAR_IN_TEXT = re.compile(r"(?<![\d.\-\u2013\u2014/])(1[5-9]\d\d|20\d\d)(?!\d|[.\-\u2013\u2014/]\d)")
 
 
 def make_check(batch: list[dict]):
@@ -460,7 +468,7 @@ def make_check(batch: list[dict]):
                         problems.append(f"{r.key}: article-title segment {s.text!r} is only a year or volume")
                 if s.field != "none" and not s.text.strip():
                     problems.append(f"{r.key}: empty {s.field} segment")
-            years = re.findall(r"\d{4}", texts[r.key])
+            years = YEAR_IN_TEXT.findall(texts[r.key])
             if len(set(years)) == 1:
                 year_joined = "".join(s.text for s in r.segments if s.field == "year")
                 if year_joined and years[0] not in year_joined:
@@ -776,25 +784,27 @@ def main() -> int:
     def run(n: int, batch: list[dict]):
         if all(item["key"] in results for item in batch):
             return None
-        last: list = []
+        batch_keys = {item["key"] for item in batch}
 
-        def capturing_check(reply: RefsReply) -> list[str]:
-            last.clear()
-            last.append(reply)
-            return make_check(batch)(reply)
+        def only_some_entries(_reply: RefsReply, problems: list[str]) -> bool:
+            """A rejected chunk whose problems name only some of its entries: ask those again on
+            their own now, not after the whole chunk was re-sent max_attempts times (R10)."""
+            bad = subset_retry_keys(problems, batch_keys)
+            return bool(bad) and len(bad) < len(batch)
 
         try:
             return ask(
                 args.paper_id, item=f"refs_{n:02d}", step=STEP, prompt_stage="references",
-                payload=_payload(batch), schema=RefsReply, check=capturing_check,
+                payload=_payload(batch), schema=RefsReply, check=make_check(batch),
                 model=args.model, thinking=args.thinking_level, context={"refs_chunk": n, "entries": len(batch)},
+                stop_early=only_some_entries,
             )
-        except ModelFailed:
-            if not last:
+        except ModelFailed as error:
+            failed = error.reply
+            if failed is None:
                 raise
-            failed = last[0]
             problems = [p for p in make_check(batch)(failed) if not p.startswith("advice:")]
-            bad = subset_retry_keys(problems, {item["key"] for item in batch})
+            bad = subset_retry_keys(problems, batch_keys)
             if not bad:
                 raise
             subset = [item for item in batch if item["key"] in bad]
@@ -806,9 +816,10 @@ def main() -> int:
                 model=args.model, thinking=args.thinking_level,
                 context={"refs_chunk": n, "entries": len(subset), "subset_retry": True},
             )
-            by_key = {r.key: r for r in failed.refs}
+            by_key = {r.key: r for r in failed.refs if r.key in batch_keys}
             for r in fix.refs:
-                by_key[r.key] = r
+                if r.key in bad:  # the fix answers for its own entries only
+                    by_key[r.key] = r
             merged = RefsReply(refs=[by_key[item["key"]] for item in batch if item["key"] in by_key])
             leftover = [p for p in make_check(batch)(merged) if not p.startswith("advice:")]
             if leftover:
@@ -823,9 +834,13 @@ def main() -> int:
                 reply = future.result()
                 if reply is None:
                     continue
-                for r in reply.refs:
+                # only this chunk's own keys: make_check ignores a reply's extra keys, so storing them
+                # let one chunk overwrite another chunk's entry in as_completed order (R2)
+                own = {item["key"] for item in batches[n - 1]}
+                mine = [r for r in reply.refs if r.key in own]
+                for r in mine:
                     results[r.key] = r.model_dump()
-                print(f"  refs_{n:02d}: {len(reply.refs)} entries tagged")
+                print(f"  refs_{n:02d}: {len(mine)} entries tagged")
             except Degenerate as error:
                 print(f"FAILED: reply degenerated twice in {error.section}.{error.field} (call {error.call_id})", file=sys.stderr)
                 return 1

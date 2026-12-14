@@ -48,10 +48,13 @@ _loggers: dict[str, ApiLogger] = {}
 class ModelFailed(RuntimeError):
     """A call used up its attempts without an acceptable reply."""
 
-    def __init__(self, message: str, *, call_id: str | None = None, no_response: bool = False):
+    def __init__(self, message: str, *, call_id: str | None = None, no_response: bool = False,
+                 reply=None, problems: list[str] | None = None):
         super().__init__(message)
         self.call_id = call_id
         self.no_response = no_response
+        self.reply = reply  # the last rejected reply that parsed (None: no usable reply)
+        self.problems = list(problems or [])  # that reply's problems
 
 
 class Truncated(RuntimeError):
@@ -444,7 +447,12 @@ def ask(
     max_attempts: int | None = None,
     max_output_tokens: int | None = None,
     attachments: tuple | list = (),
+    stop_early: Callable[[object, list[str]], bool] | None = None,
 ):
+    """`stop_early(reply, hard_problems)`: called after a rejected reply that parsed; True ends the
+    call at once with ModelFailed carrying that reply and its problems, instead of re-sending the
+    whole request (references: a few bad entries are asked again on their own, review 2026-12-14
+    R10). Every attempt made is logged and charged as usual; nothing is sent after the stop."""
     prompt = assemble(prompt_stage)
     import hashlib  # noqa: PLC0415
     attachments = list(attachments or ())
@@ -499,6 +507,7 @@ def ask(
     truncated = False  # a reply cut at MAX_TOKENS: thinking ate the output budget
     degenerated_count = 0
     last_degenerated = False
+    last_reply = None
     for attempt in range(1, max_attempts + 1):
         if not truncated and not last_degenerated and attempt > escalate_after and thinking != escalate_to and LEVEL_RANK.get(thinking, 0) < LEVEL_RANK.get(escalate_to, 3):
             if report:
@@ -618,9 +627,16 @@ def ask(
         if accepted:
             return result
         last_problems = problems
+        last_reply = result
         if report:
             report(f"  {item}: attempt {attempt}/{max_attempts} rejected: {problems[0][:200]}"
                    + (f" (+{len(problems) - 1} more)" if len(problems) > 1 else ""))
+        if stop_early is not None and result is not None and hard and attempt < max_attempts \
+                and stop_early(result, hard):
+            raise ModelFailed(
+                f"{item}: stopped after attempt {attempt} for the caller's own retry: " + "; ".join(hard[:5]),
+                call_id=call_id, reply=result, problems=hard,
+            )
         if deg is not None:
             if degenerated_count >= 2 or attempt >= max_attempts:
                 raise Degenerate(
@@ -655,4 +671,6 @@ def ask(
         f"{item}: no acceptable reply after {max_attempts} attempts: " + "; ".join(last_problems[:5]),
         call_id=call_id,
         no_response=response is None,
+        reply=last_reply,
+        problems=[p for p in last_problems if not p.startswith("advice:")],
     )

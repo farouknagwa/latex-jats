@@ -332,6 +332,8 @@ def collect_macros(text: str) -> tuple[dict[str, Macro], list[str], list[tuple[i
             defined_at.setdefault(name[1:], m.start())
         spans.append((m.start(), end))
     for m in re.finditer(r"\\(?:g|e|x)?def\s*\\([A-Za-z@]+)", text):
+        if _in_verb(m.start()):  # a \def shown in a listing is not a definition (as above)
+            continue
         name = m.group(1)
         j = m.end()
         params = ""
