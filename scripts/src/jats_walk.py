@@ -1440,8 +1440,8 @@ class Walker:
             if kind == "INL":
                 mark = script_only_mark(data.get("tex") or "", mathml)
                 if mark:
-                    tag, text = mark
-                    return f"<{tag} id={attr(fid)}>{esc(text)}</{tag}>"
+                    tag, inner_xml = mark  # already escaped; letters in <italic>
+                    return f"<{tag} id={attr(fid)}>{inner_xml}</{tag}>"
             alt = f"<tex-math><![CDATA[{data['tex'].replace(']]>', ']]]]><![CDATA[>')}]]></tex-math>" + (mathml or "")
             body = f"<alternatives>{alt}</alternatives>" if mathml else alt
             if kind == "INL":

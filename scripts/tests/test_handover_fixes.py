@@ -449,6 +449,18 @@ class OverviewStale(TempPaper):
             row = overview.row(self.pid, {})
         self.assertEqual(row["status"], "STALE")
 
+    def test_math_count_includes_script_marks(self):
+        """REVIEW_2026-12-14 N7: CO$_2$ emitted as a script-mark <sub> is still one formula."""
+        import overview
+        (self.dir / f"{self.pid}.xml").write_text(
+            '<article><body><p>CO<sub id="inl0001">2</sub> and <sup>x</sup> '
+            '<inline-formula id="inl0002"/></p></body></article>', encoding="utf-8")
+        with mock.patch.object(overview, "OUTPUT_DIR", self.tmp), \
+                mock.patch.object(overview, "status_file", lambda pid: self.tmp / pid / "status.json"), \
+                mock.patch.object(overview, "summarize_logs", lambda pid, prices: ({}, 0.0, [])):
+            row = overview.row(self.pid, {})
+        self.assertEqual(row["math"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
