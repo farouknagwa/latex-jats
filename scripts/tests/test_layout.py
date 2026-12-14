@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -52,6 +54,21 @@ class LayoutTest(unittest.TestCase):
                 self.assertEqual(common.overview_dir(), Path(tmp) / "scratch" / "20_overview")
             with mock.patch.dict("os.environ", {"LATEX_JATS_OVERVIEW": str(Path(tmp) / "ov")}, clear=False):
                 self.assertEqual(common.overview_dir(), Path(tmp) / "ov")
+
+    def test_relative_output_is_made_absolute(self):  # S10: "." put 20_overview inside the output folder
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp).resolve() / "out"
+            out.mkdir()
+            code = ("import sys; sys.path.insert(0, sys.argv[1]); from src import common; "
+                    "print(common.OUTPUT_DIR); print(common.OVERVIEW_DIR)")
+            run = subprocess.run([sys.executable, "-B", "-c", code, str(Path(__file__).resolve().parents[1])],
+                                 cwd=out, capture_output=True, text=True, timeout=60,
+                                 env={**os.environ, "LATEX_JATS_OUTPUT": ".", "LATEX_JATS_OVERVIEW": ""})
+            self.assertEqual(run.returncode, 0, run.stderr)
+            output, overview = map(Path, run.stdout.split())
+            self.assertEqual(output.resolve(), out)
+            self.assertTrue(output.is_absolute() and overview.is_absolute())
+            self.assertEqual(overview.resolve(), Path(tmp).resolve() / "20_overview")
 
 
 if __name__ == "__main__":
