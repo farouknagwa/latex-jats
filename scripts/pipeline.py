@@ -7,7 +7,7 @@
     python3 -B scripts/pipeline.py 2609.38199v1 --only fidelity preview
     python3 -B scripts/pipeline.py --list
 
-The last stages, `preview` (19_preview/index.html and article.pdf, the pandoc re-typeset
+The last stages, `preview` (18_preview/index.html and article.pdf, the pandoc re-typeset
 of the XML) and `overview`, cost nothing. article.pdf is built by default through
 scripts/preview.py inside Docker (LuaLaTeX). A LaTeX error still prints a `warning:`
 line, writes the HTML preview and does not fail. If Docker is down, the stage stops
@@ -53,7 +53,6 @@ STAGES = [
     ("structure", "structure.py", True, True, False),
     ("front", "front.py", True, True, False),
     ("references", "references.py", True, True, False),
-    ("doi", "doi.py", False, False, False),
     ("normalize", "normalize.py", False, False, False),
     ("formulas", "formulas.py", True, False, True),
     ("body", "body.py", True, True, True),
@@ -97,7 +96,7 @@ def archive_logs(out: Path, name: str, folders: list[Path]) -> Path:
 
 
 def clear_logs(paper_id: str, names: list[str], update: bool) -> None:
-    from src.common import STAGE_DIRS, paper_dir
+    from src.common import paper_dir, stage_dir
     out = paper_dir(paper_id)  # honours LATEX_JATS_OUTPUT, like every stage (a scratch run must not clear the real cache)
     logs = out / "00_api_call_logs"
     if not logs.is_dir():
@@ -105,7 +104,7 @@ def clear_logs(paper_id: str, names: list[str], update: bool) -> None:
     for name, _script, model, has_update, _nm in STAGES:
         if not model or name not in names:
             continue
-        stage_out = out / STAGE_DIRS[name]
+        stage_out = stage_dir(paper_id, name, create=False)  # renames a folder with an earlier name first
         # validate's logs are its cache (llm.replay reuses an accepted fix for an identical block),
         # so they are only cleared like every other stage: with --update or when the output is gone
         fresh = (update and has_update) or not (stage_out.is_dir() and any(stage_out.iterdir()))
@@ -135,7 +134,7 @@ def _usd(text: str) -> float:
 
 
 def _reject_old_stage_name(argv: list[str]) -> None:
-    """`--only/--from/--to/--skip macros` is rejected before argparse (choices=NAMES)."""
+    """`--only/--from/--to/--skip macros` (renamed) or `doi` (removed) is rejected before argparse (choices=NAMES)."""
     flags = {"--only", "--from", "--to", "--skip"}
     i = 0
     while i < len(argv):
@@ -144,6 +143,10 @@ def _reject_old_stage_name(argv: list[str]) -> None:
             while i < len(argv) and not argv[i].startswith("-"):
                 if argv[i] == "macros":
                     print("stage renamed: use latex_digest", file=sys.stderr)
+                    sys.exit(2)
+                if argv[i] == "doi":
+                    print("stage removed: doi (Crossref lookup, 07_doi removed 2026-12-14); "
+                          "source DOIs come with `references`", file=sys.stderr)
                     sys.exit(2)
                 i += 1
             continue
@@ -170,11 +173,6 @@ def main() -> int:
                         help="fidelity: send only pages code is unsure about (default: every page)")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
-    doi_j = parser.add_mutually_exclusive_group()
-    doi_j.add_argument("--require-journal", action="store_true",
-                       help="doi: require a normalized journal match when both sides name one")
-    doi_j.add_argument("--no-require-journal", action="store_true",
-                       help="doi: do not reject on journal mismatch")
     args = parser.parse_args()
 
     if args.list:
@@ -255,11 +253,6 @@ def main() -> int:
             cmd += ["--update"]
         if has_no_model and args.no_model:
             cmd += ["--no-model"]
-        if name == "doi":
-            if args.require_journal:
-                cmd += ["--require-journal"]
-            if args.no_require_journal:
-                cmd += ["--no-require-journal"]
         print(f"\n=== {name} ===", flush=True)
         if args.dry_run:
             print(" ".join(cmd))

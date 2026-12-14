@@ -61,7 +61,7 @@ def _manifest(tree: Path) -> dict[str, str]:
         if not p.is_file() or p.name == ".DS_Store":
             continue
         rel = p.relative_to(tree).as_posix()
-        if rel.startswith("19_preview/"):
+        if rel.startswith("18_preview/"):
             continue
         out[rel] = _sha256(p)
     return out
@@ -94,13 +94,13 @@ def build_paper(pid: str) -> dict:
     shutil.copytree(src, dest)
     before = _manifest(dest)
     zip_before = _zip_members(dest / f"{pid}.zip") if (dest / f"{pid}.zip").is_file() else {}
-    env = {**os.environ, "LATEX_JATS_OUTPUT": str(T), "LATEX_JATS_OVERVIEW": str(T / "20_overview"),
+    env = {**os.environ, "LATEX_JATS_OUTPUT": str(T), "LATEX_JATS_OVERVIEW": str(T / "19_overview"),
            "LATEX_JATS_NO_MODEL": "1"}
     run = subprocess.run(
         [sys.executable, "-B", str(ROOT / "scripts" / "preview.py"), pid, "--pdf"],
         cwd=ROOT, env=env, capture_output=True, text=True, timeout=240,
     )
-    pdf = dest / "19_preview" / "article.pdf"
+    pdf = dest / "18_preview" / "article.pdf"
     after = _manifest(dest)
     zip_after = _zip_members(dest / f"{pid}.zip") if (dest / f"{pid}.zip").is_file() else {}
     info = {
@@ -212,10 +212,10 @@ class PdfPrepareBuildTest(unittest.TestCase):
                 b = build_paper(pid)
                 self.assertEqual(b["run"].returncode, 0, b["run"].stdout + b["run"].stderr)
                 self.assertTrue(b["pdf"].is_file(), "article.pdf missing")
-                self.assertEqual(b["before"], b["after"], "temp tree outside 19_preview/ changed")
+                self.assertEqual(b["before"], b["after"], "temp tree outside 18_preview/ changed")
                 if b["zip_before"]:
                     self.assertEqual(b["zip_before"], b["zip_after"])
-                err = b["tree"] / "19_preview" / "pandoc_pdf_error.txt"
+                err = b["tree"] / "18_preview" / "pandoc_pdf_error.txt"
                 self.assertFalse(err.exists(), err.read_text() if err.exists() else "")
 
 
@@ -303,7 +303,7 @@ class PdfContentTest(unittest.TestCase):
                         sur = (c.findtext(".//surname") or "").strip()
                         if sur:
                             self.assertIn(sur, text)
-                    sidecar = (b["tree"] / "19_preview" / "for_pandoc.meta.json").read_text(encoding="utf-8")
+                    sidecar = (b["tree"] / "18_preview" / "for_pandoc.meta.json").read_text(encoding="utf-8")
                     self.assertNotIn(r"\thanks", sidecar)
                     self.assertNotIn(r"\thanks", Path(ROOT / "scripts" / "src" / "pdf_filter.lua").read_text(encoding="utf-8"))
                     # marks

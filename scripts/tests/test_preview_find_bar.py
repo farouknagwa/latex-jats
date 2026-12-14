@@ -51,7 +51,7 @@ def chrome_bin() -> str:
 
 
 def preview_index(pid: str) -> Path:
-    p = ROOT / "data" / "output" / pid / "19_preview" / "index.html"
+    p = ROOT / "data" / "output" / pid / "18_preview" / "index.html"
     if not p.is_file():
         raise unittest.SkipTest(f"no {p}")
     return p

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The one overview page over every paper in data/output (no model): data/20_overview/index.html.
+"""The one overview page over every paper in data/output (no model): data/19_overview/index.html.
 
     python3 -B scripts/overview.py            # also run by pipeline.py (stage overview) and by preview.py
 
 Per paper: status and its reasons, schema validity, PMC style errors / accepted /
 warnings, failed fidelity checks, formulas with MathML, figures, references with
-DOIs (printed + Crossref), model cost, when the preview was built, and links to
+DOIs (as printed in the source), model cost, when the preview was built, and links to
 the preview (paper name), the XML, the reports and the package zip. Rows that fail
 fidelity, schema or PMC are shaded. Read only: it changes nothing else.
 """
@@ -24,7 +24,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from cost import PRICES_PATH, summarize_logs  # noqa: E402
-from src.common import OUTPUT_DIR, OVERVIEW_DIR, STAGE_DIRS, read_json, rel, status_file, write_text  # noqa: E402
+from src.common import OUTPUT_DIR, OVERVIEW_DIR, STAGE_DIRS, migrate_overview, read_json, rel, stage_dir, status_file, write_text  # noqa: E402
 
 
 def load(path: Path):
@@ -34,7 +34,7 @@ def load(path: Path):
         return None
 
 
-BASE = Path(os.path.relpath(OUTPUT_DIR, OVERVIEW_DIR)).as_posix()  # links are relative to data/20_overview/index.html
+BASE = Path(os.path.relpath(OUTPUT_DIR, OVERVIEW_DIR)).as_posix()  # links are relative to data/19_overview/index.html
 
 
 def row(pid: str, prices: dict) -> dict:
@@ -92,7 +92,7 @@ def row(pid: str, prices: dict) -> dict:
 def write_overview() -> Path:
     prices = read_json(PRICES_PATH)
     ids = sorted(p.name for p in OUTPUT_DIR.iterdir() if p.is_dir()
-                 and ((p / f"{p.name}.xml").exists() or (p / STAGE_DIRS["assemble"]).is_dir())) if OUTPUT_DIR.exists() else []
+                 and ((p / f"{p.name}.xml").exists() or stage_dir(p.name, "assemble", create=False).is_dir())) if OUTPUT_DIR.exists() else []
     rows = [row(pid, prices) for pid in ids]
     e = html.escape
     color = {"ACCEPTED": "#1a7f37", "QUARANTINED": "#b42318", "SOURCE_ERROR": "#9a6700", "STALE": "#9a6700"}
@@ -128,6 +128,7 @@ th{{background:#f6f8fa}}tr.bad td{{background:#fff0f0}}.r{{color:#666;font-size:
 <table><tr><th>paper</th><th>status</th><th>schema</th><th>PMC err / accepted / warn</th><th>fidelity failed</th>
 <th>MathML</th><th>figures</th><th>tables</th><th>DOIs / refs</th><th>cost</th><th>preview built (local time)</th><th>open</th></tr>
 {''.join(body)}</table><script>window.DATA={data}</script></body></html>"""
+    migrate_overview(OVERVIEW_DIR)  # data/19_overview (before 2026-12-14) -> data/19_overview
     out = OVERVIEW_DIR / "index.html"
     write_text(out, page)
     for old in (OUTPUT_DIR / "dashboard.html", OUTPUT_DIR / "index.html"):  # former overview locations

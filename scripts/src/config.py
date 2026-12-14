@@ -1,4 +1,4 @@
-"""Run settings from scripts/config.json (model, thinking per call, tag set, journal, Crossref).
+"""Run settings from scripts/config.json (model, thinking per call, tag set, journal).
 
     from src.config import CONFIG, thinking_for
     thinking_for("latex_digest")  # -> "medium"

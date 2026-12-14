@@ -23,7 +23,7 @@
    Decisions are cached in raw_decisions.json and reused on the next run.
 4. The walk runs again with the decisions; \\ref's are resolved last.
 
-Output: 10_body/body.xml, front_parts.json, back_parts.json, walk_report.json
+Output: 09_body/body.xml, front_parts.json, back_parts.json, walk_report.json
 """
 
 from __future__ import annotations

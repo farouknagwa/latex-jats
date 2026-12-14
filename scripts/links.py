@@ -16,7 +16,7 @@ The model is used for two things only:
    next to a citation ("relation (9.2) from [3]" means the cited work), where
    it picks the target or says the mention is not a link.
 
-Output: 11_links/body.xml, front_parts.json, back_parts.json, links.json
+Output: 10_links/body.xml, front_parts.json, back_parts.json, links.json
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ Batch-API rates (prices.json "batch_periods") apply only to a call whose log say
 A call log that cannot be read (cut by a kill) or priced (a model or date prices.json does not
 cover) is skipped, counted and named in the report; it never stops the report.
 
-Output: data/output/<paper_id>/18_cost/cost_report.html
+Output: data/output/<paper_id>/17_cost/cost_report.html
 """
 
 from __future__ import annotations

@@ -178,7 +178,7 @@ class TestChk15Report(unittest.TestCase):
         self.assertEqual(rep["summary"]["extra_words"], 0)
         fields = integrity_status_fields(rep)
         self.assertEqual(fields["extras"], 0)
-        self.assertEqual(fields["report"], "14_fidelity/integrity_report.json")
+        self.assertEqual(fields["report"], "13_fidelity/integrity_report.json")
 
 
 if __name__ == "__main__":

@@ -299,8 +299,8 @@ class PipelineDriver(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.out = self.tmp / "out"
         self.pid = "9999.10003v1"
-        (self.out / self.pid / "17_status").mkdir(parents=True)
-        self.status = self.out / self.pid / "17_status" / "status.json"
+        (self.out / self.pid / "16_status").mkdir(parents=True)
+        self.status = self.out / self.pid / "16_status" / "status.json"
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -396,7 +396,7 @@ class KilledRunHistory(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         try:
             pid = "9999.10004v1"
-            st = tmp / pid / "17_status" / "status.json"
+            st = tmp / pid / "16_status" / "status.json"
             st.parent.mkdir(parents=True)
             st.write_text(json.dumps({"status": "ACCEPTED"}))
             old = time.time() - 3600
@@ -505,7 +505,7 @@ class HeadingRecallNotCompared(unittest.TestCase):
         fid["checks"][0]["detail"] = "12 listed headings compared with the XML"
         self.assertEqual(status.not_compared(fid), [])
 
-    @unittest.skipUnless((common.DATA_DIR / "output" / "2610.35037v1" / "17_status" / "status.json").exists(),
+    @unittest.skipUnless((common.DATA_DIR / "output" / "2610.35037v1" / "16_status" / "status.json").exists(),
                          "sample paper not in data/output")
     def test_status_quarantines_a_paper_whose_recall_did_not_run(self):
         tmp = Path(tempfile.mkdtemp())
@@ -513,7 +513,7 @@ class HeadingRecallNotCompared(unittest.TestCase):
             pid = "2610.35037v1"
             shutil.copytree(common.DATA_DIR / "output" / pid, tmp / pid)
             env = {**os.environ, "LATEX_JATS_OUTPUT": str(tmp), "LATEX_JATS_NO_MODEL": "1"}
-            fpath = tmp / pid / "14_fidelity" / "fidelity.json"
+            fpath = tmp / pid / "13_fidelity" / "fidelity.json"
             fid = json.loads(fpath.read_text())
             for c in fid["checks"]:
                 if c["check"] == "pdf_heading_recall":
@@ -521,7 +521,7 @@ class HeadingRecallNotCompared(unittest.TestCase):
             fpath.write_text(json.dumps(fid))
             subprocess.run([sys.executable, "-B", str(SCRIPTS / "status.py"), pid], env=env,
                            capture_output=True, text=True, timeout=300)
-            got = json.loads((tmp / pid / "17_status" / "status.json").read_text())
+            got = json.loads((tmp / pid / "16_status" / "status.json").read_text())
             self.assertEqual(got["status"], "QUARANTINED")
             self.assertTrue(any("pdf_heading_recall could not run" in r for r in got["reasons"]), got["reasons"])
         finally:
@@ -571,13 +571,13 @@ class SmallFixes(Paper):
 
     def test_overview_escapes_script_end(self):
         import overview
-        st = self.dir / "17_status" / "status.json"
+        st = self.dir / "16_status" / "status.json"
         st.parent.mkdir(parents=True)
         st.write_text(json.dumps({"status": "QUARANTINED", "reasons": ["bad </script><b>x"]}))
         (self.dir / f"{self.pid}.xml").write_text("<article/>")
         with mock.patch.object(overview, "OUTPUT_DIR", self.tmp), \
                 mock.patch.object(overview, "OVERVIEW_DIR", self.tmp / "ov"), \
-                mock.patch.object(overview, "status_file", lambda pid: self.tmp / pid / "17_status" / "status.json"):
+                mock.patch.object(overview, "status_file", lambda pid: self.tmp / pid / "16_status" / "status.json"):
             page = overview.write_overview().read_text()
         script = page.split("<script>", 1)[1]
         self.assertEqual(script.count("</script>"), 1)

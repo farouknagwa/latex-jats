@@ -41,7 +41,7 @@ class ClearLogsMarkers(TempPaper):
         logs = self.dir / "00_api_call_logs" / "x_heading_pages"
         logs.mkdir(parents=True)
         (logs / "call.json").write_text("{}", encoding="utf-8")
-        f = self.dir / "14_fidelity"
+        f = self.dir / "13_fidelity"
         f.mkdir()
         (f / "heading_pages_plan.json").write_text("{}", encoding="utf-8")
         pipeline.clear_logs(self.pid, ["fidelity"], False)

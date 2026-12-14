@@ -101,7 +101,7 @@ def _ensure_env():
     if "dir" not in _TMP:
         tmp = Path(tempfile.mkdtemp(prefix="latex-jats-mutations-"))
         for pid in ACC:
-            shutil.copytree(SOURCE_OUTPUT / pid, tmp / pid, ignore=shutil.ignore_patterns("19_preview", "*.zip"))
+            shutil.copytree(SOURCE_OUTPUT / pid, tmp / pid, ignore=shutil.ignore_patterns("18_preview", "19_preview", "*.zip"))
         _TMP["dir"] = tmp
         _TMP["saved"] = (os.environ.get("LATEX_JATS_OUTPUT"), os.environ.get("LATEX_JATS_INPUT"),
                          common.OUTPUT_DIR, common.INPUT_DIR)
@@ -1096,7 +1096,7 @@ class MutationReleaseTest(unittest.TestCase):
         rep = captured.get("fidelity.json")
         if rep is None:
             # fallback read
-            fp = out / pid / "14_fidelity" / "fidelity.json"
+            fp = out / pid / "13_fidelity" / "fidelity.json"
             if fp.exists():
                 rep = json.loads(fp.read_text())
         if not rep:

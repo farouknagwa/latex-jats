@@ -6,7 +6,7 @@ the back matter (acknowledgements, appendices, footnotes) from `links`, and the
 <ref-list> built from the tagged segments of `references` — every reference is
 a <mixed-citation> whose text is the entry's text exactly.
 
-Output: 12_assemble/<paper_id>.xml
+Output: 11_assemble/<paper_id>.xml
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from src.jats_walk import attr, esc, resolve_refs  # noqa: E402
 from src.affparts import valid_parts  # noqa: E402
 from src.texutil import TEX_DOC_HEAD, TEX_DOC_TAIL, scan_math, tex_delims  # noqa: E402
 from src.xmlpretty import indent  # noqa: E402
-from src.config import CONFIG, JOURNAL, SCHEMA  # noqa: E402
+from src.config import JOURNAL, SCHEMA  # noqa: E402
 from src.float_counters import footnote_label_plan  # noqa: E402
 
 DOCTYPE = f'<!DOCTYPE article PUBLIC "{SCHEMA["public"]}" "{SCHEMA["dtd"]}">'
@@ -45,15 +45,6 @@ DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
 
 def is_doi(text: str) -> bool:
     return bool(DOI_RE.match(text.strip()))
-
-
-def keep_crossref_doi(ref: dict, ent: dict, enabled: bool = True) -> bool:
-    """Attach a cached Crossref DOI only when lookup is on and the title still matches."""
-    if not enabled or not ent.get("doi"):
-        return False
-    from doi import norm as _doi_norm, ref_fields as _doi_fields  # noqa: PLC0415
-    title, _year, _has, _book = _doi_fields(ref)
-    return _doi_norm(ent.get("query_title") or "") == _doi_norm(title or "")
 
 
 def journal_names(jm: dict) -> tuple[str, str, str]:
@@ -327,8 +318,6 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
             out.append(emit_text(text))
     close_group()
     out.extend(pending_none)
-    if ref.get("crossref_doi"):  # found by the doi stage, not printed in the source
-        out.append(f" <pub-id pub-id-type=\"doi\" assigning-authority=\"crossref\">{esc(ref['crossref_doi'])}</pub-id>")
     lang = f" xml:lang={attr(ref['language'])}" if ref.get("language") else ""
     ptype = ref.get("publication_type") or "other"
     inner = _apply_source_hrefs("".join(out), ref.get("latex") or "", segs)
@@ -416,8 +405,6 @@ def element_citation(ref: dict) -> str:
         out.append(f"<pub-id pub-id-type=\"doi\">{esc(e['doi'])}</pub-id>")
     elif e.get("doi"):
         out.append(f"<comment>{esc(e['doi'])}</comment>")
-    if not (e.get("doi") and is_doi(e["doi"])) and ref.get("crossref_doi"):
-        out.append(f"<pub-id pub-id-type=\"doi\" assigning-authority=\"crossref\">{esc(ref['crossref_doi'])}</pub-id>")
     if e.get("arxiv"):
         out.append(f"<pub-id pub-id-type=\"arxiv\">{esc(e['arxiv'])}</pub-id>")
     if e.get("url"):
@@ -673,14 +660,6 @@ def build(pid: str) -> str:
     cstyle = refs_data.get("cite_style") or {}
     cite_open = cstyle.get("open") or "["
     cite_close = cstyle.get("close") or "]"
-    doi_file = stage_dir(pid, "doi", create=False) / "doi.json"
-    found = read_json(doi_file) if doi_file.exists() else {}
-    cr = CONFIG.get("crossref") or {}
-    enabled = bool(cr.get("enabled", True)) and not found.get("_disabled")
-    for r in refs:
-        ent = found.get(r["id"]) or {}
-        if keep_crossref_doi(r, ent, enabled=enabled):
-            r["crossref_doi"] = ent["doi"]
     ref_ids = {r["key"]: {"id": r["id"], "label": r["label"]} for r in refs}
     walk_path = stage_dir(pid, "body", create=False) / "walk_report.json"
     body_labels = (read_json(walk_path).get("labels") or {}) if walk_path.exists() else {}

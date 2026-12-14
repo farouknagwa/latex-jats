@@ -133,7 +133,7 @@ class XmlAndCheck(unittest.TestCase):
             flat_p = OUTPUT / pid / "01_sources" / "main_flat.tex"
             if not (xml.is_file() and flat_p.is_file()):
                 continue
-            st = OUTPUT / pid / "17_status" / "status.json"
+            st = OUTPUT / pid / "16_status" / "status.json"
             if st.is_file():
                 status = json.loads(st.read_text(encoding="utf-8")).get("status")
                 if status and status != "ACCEPTED":

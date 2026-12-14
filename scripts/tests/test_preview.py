@@ -35,7 +35,7 @@ PAPERS = {
     # (200 from 1406 + the injected \\tag{ProbeA} display)
     "1406.2661v1_authorheads": {"math": 201, "fig": 11, "table": 2},
 }
-KEPT = ["{pid}.xml", "14_fidelity/fidelity.json", "15_pmc_style/pmc_style.json"]
+KEPT = ["{pid}.xml", "13_fidelity/fidelity.json", "14_pmc_style/pmc_style.json"]
 
 FORBIDDEN = (
     "syncbtn", "syncon", "sync scroll", "onPdfScroll", "lockLeft", "lastSync", "syncOn",
@@ -313,13 +313,13 @@ class PreviewTest(unittest.TestCase):
             self.skipTest(f"no data/output/{pid}")
         with tempfile.TemporaryDirectory() as tmp:
             T = Path(tmp)
-            shutil.copytree(src, T / pid, ignore=lambda d, names: ["19_preview"] if Path(d) == src else [])
+            shutil.copytree(src, T / pid, ignore=lambda d, names: ["18_preview", "19_preview"] if Path(d) == src else [])
             before = {k: sha(T / pid / k.format(pid=pid)) for k in KEPT if (T / pid / k.format(pid=pid)).exists()}
             run = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "preview.py"), pid, "--no-pdf"], cwd=ROOT,
-                                 env={**os.environ, "LATEX_JATS_OUTPUT": str(T), "LATEX_JATS_OVERVIEW": str(T / "20_overview")}, capture_output=True, text=True, timeout=300)
+                                 env={**os.environ, "LATEX_JATS_OUTPUT": str(T), "LATEX_JATS_OVERVIEW": str(T / "19_overview")}, capture_output=True, text=True, timeout=300)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
-            out = T / pid / "19_preview"
+            out = T / pid / "18_preview"
             assets = out / "assets"
             for name in ("data.js", "pdf-data.js", "pdf-text.js", "search-core.js", "preview.js", "preview.css",
                          "vendor/mml-svg.js", "vendor/pdfjs-lib.js", "vendor/pdfjs-worker.js"):
@@ -422,8 +422,8 @@ class PreviewTest(unittest.TestCase):
                 self.assertEqual(sha(T / pid / k.format(pid=pid)), h, k)
             self.assertFalse((T / pid / "preview.html").exists())
             self.assertFalse((out / "article.pdf").exists())
-            self.assertIn(f"../{pid}/19_preview/index.html", (T / "20_overview" / "index.html").read_text(encoding="utf-8"))
-            self.assertIn('href="../../20_overview/index.html"', page)
+            self.assertIn(f"../{pid}/18_preview/index.html", (T / "19_overview" / "index.html").read_text(encoding="utf-8"))
+            self.assertIn('href="../../19_overview/index.html"', page)
 
     def test_present_papers(self):
         pids = present_papers()

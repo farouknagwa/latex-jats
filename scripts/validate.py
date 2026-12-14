@@ -14,7 +14,7 @@ must come back fixed, under checks that nothing changed but the markup:
 Then the whole article is validated again (at most 3 rounds). The final file
 is written to the paper folder only when both schemas accept it.
 
-Output: 13_validate/validation.json, data/output/<paper_id>/<paper_id>.xml
+Output: 12_validate/validation.json, data/output/<paper_id>/<paper_id>.xml
 """
 
 from __future__ import annotations

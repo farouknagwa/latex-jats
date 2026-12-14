@@ -1,4 +1,4 @@
-"""Stage 19 builds article.pdf by default; --no-pdf skips it; a failed PDF only warns.
+"""Stage 18 builds article.pdf by default; --no-pdf skips it; a failed PDF only warns.
 
 Pure tests (no TeX needed): build_pdf() swallows LaTeX errors, and DockerRequired
 stops the CLI (exit 5). The pipeline test needs Docker, so it is opt-in
@@ -32,12 +32,12 @@ def _copy_paper(tmp: Path) -> Path:
     if not (src / f"{PID}.xml").is_file():
         raise unittest.SkipTest(f"no data/output/{PID}")
     dest = tmp / PID
-    shutil.copytree(src, dest, ignore=lambda d, names: ["19_preview"] if Path(d) == src else [])
+    shutil.copytree(src, dest, ignore=lambda d, names: ["18_preview", "19_preview"] if Path(d) == src else [])
     return dest
 
 
 def _env(tmp: Path, **extra) -> dict:
-    return {**os.environ, "LATEX_JATS_OUTPUT": str(tmp), "LATEX_JATS_OVERVIEW": str(tmp / "20_overview"),
+    return {**os.environ, "LATEX_JATS_OUTPUT": str(tmp), "LATEX_JATS_OVERVIEW": str(tmp / "19_overview"),
             "LATEX_JATS_NO_MODEL": "1", **extra}
 
 
@@ -119,7 +119,7 @@ class PreviewCliTest(unittest.TestCase):
                 self.assertEqual(run.returncode, 5, run.stdout + run.stderr)
                 self.assertIn("FAILED:", run.stdout)
                 self.assertIn("Docker", run.stdout)
-                out = T / PID / "19_preview"
+                out = T / PID / "18_preview"
                 self.assertTrue((out / "index.html").is_file())
                 self.assertFalse((out / "article.pdf").exists())
                 self.assertTrue((out / "docker_pending.json").is_file())
@@ -132,7 +132,7 @@ class PreviewCliTest(unittest.TestCase):
             run = _run([str(ROOT / "scripts" / "preview.py"), PID, "--no-pdf"], _env(T, PANDOC=BROKEN_PANDOC))
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertNotIn("warning:", run.stdout)
-            out = T / PID / "19_preview"
+            out = T / PID / "18_preview"
             self.assertTrue((out / "index.html").is_file())
             self.assertFalse((out / "article.pdf").exists())
             self.assertFalse((out / "for_pandoc.xml").exists())
@@ -156,12 +156,12 @@ class PipelineStage19PdfTest(unittest.TestCase):
             before = xml.read_bytes()
             run = _run([str(ROOT / "scripts" / "pipeline.py"), PID, "--only", "preview", "--no-model"], _env(T))
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            pdf = dest / "19_preview" / "article.pdf"
+            pdf = dest / "18_preview" / "article.pdf"
             self.assertTrue(pdf.is_file(), run.stdout)
             self.assertEqual(pdf.read_bytes()[:4], b"%PDF")
             self.assertGreater(pdf.stat().st_size, 10_000)
-            self.assertFalse((dest / "19_preview" / "pandoc_pdf_error.txt").exists())
-            page = (dest / "19_preview" / "index.html").read_text(encoding="utf-8")
+            self.assertFalse((dest / "18_preview" / "pandoc_pdf_error.txt").exists())
+            page = (dest / "18_preview" / "index.html").read_text(encoding="utf-8")
             self.assertIn('href="article.pdf"', page)
             self.assertEqual(xml.read_bytes(), before)
 

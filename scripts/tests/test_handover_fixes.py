@@ -440,12 +440,12 @@ class PmcParserEntities(unittest.TestCase):
 class OverviewStale(TempPaper):
     def test_accepted_without_xml_shows_stale(self):
         import overview
-        (self.dir / "17_status").mkdir()
+        (self.dir / "16_status").mkdir()
         with mock.patch.object(overview, "OUTPUT_DIR", self.tmp), \
-                mock.patch.object(overview, "status_file", lambda pid: self.tmp / pid / "17_status" / "status.json"), \
+                mock.patch.object(overview, "status_file", lambda pid: self.tmp / pid / "16_status" / "status.json"), \
                 mock.patch("src.common.final_xml_sha256", lambda pid: None), \
                 mock.patch.object(overview, "summarize_logs", lambda pid, prices: ({}, 0.0, [])):
-            (self.dir / "17_status" / "status.json").write_text(json.dumps({"status": "ACCEPTED", "reasons": []}))
+            (self.dir / "16_status" / "status.json").write_text(json.dumps({"status": "ACCEPTED", "reasons": []}))
             row = overview.row(self.pid, {})
         self.assertEqual(row["status"], "STALE")
 

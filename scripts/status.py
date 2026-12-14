@@ -5,13 +5,13 @@
     python3 -B scripts/status.py 2609.38199v1 --stopped body   # pipeline stopped there
 
 ACCEPTED only when every gate holds:
-  * fidelity passed                       (14_fidelity/fidelity.json)
-  * schema valid                          (13_validate/validation.json)
+  * fidelity passed                       (13_fidelity/fidelity.json)
+  * schema valid                          (12_validate/validation.json)
   * PMC style: 0 errors that are not in pmc_style.ACCEPTED_ERRORS
   * every model call (each ask(), never collapsed by item name) succeeded, or
     its content was provably produced later (recorded in resolved_calls)
   * the pipeline did not stop early
-Anything missing counts as failed. Output: data/output/<id>/17_status/status.json
+Anything missing counts as failed. Output: data/output/<id>/16_status/status.json
 Exit 0 = ACCEPTED, 1 = QUARANTINED.
 """
 
@@ -380,12 +380,12 @@ def decide(pid: str, stopped: str | None = None) -> dict:
     ):
         reasons.append(f"budget cap reached: ${spent['usd']:.4f} of ${spent['cap_usd']:.2f} (cost_ledger.jsonl); "
                        "no more model calls for this paper")
-    # CHK-15: integrity summary from 14_fidelity/integrity_report.json
+    # CHK-15: integrity summary from 13_fidelity/integrity_report.json
     irep = load("fidelity", "integrity_report.json") or {}
     from src import integrity as integrity_mod  # noqa: PLC0415
     integrity_fields = integrity_mod.integrity_status_fields(irep) if irep else {
         "errors": 0, "warns": 0, "extras": 0, "order_deletions": 0,
-        "report": "14_fidelity/integrity_report.json",
+        "report": "13_fidelity/integrity_report.json",
     }
 
     warnings: list[str] = []
