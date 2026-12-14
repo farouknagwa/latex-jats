@@ -1375,7 +1375,11 @@ def consistency_problems(
         if mac is None:
             body = (h.prefix or "") + "\\" + (h.produces if h.produces != "new-level" else "@startsection") + (h.suffix or "")
             mac = Macro(h.name, h.nargs, h.default, body, h.source)
-        probe = f"\\{h.name}" + ("{ARGA}" if (h.nargs or h.title_arg) else "") + "{ZZTAIL}"
+        # every mandatory argument (\\topicx[3]{..}{..}{..} needs three groups to expand)
+        mand_h = max(0, (h.nargs or 0) - (1 if h.default is not None else 0))
+        if mand_h == 0 and (h.nargs or h.title_arg):
+            mand_h = 1
+        probe = f"\\{h.name}" + "".join("{ARG" + "ABCDEFGH"[i] + "}" for i in range(min(mand_h, 8))) + "{ZZTAIL}"
         got = expand_macros(probe, {**chain_table, h.name: mac}, max_rounds=8)
         claimed = h.produces if h.produces != "new-level" else "@startsection"
         if claimed != "new-level" and ("\\" + claimed) not in got and claimed not in STANDARD_HEADINGS:
@@ -1785,11 +1789,28 @@ def heading_field_problems(h: HeadingCommand, macros: list[MacroDef], sites: lis
                 probs.append(f"{lab}: fixed_title is empty but the expansion prints {title.strip()!r}")
         elif ws_norm(h.fixed_title) != ws_norm(title):
             probs.append(f"{lab}: fixed_title {h.fixed_title!r} != {title.strip()!r} in the expansion")
-    title_ph = "ARGA" if kind == "arg" else "ZZTITLE"
+    if kind == "arg":
+        title_ph = "ARGA"
+    elif kind == "other-arg" and 1 <= int(h.title_arg_n or 1) <= 8:
+        title_ph = "ARG" + "ABCDEFGH"[int(h.title_arg_n or 1) - 1]
+    else:
+        title_ph = "ZZTITLE"
+    opt_n = 1 if mac.default is not None else 0
+
+    def hash_ph(m: re.Match) -> str:
+        """#1 is the title (the prompt's rule); #k (k > 1) is the definition's argument k."""
+        k = int(m.group(1))
+        if k == 1:
+            return title_ph
+        idx = k - 1 - opt_n
+        return "ARG" + "ABCDEFGH"[idx] if 0 <= idx < min(mand, 8) else m.group(0)
 
     def model_side(text: str) -> str:
-        return ws_norm(expand_macros((text or "").replace("#1", title_ph), table, max_rounds=8))
+        return ws_norm(expand_macros(re.sub(r"#([1-9])", hash_ph, text or ""), table, max_rounds=8))
 
+    if re.search(r"ARG[A-H]|ZZ[A-Z]+", (h.prefix or "") + (h.suffix or "")):
+        probs.append(f"{lab}: prefix/suffix carry a probe placeholder; write #1 for the title and #k for "
+                     f"the definition's argument k (\\label{{#3}})")
     if model_side(h.prefix) != ws_norm(before):
         probs.append(f"{lab}: prefix {h.prefix!r} but the expansion has {before.strip()!r} before \\{cmd}")
     exp_suffix = after if tail_fed else _strip_tail(after)
