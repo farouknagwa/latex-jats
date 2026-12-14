@@ -45,6 +45,7 @@ FRONT_COMMANDS = (
 
 # Arguments of these commands are not reader-visible text.
 NON_TEXT_ARG_COMMANDS = {
+    "foreignlanguage", "selectlanguage",  # babel language name (R14); NON_TEXT_ARG_COUNT: 1 each
     "label", "footnoteref", "ref", "eqref", "autoref", "cref", "Cref", "pageref", "nameref", "vref", "labelcref",
     "includegraphics", "begin", "end", "vspace", "hspace", "usepackage",
     "documentclass", "bibitem", "input", "include", "newcommand", "renewcommand",
@@ -771,6 +772,7 @@ NON_TEXT_ARG_COUNT = {
     "addcontentsline": 3, "newenvironment": 3, "renewenvironment": 3, "rule": 2,
     "includepdf": 1, "href": 1, "resizebox": 2, "scalebox": 1, "raisebox": 1,
     "colorbox": 1, "parbox": 1, "makebox": 0, "framebox": 0,
+    "foreignlanguage": 1, "selectlanguage": 1,  # babel: the language name is not printed text (R14)
     "fontsize": 2, "cmidrule": 1, "specialrule": 3, "cline": 1, "addlinespace": 0, "arrayrulecolor": 1,
 }
 

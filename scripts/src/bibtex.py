@@ -68,6 +68,9 @@ def latex_to_text(value: str) -> str:
         lambda m: BIBLATEX_PUNCT[m.group(1)],
         s,
     )
+    # babel: \foreignlanguage{lang}{text} prints only text; \selectlanguage{lang} prints nothing (a language name must not leak into the title)
+    s = re.sub(r"\\foreignlanguage\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*\{", "{", s)
+    s = re.sub(r"\\selectlanguage\s*\{[^{}]*\}", "", s)
     s = re.sub(r"\\(emph|textit|textbf|textsc|textrm|textsf|texttt|mathrm|url|mbox|text)\s*\{", "{", s)
     # N-13: strip unknown control words outside $...$ only; unknown macros become a space
     # when both neighbours are word characters (never fuse tokens).

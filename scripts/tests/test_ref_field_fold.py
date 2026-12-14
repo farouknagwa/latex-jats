@@ -132,3 +132,21 @@ class NonLatinScripts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BabelLanguageCommands(unittest.TestCase):
+    """R14 (found by the simrefs simulation paper): \\foreignlanguage{russian}{...} in a .bib title
+    printed "russian" into the article-title."""
+
+    def test_foreignlanguage_prints_only_its_text(self):
+        from src.bibtex import latex_to_text
+        self.assertEqual(latex_to_text(r"\foreignlanguage{russian}{Байесовский вывод}"), "Байесовский вывод")
+        self.assertEqual(latex_to_text(r"A \foreignlanguage[variant=x]{german}{Studie} here"), "A Studie here")
+
+    def test_selectlanguage_prints_nothing(self):
+        from src.bibtex import latex_to_text
+        self.assertEqual(latex_to_text(r"\selectlanguage{english}Title").strip(), "Title")
+
+    def test_source_side_reading_drops_the_language_name_too(self):
+        from src.texutil import tex_text
+        self.assertEqual(tex_text(r"\foreignlanguage{russian}{Байесовский вывод}"), "Байесовский вывод")
