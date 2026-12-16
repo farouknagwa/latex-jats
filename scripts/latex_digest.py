@@ -27,7 +27,7 @@ from src.common import DEFAULT_MODEL, THINKING_LEVELS, need, read_json, rel, sta
 from src.config import thinking_for  # noqa: E402
 from src.stymacros import CTAN_SKIP, NAME_DENY, sty_macros as load_sty_macros  # noqa: E402
 from src.texutil import (  # noqa: E402
-    HEADING_COMMANDS, INTERNAL_RX, Macro, collect_macros, expand_macros, read_arg,
+    HEADING_COMMANDS, INTERNAL_RX, Macro, collect_environments, collect_macros, expand_macros, read_arg,
     VERBATIM_SPAN_RE, skip_ws, split_document, strip_comments,
 )
 
@@ -315,22 +315,9 @@ def wrapper_theorems(preamble: str, rows: list, direct: list[dict], sites: list 
 
 
 def code_environments(preamble: str) -> list[dict]:
-    out = []
-    for m in NEWENV.finditer(preamble):
-        i = m.end()
-        name, i = read_arg(preamble, i)
-        if not name or "#" in name:
-            continue
-        nargs, i = read_arg(preamble, i, optional=True)
-        default, i = read_arg(preamble, i, optional=True) if nargs else (None, i)
-        begin, i = read_arg(preamble, i)
-        end, i = read_arg(preamble, i)
-        if begin is None or end is None:
-            continue
-        simple = default is None and not DEFINING.search(begin + end)
-        out.append({"name": name.strip(), "nargs": int(nargs) if nargs and nargs.strip().isdigit() else 0,
-                    "begin": begin, "end": end, "source": preamble[m.start():i], "simple": simple, "by": "code"})
-    return out
+    """The \\newenvironment rows code reads (texutil.collect_environments: the one reader normalize and the
+    source readers share)."""
+    return collect_environments(preamble)
 
 
 def standard_preamble(theorems: list[dict]) -> str:

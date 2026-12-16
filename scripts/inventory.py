@@ -20,6 +20,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from src.common import rel, PROJECT_ROOT, need, stage_dir, write_json  # noqa: E402
 from src.latexfix import algorithms, includesvg, mhchem  # noqa: E402
+from src import typeset  # noqa: E402
 from src.stymacros import apply_sty_macros, sty_macros as load_sty_macros  # noqa: E402
 from src.texutil import (  # noqa: E402
     CITE_COMMANDS, HEADING_COMMANDS, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, expand_delim_macros, find_env, norm_tex, read_arg, scan_math,
@@ -285,6 +286,8 @@ def register_facts(paper_id: str) -> None:
         except (OSError, ValueError):
             digest = None
     facts.register_for_paper(paper_id, digest if isinstance(digest, dict) else None)
+    # the digest's macro rules decide which macros the source view expands (src/typeset.py)
+    typeset.register_digest(digest if isinstance(digest, dict) else None)
     from src import counters  # noqa: PLC0415  (known conditional values decide which branch is counted)
     counters.register_for_paper(paper_id, digest if isinstance(digest, dict) else None)
 
@@ -319,10 +322,16 @@ def build(paper_id: str) -> dict:
     bib = find_env(body, "thebibliography")
     cut, bib_end = (bib[0], bib[3]) if bib else (len(body), len(body))
     delim = gobble
-    head = expand_delim_macros(body[:cut], delim)
+    # the paper's own macros and environments that PRINT content (\myfig -> \includegraphics, an environment's
+    # "Proof sketch." and $\square$): the text as a typesetter prints it, expanded as normalize expands it
+    # (src/typeset.py; identity when the body calls none)
+    printing_macros, printing_envs = typeset.paper_table(flat)
+    head = typeset.printed_body(body[:cut], printing_macros, printing_envs, defs_text=flat)
+    head = expand_delim_macros(head, delim)
     head = apply_sty_macros(head, sty_acc)
     # an appendix after the bibliography is body text too (normalize keeps it)
-    tail = expand_delim_macros(body[bib_end:], delim) if bib_end < len(body) else ""
+    tail = typeset.printed_body(body[bib_end:], printing_macros, printing_envs, defs_text=flat) if bib_end < len(body) else ""
+    tail = expand_delim_macros(tail, delim) if tail else tail
     tail = apply_sty_macros(tail, sty_acc) if tail else tail
     # \includesvg counts as a graphic, as normalize writes it; per part, so `cut` and `bib_end` stay true
     head, tail = includesvg(head), includesvg(tail) if tail else tail

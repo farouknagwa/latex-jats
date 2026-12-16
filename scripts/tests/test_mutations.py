@@ -975,6 +975,71 @@ def m_truncate_footnote(root, rnd):
     return False
 
 
+_CURRENT = {"pid": None}  # the paper the loop is on: the two mutations below read its source for the macros it defines
+
+
+def _paper_flat() -> str:
+    pid = _CURRENT["pid"]
+    path = _out() / pid / "01_sources" / "main_flat.tex" if pid else None
+    return path.read_text(encoding="utf-8") if path is not None and path.is_file() else ""
+
+
+def m_drop_environment_text(root, rnd):
+    """A word the paper's own \\newenvironment prints (its begin code: "Proof sketch.") removed from the XML.
+    The call sites do not hold that word, only the definition does: the source reader must expand the
+    environment to know the XML lost it."""
+    from src import typeset  # noqa: PLC0415
+    from src.integrity import word_list  # noqa: PLC0415
+    from src.texutil import split_document, tex_words  # noqa: PLC0415
+    flat = _paper_flat()
+    if not flat:
+        return False
+    _macros, envs = typeset.paper_table(flat)
+    body = split_document(flat)[1]
+    cands = []
+    for e in envs:
+        if re.search(r"\\begin\s*\{" + re.escape(e["name"]) + r"\}", body):
+            ws = [w for w in word_list(" ".join(tex_words(typeset._clean(e.get("begin") or "")))) if len(w) > 2]
+            if ws:
+                cands.append((e["name"], ws))
+    if not cands:
+        return False
+    rnd.shuffle(cands)
+    for name, ws in cands:
+        target = ws[-1]
+        nodes = [(el, attr) for el in root.iter() if isinstance(el.tag, str) for attr in ("text", "tail")
+                 if getattr(el, attr) and re.search(r"(?<![A-Za-z])" + re.escape(target) + r"(?![A-Za-z])", getattr(el, attr), re.I)]
+        if nodes:
+            el, attr = rnd.choice(nodes)
+            setattr(el, attr, re.sub(r"(?<![A-Za-z])" + re.escape(target) + r"(?![A-Za-z])", "", getattr(el, attr), count=1, flags=re.I))
+            return f"removed '{target}', printed by the definition of environment {name}"
+    return False
+
+
+def m_drop_macro_graphic(root, rnd):
+    """An image that only a paper-defined macro's definition holds (\\myfig -> \\includegraphics) removed from the XML."""
+    from src import typeset  # noqa: PLC0415
+    from src.integrity import _GRAPHIC_CMD_RE, _stem_ext  # noqa: PLC0415
+    from src.texutil import split_document  # noqa: PLC0415
+    flat = _paper_flat()
+    if not flat:
+        return False
+    plain = [_stem_ext(m.group(2))[0] for m in _GRAPHIC_CMD_RE.finditer(split_document(flat)[1])]
+    full = [_stem_ext(m.group(2))[0] for m in _GRAPHIC_CMD_RE.finditer(split_document(typeset.printed_flat(flat))[1])]
+    from collections import Counter  # noqa: PLC0415
+    hidden = list((Counter(full) - Counter(plain)).elements())
+    if not hidden:
+        return False
+    XL_ = "{http://www.w3.org/1999/xlink}href"
+    stem = rnd.choice(hidden)
+    gs = [g for g in root.iter("{*}graphic") if g.get("specific-use") != "web" and _stem_ext(g.get(XL_) or "")[0] == stem]
+    if not gs:
+        return False
+    g = gs[0]
+    g.getparent().remove(g)
+    return f"removed the graphic {stem}, written only in a macro definition"
+
+
 CATCH_REPORT = ""
 EXPECTED_CATCHER = {
     "swap two sentences": "CHK-02 order / words",
@@ -1030,6 +1095,8 @@ EXPECTED_CATCHER = {
     "outer and panel caption swapped": "order (caption segments)",
     "panel caption removed": "words / order / float_units",
     "footnote truncated": "footnotes / words",
+    "environment-printed word removed": "words",
+    "macro-only graphic removed": "graphics / figures",
 }
 
 MUTS = [
@@ -1086,6 +1153,8 @@ MUTS = [
     ("panel captions swapped", m_swap_panel_captions),
     ("outer and panel caption swapped", m_swap_outer_and_panel_caption),
     ("panel caption removed", m_drop_panel_caption),
+    ("environment-printed word removed", m_drop_environment_text),
+    ("macro-only graphic removed", m_drop_macro_graphic),
 ]
 # the review-2.10 kinds pick their target at random among the candidates: 2 seeds each
 SEEDS_FOR = {name: 2 for name, _ in MUTS[20:]}
@@ -1178,6 +1247,7 @@ class MutationReleaseTest(unittest.TestCase):
         out = _out()
         summary = {name: {"n": 0, "caught": 0, "miss": []} for name, _ in MUTS}
         for pid in ACC:
+            _CURRENT["pid"] = pid
             base = etree.parse(
                 str(out / pid / f"{pid}.xml"),
                 etree.XMLParser(load_dtd=False, no_network=True, huge_tree=True),
@@ -1359,6 +1429,7 @@ class MutationOracleRegressionTest(unittest.TestCase):
         out = _out()
         tried = 0
         for pid in ACC:
+            _CURRENT["pid"] = pid
             base = etree.parse(
                 str(out / pid / f"{pid}.xml"),
                 etree.XMLParser(load_dtd=False, no_network=True, huge_tree=True),

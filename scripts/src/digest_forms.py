@@ -413,4 +413,6 @@ def register_for_paper(paper_id: str) -> dict | None:
     facts.register_for_paper(paper_id, digest)
     from src import counters  # the model's verified counter formats and conditional values; cleared without a valid counters.json
     counters.register_for_paper(paper_id, digest)
+    from src import typeset  # the digest's macro rules: which macros / environments the source readers expand
+    typeset.register_digest(digest)
     return digest

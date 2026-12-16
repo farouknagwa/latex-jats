@@ -40,8 +40,9 @@ from src import digest_forms, facts  # noqa: E402
 from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa: E402
 from src.latexfix import after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
+from src.typeset import apply_digest_macros, model_macro  # noqa: E402,F401 (model_macro: re-exported)
 from src.texutil import (  # noqa: E402
-    CITE_COMMANDS, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, expand_delim_macros, expand_macros, find_env,
+    CITE_COMMANDS, FLOAT_MACRO, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, env_is_simple, expand_delim_macros, expand_environments, expand_macros, find_env,
     mask_verbatim, read_arg, scan_math, skip_ws, split_document, strip_comments, substitute_args, tex_text,
 )
 
@@ -389,7 +390,6 @@ def expand_counter_macros(text: str, macros) -> str:
     return expand_macros(text, block) if block else text
 
 
-FLOAT_MACRO = re.compile(r"\\(?:label|cite[a-zA-Z]*|ref|eqref|autoref|cref|Cref)\s*[\[{]|\\begin\s*\{(?:figure|table|equation|align)")
 
 
 
@@ -627,41 +627,6 @@ def longtable_heads(body: str, drops: list) -> str:
                   fix, body, flags=re.S)
 
 
-def env_is_simple(env: dict) -> bool:
-    """Same gate as latex_digest.code_environments: a wrapper with no optional default whose
-    begin/end is not defining TeX. Schema-4 digest stores every model environment, including
-    description/thebibliography whose begin is \\list...\\let; expanding those leaves raw
-    \\list/\\endlist the walker cannot convert (1801.00862v3)."""
-    if env.get("simple") is False:
-        return False
-    if int(env.get("nargs") or 0) or env.get("default") not in (None, ""):
-        return False
-    return not LOCAL_DEFINING.search((env.get("begin") or "") + (env.get("end") or ""))
-
-
-def expand_environments(body: str, envs: list[dict]) -> str:
-    """\\begin{name}{args}...\\end{name} of simple \\newenvironment -> its begin/end code."""
-    for env in envs:
-        if not env_is_simple(env):
-            continue
-        name = env["name"]
-        pat = re.compile(r"\\begin\s*\{" + re.escape(name) + r"\}")
-        out, pos = [], 0
-        for m in pat.finditer(body):
-            if m.start() < pos:
-                continue
-            i, args = m.end(), []
-            for _ in range(int(env.get("nargs", 0))):
-                arg, i = read_arg(body, i)
-                args.append(arg or "")
-            begin = substitute_args(env.get("begin", ""), args)
-            out.append(body[pos:m.start()] + "{" + begin)
-            pos = i
-        out.append(body[pos:])
-        body = re.sub(r"\\end\s*\{" + re.escape(name) + r"\}", lambda _m: env.get("end", "") + "}", "".join(out))
-    return body
-
-
 def apply_edits(body: str, edits: list[tuple[int, int, str]]) -> str:
     """Apply (start, end, replacement) edits; an edit inside another one (e.g. a \\providecommand
     inside an inlined .bbl's thebibliography) is dropped, so the outer region is removed whole."""
@@ -807,12 +772,6 @@ def leftover_macro_problems(mac: dict, texts: list[str], token_items: dict) -> l
     return problems
 
 
-def model_macro(row: dict) -> Macro:
-    """A 03_latex_digest model_macros row as a Macro. An empty optional default ([] in
-    \\newcommand\\x[1][]{..}) stays "" (an optional argument); only a missing one is None."""
-    return Macro(row["name"], int(row["nargs"]), row.get("default"), row["body"], row["source"])
-
-
 def wrap_document(content: str, preamble: str = "") -> str:
     """A pandoc input document around normalized LaTeX. The content is placed, not substituted
     into a template: a "{}" in the preamble (\\newtheorem{x}{}) must not receive it."""
@@ -839,27 +798,7 @@ def main() -> int:
     # 03_latex_digest: drop definition-making macros, add the model's standard rewrites
     mac = read_json(need(stage_dir(pid, "latex_digest", create=False) / "latex_digest.json", "latex_digest"))
     digest_forms.register_for_paper(pid)  # texutil: the document's own code environments are verbatim
-    for name in mac.get("complex_macros", []):
-        macros.pop(name, None)
-    for m in mac.get("model_macros", []):
-        macros[m["name"]] = model_macro(m)
-    not_expanded_names = {
-        (x.get("name") if isinstance(x, dict) else x)
-        for x in (mac.get("not_expanded") or [])
-    }
-    for m in mac.get("macro_table") or []:
-        name = m.get("name")
-        if not name or name in not_expanded_names:
-            continue
-        if name not in (mac.get("not_readable_by_code") or []):
-            continue
-        body_txt = m.get("body") or ""
-        src = m.get("source") or ""
-        if body_txt and body_txt not in src:
-            continue
-        macros[name] = Macro(name, int(m.get("nargs") or 0), m.get("default"), body_txt, src)
-    for name in not_expanded_names:
-        macros.pop(name, None)
+    apply_digest_macros(macros, mac)  # complex ones out, the model's rewrites in, what the digest set aside out (src/typeset.py: the source readers use it too)
 
     # --- cut regions (positions are offsets in `body`) -------------------------
     edits: list[tuple[int, int, str]] = []

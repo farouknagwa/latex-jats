@@ -515,6 +515,89 @@ def expand_macros(text: str, macros: dict[str, Macro], max_rounds: int = 12) -> 
     return text
 
 
+# A macro body (or environment code) that holds one of these is not formatting: it brings a float, an
+# equation, a label, a citation or a reference into the text. normalize expands such macros before its math,
+# citation and label scans (expand_float_macros); the source readers expand them for the same reason.
+FLOAT_MACRO = re.compile(r"\\(?:label|cite[a-zA-Z]*|ref|eqref|autoref|cref|Cref)\s*[\[{]|\\begin\s*\{(?:figure|table|equation|align)")
+
+
+# ---------------------------------------------------------------------------
+# Environments (\newenvironment): shared by the digest, normalize and the source readers
+# ---------------------------------------------------------------------------
+
+NEWENV = re.compile(r"\\(newenvironment|renewenvironment)\*?\s*")
+_DEFINING_CODE = re.compile(
+    r"\\(newtheorem|newaliascnt|aliascntresetthe|newenvironment|renewenvironment|newcommand|"
+    r"renewcommand|def|gdef|edef|csname|expandafter|let|newcounter|declaretheorem)(?![A-Za-z])")
+
+
+def scan_environments(text: str) -> list[tuple[dict, int, int]]:
+    """(row, start, end) of every \\newenvironment / \\renewenvironment in text. The row is what
+    latex_digest stores for an environment: name, nargs, begin, end, source, simple ("simple": no
+    optional default and no defining TeX in the begin/end code, so the begin/end code can be put in
+    place of \\begin / \\end), by="code". A definition in verbatim or a \\verb is not one."""
+    out = []
+    verb_spans = [m.span() for m in verbatim_span_re().finditer(text)] if "\\" in text else []
+    for m in NEWENV.finditer(text):
+        if any(a <= m.start() < b for a, b in verb_spans):
+            continue
+        i = m.end()
+        name, i = read_arg(text, i)
+        if not name or "#" in name:
+            continue
+        nargs, i = read_arg(text, i, optional=True)
+        default, i = read_arg(text, i, optional=True) if nargs else (None, i)
+        begin, i = read_arg(text, i)
+        end, i = read_arg(text, i)
+        if begin is None or end is None:
+            continue
+        simple = default is None and not _DEFINING_CODE.search(begin + end)
+        out.append(({"name": name.strip(), "nargs": int(nargs) if nargs and nargs.strip().isdigit() else 0,
+                     "begin": begin, "end": end, "source": text[m.start():i], "simple": simple, "by": "code"},
+                    m.start(), i))
+    return out
+
+
+def collect_environments(text: str) -> list[dict]:
+    """The \\newenvironment / \\renewenvironment definitions of text (see scan_environments)."""
+    return [row for row, _s, _e in scan_environments(text)]
+
+
+def env_is_simple(env: dict) -> bool:
+    """Same gate as collect_environments: a wrapper with no optional default whose begin/end is not
+    defining TeX. Schema-4 digest stores every model environment, including description/thebibliography
+    whose begin is \\list...\\let; expanding those leaves raw \\list/\\endlist the walker cannot
+    convert (1801.00862v3)."""
+    if env.get("simple") is False:
+        return False
+    if int(env.get("nargs") or 0) or env.get("default") not in (None, ""):
+        return False
+    return not LOCAL_DEFINING.search((env.get("begin") or "") + (env.get("end") or ""))
+
+
+def expand_environments(body: str, envs: list[dict]) -> str:
+    """\\begin{name}{args}...\\end{name} of simple \\newenvironment -> its begin/end code."""
+    for env in envs:
+        if not env_is_simple(env):
+            continue
+        name = env["name"]
+        pat = re.compile(r"\\begin\s*\{" + re.escape(name) + r"\}")
+        out, pos = [], 0
+        for m in pat.finditer(body):
+            if m.start() < pos:
+                continue
+            i, args = m.end(), []
+            for _ in range(int(env.get("nargs", 0))):
+                arg, i = read_arg(body, i)
+                args.append(arg or "")
+            begin = substitute_args(env.get("begin", ""), args)
+            out.append(body[pos:m.start()] + "{" + begin)
+            pos = i
+        out.append(body[pos:])
+        body = re.sub(r"\\end\s*\{" + re.escape(name) + r"\}", lambda _m: env.get("end", "") + "}", "".join(out))
+    return body
+
+
 PARAM_RE = re.compile(r"#([1-9])")
 CONTROL_WORD_END = re.compile(r"\\[A-Za-z@]+$")
 

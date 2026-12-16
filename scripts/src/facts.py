@@ -133,6 +133,11 @@ def has_facts() -> bool:
     return bool(_ROWS)
 
 
+def version() -> int:
+    """Changes every time the registry is set: a cache keyed on it never outlives the rows it was made from."""
+    return _VERSION
+
+
 def _cache_clear() -> None:
     _names_cached.cache_clear()
     _frozen_cached.cache_clear()
