@@ -112,6 +112,33 @@ replaces direct use of CITE_COMMANDS, REF_COMMANDS, FRONT_COMMANDS, VERB_ENV_NAM
 float sets, GRAPHIC_CMD, LAYOUT, NON_TEXT_ARG_COMMANDS in normalize, references, front, body, jats_walk,
 latexfix, integrity, fidelity. front.py sends every `front` command to the front model (complete input).
 
+### Phase 3 v1 status (2026-12-16, code done, no paid call made)
+
+`scripts/digest_facts.py` (pipeline sub-step `facts`, right after `latex_digest`, output `03_latex_digest/facts.json`),
+prompt `prompts/latex_digest/facts/core.md` (a sub-folder, so call A's prompt text and its logged replays are untouched),
+`src/facts.py` (registry + accessors, registered by `digest_forms.register_for_paper`).
+
+- Schema: `RoleRow` (name, what, role, origin, package, cite_form/key_arg, ref_form/label_arg, part/content_arg,
+  float_kind/parent/counter/printed_name, numbering, base, file_arg, text, note), `DigestFacts{roles}`. `counters`,
+  `conditionals`, `cite_style`, `ref_names`, `printed_text` stay phase 4/5.
+- Asked: every command called outside math in the body AND at the top level of the preamble (front matter is written
+  there: `\emailAdd`, `\abstract`), every environment of the body, minus the digest's heading/non-heading commands and
+  theorem environments; per name the call count, two example calls, and the local definition. One call per 120 names.
+- Checks: every name once, none else; origin local/package/class against definitions and loaded packages; citation
+  `key_arg` group = bibliography keys in >= 1 call (converse: advice only); reference `label_arg` = `\label` keys;
+  front/caption `content_arg` and graphic `file_arg` within the calls (graphic file resolves); float/proof/verbatim/list
+  environments only; fixed_text in the local definition. Fix rounds = `ask()` attempts (3, thinking escalates as
+  configured); a row still failing is dropped (`dropped`), its consumer keeps the static tables.
+- Consumers (static tables stay, model rows only add; `facts: <name> model=<role> static=<role>` on disagreement):
+  `normalize` (CITE/REF/FRONT_ARG regexes; a model cite/ref command renders as the standard command its `cite_form` /
+  `ref_form` stands for), `references`, `inventory` (rebuilt by the facts stage when cite commands were added),
+  `integrity.source_xref_targets`, `front` (every `front` command to the front model, read up to its `content_arg`),
+  `stymacros` (deny names with a model role), `texutil.tex_text` (cite keys/ref labels are not words),
+  `jats_walk._scope_kind` (float kind). Only `key_arg == 1` / `label_arg == 1` commands are merged into the regexes;
+  other positions are stored and verified, not yet read.
+- Not switched (stored only): back_block, math, verbatim, list, graphic, drawing, bibliography, generated_list,
+  fixed_text, proof, math_display, caption, subfloat, formatting, no_print, text, other.
+
 ## 3. Phase 4 — counters and conditionals
 
 ```text

@@ -58,6 +58,13 @@ FIELDS = (
 )
 PERSON_FIELDS = {"surname", "given-names", "suffix", "prefix"}
 CITE_RE = re.compile(r"\\(" + "|".join(CITE_COMMANDS) + r")\*?\s*(?:\[[^\]]*\]\s*)*\{([^}]*)\}")
+CITE_TEMPLATE = r"\\(@NAMES@)\*?\s*(?:\[[^\]]*\]\s*)*\{([^}]*)\}"
+
+
+def cite_re():
+    """CITE_RE for this paper: the static cite commands plus the verified model ones (src/facts.py)."""
+    from src import facts
+    return facts.compile_names(CITE_TEMPLATE, facts.cite_commands())
 
 
 class Segment(BaseModel):
@@ -160,7 +167,7 @@ def plain_texts(items: list[dict]) -> list[str]:
     from src.bibtex import strip_tex_residue
     parts = []
     for n, item in enumerate(items):
-        latex = CITE_RE.sub(lambda m: " ".join(f"XJATSREFKEY{k.strip()}XEND" for k in m.group(2).split(",")), item["latex"])
+        latex = cite_re().sub(lambda m: " ".join(f"XJATSREFKEY{k.strip()}XEND" for k in m.group(2).split(",")), item["latex"])
         latex = re.sub(r"\\newblock\b", " ", latex)
         latex = tight_href(latex)
         parts.append(f"XJATSBIBSEP{n:04d}\n\n{latex}\n\n")
@@ -318,7 +325,7 @@ def structured_refs(pid: str, flat: str, style: CiteStyle | None = None) -> list
         style = detect_cite_style(flat, files if files.is_dir() else None, [])
     _, body, _ = split_document(flat)
     cited = []
-    for m in CITE_RE.finditer(body):
+    for m in cite_re().finditer(body):
         for k in m.group(2).split(","):
             k = k.strip()
             if k and k not in cited:

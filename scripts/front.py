@@ -30,7 +30,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json  # noqa: E402
-from src import digest_forms  # noqa: E402
+from src import digest_forms, facts  # noqa: E402
 from src.texutil import FRONT_COMMANDS, match_brace, printed_emails, read_arg, split_document, tex_text, tex_words, words, drop_dead_code  # noqa: E402
 from src.integrity import classify_unused, source_captions  # noqa: E402
 
@@ -39,6 +39,13 @@ from src.affparts import AFF_PARTS, misfiled_reason, placement_advice  # noqa: E
 STEP = "front"
 DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
 FRONT_RE = re.compile(r"\\(" + "|".join(FRONT_COMMANDS) + r")\*?(?![A-Za-z])")
+FRONT_TEMPLATE = r"\\(@NAMES@)\*?(?![A-Za-z])"
+
+
+def front_re():
+    """FRONT_RE for this paper: the static front commands plus every command the model gave role `front`
+    (src/facts.py), so each of them reaches the front model."""
+    return facts.compile_names(FRONT_TEMPLATE, facts.front_commands())
 
 
 class Author(BaseModel):
@@ -287,13 +294,20 @@ def front_source(flat: str, structure: dict, keep_nested: bool = False,
         region = apply_held_marking(region, notes)
     commands = []
     cursor = 0
-    for m in FRONT_RE.finditer(preamble):
+    for m in front_re().finditer(preamble):
         if not keep_nested and m.start() < cursor:
             continue
         i = m.end()
         opt, i = read_arg(preamble, i, optional=True)
         arg, j = read_arg(preamble, i)
         if arg is not None:
+            n_args = facts.front_content_arg(m.group(1))  # 1 for every static command; a model command may have its text later
+            for _ in range(n_args - 1):
+                _opt, i = read_arg(preamble, j, optional=True)
+                nxt, k = read_arg(preamble, i)
+                if nxt is None:
+                    break
+                j = k
             commands.append(preamble[m.start():j])
             cursor = max(cursor, j)
     return {"region": region, "region_end": end, "preamble_commands": commands,

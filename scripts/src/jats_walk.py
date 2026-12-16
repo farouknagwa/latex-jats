@@ -146,9 +146,13 @@ _MATH_BASES = {e.rstrip("*") for e in MATH_ENVS} | {"subequations"}
 
 
 def _scope_kind(stack: list[list], thm_set: set[str]) -> str | None:
+    from src import facts  # the model's verified float kind (scheme, suppfigure, ...); none without facts.json
     for env, cap_kind in reversed(stack):
         if cap_kind:
             return cap_kind
+        model_kind = facts.walk_kind(env) if env else None
+        if model_kind:
+            return model_kind
         low = env.lower()
         base = env.rstrip("*")
         if "table" in low:

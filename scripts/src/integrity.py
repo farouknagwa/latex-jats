@@ -762,6 +762,11 @@ def s3_tex_logos(flat: str) -> Counter:
     return bag
 
 
+def _facts_deny() -> frozenset[str]:
+    from src import facts  # noqa: PLC0415
+    return facts.known_names("citation", "reference", "front")
+
+
 def s4_accepted_sty_macro_words(flat: str, files_dir: Path | None) -> Counter:
     """S-4: literal printed text of ACCEPTED local .sty macros only (stymacros path)."""
     from src.stymacros import sty_macros, NAME_DENY, BODY_FORBIDDEN, ALLOWED_KINDS
@@ -770,7 +775,7 @@ def s4_accepted_sty_macro_words(flat: str, files_dir: Path | None) -> Counter:
     accepted, _report = sty_macros(flat or "", files_dir)
     bag: Counter = Counter()
     for name, mac in (accepted or {}).items():
-        if name in NAME_DENY:
+        if name in NAME_DENY or name in _facts_deny():
             continue
         body = getattr(mac, "body", "") or ""
         if BODY_FORBIDDEN.search(body):
@@ -2746,6 +2751,16 @@ def _xml_ack_words(root) -> list[str]:
 
 
 _REF_CMD_RE = re.compile(r"\\(?:eq|auto|c|C|page|name|v)?ref\*?(?![A-Za-z])\s*(?=\{)")
+_REF_CMD_TEMPLATE = r"\\(?:(?:eq|auto|c|C|page|name|v)?ref|@NAMES@)\*?(?![A-Za-z])\s*(?=\{)"
+
+
+def _ref_cmd_re():
+    """_REF_CMD_RE plus the reference commands the model found for this paper (src/facts.py); the same
+    object, and so the same matches, when there are none."""
+    from src import facts  # noqa: PLC0415
+    from src.texutil import REF_COMMANDS  # noqa: PLC0415
+    extra = tuple(n for n in facts.ref_commands() if n not in REF_COMMANDS and not _REF_CMD_RE.match("\\" + n + "{"))
+    return facts.compile_names(_REF_CMD_TEMPLATE, extra) if extra else _REF_CMD_RE
 
 
 def _xref_token(target_id: str) -> str:
@@ -2757,16 +2772,17 @@ def source_xref_targets(tex: str, xref_ids: dict) -> list[tuple[int, int, list[s
 
     xref_ids = {"cite": {bib key: ref id}, "label": {\\label key: element id}}; keys with no
     target (an unknown key, a \\nocite) give no id. Commands inside math are the caller's to skip."""
-    from src.texutil import CITE_COMMANDS, read_arg  # noqa: PLC0415
-    cite_re = re.compile(r"\\(" + "|".join(CITE_COMMANDS) + r")\*?(?![A-Za-z])")
+    from src import facts  # noqa: PLC0415
+    from src.texutil import read_arg  # noqa: PLC0415
+    cite_re = facts.compile_names(r"\\(@NAMES@)\*?(?![A-Za-z])", facts.cite_commands())  # static + the model's
     cites = (xref_ids or {}).get("cite") or {}
     labels = (xref_ids or {}).get("label") or {}
-    found = [(m.start(), "c", m) for m in cite_re.finditer(tex)] + [(m.start(), "r", m) for m in _REF_CMD_RE.finditer(tex)]
+    found = [(m.start(), "c", m) for m in cite_re.finditer(tex)] + [(m.start(), "r", m) for m in _ref_cmd_re().finditer(tex)]
     out = []
     for _, kind, m in sorted(found, key=lambda x: x[0]):
         i = m.end()
         if kind == "c":
-            if m.group(1) == "nocite":
+            if facts.cite_equivalent(m.group(1)) == "nocite":
                 continue
             while True:
                 opt, j = read_arg(tex, i, optional=True)
