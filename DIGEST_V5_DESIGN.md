@@ -35,6 +35,21 @@ and become cross-checks. See REVIEW_2026-12-14.md §3–§5 for the evidence.
 
 `form` is model text, so code checks that `\<form>` occurs in the verbatim `source` before using it.
 
+### Phase 2 status (2026-12-16, code done, $0, no schema change)
+
+`scripts/src/digest_forms.py` reads the rows (verified: `\<form>` and every name occur in the row's verbatim `source`,
+names match `[A-Za-z@]+\*?`, values come from parsing the source, never from the model's summary text) and the consumers use it:
+
+| Fact | Consumer |
+|---|---|
+| `\newlist` | `latexfix.item_labels(text, custom_lists)`: the env is renamed to its base list in normalize (pandoc reads a real list) |
+| `lstnewenvironment`, `DefineVerbatimEnvironment`, `newminted`, `newtcblisting` | `texutil` per-process registry (`set_extra_verbatim_envs`, set once per stage by `digest_forms.register_for_paper`): `strip_comments`, `mask_verbatim`, `collect_macros`, normalize leftover check. **Not** the `sources` stage: it flattens (and strips comments) before the digest exists, so a `%` inside a custom code env is still lost there |
+| `DeclareFloatingEnvironment`, `newfloat`, `DeclareCaptionType` | `float_counters.source_counters(flat, custom)` (own counter), `links.split_custom_floats` (own label "Supplementary Figure 1", out of the figure counter, xrefs and hand-typed mentions), integrity float regexes + label-word excuse, fidelity `figures`. `within` set on such a counter: not numbered (`custom_unsure`), no label |
+| `theorems[].within` | `jats_walk`: any heading level (section..subparagraph) or another theorem counter; any other counter is a walker problem |
+| `non_heading_commands` `generated_list` | `layout.layout_only` registry + `structure.other_markers`; accepted only when the source mentions a list generator (N4) |
+| `unresolved` | `16_status/status.json` `notes` (information, no verdict) |
+| macro `meaning` | `body_raw` payload line `MACRO \x (digest's note, a hint only)` for raw nodes that use the macro |
+
 ## 2. Phase 3 — new `facts` call (schema v5)
 
 A separate call (`item = "facts"`), same base payload as call A (whole paper + local files + census), schema

@@ -686,7 +686,7 @@ def decide_raw(pid: str, raw: list[dict], ctx: Context, model: str, thinking: st
 
         payload = "Raw LaTeX nodes pandoc could not read (key, block/inline, LaTeX, surrounding text):\n\n" + "\n\n".join(
             f"[{r['key']}] {r['kind']}\nLATEX: {r['text']}\n"
-            + macro_note_lines(r["text"], ctx.macro_notes)
+            + macro_note_lines(r["text"], getattr(ctx, "macro_notes", None))
             + f"BEFORE: …{r.get('before', '')}\nAFTER: {r.get('after', '')}…"
             for r in batch
         )
