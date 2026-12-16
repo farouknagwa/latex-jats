@@ -238,6 +238,10 @@ class WalkResult:
     dropped_layout: list[str] = field(default_factory=list)
 
 
+# a theorem counter "within" one of these restarts at a heading of this level or shallower
+THM_WITHIN_LEVEL = {"chapter": 1, "section": 1, "subsection": 2, "subsubsection": 3, "paragraph": 4, "subparagraph": 5}
+
+
 class Walker:
     def __init__(self, ctx: Context, result: WalkResult | None = None, id_prefix: str = ""):
         self.ctx = ctx
@@ -251,6 +255,8 @@ class Walker:
         self.thm_count = 0                 # statement ids
         self.counters: dict = {}           # theorem counter -> value
         self.top_label = ""                # printed label of the current level-1 section (for [section] numbering)
+        self.sec_labels: dict[int, str] = {}  # heading level -> printed label of the section open at that level
+        self.thm_last: dict[str, str] = {}    # theorem counter -> number printed last (prefix of [theorem]-numbered ones)
         self._context_text = ""
         self._label_token: dict[str, str] = {}
 
@@ -491,9 +497,11 @@ class Walker:
                 close_to(level)
                 if level == 1:
                     self.top_label = info.get("label", "")
-                    for t in self.ctx.theorems.values():  # \newtheorem{x}{X}[section] restarts here
-                        if t.get("within") in ("section", "chapter"):
-                            self.counters[t["counter"]] = 0
+                self.sec_labels = {k: v for k, v in self.sec_labels.items() if k < level}
+                self.sec_labels[level] = info.get("label", "")
+                for t in self.ctx.theorems.values():  # \newtheorem{x}{X}[section] restarts here, [subsection] one level down
+                    if THM_WITHIN_LEVEL.get(t.get("within") or "", 0) >= level:  # 0: not within a heading
+                        self.counters[t.get("counter") or t.get("env") or ""] = 0
                 self.sec_count += 1
                 sec_id = f"{self.prefix}sec{self.sec_count}"
                 role = info.get("role", "section")
@@ -652,6 +660,25 @@ class Walker:
         return ""
 
     # ------------------------------------------------------------- statements
+    def _thm_prefix(self, env: str, within: str | None) -> str:
+        """Number prefix of a theorem counted within another counter (digest theorems[].within): the printed
+        label of the open section / subsection / subsubsection, or the number the owning theorem counter
+        printed last (0 before its first). "" when it has no prefix (or the heading has no number).
+        Any other counter (equation, figure, page, ...) is not tracked here: a loud problem, not a guess."""
+        within = (within or "").strip()
+        if not within:
+            return ""
+        if within in THM_WITHIN_LEVEL:
+            level = THM_WITHIN_LEVEL[within]
+            return self.top_label if level == 1 else self.sec_labels.get(level, "")
+        owner = next((x for x in self.ctx.theorems.values()
+                      if (x.get("counter") or x.get("env")) == within and x.get("numbered", True)), None)
+        if owner is not None:
+            return self.thm_last.get(within, "0")
+        self.r.problems.append(f"theorem {env} is numbered within counter {within!r}, which the walker does not track: "
+                               f"its numbers are not guessed")
+        return ""
+
     def _statement(self, env: str | None, inner: list) -> str:
         """Theorem-like environment (pandoc Div with the env class) -> <statement>.
 
@@ -677,8 +704,13 @@ class Walker:
                 number = str(self.counters[counter])
                 # \newtheorem{teo}[definition]{Theorem}: a sharer prints the owner's [section] prefix
                 within = t.get("within") or (self.ctx.theorems.get(counter) or {}).get("within")
-                if within in ("section", "chapter") and self.top_label:
-                    number = f"{self.top_label}.{number}"
+                prefix = self._thm_prefix(env, within)
+                if prefix:
+                    number = f"{prefix}.{number}"
+                self.thm_last[counter] = number
+                for other in self.ctx.theorems.values():  # \newtheorem{lemma}{Lemma}[theorem] restarts when theorem steps
+                    if other.get("within") == counter and (other.get("counter") or other.get("env")) != counter:
+                        self.counters[other.get("counter") or other.get("env") or ""] = 0
             name = t.get("printed_name", env)
             label_text = esc(name) + (f" {number}" if number else "")
             label_text = re.sub(r"\\ref\s*\{([^}]*)\}", lambda m: f"\x00REF:{m.group(1)}:labelref\x00", label_text)  # <label> takes no <xref>: number only
@@ -1515,11 +1547,9 @@ class Walker:
         if re.fullmatch(r"\\arabic\{" + re.escape(name) + r"\}", fmt):
             self._thm_set_within(name, "")
             return
-        if re.fullmatch(
-            r"(?:\\(?:arabic\{section\}|thesection))\.\\arabic\{" + re.escape(name) + r"\}",
-            fmt,
-        ):
-            self._thm_set_within(name, "section")
+        m = re.fullmatch(r"(?:\\arabic\{(\w+)\}|\\the(\w+))\.\\arabic\{" + re.escape(name) + r"\}", fmt)
+        if m and (m.group(1) or m.group(2)) in THM_WITHIN_LEVEL:  # \arabic{subsection}.\arabic{thm}, \thesection.\arabic{thm}
+            self._thm_set_within(name, m.group(1) or m.group(2))
             return
         self.r.problems.append(
             f"unknown \\the{name} format {fmt!r}: theorem numbers are not guessed"
