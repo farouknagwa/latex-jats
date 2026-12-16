@@ -34,6 +34,9 @@ PAPERS = {
     # author-heading test variant of 1406 (data/input has its own tar+pdf), counted from its XML 2026-12-08
     # (200 from 1406 + the injected \\tag{ProbeA} display)
     "1406.2661v1_authorheads": {"math": 201, "fig": 11, "table": 2},
+    # simulation papers (review 2026-12-14, data/input/<id>.tar.gz + .pdf), counted from their XML 2026-12-16
+    "2610.35187v1_simrefs": {"math": 507, "fig": 2, "table": 3},
+    "1406.2661v1_simfacts": {"math": 201, "fig": 10, "table": 2},
 }
 KEPT = ["{pid}.xml", "13_fidelity/fidelity.json", "14_pmc_style/pmc_style.json"]
 
