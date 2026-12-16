@@ -556,6 +556,12 @@ def register_for_paper(paper_id: str, digest: dict | None) -> dict | None:
     except OSError:
         flat_sha = None
     data, why = load_valid(paper_id, digest, flat_sha)
+    try:  # a class file shipped in the archive is the class the PDF used (float_counters._class_file_text)
+        from src import float_counters
+        from src.common import stage_dir as _sd
+        float_counters.set_class_dir(_sd(paper_id, "sources", create=False) / "files")
+    except Exception:  # noqa: BLE001
+        pass
     from src import title_marks  # the PDF is the evidence for the title-note mark (float_counters.footnote_label_plan)
     if data is None:
         if why not in ("no counters.json", "no latex_digest.json"):

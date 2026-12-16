@@ -692,12 +692,30 @@ def _thefloat_plan_source(flat: str, kind: str, region: str | None = None):
     return fmt
 
 
+_CLASS_DIR = None  # the paper's own archive folder (01_sources/files): a .cls shipped with the paper is THE class
+
+
+def set_class_dir(path) -> None:
+    """Register (or clear with None) the folder of the paper's archive. A class file the archive ships
+    (quantumarticle.cls beside the .tex) is the class the PDF was typeset with; the host's TeX tree only
+    stands in when the archive has none."""
+    global _CLASS_DIR
+    _CLASS_DIR = path
+
+
 def _class_file_text(documentclass: str) -> str | None:
-    """Contents of `{documentclass}.cls`, or of a path the source named, or None."""
+    """Contents of `{documentclass}.cls` (the archive's own file first), or of a path the source named, or None."""
     import shutil
     import subprocess
     from pathlib import Path as _P
     name = (documentclass or "article").strip()
+    if _CLASS_DIR is not None and "/" not in name and not name.endswith(".cls"):
+        try:
+            own = sorted(_P(_CLASS_DIR).rglob(f"{name}.cls"))
+        except OSError:
+            own = []
+        if own:
+            return own[0].read_text(encoding="utf-8", errors="replace")
     if "/" in name or name.endswith(".cls"):
         path = _P(name)
     else:

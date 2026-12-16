@@ -452,3 +452,15 @@ class CompiledInDocker(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_archive_class_file_beats_the_host_tree(tmp_path):
+    from src import float_counters
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "myclass.cls").write_text("% archive class\n\\ProvidesClass{myclass}\n", encoding="utf-8")
+    try:
+        float_counters.set_class_dir(tmp_path)
+        assert "archive class" in float_counters._class_file_text("myclass")
+        assert float_counters._class_file_text("surely-not-a-real-class-xyz") is None
+    finally:
+        float_counters.set_class_dir(None)
