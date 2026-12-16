@@ -685,6 +685,11 @@ def build(pid: str) -> str:
     title_fn_labels = []
     try:
         flat_tex = (stage_dir(pid, "sources", create=False) / "main_flat.tex").read_text(encoding="utf-8")
+        from src import counters as counters_registry  # noqa: PLC0415
+        import json  # noqa: PLC0415
+        digest_path = stage_dir(pid, "latex_digest", create=False) / "latex_digest.json"
+        digest = json.loads(digest_path.read_text(encoding="utf-8")) if digest_path.exists() else None
+        counters_registry.register_for_paper(pid, digest)   # the verified `footnote` rows, when counters.json has them
         title_fn_labels = list(footnote_label_plan(flat_tex).title_labels)
     except Exception as error:  # noqa: BLE001  (the notes are still written, with no invented mark)
         print(f"WARNING: footnote label plan failed ({type(error).__name__}: {error}); "

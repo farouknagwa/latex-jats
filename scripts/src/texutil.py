@@ -1244,10 +1244,24 @@ COMMENT_ENV_RE = re.compile(r"\\begin\s*\{comment\}.*?\\end\s*\{comment\}", re.S
 PSFRAG_RE = re.compile(r"\\psfrag\*?\s*\{(?:[^{}]|\{[^{}]*\})*\}(?:\s*\[[^\]]*\]){0,4}\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}")
 
 
+def live_text(text: str, drops: list | None = None) -> str:
+    r"""The text LaTeX typesets: what every stage reads the source through. \iffalse and comment
+    environments are dead (drop_dead_code), and so is the branch a conditional with a VERIFIED value
+    does not select (src/conditionals.py, values from the digest's counters.json: \newif switches, class
+    options, toggles, comment environments, \ifdefined). With no known conditional this is exactly
+    drop_dead_code, byte for byte."""
+    return drop_dead_code(text, drops)
+
+
 def drop_dead_code(text: str, drops: list | None = None) -> str:
     r"""Text LaTeX never typesets: \iffalse A \else B \fi keeps only B, and a
     comment environment is removed. Nested \if...\fi pairs inside are skipped
-    by counting (\ifthenelse has no \fi and is not counted)."""
+    by counting (\ifthenelse has no \fi and is not counted). A conditional whose value the
+    digest verified (src/conditionals.py) is resolved first, the same way."""
+    from src import conditionals  # noqa: PLC0415  (conditionals imports this module's names lazily)
+    if conditionals.active():
+        text = conditionals.resolve(text, drops)
+
     def drop(chunk: str) -> None:
         if drops is not None and chunk.strip():
             drops.append({"what": "dead-code", "text": tex_text(chunk), "reason": "\\iffalse / comment environment: not typeset"})
@@ -1340,12 +1354,16 @@ def _brace_arg(text: str, i: int) -> tuple[str, int] | None:
     return None
 
 
-def resolve_toggles(text: str) -> str:
+def resolve_toggles(text: str, known: dict[str, bool] | None = None, drops: list | None = None) -> str:
     """etoolbox toggles: \\iftoggle{x}{A}{B} -> the branch the toggle selects at that point
     (\\newtoggle starts false; \\toggletrue / \\togglefalse / \\settoggle{x}{true} set it). The
-    declarations are dropped. Toggles whose state cannot be read are left alone."""
+    declarations are dropped. Toggles whose state cannot be read are left alone, except those in `known`
+    ({name: value at \\begin{document}}, verified by the digest: src/conditionals.py): a toggle the text
+    never declares (a local .sty does) takes that value, and the text's own settings still win from the
+    place they stand. `drops` receives the branch that is not typeset (known toggles only)."""
     if "toggle" not in text:
         return text
+    known = known or {}
     state: dict[str, bool] = {}
     out, pos = [], 0
     for m in _TOGGLE_RE.finditer(text):
@@ -1361,12 +1379,17 @@ def resolve_toggles(text: str) -> str:
             a = _brace_arg(text, end)
             if a and a[0].strip() in ("true", "false"):
                 state[name], repl, end = a[0].strip() == "true", "", a[1]
-        elif name in state:
+        elif name in state or name in known:
             a = _brace_arg(text, end)
             b = a and _brace_arg(text, a[1])
             if a and b:
-                pick = state[name] if cmd == "iftoggle" else not state[name]
+                value = state[name] if name in state else known[name]
+                pick = value if cmd == "iftoggle" else not value
                 repl, end = (a[0] if pick else b[0]), b[1]
+                if name not in state and drops is not None and (b[0] if pick else a[0]).strip():
+                    drops.append({"what": "dead-code", "text": tex_text(b[0] if pick else a[0]),
+                                  "reason": f"toggle {name} is {'true' if value else 'false'} at \\begin{{document}}: "
+                                            f"the other branch is not typeset"})
         if repl is None:
             continue
         out.append(text[pos:m.start()])

@@ -101,6 +101,8 @@ def resolution(pid: str, chain: dict, chains: list[dict]) -> dict | None:
         return {"call": chain["label"], "how": "same request later succeeded", "by": later[-1]["first"]}
     if chain["step"] == "facts":
         return facts_superseded(pid, chain)
+    if chain["step"] == "counters":
+        return facts_superseded(pid, chain, "counters.json")
     if step_output_parts(chain["step"]):
         return reused_rejected(pid, chain) or unused_interrupted(pid, chain, chains) or digest_superseded(pid, chain)
     if chain["step"] == "body_raw":
@@ -188,11 +190,11 @@ def digest_superseded(pid: str, chain: dict) -> dict | None:
     }
 
 
-def facts_superseded(pid: str, chain: dict) -> dict | None:
-    """A failed `facts` call (a rejected reply after the fix rounds) whose facts.json was written after it:
-    digest_facts.py keeps only the rows that passed every check and lists the others under `dropped`; their
-    consumers fall back to the static tables, so nothing of the rejected reply is used."""
-    out = paper_dir(pid) / STAGE_DIRS["latex_digest"] / "facts.json"
+def facts_superseded(pid: str, chain: dict, file: str = "facts.json") -> dict | None:
+    """A failed `facts` (or `counters`) call (a rejected reply after the fix rounds) whose facts.json / counters.json
+    was written after it: the digest sub-step keeps only the rows that passed every check and lists the others under
+    `dropped`; their consumers fall back to their own reading, so nothing of the rejected reply is used."""
+    out = paper_dir(pid) / STAGE_DIRS["latex_digest"] / file
     if not out.exists():
         return None
     try:
@@ -203,10 +205,11 @@ def facts_superseded(pid: str, chain: dict) -> dict | None:
     last_t = _epoch(chain["attempts"][-1]["at"])
     if file_t is None or last_t is None or file_t <= last_t:
         return None
-    return {"call": chain["label"], "how": "later facts file",
-            "proof": (f"facts.json written_at {data['written_at']} is after this call's last attempt "
+    kept = len(data.get("roles") or []) if file == "facts.json" else len(data.get("counters") or []) + len(data.get("conditionals") or [])
+    return {"call": chain["label"], "how": "later facts file" if file == "facts.json" else "later counters file",
+            "proof": (f"{file} written_at {data['written_at']} is after this call's last attempt "
                       f"{chain['attempts'][-1]['at']}; it holds only rows that passed every check "
-                      f"({len(data.get('roles') or [])} kept, {len(data.get('dropped') or [])} dropped from use)")}
+                      f"({kept} kept, {len(data.get('dropped') or [])} dropped from use)")}
 
 
 def unused_interrupted(pid: str, chain: dict, chains: list[dict]) -> dict | None:
@@ -428,6 +431,9 @@ def decide(pid: str, stopped: str | None = None) -> dict:
     if isinstance(digest, dict):
         from src import digest_forms  # noqa: PLC0415
         notes = digest_forms.unresolved_notes(digest)
+        from src import counters as counters_mod  # noqa: PLC0415
+        counters_mod.register_for_paper(pid, digest)   # counters.json when it is valid for this digest and source
+        notes = notes + counters_mod.notes()
 
     result = {
         "paper_id": pid,

@@ -404,7 +404,8 @@ def short_title_excuses(rows: list[dict]) -> list[dict]:
 def dead_positions(text: str, positions: list[int]) -> set[int]:
     """The positions that lie in text LaTeX never typesets (\\iffalse ... \\fi, a comment
     environment): one drop_dead_code pass with a probe at each position."""
-    if not positions or not re.search(r"\\iffalse|\\begin\s*\{comment\}", text):
+    from src import conditionals  # noqa: PLC0415
+    if not positions or not (re.search(r"\\iffalse|\\begin\s*\{comment\}", text) or conditionals.active()):
         return set()
     out, last = [], 0
     for n, pos in enumerate(sorted(set(positions))):

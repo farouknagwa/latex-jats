@@ -256,11 +256,15 @@ def subfloat_style(flat: str, kind: str = "figure") -> str:
     tell apart from a missing one: \\caption* (no label, no step) or an empty \\caption{} (label).
     """
     src = drop_dead_code(strip_comments(flat or ""))
-    if _SUBLABEL_CHANGE_RE.search(src):
-        return "unknown"
+    from src import counters as C  # noqa: PLC0415  (the model's verified `sub<kind>` row, when counters.json has one)
+    model = C.sub_style(kind)
+    if re.search(r"\\ContinuedFloat(?![A-Za-z])|\\DeclareCaptionSubType", src):
+        return "unknown"       # the panel counter continues or has its own type: a format row cannot say where it stands
     for m in _SUB_ENV_RE.finditer(src):
         if m.group(1) == kind and re.search(r"\\caption\s*\*|\\caption\s*(?:\[[^\]]*\])?\s*\{\s*\}", m.group(2)):
             return "unknown"
+    if "labelformat" in src:
+        return model or "unknown"   # the label's shape is set by a caption option: only a verified row can say what prints
     style = "alph"
     for m in _THESUB_RE.finditer(src):
         if m.group(1) != kind:
@@ -268,13 +272,19 @@ def subfloat_style(flat: str, kind: str = "figure") -> str:
         fmt = re.sub(r"\s+", "", m.group(2) or "")
         mm = re.fullmatch(r"\\(alph|Alph|arabic|roman|Roman)\{sub" + kind + r"\}", fmt)
         style = mm.group(1) if mm else "unknown"
+    if model is not None and model != style:
+        C.log_disagreement(f"sub{kind} panel label", model, style)
+        return model
     return style
 
 
 def format_panel_letter(n: int, style: str) -> str:
-    """Printed sub-float marker such as '(a)'. Empty when the format is unknown."""
+    """Printed sub-float marker such as '(a)'; a `bare:` style (labelformat=simple, a verified model row) prints 'a'.
+    Empty when the format is unknown."""
     if not style or style == "unknown":
         return ""
+    if style.startswith("bare:"):
+        return _format_fn(n, style[5:])
     return f"({_format_fn(n, style)})"
 
 
@@ -331,6 +341,23 @@ def _brace_depth(src: str, pos: int) -> int:
 
 
 def thefloat_plan(flat: str, kind: str):
+    """How this paper prints figure/table numbers, for the whole document: the reading code makes of the source
+    (_thefloat_plan_source), refined by the model's verified `figure` / `table` counter row when
+    03_latex_digest/counters.json has one that prints the same in the body and the appendix. The row adds what code
+    cannot see (a class numbering floats within sections, a format code left `unknown`); a disagreement is logged
+    `counters: <kind> numbers model=<plan> static=<plan>`."""
+    static = _thefloat_plan_source(flat, kind)
+    from src import counters as C  # noqa: PLC0415
+    model = C.float_plan(kind)
+    if model is None:
+        return static
+    if model == static or (model == "arabic" and static == "default"):
+        return static
+    C.log_disagreement(f"{kind} numbers", model, static)
+    return model
+
+
+def _thefloat_plan_source(flat: str, kind: str):
     """How this paper prints figure/table numbers, for the whole document.
 
     'default' — no renewcommand / numberwithin
@@ -522,6 +549,14 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
     cls_m = re.search(r"\\documentclass(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}", src)
     cls = (cls_m.group(1).strip() if cls_m else "article")
     uses = class_maketitle_uses_fnsymbol(cls)
+    from src import counters as C  # noqa: PLC0415  (the model's verified `footnote` rows, when counters.json has them)
+    model_fn = C.footnote_styles()
+    model_title = model_fn.get("title")
+    if model_title is not None:
+        static_title = None if uses is None else ("fnsymbol" if uses else "arabic")
+        if static_title is not None:
+            C.log_disagreement("title footnote labels", model_title, static_title)
+        uses = model_title == "fnsymbol"     # the verified row answers; a class code cannot read no longer needs a guess
     if uses is None:
         plan.warnings.append(
             f"N-10: could not read {cls}.cls; title footnote labels stay arabic (no fnsymbol guess)")
@@ -542,6 +577,9 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
         style = "roman"
     elif re.search(r"\\(?:renewcommand|def)\s*\\thefootnote\s*\{\s*\\Roman\s*\{footnote\}", pre):
         style = "Roman"
+    if model_fn.get("body") and model_fn["body"] != style:
+        C.log_disagreement("footnote labels after \\maketitle", model_fn["body"], style)
+        style = model_fn["body"]
     plan.style_after = style
 
     mt = re.search(r"\\maketitle\b", src)
@@ -560,7 +598,7 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
             continue
         thanks_positions.append(m.start())
     scope_pos = sorted(set(title_positions + thanks_positions))
-    title_style = "fnsymbol" if plan.uses_fnsymbol else "arabic"
+    title_style = "fnsymbol" if plan.uses_fnsymbol else (model_title if model_title not in (None, "fnsymbol") else "arabic")
     if plan.thanks_prints_mark:
         for i, _ in enumerate(scope_pos, start=1):
             plan.title_labels.append(_format_fn(i, title_style))

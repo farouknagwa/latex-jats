@@ -707,6 +707,13 @@ class Walker:
                 counter = t.get("counter") or env
                 self.counters[counter] = self.counters.get(counter, 0) + 1
                 number = str(self.counters[counter])
+                from src import counters as C  # noqa: PLC0415
+                style = C.theorem_style(counter)   # the verified row's number style (\Roman{theorem}); none: arabic as before
+                if style and style != "arabic":
+                    printed = C.number_in(style, self.counters[counter])
+                    if printed:
+                        C.log_disagreement(f"theorem {counter} number style", style, "arabic")
+                        number = printed
                 # \newtheorem{teo}[definition]{Theorem}: a sharer prints the owner's [section] prefix
                 within = t.get("within") or (self.ctx.theorems.get(counter) or {}).get("within")
                 prefix = self._thm_prefix(env, within)
@@ -1558,6 +1565,12 @@ class Walker:
         m = re.fullmatch(r"(?:\\arabic\{(\w+)\}|\\the(\w+))\.\\arabic\{" + re.escape(name) + r"\}", fmt)
         if m and (m.group(1) or m.group(2)) in THM_WITHIN_LEVEL:  # \arabic{subsection}.\arabic{thm}, \thesection.\arabic{thm}
             self._thm_set_within(name, m.group(1) or m.group(2))
+            return
+        from src import counters as C  # noqa: PLC0415  (a format the model verified for this counter: counters.json)
+        within = C.theorem_within(name, fmt)
+        if within is not None:
+            C.log_disagreement(f"theorem {name} format {fmt}", f"within {within or 'nothing'}", "not read")
+            self._thm_set_within(name, within)
             return
         self.r.problems.append(
             f"unknown \\the{name} format {fmt!r}: theorem numbers are not guessed"
