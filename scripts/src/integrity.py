@@ -1124,6 +1124,21 @@ def source_stream(
 
 # ---- Table A allowlist ----
 
+def _names_of_cited_refs(root, rid: str) -> Counter:
+    """Words of the author names (surnames, given names, collab, "et al") of the <ref> elements `rid` points to.
+    An xref whose text is made only of these words prints the cited authors (\\citeauthor*), nothing else."""
+    bag: Counter = Counter()
+    for one in (rid or "").split():
+        for ref in root.xpath("//*[local-name()='ref'][@id=$i]", i=one):
+            for pg in ref.xpath(".//*[local-name()='person-group' or local-name()='collab' or local-name()='etal']"):
+                bag.update(word_list(" ".join(pg.itertext())))
+            if ref.xpath(".//*[local-name()='etal']"):
+                bag.update(["et", "al"])
+    if bag:
+        bag.update(["and"] * 2)  # "Hinton, Osindero and Teh": the joiner is printed with the names
+    return bag
+
+
 def allowlist(
     article,
     stage_outputs: dict | None = None,
@@ -1259,6 +1274,12 @@ def allowlist(
         words = word_list("".join(xref.itertext()))
         if words and xref.get("specific-use") == "cite-alias":  # \\citetalias prints the \\defcitealias text
             excuses.append(Excuse("links", ExcuseReason.XREF_LABEL, f"xref@{xref.get('ref-type') or '?'}", words, rid0))
+            continue
+        if words and xref.get("ref-type") == "bibr" and _names_of_cited_refs(root, rid) and \
+                Counter(words) <= _names_of_cited_refs(root, rid):
+            # \citeauthor*{key} in numeric mode prints the cited authors' names inside the xref (R15): the words are
+            # names of the very reference the xref points to, so they are the printed citation, not extras
+            excuses.append(Excuse("links", ExcuseReason.XREF_LABEL, "xref@bibr", words, rid0))
             continue
         if not words or rid0 not in labels_by_id:
             continue
