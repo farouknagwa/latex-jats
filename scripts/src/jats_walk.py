@@ -122,6 +122,7 @@ class Context:
     image_has_alt: dict = field(default_factory=dict)  # target -> True when source has alt=/\svgdesc (N-15)
     converted: dict = field(default_factory=dict)  # archive file (pdf/eps) -> png made by `sources`
     theorems: dict = field(default_factory=dict)   # env -> {printed_name, counter, within, numbered} (03_latex_digest)
+    macro_notes: dict = field(default_factory=dict)  # macro name -> the digest's one-line meaning (a hint for body_raw)
     # label token -> True when the \label sits inside a table float in the source (label_scopes);
     # empty = unknown: every label-only paragraph beside a table is taken as the table's
     label_in_table: dict = field(default_factory=dict)
