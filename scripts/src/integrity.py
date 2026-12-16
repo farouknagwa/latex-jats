@@ -19,6 +19,7 @@ from typing import Iterable
 from src.float_counters import subfloat_style
 from src.script_marks import is_jats_script_mark
 from src.texutil import LOGOS, WORD_RE, grouped_emails, render_logos, skip_ws, tex_text, words
+from src.typeset import printed_flat
 
 # Fields whose TeX contributes source words for a structured bibliography entry.
 REF_SOURCE_FIELDS = (
@@ -1094,7 +1095,7 @@ def source_stream(
     """
     from src.texutil import drop_dead_code
 
-    text = drop_dead_code(flat_tex or "")
+    text = drop_dead_code(printed_flat(flat_tex or ""))
     text = render_logos(text)
     plain = tex_text(text, keep_urls=True)
     toks = [Tok("word", w, segment, i) for i, w in enumerate(word_list(plain))]
@@ -2396,7 +2397,7 @@ def _source_float_units(flat_tex: str) -> list[dict]:
     """Source float caption units (wrapfigure/sideways included; multi-caption split)."""
     from src.texutil import drop_dead_code
 
-    text = drop_dead_code(flat_tex or "")
+    text = drop_dead_code(printed_flat(flat_tex or ""))
     out: list[dict] = []
     i = 0
     while True:
@@ -2559,7 +2560,7 @@ def _source_table_cell_bag(flat_tex: str) -> Counter:
     """Bag of non-layout words inside tabular/longtable cells."""
     from src.texutil import drop_dead_code, read_arg, tex_text as _tt
 
-    text = drop_dead_code(flat_tex or "")
+    text = drop_dead_code(printed_flat(flat_tex or ""))
     bag: Counter = Counter()
     for m in re.finditer(
         r"\\begin\{(tabular\*?|tabularx|longtable|tabulary)\}", text
@@ -2610,7 +2611,7 @@ def _source_table_cell_sigs(flat_tex: str) -> list[str]:
     """Ordered cell signatures (space-joined non-layout words) from tabular bodies."""
     from src.texutil import drop_dead_code, read_arg, tex_text as _tt
 
-    text = drop_dead_code(flat_tex or "")
+    text = drop_dead_code(printed_flat(flat_tex or ""))
     sigs: list[str] = []
     for m in re.finditer(
         r"\\begin\{(tabular\*?|tabularx|longtable|tabulary)\}", text
@@ -2657,7 +2658,7 @@ def _source_table_word_seqs(flat_tex: str) -> list[list[str]]:
     \\multirow / \\multicolumn spans and widths are layout; their content stays."""
     from src.texutil import drop_dead_code, read_arg, tex_text as _tt  # noqa: PLC0415
 
-    text = drop_dead_code(flat_tex or "")
+    text = drop_dead_code(printed_flat(flat_tex or ""))
     seqs: list[list[str]] = []
     for m in re.finditer(r"\\begin\{(tabular\*?|tabularx|longtable|tabulary)\}", text):
         env = m.group(1)
@@ -2918,7 +2919,7 @@ def source_algorithm_words(flat_tex: str) -> list[list[str]]:
     """Per \\begin{algorithm} float, in source order: the author's words (caption and steps),
     formulas and \\label/\\ref keys left out; read from the source with texutil only."""
     from src.texutil import drop_dead_code, scan_math, split_document, strip_comments  # noqa: PLC0415
-    text = flat_tex or ""
+    text = printed_flat(flat_tex or "")
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
     text = drop_dead_code(strip_comments(text))
@@ -2969,7 +2970,7 @@ def source_xref_target_counts(flat_tex: str, xref_ids: dict) -> Counter:
     body outside math and outside thebibliography (those stay TeX or belong to the references)."""
     import bisect  # noqa: PLC0415
     from src.texutil import drop_dead_code, find_env, scan_math, split_document, strip_comments  # noqa: PLC0415
-    text = flat_tex or ""
+    text = printed_flat(flat_tex or "")
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
     text = drop_dead_code(strip_comments(text))
@@ -3052,7 +3053,7 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
 
     if root is None:
         return 0, 0
-    text = drop_dead_code(flat_tex or "")
+    text = drop_dead_code(printed_flat(flat_tex or ""))
     try:
         _pre, body, _ = split_document(text)
         text = body or text
@@ -3313,7 +3314,7 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
         by_seg["algorithm"] = 0
         crashed = crashed or f"algorithm order not compared: {type(err).__name__}: {err}"
     from src.texutil import drop_dead_code
-    text = drop_dead_code(flat_tex or "")
+    text = drop_dead_code(printed_flat(flat_tex or ""))
     text_nofloat = re.sub(
         r"\\begin\{((?:wrap|sideways)?(?:figure|table)\*?|algorithm\*?)\}.*?\\end\{\1\}",
         " ", text, flags=re.S,
@@ -4227,7 +4228,7 @@ def _stem_ext(path: str) -> tuple[str, str]:
 def source_graphics(flat_tex: str) -> list[tuple[str, str]]:
     """(file stem, extension or "") of every \\includegraphics / \\includesvg, in source order."""
     from src.texutil import drop_dead_code, split_document, strip_comments  # noqa: PLC0415
-    text = flat_tex or ""
+    text = printed_flat(flat_tex or "")
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
     out = []
@@ -4284,7 +4285,7 @@ def source_numbered_rows(flat_tex: str) -> int:
     """Equation numbers LaTeX prints with its own counter: one per numbered equation / row, read
     from the source by texutil.scan_math (no stage output)."""
     from src.texutil import drop_dead_code, scan_math, split_document, strip_comments  # noqa: PLC0415
-    text = flat_tex or ""
+    text = printed_flat(flat_tex or "")
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
     n = 0
@@ -4423,7 +4424,7 @@ def _title_words_xml(title_el) -> tuple[str, ...]:
 
 def _src_heading_n(flat_tex: str, heading_commands: list | None = None) -> int:
     from src.texutil import HEADING_COMMANDS, drop_dead_code, split_document
-    text = drop_dead_code(flat_tex or "")
+    text = drop_dead_code(printed_flat(flat_tex or ""))
     if not heading_commands:
         n = 0
         for name in HEADING_COMMANDS:

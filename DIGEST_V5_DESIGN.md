@@ -214,6 +214,28 @@ The cases the first Phase 4 left unswitched. Same rule: a verified row adds to t
 
 Tests: `scripts/tests/test_counters_followups.py` (58 tests; hand-written replies through `verify()`).
 
+### Source view: macros and environments that print (2026-12-16, code done, $0, no schema change)
+
+The simulation paper `1406.2661v1_simgraph` defines `\myfig{#1}{#2}` (an `\includegraphics`), `proofsketch` and
+`thanksblock` (`\newenvironment`, printed words and `$\square$` in the begin/end code) and calls each once. The PDF and the
+XML hold the image, "Proof sketch.", "Thanks." and the formula; the source-side readers read only the call sites, so
+`words` (png, trans), `words_extras` (sketch, thanks), `formulas` (200 vs 201) and `graphics` (insert trans) failed.
+`src/typeset.py` is the one place that reads the source as a typesetter prints it, and it uses normalize's own code:
+
+| Piece | Rule |
+|---|---|
+| Expander | `texutil.expand_macros` / `expand_delim_macros` for commands, `texutil.expand_environments` / `env_is_simple` / `collect_environments` for `\newenvironment` (moved out of normalize and `latex_digest.code_environments`, which now call them), `normalize`'s table rules as `typeset.apply_digest_macros` (complex out, model rewrites in, `not_expanded` out), `latexfix.TEX_REGISTER_RE` for glue |
+| What is expanded | code decides from the definition: a macro / simple environment whose code prints words, a formula, `\includegraphics`, a footnote, a caption, a citation, a float or an equation, closed over the ones that call each other; only where a call site is. `\textbf{#1}`, `\subsection{#1}`, a lone `\label{#1}` and `\hskip..plus..minus` print nothing new: left as written (identity: a paper without such macros reads byte for byte as before) |
+| Never expanded | `\renew*` (restyles LaTeX), a macro holding a heading command (structure stage), names the digest set aside, `NAME_DENY`, names with a model role `citation` / `reference` / `front`, an environment with arguments or defining TeX (as normalize), verbatim, formulas (shielded: counted whole) |
+| Definition sites | blanked before counting (a definition is never content); a macro defined and never called adds nothing |
+| Consumers | `inventory.build` (words, formulas, graphics, captions, figures, footnotes, cites), `integrity.source_graphics`, the order stream, float units, table cell readers, numbered rows, xref counts, algorithms (`typeset.printed_flat`, cached per flat file / digest / facts) |
+| Facts rows | add, never remove. `graphic` + `file_arg`: a witness only: for a definition `collect_macros` cannot read (`\NewDocumentCommand`) it counts when code finds `\includegraphics{..#k..}` in the paper's own definition and `k == file_arg`; a package/class command, a definition without `\includegraphics`, or another parameter is NOT counted and one `facts:` line says so (unknown defers; the model's say-so alone never adds an image). `no_print` / `formatting` / `text` never veto code's reading of the definition: a disagreement is one `facts:` line and code wins (counting content is the direction that cannot hide loss) |
+
+Tests: `scripts/tests/test_typeset.py` (offline); mutations `environment-printed word removed`, `macro-only graphic removed`
+in `scripts/tests/test_mutations.py` (apply to a paper whose source defines such a macro: simgraph).
+Not switched: `fixed_text` rows of package commands (the words a package command prints are not added to the source
+bag); custom floats / float counters (`links.py`, `float_counters.py`: another agent's) still read the written source.
+
 ## 4. Phase 5 — style and words
 
 - `cite_style {mode: numeric|author_year|alpha|superscript|other, open, close, sep, aysep, source|package}` →
