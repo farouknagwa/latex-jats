@@ -399,6 +399,13 @@ def decide(pid: str, stopped: str | None = None) -> dict:
     elif not is_arxiv_id(pid) and arxiv.get("source") == "local" and arxiv.get("published"):
         warnings.append(placeholder_message(pid, arxiv["published"]))
 
+    # information only, never a reason: names latex_digest could not resolve (stages that use them are not gated)
+    notes: list[str] = []
+    digest = load("latex_digest", "latex_digest.json")
+    if isinstance(digest, dict):
+        from src import digest_forms  # noqa: PLC0415
+        notes = digest_forms.unresolved_notes(digest)
+
     result = {
         "paper_id": pid,
         "status": status,
@@ -418,6 +425,8 @@ def decide(pid: str, stopped: str | None = None) -> dict:
     }
     if warnings:
         result["warnings"] = warnings
+    if notes:
+        result["notes"] = notes
     return result
 
 
@@ -436,6 +445,8 @@ def main() -> int:
         print(f"  - {r}")
     for w in result.get("warnings") or []:
         print(f"WARNING: {w}")
+    for n in result.get("notes") or []:
+        print(f"NOTE: {n}")
     return 0 if result["status"] == "ACCEPTED" else 1
 
 

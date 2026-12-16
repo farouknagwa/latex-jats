@@ -319,6 +319,22 @@ def unresolved_names(digest: dict) -> list[dict]:
     return out
 
 
+def unresolved_notes(digest: dict, per_file: int = 8) -> list[str]:
+    """One line per file for the status note: "latex_digest left 27 name(s) unresolved in nips14submit_e.sty
+    (internal, not reached by user-level names): topfraction, textfraction, ... (+19 more)". Information
+    only; no verdict depends on it."""
+    by_file: dict[tuple[str, str], list[str]] = {}
+    for row in unresolved_names(digest):
+        bucket = by_file.setdefault((row["file"], row["reason"]), [])
+        bucket.extend(n for n in row["names"] if n not in bucket)
+    notes = []
+    for (file, reason), names in by_file.items():
+        shown = ", ".join(names[:per_file]) + (f", ... (+{len(names) - per_file} more)" if len(names) > per_file else "")
+        notes.append(f"latex_digest left {len(names)} name(s) unresolved in {file or '(no file)'}"
+                     + (f" ({reason})" if reason else "") + f": {shown}")
+    return notes
+
+
 def macro_meanings(digest: dict) -> dict[str, str]:
     """{macro name: meaning} from macro_table. The meaning is the model's note, kept only when the
     row's name is a valid name that occurs in the row's own source; use it as a hint, never as a decision."""
