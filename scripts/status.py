@@ -434,6 +434,10 @@ def decide(pid: str, stopped: str | None = None) -> dict:
         from src import counters as counters_mod  # noqa: PLC0415
         counters_mod.register_for_paper(pid, digest)   # counters.json when it is valid for this digest and source
         notes = notes + counters_mod.notes()
+    flat_path = paper_dir(pid) / STAGE_DIRS["sources"] / "main_flat.tex"
+    if flat_path.exists():   # what the sub-float / float-number readers leave unsaid on purpose (\ContinuedFloat, ...)
+        from src.float_counters import subfloat_notes  # noqa: PLC0415
+        notes = notes + subfloat_notes(flat_path.read_text(encoding="utf-8"))
 
     # PDF words the XML lacks (advisory check, src/pdf_words.py): shown so a person looks, never a reason
     for c in (fid.get("checks", []) if isinstance(fid, dict) else []):

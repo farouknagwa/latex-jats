@@ -247,10 +247,15 @@ def _depths(text: str, positions: list[int]) -> dict[int, int]:
 def scan_events(text: str) -> list[Event]:
     """Every statement that sets how a counter prints or what resets it, in document order."""
     found: list[Event] = []
+    declared = {m.group(1) for m in NEWCOUNTER_RE.finditer(text)} | {m.group(2) for m in NEWTHEOREM_RE.finditer(text)}
     for m in THE_RE.finditer(text):
         kind, counter = m.group(1), m.group(4)
-        if counter.startswith("H") and counter[1:2].islower():
-            continue  # hyperref's \theH<counter>: the anchor of a counter, never printed
+        if is_anchor_name(counter) and counter not in declared:
+            # hyperref's \theH<counter>: the anchor NAME of a counter (links, PDF destinations), never printed. Kept as an
+            # event of its own (op "theH") so nothing reads it as a format. A counter the paper really declares with
+            # such a name (\newcounter{Hypothesis}) is a counter: \theHypothesis is its format.
+            found.append(Event(m.start(), "theH", counter, text[m.start():m.end()]))
+            continue
         j = m.end()
         # \newcommand{\thefoo}[1]{..} takes arguments: not a plain format
         k = j
@@ -295,6 +300,12 @@ def scan_events(text: str) -> list[Event]:
     for e in found:
         e.nested = depths.get(e.pos, 0) > 0
     return found
+
+
+def is_anchor_name(counter: str) -> bool:
+    """`Hfigure` (of \\theHfigure): an H followed by a lower-case letter. Whether it is hyperref's anchor or a counter
+    really named so depends on the paper's declarations (scan_events, counter_problems)."""
+    return counter.startswith("H") and counter[1:2].islower()
 
 
 def apply_events(counter: str, region: str, events: list[Event], app_pos: int | None, title_pos: int | None,
@@ -444,7 +455,7 @@ def find_counter_candidates(paper: Paper) -> None:
         if n:
             cands[counter] = {"uses": n}
     for e in paper.events:
-        if e.op in ("cap", "newtheorem_shared"):
+        if e.op in ("cap", "newtheorem_shared", "theH"):   # theH: hyperref's anchor name, not a counter to ask about
             continue
         if e.op == "newtheorem" or e.op == "newcounter" or e.counter in cands or e.op in ("the", "within", "without", "addreset", "removereset"):
             cands.setdefault(e.counter, {"uses": 0})
@@ -645,6 +656,16 @@ def measured_for(paper: Paper, counter: str, region: str) -> Measured:
                         paper.theorem_init.get(counter), paper.labelformat)
 
 
+def anchor_in(text: str, paper: Paper) -> str:
+    """The first `theH<name>` in this text (of \\theH<name>) that is hyperref's anchor name: `H<name>` starts with H +
+    a lower-case letter and the paper declares no counter of that name. "" when there is none."""
+    for m in re.finditer(r"\\(theH[a-z][A-Za-z@]*)", text or ""):
+        name = m.group(1)[3:]
+        if name not in paper.known_counters:
+            return m.group(1)
+    return ""
+
+
 def counter_problems(r: CounterRow, paper: Paper, rows_by_region: dict[str, dict[str, str]]) -> tuple[list[str], str, str]:
     """(problems, witness, warning) for one counter row of a candidate counter."""
     lab = f"counter {r.counter} ({r.region})"
@@ -664,6 +685,14 @@ def counter_problems(r: CounterRow, paper: Paper, rows_by_region: dict[str, dict
         bad = [ln for ln in source_lines(r.source) if not verbatim(ln, paper)]
         if bad:
             probs.append(f"{lab}: source is not verbatim in main_flat.tex or an archive file: {bad[0][:80]!r}")
+        anchors = [ln for ln in source_lines(r.source) if anchor_in(ln, paper)]
+        if anchors:
+            probs.append(f"{lab}: source line {anchors[0][:80]!r} sets hyperref's anchor name (\\theH<counter>), which is "
+                         f"never printed; give the line that sets \\the{r.counter} itself, or leave source empty")
+    anchor = anchor_in(fmt, paper)
+    if anchor:
+        probs.append(f"{lab}: format uses \\{anchor}, hyperref's anchor name (a link target, never printed); write "
+                     f"the printed \\the<counter> it stands next to, e.g. \\the{anchor[4:]}")
     if r.origin not in ORIGINS:
         probs.append(f"{lab}: origin must be empty (the source states it), class-knowledge or package, not {r.origin!r}")
     if r.origin == "package":
@@ -969,6 +998,9 @@ def build_payload(flat: str, files_dir: Path | None, local_texts: dict[str, str]
         info = paper.counters[c]
         line = f"- {c}  (used {info['uses']} time(s) in the body)" if info["uses"] else f"- {c}  (declared or set by the paper)"
         parts.append(line)
+        anchors = sorted({e.counter for e in paper.events if e.op == "theH" and e.counter[1:] == c})
+        if anchors:
+            parts.append(f"    hyperref sets \\the{anchors[0]}: the anchor NAME of this counter (never printed); it is not a format, ignore it")
         shown_before: list[str] = []
         for region in ("body", "appendix", "title"):
             if region_allowed(paper, c, region):

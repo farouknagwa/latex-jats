@@ -22,6 +22,8 @@ One row for every counter listed, exactly one `body` row each, and no row for an
 - `source`: verbatim text of the paper (or a local file) that sets the format or the reset, one site per line, copied exactly (spacing may differ). Empty when nothing in the archive sets it and the kernel default applies.
 - `origin`, `package`, `reason`: leave `origin` empty when the paper itself decides or the LaTeX kernel default applies. Use `class-knowledge` (a document class that is not in the archive decides: `amsart` numbers equations within sections; a journal class prints footnotes of the title with symbols) or `package` (a loaded package decides; `package` names it exactly as the document loads it) with a one-line `reason`, when the archive does not show the rule. The PDF is the evidence for such a row, so say it only when you know the rule.
 
+`\theH<counter>` (`\theHsection`, `\theHfigure`; hyperref) is the NAME of a link anchor, never printed. It is not a format and not a counter: never write it in `format` and never quote its line as `source`; the printed `\the<counter>` next to it is what you answer about. Code does not list `H<counter>` names.
+
 Decide each counter from the paper itself: the settings code lists, the whole preamble, the local class and style files and your knowledge of the loaded class and packages. Do not guess from a name.
 
 ## conditionals
@@ -39,6 +41,7 @@ One row for every conditional listed, exactly one, and no row for any other name
 - Every listed counter has exactly one `body` row, no counter or region is listed twice, and no other counter has a row; every listed conditional has exactly one row and no other name has one.
 - `source` lines occur verbatim in the paper or an archive file.
 - `format` is expanded by code with sample counter values: it must give a well-formed label (no TeX left, not empty) that changes when the counter steps. Only the commands above are understood.
+- A `format` that uses `\theH<counter>`, or a `source` line that sets one, is rejected (an anchor name is not printed).
 - Where the paper's own `\renewcommand{\the<c>}`, `\numberwithin`, `\counterwithin`, `\counterwithout`, `\@addtoreset`, `\newcounter` or `\newtheorem` settles the format or the reset, your row must say the same; a different format without such a site needs `origin` class-knowledge or package with a reason, or a verbatim source in a local file. `reset_by` holds only counters of the paper and every reset the source makes.
 - A conditional's `value` must agree with code's own reading of the setting sites, the `\documentclass` options, `\excludecomment`/`\includecomment` and the macro definitions of the paper. A `true`/`false` code cannot read needs a verbatim site that names the switch, else it is `unknown`.
 

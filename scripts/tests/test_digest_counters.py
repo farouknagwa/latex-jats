@@ -590,7 +590,7 @@ class Consumers(unittest.TestCase):
             self.assertEqual(self.tokens(pre).eq_number(5), "S5")
 
     def test_equation_row_that_needs_an_untracked_counter_keeps_the_static_reading(self):
-        self.rows({"counter": "equation", "region": "body", "format": r"\thechapter.\arabic{equation}"})
+        self.rows({"counter": "equation", "region": "body", "format": r"\theparagraph.\arabic{equation}"})   # chapter and part are followed since the tracker reads heading commands
         err = io.StringIO()
         with redirect_stderr(err):
             t = self.tokens()
@@ -749,9 +749,17 @@ class StatusProof(StageFixture):
         text = "\n".join(C.notes())
         self.assertIn("unknown value", text)
         self.assertIn("did not verify", text)
-        self.assertIn("figure numbers print differently in the appendix", text)
+        self.assertNotIn("print differently in the appendix", text)    # code numbers each region from its row: nothing to say
         C.clear()
         self.assertEqual(C.notes(), [])
+
+    def test_notes_say_when_a_region_format_cannot_be_linked(self):
+        C.set_rows([{"counter": "figure", "region": "body", "format": r"\arabic{figure}"},
+                    {"counter": "figure", "region": "appendix", "format": r"S\arabic{figure}"}], [])
+        text = "\n".join(C.notes())
+        self.assertIn("figure numbers print differently in the appendix", text)
+        self.assertIn("appendix: S\\arabic{figure}", text)
+        self.assertIn("links model decides", text)
 
 
 if __name__ == "__main__":

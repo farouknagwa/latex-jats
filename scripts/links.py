@@ -38,7 +38,7 @@ from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, 
 from src import digest_forms  # noqa: E402
 
 from src.config import thinking_for  # noqa: E402
-from src.float_counters import Counters, match_caption, source_counters, thefloat_plan  # noqa: E402
+from src.float_counters import Counters, match_caption, source_counters, thefloat_plan, thefloat_plans  # noqa: E402
 from src.xmlpretty import pretty_fragment  # noqa: E402
 STEP = "links"
 DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
@@ -206,6 +206,25 @@ def skipped(el) -> bool:
     return False
 
 
+def top_level_command(pid: str) -> str | None:
+    """The sectioning command of the paper's top-level numbered headings ("chapter", "section", ...) from the
+    structure stage's decisions, or None when structure.json is missing, empty or mixes commands at the top
+    level. The outermost <sec> label of a float is `\\thechapter` only when this says chapter."""
+    path = stage_dir(pid, "structure", create=False) / "structure.json"
+    if not path.exists():
+        return None
+    try:
+        heads = [h for h in read_json(path).get("headings") or [] if isinstance(h, dict) and h.get("label")
+                 and h.get("level") and h.get("command")]
+    except (OSError, ValueError):
+        return None
+    if not heads:
+        return None
+    top = min(h["level"] for h in heads)
+    commands = {h["command"] for h in heads if h["level"] == top}
+    return commands.pop() if len(commands) == 1 else None
+
+
 def top_sec(el) -> str:
     last = ""
     while el is not None:
@@ -215,7 +234,8 @@ def top_sec(el) -> str:
     return last
 
 
-def within_section_numbers(items, kind: str, flat: str, sc_numbers: list[str] | None = None) -> dict | None:
+def within_section_numbers(items, kind: str, flat: str, sc_numbers: list[str] | None = None, plan=None,
+                           top_command: str | None = None, continued: list[bool] | None = None) -> dict | None:
     """Section-prefixed float numbers from \\numberwithin or a simple \\thefigure/\\thetable.
 
     Uses the enclosing section's printed label (structure/PDF), not a section counter we compute.
@@ -223,9 +243,20 @@ def within_section_numbers(items, kind: str, flat: str, sc_numbers: list[str] | 
     each \\section the float part counts within the section; without one LaTeX keeps a single
     running counter (1.1, 3.2, 3.3), taken from the source counter `sc_numbers` and only when it
     matches the floats one to one. None when code cannot be sure: the caller asks the model.
+
+    `plan` is the plan to apply (the caller's region plan); None reads it from thefloat_plan. A ('chapter', ..)
+    plan (book/report classes: \\thechapter.\\arabic{figure}) uses the outermost heading's label, and only when
+    structure says the paper's top-level headings are \\chapter (`top_command`); a ('section', ..) plan is not applied
+    to a paper whose top-level headings are chapters (its \\thesection is chapter.section: the outermost label is
+    the wrong prefix), the model decides. `continued[n]` marks a \\ContinuedFloat float: the previous float's number
+    again (with a reset at each section only when it sits in the same section, else the model decides).
     """
-    plan = thefloat_plan(flat, kind)
-    if not (isinstance(plan, tuple) and plan[0] == "section"):
+    plan = plan if plan is not None else thefloat_plan(flat, kind)
+    if not (isinstance(plan, tuple) and plan[0] in ("section", "chapter")):
+        return None
+    if plan[0] == "chapter" and top_command != "chapter":
+        return None
+    if plan[0] == "section" and top_command == "chapter":
         return None
     reset = plan[2]
     if not reset and (sc_numbers is None or len(sc_numbers) != len(items)):
@@ -235,8 +266,11 @@ def within_section_numbers(items, kind: str, flat: str, sc_numbers: list[str] | 
         flat,
     ):
         return None
+    if reset and continued and any(continued) and len(continued) != len(items):
+        return None    # the source's continued floats are not one to one with the XML floats
     arabic = plan[1] == "arabic"
     out, seen = {}, {}
+    prev: tuple[str, str] | None = None     # (section label, printed number) of the previous float
     for n, it in enumerate(items):
         top, el = None, it.getparent()
         while el is not None:
@@ -248,8 +282,14 @@ def within_section_numbers(items, kind: str, flat: str, sc_numbers: list[str] | 
             return None  # section numbers stay the model's printed labels; do not roman→arabic here
         if not lab:
             return None  # a float outside a numbered section: leave it to the model
+        if continued and n < len(continued) and continued[n] and reset:
+            if prev is None or prev[0] != lab:
+                return None
+            out[it.get("id")] = prev[1]
+            continue
         seen[lab] = seen.get(lab, 0) + 1
         out[it.get("id")] = f"{lab}.{seen[lab] if reset else sc_numbers[n]}"
+        prev = (lab, out[it.get("id")])
     return out
 
 
@@ -260,12 +300,64 @@ def prefix_float_numbers(items, prefix: str, sc_numbers: list[str]) -> dict[str,
     return {it.get("id"): f"{prefix}.{n}" for it, n in zip(items, sc_numbers)}
 
 
-def code_float_numbers(items, kind: str, flat: str, sc_numbers: list[str]) -> dict | None:
-    """Numbers code is sure of for a section or prefix \\thefigure/\\thetable plan, else None."""
+def plan_float_numbers(items, kind: str, flat: str, plan, sc_numbers: list[str], top_command: str | None = None,
+                       continued: list[bool] | None = None) -> dict | None:
+    """Numbers for these floats under ONE plan (the whole document's, or one region's): the source counter
+    alone (`arabic` / `default`), a prefix, or the enclosing heading's label; None when code cannot be sure
+    ('unknown', counts that disagree, a label it cannot read): the caller asks the model."""
+    if plan in ("arabic", "default"):
+        return {it.get("id"): n for it, n in zip(items, sc_numbers)} if len(items) == len(sc_numbers) else None
+    if isinstance(plan, tuple) and plan[0] == "prefix":
+        return prefix_float_numbers(items, plan[1], sc_numbers)
+    return within_section_numbers(items, kind, flat, sc_numbers, plan, top_command, continued)
+
+
+def in_appendix(el) -> bool:
+    return any(local(a) in ("app", "app-group") for a in el.iterancestors())
+
+
+def region_float_numbers(items, kind: str, flat: str, plans: dict, sc_numbers: list[str], sc_regions: list[str],
+                         top_command: str | None = None, report: dict | None = None,
+                         sc_continued: list[bool] | None = None) -> dict | None:
+    """Numbers when the body and the appendix print the counter differently (the model's verified `appendix` row):
+    each float takes the plan of the region it sits in, the region read from the source (after \\appendix), the
+    number from the source counter. Needs the XML floats and the source captions one to one; when the XML puts
+    floats in an <app> the two readings of the region must agree. None (the links model decides) when any region
+    that has floats has a plan code cannot link."""
+    why = ""
+    if len(sc_numbers) != len(items) or len(sc_regions) != len(items):
+        why = f"{len(items)} XML float(s) against {len(sc_numbers)} source caption(s)"
+    elif any(in_appendix(it) for it in items) and [("appendix" if in_appendix(it) else "body") for it in items] != list(sc_regions):
+        why = "the XML and the source disagree on which floats sit in the appendix"
+    out: dict[str, str] = {}
+    if not why:
+        for region in ("body", "appendix"):
+            idx = [i for i, r in enumerate(sc_regions) if r == region]
+            if not idx:
+                continue
+            nums = plan_float_numbers([items[i] for i in idx], kind, flat, plans[region], [sc_numbers[i] for i in idx], top_command,
+                                      [sc_continued[i] for i in idx] if sc_continued and len(sc_continued) == len(items) else None)
+            if nums is None:
+                why = f"code cannot link the {region} plan {plans[region]!r}"
+                break
+            out.update(nums)
+    if report is not None:
+        report[kind] = {"plans": {r: str(p) for r, p in plans.items()}, "decided_by": "code" if not why else f"links model ({why})"}
+    return None if why else out
+
+
+def code_float_numbers(items, kind: str, flat: str, sc_numbers: list[str], sc_regions: list[str] | None = None,
+                       top_command: str | None = None, report: dict | None = None,
+                       sc_continued: list[bool] | None = None) -> dict | None:
+    """Numbers code is sure of for a section / chapter / prefix \\thefigure/\\thetable plan (region-aware when the
+    verified rows print the appendix differently), else None."""
+    plans = thefloat_plans(flat, kind)
+    if plans is not None:
+        return region_float_numbers(items, kind, flat, plans, sc_numbers, sc_regions or [], top_command, report, sc_continued)
     plan = thefloat_plan(flat, kind)
     if isinstance(plan, tuple) and plan[0] == "prefix":
         return prefix_float_numbers(items, plan[1], sc_numbers)
-    return within_section_numbers(items, kind, flat, sc_numbers)
+    return within_section_numbers(items, kind, flat, sc_numbers, plan, top_command, sc_continued)
 
 
 def in_figure(el) -> bool:
@@ -568,12 +660,25 @@ def main() -> int:
     numbering["custom_floats"] = custom_floats
     numbering["source_custom_captions"] = sum(1 for c in sc.captions if c.kind == "custom")
 
-    code_fig = code_float_numbers(fig_items, "figure", flat, sc.figure_numbers)
-    code_tab = code_float_numbers(tab_items, "table", flat, sc.table_numbers)
+    top_command = top_level_command(pid)
+    region_report: dict = {}
+    code_fig = code_float_numbers(fig_items, "figure", flat, sc.figure_numbers, sc.figure_regions, top_command, region_report,
+                                  sc.figure_continued)
+    code_tab = code_float_numbers(tab_items, "table", flat, sc.table_numbers, sc.table_regions, top_command, region_report,
+                                  sc.table_continued)
+    if region_report:
+        numbering["appendix_prints_differently"] = region_report   # the model's verified body/appendix rows, per kind
+    for kind_, code_ in (("figure", code_fig), ("table", code_tab)):   # a heading-prefix plan code could not apply: say why
+        plan_ = thefloat_plan(flat, kind_) if kind_ not in region_report else None
+        if isinstance(plan_, tuple) and plan_[0] in ("section", "chapter") and code_ is None:
+            numbering.setdefault("plan_deferred", {})[kind_] = (
+                f"{plan_} could not be applied (top-level headings: {top_command or 'not known'}); the links model decides")
 
     def custom_format(kind: str) -> bool:
         """True for a \\thefigure/\\thetable code cannot print with certainty: an unknown plan, or a
         section / prefix plan whose numbers code could not work out (the model decides, never 1..n)."""
+        if thefloat_plans(flat, kind) is not None:     # body and appendix print differently: numbered per region or not at all
+            return (code_fig if kind == "figure" else code_tab) is None
         plan = thefloat_plan(flat, kind)
         if plan == "unknown":
             return True
