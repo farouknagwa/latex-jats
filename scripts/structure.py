@@ -40,6 +40,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json  # noqa: E402
+from src import digest_forms  # noqa: E402
 from src.headings import find_headings as finder_headings  # noqa: E402
 from src.texutil import (  # noqa: E402
     HEADING_COMMANDS, match_brace, read_arg, scan_math, skip_ws, split_document,
@@ -51,6 +52,17 @@ STEP = "structure"
 DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
 HEADING_RE = re.compile(r"\\(" + "|".join(HEADING_COMMANDS) + r")(\*?)(?![A-Za-z])")
 OTHER_MARKERS = re.compile(r"\\(appendix|maketitle|tableofcontents|listoffigures|listoftables|@starttoc|begin\s*\{(?:abstract|thebibliography|acknowledg\w*)\})")
+
+
+def other_markers(digest: dict | None):
+    """OTHER_MARKERS plus the document's own generated-list commands (digest non_heading_commands, reason
+    generated_list, verified in src/digest_forms): \\listofalgorithms, \\printnomenclature, ... are shown to the
+    structure model as markers the same way \\tableofcontents is. Without such rows it is OTHER_MARKERS itself."""
+    names = digest_forms.generated_list_commands(digest or {})
+    if not names:
+        return OTHER_MARKERS
+    extra = "|".join(re.escape(n) + r"(?![A-Za-z@])" for n in names)
+    return re.compile(OTHER_MARKERS.pattern[:-1] + "|" + extra + ")")
 
 
 class HeadingDecision(BaseModel):
@@ -244,7 +256,7 @@ def _format_settings(rows: list[tuple[int, str]]) -> list[str]:
 
 
 def payload(preamble: str, body: str, headings: list[dict],
-            local_files: dict[str, str] | None = None) -> str:
+            local_files: dict[str, str] | None = None, digest: dict | None = None) -> str:
     """Settings the structure model needs for printed heading numbers (whole commands)."""
     pre_set = collect_heading_number_settings(preamble)
     body_set = collect_heading_number_settings(body)
@@ -265,7 +277,7 @@ def payload(preamble: str, body: str, headings: list[dict],
             lines.append("(none)")
     doc_class = re.search(r"\\documentclass\s*(\[[^]]*\])?\s*\{([^}]*)\}", preamble)
     lines.append("\nDOCUMENT CLASS: " + (doc_class.group(2) if doc_class else "unknown"))
-    markers = [f"- {m.group(0)} at character {m.start()}" for m in OTHER_MARKERS.finditer(body)]
+    markers = [f"- {m.group(0)} at character {m.start()}" for m in other_markers(digest).finditer(body)]
     for h in headings:
         if h.get("runs_appendix"):
             markers.append(f"- \\appendix at character {h['start']}")
@@ -581,8 +593,7 @@ def main() -> int:
 
     out = stage_dir(args.paper_id, "structure") / "structure.json"
     flat = need(stage_dir(args.paper_id, "sources", create=False) / "main_flat.tex", "sources").read_text(encoding="utf-8")
-    digest_path = stage_dir(args.paper_id, "latex_digest", create=False) / "latex_digest.json"
-    digest = read_json(digest_path) if digest_path.exists() else None
+    digest = digest_forms.register_for_paper(args.paper_id)  # also: the document's code environments are verbatim
     preamble, body, _ = split_document(flat)
     found = find_headings(body, digest, flat=flat)
     unlocated = []
@@ -625,7 +636,7 @@ def main() -> int:
 
     files_dir = stage_dir(args.paper_id, "sources", create=False) / "files"
     local_files = file_texts(flat, files_dir if files_dir.is_dir() else None)
-    text = payload(preamble, body, headings, local_files=local_files or None)
+    text = payload(preamble, body, headings, local_files=local_files or None, digest=digest)
     try:
         reply = ask(
             args.paper_id, item="paper", step=STEP, prompt_stage="structure",

@@ -41,6 +41,7 @@ from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
+from src import digest_forms  # noqa: E402
 from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan, subfloat_style  # noqa: E402
@@ -616,6 +617,19 @@ def attach_lone_footnote_marks(xml: str) -> str:
     return "".join(out)
 
 
+def macro_note_lines(text: str, notes: dict[str, str], limit: int = 4) -> str:
+    """One line per author macro the node uses and the digest described ("MACRO \\fix: Places a FIX margin note"):
+    a hint for the reader of the node, from digest macro_table[].meaning (src/digest_forms.macro_meanings). The
+    node's own LaTeX stays the evidence; "" when the node uses none of them."""
+    lines = []
+    for name, meaning in (notes or {}).items():
+        if re.search(r"\\" + re.escape(name) + r"(?![A-Za-z@])", text or ""):
+            lines.append(f"MACRO \\{name} (digest's note, a hint only): {meaning}\n")
+            if len(lines) >= limit:
+                break
+    return "".join(lines)
+
+
 def decide_raw(pid: str, raw: list[dict], ctx: Context, model: str, thinking: str) -> dict:
     from src.config import workers_for
     from src.llm import ModelFailed, ask
@@ -671,7 +685,9 @@ def decide_raw(pid: str, raw: list[dict], ctx: Context, model: str, thinking: st
             return problems
 
         payload = "Raw LaTeX nodes pandoc could not read (key, block/inline, LaTeX, surrounding text):\n\n" + "\n\n".join(
-            f"[{r['key']}] {r['kind']}\nLATEX: {r['text']}\nBEFORE: …{r.get('before', '')}\nAFTER: {r.get('after', '')}…"
+            f"[{r['key']}] {r['kind']}\nLATEX: {r['text']}\n"
+            + macro_note_lines(r["text"], getattr(ctx, "macro_notes", None))
+            + f"BEFORE: …{r.get('before', '')}\nAFTER: {r.get('after', '')}…"
             for r in batch
         )
         try:
@@ -716,6 +732,7 @@ def main() -> int:
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--thinking-level", default=DEFAULT_THINKING, choices=THINKING_LEVELS)
     args = parser.parse_args()
+    digest = digest_forms.register_for_paper(args.paper_id)  # texutil: the document's own code environments are verbatim
     if args.approve_paid_regate:
         print("  note: --approve-paid-regate is no longer needed (the paid re-ask is open by default; "
               "close it with body_raw_regate_paid=false in config.json, or use --no-model)")
@@ -800,6 +817,7 @@ def main() -> int:
                   converted=read_json(stage_dir(pid, "sources", create=False) / "sources.json").get("converted_figures", {}),
                   theorems={t["env"]: t for t in read_json(need(stage_dir(pid, "latex_digest", create=False) / "latex_digest.json",
                                                                 "latex_digest")).get("theorems", [])},
+                  macro_notes=digest_forms.macro_meanings(digest or {}),
                   cite_style=cite_style,
                   fn_title_labels=list(fn_title),
                   fn_main_labels=list(fn_main),

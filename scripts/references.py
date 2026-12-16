@@ -31,6 +31,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, stage_dir, write_json  # noqa: E402
+from src import digest_forms  # noqa: E402
 from src.citestyle import (  # noqa: E402
     CiteStyle, alpha_label, detect as detect_cite_style, disambiguate_year_labels,
     format_author_year, labels_from_element, natbib_parts,
@@ -726,6 +727,7 @@ def main() -> int:
     parser.add_argument("--batch", type=int, default=BATCH)
     parser.add_argument("--workers", type=int, default=WORKERS)
     args = parser.parse_args()
+    digest_forms.register_for_paper(args.paper_id)  # texutil: the document's own code environments are verbatim
 
     out = stage_dir(args.paper_id, "references") / "references.json"
     src_dir = stage_dir(args.paper_id, "sources", create=False)

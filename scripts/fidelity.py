@@ -53,6 +53,7 @@ from lxml import etree  # noqa: E402
 import front as front_mod  # noqa: E402
 import inventory  # noqa: E402
 from src.common import DEFAULT_MODEL, THINKING_LEVELS, final_xml_sha256, INPUT_DIR, need, paper_dir, read_json, rel, stage_dir, write_json, write_text  # noqa: E402
+from src import digest_forms  # noqa: E402
 from src.jats_walk import fold_dotless, label_kinds  # noqa: E402
 from src.bibtex import ARXIV_IN_TEXT  # noqa: E402
 from src.texutil import collect_macros, norm_tex, scan_math, split_document, unwrap_tex, words  # noqa: E402
@@ -1258,6 +1259,7 @@ def main() -> int:
     parser.add_argument("--xml")
     parser.add_argument("--unsure-pages-only", action="store_true")
     args = parser.parse_args()
+    digest_forms.register_for_paper(args.paper_id)  # texutil: the document's own code environments are verbatim
     if args.no_model:
         os.environ["LATEX_JATS_NO_MODEL"] = "1"
     pid = args.paper_id
@@ -1505,9 +1507,20 @@ def main() -> int:
     graphics = [g for g in graphics if g.get("specific-use") != "web"]  # web PNG beside its original counts once
     captions = [f for f in all_figs + groups if f.find("caption") is not None and "".join(f.find("caption").itertext()).strip()]
     fig_caps = inv.get("figure_captions", inv["captions"])
-    results.append(check("figures", len(figs) == inv["figures"] and len(graphics) >= len(inv["graphics"])
-                         and len(captions) >= fig_caps and len(subs) >= inv.get("subfigures", 0),
-                         f"source: {inv['figures']} figures, {len(inv['graphics'])} images, {fig_caps} figure captions, "
+    # the document's own float environments (\\DeclareFloatingEnvironment, \\newfloat: digest other_definitions)
+    # are <fig> too, but not \\begin{figure}: links.json names the XML floats it matched to a source caption in
+    # one, and the source must hold exactly that many such captions (same counter reading as links)
+    _links_path = stage_dir(pid, "links", create=False) / "links.json"
+    _links = read_json(_links_path) if _links_path.exists() else {}
+    custom_links = _links.get("custom_floats") or {}
+    custom_figs = sum(1 for v in custom_links.values() if v.get("tag") == "fig")
+    custom_src = (_links.get("float_numbering") or {}).get("source_custom_captions", len(custom_links))
+    custom_ok = custom_src == len(custom_links)
+    results.append(check("figures", len(figs) == inv["figures"] + custom_figs and len(graphics) >= len(inv["graphics"])
+                         and len(captions) >= fig_caps and len(subs) >= inv.get("subfigures", 0) and custom_ok,
+                         f"source: {inv['figures']} figures"
+                         + (f" + {custom_src} in own float environments ({custom_figs} as figures)" if custom_src or custom_links else "")
+                         + f", {len(inv['graphics'])} images, {fig_caps} figure captions, "
                          f"{inv.get('subfigures', 0)} sub-figures; "
                          f"JATS: {len(figs)} figures ({len(groups)} fig-group with {len(subs)} sub-figures), {len(graphics)} graphics, "
                          f"{len(captions)} captions; {sum(1 for f in figs if f.find('label') is not None)} numbered"))

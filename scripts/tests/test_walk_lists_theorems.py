@@ -72,3 +72,66 @@ class TheoremCounterCommands(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WithinAnyCounter(unittest.TestCase):
+    """digest theorems[].within: a heading level, another theorem counter, or an untracked counter (loud)."""
+
+    def thms(self, **within):
+        return {
+            "theorem": {"env": "theorem", "printed_name": "Theorem", "counter": "theorem",
+                        "within": within.get("theorem", ""), "numbered": True, "style": "plain"},
+            "lemma": {"env": "lemma", "printed_name": "Lemma", "counter": "lemma",
+                      "within": within.get("lemma", ""), "numbered": True, "style": "plain"},
+        }
+
+    @staticmethod
+    def stmt(w, env):
+        return w._statement(env, [{"t": "Para", "c": [{"t": "Str", "c": "x"}]}])
+
+    @staticmethod
+    def doc(w, *items):
+        """items: (level, label) headings and theorem env names, walked through Walker.body like a paper."""
+        blocks, tokens = [], {}
+        for n, it in enumerate(items, start=1):
+            if isinstance(it, tuple):
+                tok = f"XJATSHEAD{n:04d}X"
+                tokens[tok] = {"label": it[1]}
+                blocks.append({"t": "Header", "c": [it[0], ["", [], []], [{"t": "Str", "c": tok}, {"t": "Space"}, {"t": "Str", "c": "T"}]]})
+            else:
+                blocks.append({"t": "Div", "c": [["", [it], []], [{"t": "Para", "c": [{"t": "Str", "c": "x"}]}]]})
+        w.ctx.tokens.update(tokens)
+        return w.body(blocks)
+
+    def test_subsection_prefix_and_restart(self):
+        w = Walker(ctx(theorems=self.thms(theorem="subsection")), WalkResult())
+        xml = self.doc(w, (1, "2"), (2, "2.1"), "theorem", "theorem", (2, "2.2"), "theorem", (1, "3"), (2, "3.1"), "theorem")
+        for label in ("Theorem 2.1.1", "Theorem 2.1.2", "Theorem 2.2.1", "Theorem 3.1.1"):
+            self.assertIn(label, xml)
+        self.assertFalse(w.r.problems)
+
+    def test_section_restart_still_works(self):
+        w = Walker(ctx(theorems=self.thms(theorem="section")), WalkResult())
+        xml = self.doc(w, (1, "1"), "theorem", "theorem", (2, "1.1"), "theorem", (1, "2"), "theorem")
+        for label in ("Theorem 1.1", "Theorem 1.2", "Theorem 1.3", "Theorem 2.1"):
+            self.assertIn(label, xml)
+
+    def test_another_theorem_counter(self):
+        w = Walker(ctx(theorems=self.thms(lemma="theorem")), WalkResult())
+        self.assertIn("Theorem 1", self.stmt(w, "theorem"))
+        self.assertIn("Lemma 1.1", self.stmt(w, "lemma"))
+        self.assertIn("Lemma 1.2", self.stmt(w, "lemma"))
+        self.assertIn("Theorem 2", self.stmt(w, "theorem"))
+        self.assertIn("Lemma 2.1", self.stmt(w, "lemma"))  # restarted when theorem stepped
+
+    def test_untracked_counter_is_a_problem_not_a_guess(self):
+        w = Walker(ctx(theorems=self.thms(theorem="equation")), WalkResult())
+        xml = self.stmt(w, "theorem")
+        self.assertIn("Theorem 1<", xml)
+        self.assertTrue(any("equation" in p and "not guessed" in p for p in w.r.problems))
+
+    def test_theformat_with_subsection(self):
+        w = Walker(ctx(theorems=self.thms()), WalkResult())
+        self.assertTrue(w._consume_thm_cnt(r"\jatsThmCnt{theformat}{theorem}{\arabic{subsection}.\arabic{theorem}}"))
+        self.assertEqual(w.ctx.theorems["theorem"]["within"], "subsection")
+        self.assertFalse(w.r.problems)

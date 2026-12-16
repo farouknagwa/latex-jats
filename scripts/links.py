@@ -35,6 +35,7 @@ from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
+from src import digest_forms  # noqa: E402
 
 from src.config import thinking_for  # noqa: E402
 from src.float_counters import Counters, match_caption, source_counters, thefloat_plan  # noqa: E402
@@ -276,6 +277,41 @@ def caption_text(el) -> str:
     return "".join(cap.itertext()) if cap is not None else ""
 
 
+def custom_label_before(text: str, start: int, word: str, by_label: dict) -> dict | None:
+    """{number: xml id} of the custom float whose printed name ("Supplementary Figure") ends with `word`
+    (the "Figure" a mention starts with) and whose first words stand right before it; None when the
+    mention is not of a custom float."""
+    word = word.casefold()
+    for label, numbers in by_label.items():
+        if label.endswith(word) and len(label) > len(word):
+            prefix = label[:-len(word)]
+            if text[:start].casefold().endswith(prefix):
+                return numbers
+    return None
+
+
+def split_custom_floats(figs: list, tables: list, counters: Counters, custom: dict) -> tuple[list, list, dict]:
+    """(figs, tables) without the floats of the document's own float environments, and {xml id:
+    {env, label, number, tag}} for those. A custom float (\\DeclareFloatingEnvironment, \\newfloat,
+    \\DeclareCaptionType) has its own counter and printed name ("Supplementary Figure 1"): it must not
+    take a figure / table number. The XML float is found by its caption (float_counters.match_caption),
+    the number is the one source_counters worked out for that caption; a float whose counter code could
+    not work out (reset by another counter, no caption match) gets no number."""
+    if not custom:
+        return figs, tables, {}
+    found: dict[str, dict] = {}
+    used: set[int] = set()
+    only_custom = Counters(captions=[c for c in counters.captions if c.kind == "custom"])
+    for el in [*figs, *tables]:
+        cap = match_caption(only_custom, caption_text(el), used)
+        if cap is None:
+            continue
+        info = custom.get(cap.env) or {}
+        found[el.get("id")] = {"env": cap.env, "label": info.get("label", ""), "number": cap.number or "",
+                               "tag": local(el)}
+    return ([f for f in figs if f.get("id") not in found], [t for t in tables if t.get("id") not in found], found)
+
+
 def mention_fingerprint(m: dict) -> str:
     return f"{m['before'][-60:]}<<{m['text']}>>{m['after'][:60]}"
 
@@ -485,6 +521,7 @@ def main() -> int:
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--thinking-level", default=DEFAULT_THINKING, choices=THINKING_LEVELS)
     args = parser.parse_args()
+    digest = digest_forms.register_for_paper(args.paper_id)  # texutil: the document's own code environments are verbatim
     pid = args.paper_id
 
     bdir = stage_dir(pid, "body", create=False)
@@ -523,8 +560,13 @@ def main() -> int:
                                                              and f.getparent().tag == "fig-group")]
     tables = list(whole.iter("table-wrap"))
 
-    sc = source_counters(flat)
+    custom_envs = digest_forms.float_envs(digest or {})
+    sc = source_counters(flat, custom_envs)
+    figs_all, tables_all = figs, tables
+    figs, tables, custom_floats = split_custom_floats(figs, tables, sc, custom_envs)  # own counter, own name
     fig_items, tab_items, numbering = counted_floats(figs, tables, sc)
+    numbering["custom_floats"] = custom_floats
+    numbering["source_custom_captions"] = sum(1 for c in sc.captions if c.kind == "custom")
 
     code_fig = code_float_numbers(fig_items, "figure", flat, sc.figure_numbers)
     code_tab = code_float_numbers(tab_items, "table", flat, sc.table_numbers)
@@ -725,6 +767,11 @@ def main() -> int:
     # ---------------- figure mentions
     by_number = unique_numbers({f.get("id"): fig_numbers.get(f.get("id")) for f in fig_items}, "figure")
     tab_by_number = unique_numbers({t.get("id"): tab_numbers.get(t.get("id")) for t in tab_items}, "table")
+    custom_els = {el.get("id"): el for el in [*figs_all, *tables_all]}
+    custom_numbers = {fid: v["number"] for fid, v in custom_floats.items() if v["number"] and v["label"]}
+    custom_by_label: dict[str, dict[str, str]] = {}  # lower-case printed name -> {number: xml id}
+    for fid, num in custom_numbers.items():
+        custom_by_label.setdefault(custom_floats[fid]["label"].casefold(), {})[num] = fid
     for idx, (el, where) in enumerate(slots_list):
         text = el.text if where == "text" else el.tail
         for m in FIG_RE.finditer(text):
@@ -733,10 +780,17 @@ def main() -> int:
             base = m.end(3)
             for n in re.finditer(NUM, m.group(4)):
                 items.append((base + n.start(), base + n.end(), n.group(0)))
+            own = custom_label_before(text, m.start(), m.group(1), custom_by_label)  # "Supplementary Figure 1"
             for s, e, num in items:
-                if num in by_number:
+                if own is not None:  # the number of a custom float: its own counter, never the figure counter
+                    if num in own:
+                        planned.setdefault(idx, []).append((s, e, ("fig", own[num], num)))
+                elif num in by_number:
                     planned.setdefault(idx, []).append((s, e, ("fig", by_number[num], num)))
         for m in TAB_RE.finditer(text):
+            own = custom_label_before(text, m.start(), m.group(1), custom_by_label)
+            if own is not None:
+                continue  # "Supplementary Table 2": not Table 2
             items = [(m.start(3), m.end(3), m.group(3))]
             base = m.end(3)
             for n in re.finditer(NUM, m.group(4)):
@@ -787,6 +841,13 @@ def main() -> int:
             if local(f) == "table-wrap":  # a figure caption on a tabular inside a figure
                 strip_kind_prefix(f)
 
+    for fid, num in custom_numbers.items():  # own name and counter: "Supplementary Figure 1"
+        el = custom_els[fid]
+        if el.find("label") is None:
+            lab = etree.Element("label")
+            lab.text = f"{custom_floats[fid]['label']} {num}"
+            el.insert(0, lab)
+
     for t in tab_items:
         num = tab_numbers.get(t.get("id"))
         if num and t.find("label") is None:
@@ -804,7 +865,7 @@ def main() -> int:
     for x in whole.iter("xref"):
         prefix = pending_number_prefix(x)
         if x.get("ref-type") in ("fig", "table") and prefix is not None:
-            num = (fig_numbers if x.get("ref-type") == "fig" else tab_numbers).get(x.get("rid")) or (
+            num = custom_numbers.get(x.get("rid")) or (fig_numbers if x.get("ref-type") == "fig" else tab_numbers).get(x.get("rid")) or (
                 fig_numbers.get(x.get("rid")) if x.get("rid") in {f.get("id") for f in fig_items if local(f) == "table-wrap"} else None)
             sub = re.fullmatch(r"(.+)-([a-z])", x.get("rid") or "")
             if not num and sub and x.get("ref-type") == "fig" and fig_numbers.get(sub.group(1)):
@@ -822,7 +883,7 @@ def main() -> int:
             back[k[len("back-"):]] = [etree.tostring(c, encoding="unicode").replace(f' xmlns:xlink="{XLINK}"', "").replace(f' xmlns:mml="{MML}"', "") for c in frag]
     write_json(out / "back_parts.json", back)
     write_json(out / "links.json", {**stats, "figure_numbers": fig_numbers, "table_numbers": tab_numbers, "decisions": decisions,
-                                    "float_numbering": numbering})
+                                    "custom_floats": custom_floats, "float_numbering": numbering})
     print(f"OK: {stats['equation_links']} equation links ({mention_summary(mentions, missing, asked_mentions)}), "
           f"{len(fig_numbers)}/{len(fig_items)} figures and {len(tab_numbers)}/{len(tab_items)} tables numbered "
           f"({len(tables) - len(tab_items)} tabular(s) take no table number), "

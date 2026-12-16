@@ -8,6 +8,7 @@ stage asks the model about it.
 
 from __future__ import annotations
 
+import functools
 import itertools
 import re
 import unicodedata
@@ -70,7 +71,59 @@ NON_TEXT_ARG_COMMANDS = {
 # % is a literal character inside these: verbatim-like environments, \verb-like commands,
 # and the URL argument of \url / \href / \nolinkurl (url.sty reads it verbatim)
 VERB_ENV_NAMES = ("verbatim", "verbatim*", "Verbatim", "Verbatim*", "BVerbatim", "LVerbatim", "lstlisting", "minted")
-_VERB_ENV_BEGIN = re.compile(r"\\begin\s*\{(" + "|".join(re.escape(e) for e in VERB_ENV_NAMES) + r")\}")
+
+# Environments this document defines as code (lstnewenvironment, \newminted, ...), read by
+# src/digest_forms.verbatim_env_names from the digest. One registry per process: a stage script
+# sets it once at its start (register_digest_verbatim), every comment / mask / macro reader below
+# then sees the same names. The module-level defaults above stay what they were; with no extra
+# names the compiled patterns are those defaults.
+_EXTRA_VERB_ENVS: tuple[str, ...] = ()
+
+
+def set_extra_verbatim_envs(names) -> tuple[str, ...]:
+    """Make these environment names verbatim for this process (replaces the previous set; empty
+    clears it). Only plain environment names are kept."""
+    global _EXTRA_VERB_ENVS
+    _EXTRA_VERB_ENVS = tuple(dict.fromkeys(
+        n for n in (names or ()) if isinstance(n, str) and re.fullmatch(r"[A-Za-z@]+\*?", n) and n not in VERB_ENV_NAMES))
+    return _EXTRA_VERB_ENVS
+
+
+def extra_verbatim_envs() -> tuple[str, ...]:
+    return _EXTRA_VERB_ENVS
+
+
+def register_digest_verbatim(digest: dict | None) -> tuple[str, ...]:
+    """Set the registry from a loaded latex_digest.json (none or a v4 digest without such rows: cleared)."""
+    from src.digest_forms import verbatim_env_names
+    return set_extra_verbatim_envs(verbatim_env_names(digest or {}))
+
+
+@functools.lru_cache(maxsize=16)
+def _verb_patterns(extra: tuple[str, ...]):
+    """(\\begin{verbatim-like} matcher, verbatim span regex) for the defaults plus the extra names."""
+    alt = "|".join(re.escape(e) for e in VERB_ENV_NAMES + extra)
+    begin = re.compile(r"\\begin\s*\{(" + alt + r")\}")
+    span = re.compile(
+        r"\\begin\s*\{(" + alt + r")\}.*?\\end\s*\{\1\}"
+        r"|\\verb\*?([^A-Za-z\s*])[^\n]*?\2"
+        r"|\\lstinline(?![A-Za-z@])\s*(?:\[[^\]]*\])?\s*(?:\{[^{}\n]*\}|([^A-Za-z\s{\[])[^\n]*?\3)"
+        r"|\\mintinline\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*(?:\{[^{}\n]*\}|([^A-Za-z\s{])[^\n]*?\4)",
+        re.S,
+    )
+    return begin, span
+
+
+_VERB_ENV_BEGIN, VERBATIM_SPAN_RE = _verb_patterns(())  # the defaults, as before
+
+
+def verb_env_begin() -> re.Pattern:
+    return _verb_patterns(_EXTRA_VERB_ENVS)[0]
+
+
+def verbatim_span_re() -> re.Pattern:
+    """VERBATIM_SPAN_RE for this process: the default names plus the registered ones."""
+    return _verb_patterns(_EXTRA_VERB_ENVS)[1]
 _VERB_INLINE = re.compile(r"\\(?:verb\*?|lstinline(?:\s*\[[^\]]*\])?|mintinline\s*(?:\[[^\]]*\])?\s*\{[^{}]*\})(?![A-Za-z@])")
 _URL_CMD = re.compile(r"\\(?:url|href|nolinkurl)(?![A-Za-z@])\s*")
 
@@ -99,7 +152,7 @@ def _comment_at(line: str, i: int) -> tuple[int | None, str | None]:
         if ch != "\\":
             i += 1
             continue
-        m = _VERB_ENV_BEGIN.match(line, i)
+        m = verb_env_begin().match(line, i)
         if m:
             e = re.compile(r"\\end\s*\{" + re.escape(m.group(1)) + r"\}").search(line, m.end())
             if not e:
@@ -156,13 +209,6 @@ def strip_comments(text: str) -> str:
     return "\n".join(out)
 
 
-VERBATIM_SPAN_RE = re.compile(
-    r"\\begin\s*\{(" + "|".join(re.escape(e) for e in VERB_ENV_NAMES) + r")\}.*?\\end\s*\{\1\}"
-    r"|\\verb\*?([^A-Za-z\s*])[^\n]*?\2"
-    r"|\\lstinline(?![A-Za-z@])\s*(?:\[[^\]]*\])?\s*(?:\{[^{}\n]*\}|([^A-Za-z\s{\[])[^\n]*?\3)"
-    r"|\\mintinline\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*(?:\{[^{}\n]*\}|([^A-Za-z\s{])[^\n]*?\4)",
-    re.S,
-)
 _MASK_CALLS = itertools.count(1)
 
 
@@ -177,7 +223,7 @@ def mask_verbatim(text: str):
         saved.append(m.group(0))
         return f"\x00VERB{call}.{len(saved) - 1}\x00"
 
-    masked = VERBATIM_SPAN_RE.sub(keep, text) if "\\" in text else text
+    masked = verbatim_span_re().sub(keep, text) if "\\" in text else text
 
     def restore(t: str) -> str:
         return re.sub(f"\x00VERB{call}\\.(\\d+)\x00", lambda m: saved[int(m.group(1))], t) if saved else t
@@ -285,7 +331,7 @@ def collect_macros(text: str) -> tuple[dict[str, Macro], list[str], list[tuple[i
     spans: list[tuple[int, int]] = []
     defined_at: dict[str, int] = {}   # first definition of each name (not \providecommand)
     provided: list[tuple[int, Macro]] = []
-    verb_spans = [m.span() for m in VERBATIM_SPAN_RE.finditer(text)] if "\\" in text else []
+    verb_spans = [m.span() for m in verbatim_span_re().finditer(text)] if "\\" in text else []
 
     def _in_verb(pos: int) -> bool:
         return any(a <= pos < b for a, b in verb_spans)
