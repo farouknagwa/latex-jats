@@ -38,7 +38,8 @@ from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, 
 from src import digest_forms  # noqa: E402
 
 from src.config import thinking_for  # noqa: E402
-from src.float_counters import Counters, match_caption, source_counters, thefloat_plan, thefloat_plans  # noqa: E402
+from src.float_counters import (Counters, align_custom_captions, custom_float_plan, match_caption, source_counters,  # noqa: E402
+                                thefloat_plan, thefloat_plans)
 from src.xmlpretty import pretty_fragment  # noqa: E402
 STEP = "links"
 DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
@@ -369,38 +370,167 @@ def caption_text(el) -> str:
     return "".join(cap.itertext()) if cap is not None else ""
 
 
+def _abbreviates(token: str, word: str, plural: bool = False) -> bool:
+    """True when the typed `token` is the declared `word` itself or a period-ended abbreviation of it that the word
+    itself gives: "Suppl." / "Supp." for "Supplementary", "Fig." for "Figure". With `plural` (the last word of a name)
+    "Figures" and "Figs." count too. Nothing is guessed from outside the word: no period, no abbreviation."""
+    t, w = token.casefold().strip("([{\u201c\"'"), word.casefold()
+    dotted = t.endswith(".")
+    core = t.rstrip(".")
+    forms = [core] + ([core[:-1]] if plural and core.endswith("s") and len(core) > 1 else [])
+    for f in forms:
+        if f == w:
+            return True
+        if dotted and w.isalpha() and 3 <= len(f) < len(w) and w.startswith(f):
+            return True
+    return False
+
+
+def label_tokens_before(text: str, end: int, label: str) -> bool:
+    """True when the words standing right before `end` in `text` are the printed name `label` ("Supplementary
+    Figure"), each typed in full or as the period-ended abbreviation of that word (_abbreviates), the last one
+    also in the plural. `end` is where the number starts (or the label's last word ends)."""
+    words = label.split()
+    head = text[:end].rstrip()
+    m = re.search(r"((?:[^\s]+\s+){%d}[^\s]+)$" % (len(words) - 1), head)
+    if not m:
+        return False
+    toks = m.group(1).split()
+    return len(toks) == len(words) and all(
+        _abbreviates(t, w, plural=(i == len(words) - 1)) for i, (t, w) in enumerate(zip(toks, words)))
+
+
 def custom_label_before(text: str, start: int, word: str, by_label: dict) -> dict | None:
     """{number: xml id} of the custom float whose printed name ("Supplementary Figure") ends with `word`
-    (the "Figure" a mention starts with) and whose first words stand right before it; None when the
-    mention is not of a custom float."""
-    word = word.casefold()
+    (the "Figure" / "Fig." a mention starts with) and whose first words stand right before it, each in full or
+    as its period-ended abbreviation ("Supplementary Fig.", "Suppl. Fig."); None when the mention is not of a
+    custom float."""
+    end = start + len(word)
     for label, numbers in by_label.items():
-        if label.endswith(word) and len(label) > len(word):
-            prefix = label[:-len(word)]
-            if text[:start].casefold().endswith(prefix):
-                return numbers
+        if len(label.split()) > 1 and label_tokens_before(text, end, label):
+            return numbers
     return None
 
 
-def split_custom_floats(figs: list, tables: list, counters: Counters, custom: dict) -> tuple[list, list, dict]:
+BARE_LABELS = {"figure", "table", "fig", "tab"}   # a custom float named like a built-in one is never linked by its name
+RUN_RE = re.compile(rf"(?<![A-Za-z0-9])({NUM})((?:\s*(?:,|and|&|\u2013|--|-)\s*{NUM})*)")
+
+
+def custom_mentions(text: str, by_label: dict) -> list[tuple[int, int, dict[str, str], list[tuple[int, int, str]]]]:
+    """Hand-typed mentions of the document's own float types in one text: [(start, end, {number: xml id}, [(s, e,
+    number)])]. A mention is the printed name of a custom float ("Supplementary Figure", "Supplementary Fig.",
+    "Suppl. Fig.", "Scheme") followed by a number or a list of numbers; the span covers the name and the numbers, so
+    the built-in "Figure 2" / "Table 2" scan skips it (a "Suppl. Fig. 2" is never Figure 2). Only the numbers an
+    existing float of that type has are returned in the list; the others stay text. The name's words must be the
+    declared ones (_abbreviates)."""
+    out = []
+    labels = {k: v for k, v in by_label.items() if k not in BARE_LABELS}
+    if not labels:
+        return out
+    for m in RUN_RE.finditer(text):
+        head = text[:m.start()]
+        for label, numbers in labels.items():
+            if not label_tokens_before(head, len(head), label):
+                continue
+            first = re.search(r"((?:[^\s]+\s+){%d}[^\s]+)\s*$" % (len(label.split()) - 1), head.rstrip())
+            nums = [(m.start(1), m.end(1), m.group(1))]
+            for n in re.finditer(NUM, m.group(2)):
+                nums.append((m.start(2) + n.start(), m.start(2) + n.end(), n.group(0)))
+            out.append((first.start(1), m.end(), numbers, [x for x in nums if x[2] in numbers]))
+            break
+    return out
+
+
+def custom_float_numbers(found: dict, items: list, custom: dict, counters: Counters, flat: str,
+                         top_command: str | None, report: dict) -> dict[str, str]:
+    """{xml id: printed number} for the custom floats whose counter code can number: per counter, the plan from
+    float_counters.custom_float_plan (a running counter, `\\thesection.\\arabic{c}` reset by section / chapter, a
+    verified prefix row) applied the way the figure plan is: the enclosing heading's printed label for a section /
+    chapter plan, the source counter for the others. Needs the XML floats of the counter and its counted source
+    captions one to one; anything else is left out (no number: the model-free path never guesses). `items` is the
+    list of XML elements by id order of `found`."""
+    by_id = {el.get("id"): el for el in items}
+    order = {id(el): n for n, el in enumerate(items[0].getroottree().getroot().iter())} if items else {}
+    out: dict[str, str] = {}
+    counters_of: dict[str, list[str]] = {}
+    for fid, info in found.items():
+        env = custom.get(info["env"]) or {}
+        counters_of.setdefault(env.get("counter") or info["env"], []).append(fid)
+    for counter, fids in counters_of.items():
+        envs = {found[f]["env"] for f in fids}
+        within = next((custom[e].get("within") for e in envs if custom.get(e, {}).get("within")), "")
+        plan = custom_float_plan(counter, within)
+        report[counter] = str(plan)
+        fids.sort(key=lambda f: order.get(id(by_id[f]), 0))
+        src_caps = [c for c in counters.captions if c.kind == "custom" and c.counted
+                    and (custom.get(c.env) or {}).get("counter", c.env) == counter]
+        if plan == "arabic":   # the source counter's own number for each matched caption: needs no count to agree
+            nums = {f: found[f]["number"] for f in fids if found[f]["number"]}
+            out.update(nums)
+            continue
+        if len(src_caps) != len(fids):
+            report[counter] += f" (not numbered: {len(fids)} XML float(s) against {len(src_caps)} source caption(s))"
+            continue
+        els = [by_id[f] for f in fids]
+        if isinstance(plan, tuple) and plan[0] == "prefix":
+            own = [found[f]["number"] for f in fids]
+            nums = prefix_float_numbers(els, plan[1], own) if all(own) else None   # the source counter, \\setcounter shifts included
+        elif isinstance(plan, tuple) and plan[0] in ("section", "chapter"):
+            nums = within_section_numbers(els, counter, flat, None, plan, top_command)
+        else:
+            nums = None
+        if not nums:
+            report[counter] += " (not numbered: code cannot work the numbers out)"
+            continue
+        out.update({f: n for f, n in nums.items() if n})
+    return out
+
+
+def split_custom_floats(figs: list, tables: list, counters: Counters, custom: dict, flat: str = "",
+                        top_command: str | None = None, report: dict | None = None) -> tuple[list, list, dict]:
     """(figs, tables) without the floats of the document's own float environments, and {xml id:
     {env, label, number, tag}} for those. A custom float (\\DeclareFloatingEnvironment, \\newfloat,
     \\DeclareCaptionType) has its own counter and printed name ("Supplementary Figure 1"): it must not
-    take a figure / table number. The XML float is found by its caption (float_counters.match_caption),
-    the number is the one source_counters worked out for that caption; a float whose counter code could
-    not work out (reset by another counter, no caption match) gets no number."""
+    take a figure / table number. The XML float is found by its caption (float_counters.match_caption: the
+    first words, 3 or more); a caption too short for that ("Overview.") is found by its place instead
+    (float_counters.align_custom_captions: the XML and source float captions one to one, in order, agreeing
+    wherever words can check it), never dropped. The number is the one source_counters worked out for that
+    caption when the counter runs plainly, else the plan of custom_float_numbers (`within=section`: "2.1");
+    a float whose number code cannot work out gets none."""
     if not custom:
         return figs, tables, {}
     found: dict[str, dict] = {}
     used: set[int] = set()
+    matched: set[int] = set()
     only_custom = Counters(captions=[c for c in counters.captions if c.kind == "custom"])
-    for el in [*figs, *tables]:
+    els = [*figs, *tables]
+    for el in els:
         cap = match_caption(only_custom, caption_text(el), used)
         if cap is None:
             continue
+        matched.add(id(cap))
         info = custom.get(cap.env) or {}
         found[el.get("id")] = {"env": cap.env, "label": info.get("label", ""), "number": cap.number or "",
                                "tag": local(el)}
+    if len(found) < sum(1 for c in counters.captions if c.kind == "custom") and els:
+        root = els[0].getroottree().getroot()
+        order = {id(e): n for n, e in enumerate(root.iter())}
+        cands = sorted([e for e in figs if e.find("caption") is not None]
+                       + [t for t in tables if t.find("caption") is not None and not in_figure(t)], key=lambda e: order.get(id(e), 0))
+        by_id = {e.get("id"): e for e in cands}
+        aligned = align_custom_captions(counters, [(e.get("id"), caption_text(e)) for e in cands])
+        for fid, cap in aligned.items():
+            if fid in found or id(cap) in matched:
+                continue
+            info = custom.get(cap.env) or {}
+            found[fid] = {"env": cap.env, "label": info.get("label", ""), "number": cap.number or "",
+                          "tag": local(by_id[fid]), "matched_by": "position"}
+    if found:
+        sub = {e.get("id"): e for e in els}
+        nums = custom_float_numbers(found, [sub[f] for f in found if f in sub], custom, counters, flat, top_command,
+                                    report if report is not None else {})
+        for fid, v in found.items():
+            v["number"] = nums.get(fid, "")
     return ([f for f in figs if f.get("id") not in found], [t for t in tables if t.get("id") not in found], found)
 
 
@@ -655,12 +785,17 @@ def main() -> int:
     custom_envs = digest_forms.float_envs(digest or {})
     sc = source_counters(flat, custom_envs)
     figs_all, tables_all = figs, tables
-    figs, tables, custom_floats = split_custom_floats(figs, tables, sc, custom_envs)  # own counter, own name
+    top_command = top_level_command(pid)
+    custom_plans: dict[str, str] = {}
+    figs, tables, custom_floats = split_custom_floats(figs, tables, sc, custom_envs, flat, top_command, custom_plans)  # own counter, own name
     fig_items, tab_items, numbering = counted_floats(figs, tables, sc)
     numbering["custom_floats"] = custom_floats
     numbering["source_custom_captions"] = sum(1 for c in sc.captions if c.kind == "custom")
-
-    top_command = top_level_command(pid)
+    if custom_plans:
+        numbering["custom_plans"] = custom_plans
+        for counter_, how_ in custom_plans.items():
+            if "not numbered" in how_:
+                print(f"  links: custom float counter {counter_}: {how_}")
     region_report: dict = {}
     code_fig = code_float_numbers(fig_items, "figure", flat, sc.figure_numbers, sc.figure_regions, top_command, region_report,
                                   sc.figure_continued)
@@ -875,26 +1010,32 @@ def main() -> int:
     custom_els = {el.get("id"): el for el in [*figs_all, *tables_all]}
     custom_numbers = {fid: v["number"] for fid, v in custom_floats.items() if v["number"] and v["label"]}
     custom_by_label: dict[str, dict[str, str]] = {}  # lower-case printed name -> {number: xml id}
+    for fid, v in custom_floats.items():   # every declared float claims its name, numbered or not: "Suppl. Fig. 2" is never Figure 2
+        if v["label"]:
+            custom_by_label.setdefault(v["label"].casefold(), {})
     for fid, num in custom_numbers.items():
-        custom_by_label.setdefault(custom_floats[fid]["label"].casefold(), {})[num] = fid
+        custom_by_label[custom_floats[fid]["label"].casefold()][num] = fid
     for idx, (el, where) in enumerate(slots_list):
         text = el.text if where == "text" else el.tail
+        claimed = []   # spans of hand-typed mentions of the document's own float types: never Figure N / Table N
+        for s0, e0, own_numbers, nums in custom_mentions(text, custom_by_label):
+            claimed.append((s0, e0))
+            for s, e, num in nums:
+                kind = "table" if custom_floats[own_numbers[num]]["tag"] == "table-wrap" else "fig"
+                planned.setdefault(idx, []).append((s, e, (kind, own_numbers[num], num)))
         for m in FIG_RE.finditer(text):
+            if any(a <= m.start() < b for a, b in claimed):
+                continue
             # first number
             items = [(m.start(3), m.end(3), m.group(3))]
             base = m.end(3)
             for n in re.finditer(NUM, m.group(4)):
                 items.append((base + n.start(), base + n.end(), n.group(0)))
-            own = custom_label_before(text, m.start(), m.group(1), custom_by_label)  # "Supplementary Figure 1"
             for s, e, num in items:
-                if own is not None:  # the number of a custom float: its own counter, never the figure counter
-                    if num in own:
-                        planned.setdefault(idx, []).append((s, e, ("fig", own[num], num)))
-                elif num in by_number:
+                if num in by_number:
                     planned.setdefault(idx, []).append((s, e, ("fig", by_number[num], num)))
         for m in TAB_RE.finditer(text):
-            own = custom_label_before(text, m.start(), m.group(1), custom_by_label)
-            if own is not None:
+            if any(a <= m.start() < b for a, b in claimed):
                 continue  # "Supplementary Table 2": not Table 2
             items = [(m.start(3), m.end(3), m.group(3))]
             base = m.end(3)

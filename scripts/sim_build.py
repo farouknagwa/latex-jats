@@ -204,6 +204,29 @@ def v_simgraph(t: str) -> str:
     return t
 
 
+def v_simfloat(t: str) -> str:
+    """A float type numbered within sections (name, short caption) and hand-typed mentions of it."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: custom float within sections ----\n"
+            "\\usepackage{newfloat}\n"
+            "\\DeclareFloatingEnvironment[within=section,name={Supplementary Figure}]{suppfigure}\n"
+            "% ------------------------------------------------------\n")
+    t = rep(t, "\\section{Related work}\n",
+            "\\section{Related work}\n"
+            "Probe mentions: Supplementary Fig. 2.1 shows an overview and Suppl. Fig. 4.1 the proof sketch;"
+            " Supplementary Figures 2.1 and 4.1 name both. Not floats of this paper: Supplementary Fig. 1,"
+            " Suppl. Fig. 2 (the regular Figure 2 is another float) and Suppl. Fig. 9.\n\n"
+            "\\begin{suppfigure}[h]\n\\centering\n\\includegraphics[width=4cm]{trans.png}\n"
+            "\\caption{Overview.}\\label{sfig:one}\n\\end{suppfigure}\n\n")
+    t = rep(t, "\\section{Theoretical Results}\n",
+            "\\section{Theoretical Results}\n"
+            "\\begin{suppfigure}[h]\n\\centering\n\\includegraphics[width=4cm]{trans.png}\n"
+            "\\caption{Supplementary probe figure for the proof sketch.}\\label{sfig:two}\n\\end{suppfigure}\n"
+            "The regular Fig. 1 is in the main text and Supp. Fig. 4.1 above is typed by hand.\n\n")
+    return t
+
+
 VARIANTS = {
     "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
     "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
@@ -212,6 +235,7 @@ VARIANTS = {
     "1406.2661v1_simfront": ("1406.2661v1", "adversarial.tex", v_simfront, {"simfront2.sty": SIMFRONT2_STY}),
     "1406.2661v1_simauth": ("1406.2661v1", "adversarial.tex", v_simauth, {}),
     "1406.2661v1_simgraph": ("1406.2661v1", "adversarial.tex", v_simgraph, {}),
+    "1406.2661v1_simfloat": ("1406.2661v1", "adversarial.tex", v_simfloat, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 

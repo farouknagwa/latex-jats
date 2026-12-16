@@ -233,6 +233,55 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
     return out
 
 
+def custom_float_plan(counter: str, within: str):
+    """How a custom float's counter prints, in thefloat_plan's vocabulary:
+      'arabic' | ('section'|'chapter', 'thesection'|'thechapter', True) | ('prefix', 'S') | 'unknown'
+
+    Static reading: no `within` is a plain running counter; `within=section|chapter` (the declared option of
+    \\DeclareFloatingEnvironment / \\newfloat / \\DeclareCaptionType) is `\\the<within>.\\arabic{counter}` reset by
+    that heading; any other `within` is 'unknown' (the links model decides). The model's verified counter row of that
+    counter (src/counters.py: it also holds a `\\numberwithin{<float>}{section}` the declaration does not show) adds
+    to it as it does for figure and table: equal readings keep the static one, a difference is logged and the
+    verified row wins, a row whose body and appendix differ stays 'unknown'."""
+    from src import counters as C  # noqa: PLC0415
+    within = (within or "").strip()
+    if not within:
+        static = "arabic"
+    elif within in ("section", "chapter"):
+        static = (within, "the" + within, True)
+    else:
+        static = "unknown"
+    if C.float_plans(counter) is not None:
+        return "unknown"
+    model = C.float_plan(counter)
+    if model is None or model == static:
+        return static
+    C.log_disagreement(f"{counter} numbers", model, static)
+    return model
+
+
+def align_custom_captions(counters: Counters, floats: list[tuple[str, str]]) -> dict[str, Caption]:
+    """{xml id: source caption} for the XML floats a source caption of a custom float environment belongs to, when
+    the XML caption's words cannot say (a caption under 3 words, \\caption{Overview.}, is no evidence for
+    match_caption).
+
+    `floats` are the XML's captioned top-level floats [(xml id, caption text)] in document order. They are put against
+    the source's float captions (kind figure / table / custom, in source order) one to one, which is only sound when
+    both lists have the same length; and every XML caption long enough to match by words (3 or more) must agree with
+    the source caption at its position, so a source the XML does not follow in order (a float moved, a bare caption
+    outside a float) gives {} and the caller matches by words only. Only the custom captions are returned."""
+    src = [c for c in counters.captions if c.kind in ("table", "figure", "custom")]
+    if not floats or len(src) != len(floats):
+        return {}
+    for (_fid, text), cap in zip(floats, src):
+        ws = caption_words(text)
+        if len(ws) >= 3:
+            k = min(len(ws), 5)
+            if len(cap.words) < k or cap.words[:k] != ws[:k]:
+                return {}
+    return {fid: cap for (fid, _t), cap in zip(floats, src) if cap.kind == "custom"}
+
+
 def match_caption(counters: Counters, xml_caption_text: str, used: set[int] | None = None) -> Caption | None:
     """The source caption whose first words equal the XML caption's (at least 3 words);
     the first unused one in document order."""
