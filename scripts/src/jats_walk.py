@@ -155,9 +155,12 @@ def _scope_kind(stack: list[list], thm_set: set[str]) -> str | None:
             return model_kind
         low = env.lower()
         base = env.rstrip("*")
-        if "table" in low:
+        # the model's verified role says this environment is not a float (a "figurebox" that is plain text):
+        # the name-substring guess must not call it one
+        not_a_float = env and (facts.role_of(env, "environment") not in (None, "float", "subfloat"))
+        if "table" in low and not not_a_float:
             return "table"
-        if "figure" in low:
+        if "figure" in low and not not_a_float:
             return "fig"
         if base in _MATH_BASES:
             return "disp-formula"
