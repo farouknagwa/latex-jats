@@ -1,0 +1,387 @@
+"""Verified model facts about command and environment names (DIGEST_V5_DESIGN.md, Phase 3).
+
+`scripts/digest_facts.py` asks the model for the ROLE of every name the paper's body uses (citation,
+reference, front, float, ...), checks each row against the paper (bib keys, \\label keys, argument
+counts, archive files) and writes `03_latex_digest/facts.json`. This module is the reading side: one
+per-process registry, set once per stage by `digest_forms.register_for_paper` (which calls
+`register_for_paper` here), and the accessors every consumer uses.
+
+The model decides, code verifies, the old tables stay:
+
+  * A consumer asks `cite_commands()`, `ref_commands()`, `front_commands()` or `float_kind(env)`.
+    The answer is the static table (texutil.CITE_COMMANDS, REF_COMMANDS, FRONT_COMMANDS, the
+    substring guess for float kinds) MERGED with the verified model rows. A model row only adds a
+    name or refines a kind; it never removes a static entry.
+  * With no facts (no facts.json, a stale one, an older schema) every accessor returns exactly the
+    static answer, so a paper without facts behaves as it did before this module existed.
+  * When the model and a static table disagree about a name, one line is printed:
+    `facts: <name> model=<role> static=<role>`.
+
+Everything here is pure: reading one JSON file, no model, no network.
+"""
+
+from __future__ import annotations
+
+import functools
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+SCHEMA_VERSION = 1
+FACTS_FILE = "facts.json"
+
+ROLES = (
+    "text", "math", "formatting", "no_print", "citation", "reference", "front", "back_block", "float",
+    "subfloat", "caption", "proof", "math_display", "verbatim", "list", "graphic", "drawing",
+    "bibliography", "generated_list", "fixed_text", "other",
+)
+CITE_FORMS = ("paren", "text", "author", "year", "number", "nocite", "other")
+REF_FORMS = ("plain", "page", "name", "auto", "cref", "Cref", "sub", "range")
+FRONT_PARTS = ("title", "subtitle", "author", "affiliation", "address", "email", "orcid", "thanks", "abstract",
+               "keywords", "date", "msc", "pacs", "running_head", "funding", "other")
+BACK_PARTS = ("ack", "funding", "data", "code", "coi", "contrib", "other")
+FLOAT_KINDS = ("figure", "table", "algorithm", "listing", "scheme", "chart", "other")
+ORIGINS = ("local", "package", "class", "latex-kernel")
+# what a cite_form / ref_form / float_kind stands for in the existing machinery (citestyle, refnames, walker)
+CITE_EQUIVALENT = {"paren": "citep", "text": "citet", "author": "citeauthor", "year": "citeyear",
+                   "number": "citenum", "nocite": "nocite", "other": "cite"}
+REF_EQUIVALENT = {"plain": "ref", "page": "pageref", "name": "nameref", "auto": "autoref", "cref": "cref",
+                  "Cref": "Cref", "sub": "ref"}
+FLOAT_WALK_KIND = {"figure": "fig", "scheme": "fig", "chart": "fig", "table": "table", "algorithm": "statement"}
+NAME_RE = re.compile(r"[A-Za-z@]+\*?")
+
+
+# ---------------------------------------------------------------------------
+# Static tables (the fallback and the cross-check)
+# ---------------------------------------------------------------------------
+
+def _static():
+    from src import texutil
+    return texutil
+
+
+def static_role(name: str, what: str = "command") -> str | None:
+    """The role the old hard-coded tables give this name, or None. Headings are included so that a
+    model row for a sectioning command is reported against what code believes."""
+    if what != "command":
+        return None
+    t = _static()
+    if name in t.CITE_COMMANDS:
+        return "citation"
+    if name in t.REF_COMMANDS:
+        return "reference"
+    if name in t.FRONT_COMMANDS:
+        return "front"
+    if name in t.HEADING_COMMANDS:
+        return "heading"
+    return None
+
+
+def static_float_kind(env: str) -> str | None:
+    """The old guess from the environment name: 'table' / 'figure' / 'algorithm' (substring of the name)."""
+    base = env.rstrip("*")
+    low = env.lower()
+    if "table" in low:
+        return "table"
+    if "figure" in low:
+        return "figure"
+    if base == "algorithm":
+        return "algorithm"
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Registry
+# ---------------------------------------------------------------------------
+
+_ROWS: dict[tuple[str, str], dict] = {}
+_VERSION = 0  # bumped on every set, so cached sets never outlive the registry they came from
+_LOGGED: set[str] = set()
+
+
+def clear() -> None:
+    set_rows([])
+
+
+def set_rows(rows) -> dict[tuple[str, str], dict]:
+    """Make these (verified) rows the process registry; empty clears it. A row needs a valid name, a
+    known `what` and a known `role`; anything else is ignored. Names are kept without a backslash."""
+    global _ROWS, _VERSION
+    out: dict[tuple[str, str], dict] = {}
+    for r in rows or ():
+        if not isinstance(r, dict):
+            continue
+        name = str(r.get("name") or "").strip().lstrip("\\")
+        what = r.get("what")
+        if what not in ("command", "environment") or not NAME_RE.fullmatch(name) or r.get("role") not in ROLES:
+            continue
+        out[(what, name)] = {**r, "name": name}
+    _ROWS = out
+    _VERSION += 1
+    _cache_clear()
+    _log_disagreements()
+    return out
+
+
+def rows() -> list[dict]:
+    return list(_ROWS.values())
+
+
+def has_facts() -> bool:
+    return bool(_ROWS)
+
+
+def _cache_clear() -> None:
+    _names_cached.cache_clear()
+    _frozen_cached.cache_clear()
+
+
+def _log_disagreements() -> None:
+    for (what, name), r in sorted(_ROWS.items()):
+        static = static_role(name, what)
+        if static is None or static == r["role"]:
+            continue
+        line = f"facts: {name} model={r['role']} static={static}"
+        if line not in _LOGGED:
+            _LOGGED.add(line)
+            print(line, file=sys.stderr)
+
+
+def role_of(name: str, what: str | None = None) -> str | None:
+    """The verified model role of a name, or None (no facts: callers fall back)."""
+    name = str(name or "").strip().lstrip("\\")
+    for w in ((what,) if what else ("command", "environment")):
+        r = _ROWS.get((w, name))
+        if r:
+            return r["role"]
+    return None
+
+
+def row_of(name: str, what: str | None = None) -> dict | None:
+    name = str(name or "").strip().lstrip("\\")
+    for w in ((what,) if what else ("command", "environment")):
+        r = _ROWS.get((w, name))
+        if r:
+            return r
+    return None
+
+
+def names_with(role: str, what: str | None = None, **fields) -> tuple[str, ...]:
+    """Names whose verified model row has this role (and every given field value), in file order."""
+    return _names_cached(_VERSION, role, what, tuple(sorted(fields.items())))
+
+
+@functools.lru_cache(maxsize=256)
+def _names_cached(_version: int, role: str, what: str | None, fields: tuple) -> tuple[str, ...]:
+    out = []
+    for (w, name), r in _ROWS.items():
+        if r["role"] != role or (what and w != what):
+            continue
+        if all(r.get(k) == v for k, v in fields):
+            out.append(name)
+    return tuple(out)
+
+
+def _merged(static: tuple[str, ...], role: str, **fields) -> tuple[str, ...]:
+    extra = [n for n in names_with(role, "command", **fields) if n not in static]
+    return tuple(static) + tuple(extra)
+
+
+def cite_commands() -> tuple[str, ...]:
+    """texutil.CITE_COMMANDS plus the model's citation commands whose keys are the first argument."""
+    return _merged(_static().CITE_COMMANDS, "citation", key_arg=1)
+
+
+def ref_commands() -> tuple[str, ...]:
+    """texutil.REF_COMMANDS plus the model's reference commands whose label is the first argument."""
+    t = _static()
+    extra = [n for n in names_with("reference", "command", label_arg=1)
+             if n not in t.REF_COMMANDS and _ROWS[("command", n)].get("ref_form") != "range"]
+    return tuple(t.REF_COMMANDS) + tuple(extra)
+
+
+def front_commands() -> tuple[str, ...]:
+    """texutil.FRONT_COMMANDS plus every command the model gave the role `front`."""
+    return _merged(_static().FRONT_COMMANDS, "front")
+
+
+def front_content_arg(name: str) -> int:
+    """Which mandatory argument of a front command holds its text: 1 for a static command (as before); for a
+    command only the model knows, its verified content_arg."""
+    if name in _static().FRONT_COMMANDS:
+        return 1
+    r = _ROWS.get(("command", name))
+    n = (r or {}).get("content_arg")
+    return n if isinstance(n, int) and 1 <= n <= 6 else 1
+
+
+def cite_set() -> frozenset[str]:
+    return _frozen("cite", cite_commands())
+
+
+def ref_set() -> frozenset[str]:
+    return _frozen("ref", ref_commands())
+
+
+@functools.lru_cache(maxsize=64)
+def _frozen_cached(_version: int, _kind: str, names: tuple[str, ...]) -> frozenset[str]:
+    return frozenset(names)
+
+
+def _frozen(kind: str, names: tuple[str, ...]) -> frozenset[str]:
+    return _frozen_cached(_VERSION, kind, names)
+
+
+def cite_equivalent(name: str) -> str:
+    """The standard command a citation command stands for (what citestyle understands): a static name is
+    itself, a model name is mapped by its cite_form (paren -> citep, text -> citet, ...)."""
+    base = name.rstrip("*")
+    if base in _static().CITE_COMMANDS:
+        return name
+    r = _ROWS.get(("command", base))
+    if r and r["role"] == "citation":
+        return CITE_EQUIVALENT.get(r.get("cite_form") or "other", "cite") + ("*" if name.endswith("*") else "")
+    return name
+
+
+def ref_equivalent(name: str) -> str:
+    """The standard \\ref-family command a reference command stands for (jats_walk understands these)."""
+    if name in _static().REF_COMMANDS:
+        return name
+    r = _ROWS.get(("command", name))
+    if r and r["role"] == "reference":
+        return REF_EQUIVALENT.get(r.get("ref_form") or "plain", "ref")
+    return name
+
+
+def model_float_kind(env: str) -> str | None:
+    """The verified model's float kind for this environment (figure | table | algorithm | listing | scheme |
+    chart | other), or None without a model row. Logs one line when the old name guess disagrees."""
+    base = env.rstrip("*")
+    r = _ROWS.get(("environment", env)) or _ROWS.get(("environment", base))
+    if not r or r["role"] != "float" or not r.get("float_kind"):
+        return None
+    kind = r["float_kind"]
+    guess = static_float_kind(env)
+    if guess and guess != kind:
+        line = f"facts: {base} model=float:{kind} static=float:{guess}"
+        if line not in _LOGGED:
+            _LOGGED.add(line)
+            print(line, file=sys.stderr)
+    return kind
+
+
+def float_kind(env: str) -> str | None:
+    """figure | table | algorithm | listing | scheme | chart | other for a float environment: the verified
+    model kind wins (a refinement: `scheme`, `suppfigure` = figure); with no model row the old name guess
+    answers; None when neither knows."""
+    return model_float_kind(env) or static_float_kind(env)
+
+
+def walk_kind(env: str) -> str | None:
+    """The kind the label scanner uses (jats_walk: 'fig' | 'table' | 'statement') for a float environment the
+    model knows, or None (no model row, or a kind with no walker equivalent: the old guess decides)."""
+    kind = model_float_kind(env)
+    return FLOAT_WALK_KIND.get(kind) if kind else None
+
+
+def float_env_names() -> tuple[str, ...]:
+    return names_with("float", "environment")
+
+
+def known_names(*roles: str) -> frozenset[str]:
+    return frozenset(n for (_w, n), r in _ROWS.items() if r["role"] in roles)
+
+
+# ---------------------------------------------------------------------------
+# Regexes built per paper
+# ---------------------------------------------------------------------------
+
+@functools.lru_cache(maxsize=64)
+def compile_names(template: str, names: tuple[str, ...], flags: int = 0):
+    """Compile `template` with the token @NAMES@ replaced by the alternation of `names`. Cached by the
+    names tuple, so a paper without facts compiles the same pattern the module-level tables gave."""
+    return re.compile(template.replace("@NAMES@", "|".join(re.escape(n) for n in names)), flags)
+
+
+# ---------------------------------------------------------------------------
+# Reading the arguments of a call (shared by the stage's checks and the consumers)
+# ---------------------------------------------------------------------------
+
+def call_args(text: str, i: int, limit: int = 6) -> tuple[list[str], int]:
+    """The mandatory `{...}` arguments that follow position i (a name's end, a star already skipped), in
+    order, with optional `[...]` groups between them skipped. At most `limit`; returns (args, end)."""
+    from src.texutil import read_arg, skip_ws
+    args: list[str] = []
+    n = len(text)
+    while len(args) < limit:
+        opt, j = read_arg(text, i, optional=True)
+        if opt is not None:
+            i = j
+            continue
+        j = skip_ws(text, i)
+        if j >= n or text[j] != "{":
+            break
+        arg, k = read_arg(text, j)
+        if arg is None:
+            break
+        args.append(arg)
+        i = k
+    return args, i
+
+
+# ---------------------------------------------------------------------------
+# File
+# ---------------------------------------------------------------------------
+
+def digest_hash(digest: dict | None) -> str:
+    """Hash of what facts depend on: the digest's decisions, not its bookkeeping. `written_at`, `calls`
+    and the model name change when the same rows are written again; the rows below do not."""
+    keep = ("macro_table", "heading_commands", "non_heading_commands", "theorems", "environments",
+            "other_definitions", "external_names")
+    data = {k: (digest or {}).get(k) for k in keep}
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def facts_path(paper_id: str) -> Path:
+    from src.common import stage_dir
+    return stage_dir(paper_id, "latex_digest", create=False) / FACTS_FILE
+
+
+def load_valid(paper_id: str, digest: dict | None, flat_sha: str | None = None) -> tuple[dict | None, str]:
+    """(facts, "") when facts.json exists, has this schema and belongs to this digest; else (None, why)."""
+    path = facts_path(paper_id)
+    if not path.exists():
+        return None, "no facts.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, "facts.json is unreadable"
+    if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
+        return None, "facts.json has another schema version"
+    if digest is None:
+        return None, "no latex_digest.json"
+    if data.get("digest_sha256") != digest_hash(digest):
+        return None, "latex_digest.json changed since the facts were asked"
+    if flat_sha is not None and data.get("main_flat_sha256") not in (None, flat_sha):
+        return None, "main_flat.tex changed since the facts were asked"
+    return data, ""
+
+
+def register_for_paper(paper_id: str, digest: dict | None) -> dict | None:
+    """Stage entry point (called by digest_forms.register_for_paper): set the registry from this paper's
+    facts.json when it is valid for the stored digest; else clear it (every accessor then answers with the
+    static tables). Returns the facts or None."""
+    facts, why = load_valid(paper_id, digest)
+    if facts is None:
+        if why not in ("no facts.json", "no latex_digest.json"):
+            line = f"facts: ignored ({why}); re-ask with `python3 -B scripts/digest_facts.py {paper_id} --update`"
+            if line not in _LOGGED:
+                _LOGGED.add(line)
+                print(line, file=sys.stderr)
+        clear()
+        return None
+    set_rows(facts.get("roles") or [])
+    return facts

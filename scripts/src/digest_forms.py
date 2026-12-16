@@ -370,7 +370,8 @@ def set_registered_float_envs(envs: dict[str, dict] | None) -> None:
 def register_for_paper(paper_id: str) -> dict | None:
     """Stage entry point: read 03_latex_digest/latex_digest.json when it exists and set this process's
     registries from it: texutil's extra verbatim environments (lstnewenvironment, \\newminted, ...) and
-    registered_float_envs() and layout's generated-list commands. Returns the digest (None when there is none: the defaults stay). Call once
+    registered_float_envs(), layout's generated-list commands and src/facts.py's role registry (digest_facts.py's
+    03_latex_digest/facts.json, when it belongs to this digest). Returns the digest (None when there is none: the defaults stay). Call once
     at the start of a stage's main(). Pipeline stages are separate processes, so a registry never leaks
     from one paper to the next."""
     from src.common import read_json, stage_dir
@@ -387,4 +388,6 @@ def register_for_paper(paper_id: str) -> dict | None:
     register_digest_verbatim(digest)
     set_registered_float_envs(float_envs(digest or {}))
     set_generated_list_commands(generated_list_commands(digest or {}))
+    from src import facts  # the model's verified roles (cite/ref/front/float names); cleared without a valid facts.json
+    facts.register_for_paper(paper_id, digest)
     return digest
