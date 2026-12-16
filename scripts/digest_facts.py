@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -758,14 +759,23 @@ def reuse(pid: str, stored: dict, digest: dict, flat: str, asked, paper, model, 
             continue
     want = {(a.get("what"), a.get("name")) for a in stored.get("asked") or []}
     asked_now = list(asked)
-    good, dropped = accepted_rows(rows, asked_now, paper)
+    known = [k for k in asked_now if k in want]
+    good, dropped = accepted_rows(rows, known, paper)
+    new = [k for k in asked_now if k not in want]   # names the census has now and the stored call never saw
+    dropped += [{"name": n, "what": w, "problems": ["not asked: the names changed since the call; use --update"]}
+                for w, n in new]
     out = facts_file(pid)
-    unchanged = (sorted(map(str, good)) == sorted(map(str, stored.get("roles") or [])) and want == set(asked_now))
+    canon = lambda rows_: sorted(json.dumps(r, sort_keys=True) for r in rows_)  # noqa: E731
+    unchanged = (canon(good) == canon(stored.get("roles") or []) and canon(dropped) == canon(stored.get("dropped") or [])
+                 and want == set(known))
+    if new:
+        print(f"facts: {len(new)} name(s) were not in the stored call: " + ", ".join(label_of(w, n) for w, n in new[:10])
+              + ("" if len(new) <= 10 else " ...") + "; they use the static tables (--update asks again)")
     if unchanged:
         print(f"OK: {rel(out)} exists, re-verified with current code ({len(good)} role(s), "
               f"{len(stored.get('dropped') or [])} dropped; use --update to ask again)")
     else:
-        write_facts(pid, digest, flat, stored.get("model", model), stored.get("thinking", thinking), asked_now, good,
+        write_facts(pid, digest, flat, stored.get("model", model), stored.get("thinking", thinking), known, good,
                     dropped, stored.get("calls") or [], logger_for(pid).utc_now().isoformat())
         print(f"OK: {rel(out)} re-verified with current code and rewritten ({len(good)} role(s), {len(dropped)} dropped)")
     F.register_for_paper(pid, digest)
@@ -799,7 +809,6 @@ def main() -> int:
         import os  # noqa: PLC0415
         os.environ["LATEX_JATS_NO_MODEL"] = "1"
     if args.estimate:
-        import json  # noqa: PLC0415
         print(json.dumps(estimate(args.paper_id, args.thinking_level), indent=2))
         return 0
     dig = stage_dir(args.paper_id, "latex_digest", create=False) / "latex_digest.json"

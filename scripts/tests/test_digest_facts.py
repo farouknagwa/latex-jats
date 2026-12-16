@@ -468,6 +468,22 @@ class StageRun(Fixture):
         self.assertNotIn("citefullauthor", [r["name"] for r in self.facts_json()["roles"]])
         self.assertIn("rewritten", out)
 
+    def test_names_the_stored_call_never_saw_use_the_static_tables(self):
+        self.run_stage([self.reply()])
+        path = self.dir / "03_latex_digest" / "facts.json"
+        data = self.facts_json()   # as if the census had grown since the call: \\label was never asked
+        data["asked"] = [a for a in data["asked"] if a["name"] != "label"]
+        data["roles"] = [r for r in data["roles"] if r["name"] != "label"]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        code, fake, out = self.run_stage([])
+        self.assertEqual(fake.calls, [])
+        data = self.facts_json()
+        self.assertEqual([(d["name"], d["problems"][0][:9]) for d in data["dropped"]], [("label", "not asked")])
+        self.assertNotIn("label", [a["name"] for a in data["asked"]])
+        before = path.read_text()
+        self.run_stage([])                                           # a second run changes nothing
+        self.assertEqual(path.read_text(), before)
+
     def test_changed_digest_asks_again(self):
         self.run_stage([self.reply()])
         self.digest_path.write_text(json.dumps(dict(DIGEST, macro_table=[])), encoding="utf-8")
