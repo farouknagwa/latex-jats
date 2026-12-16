@@ -54,3 +54,11 @@ def test_xml_counter_skips_math():
 def test_missing_pdf_is_not_checked(tmp_path):
     r = pdf_words.compare(etree.fromstring("<article/>"), tmp_path / "nope.pdf")
     assert r["ok"] and r["clusters"] == [] and r["detail"].startswith("NOT CHECKED")
+
+
+def test_author_order_ignores_email_addresses():
+    import fidelity
+    tex = "\\emailAdd{bengio@example.org}\n\\author{Goodfellow, Bengio}"
+    front = {"authors": [{"given_names": "", "surname": "Goodfellow"}, {"given_names": "", "surname": "Bengio"}]}
+    res = fidelity.check_authors(front, tex, None)
+    assert res["ok"], res

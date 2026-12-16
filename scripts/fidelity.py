@@ -1053,6 +1053,8 @@ def check_authors(front: dict, flat_tex: str, root) -> dict:
     authors = front.get("authors") or []
     # strip thanks/footnote from a front-ish region of the flat source
     region = re.sub(r"\\(?:thanks|footnote)\s*\{(?:[^{}]|\{[^{}]*\})*\}", " ", flat_tex or "")
+    # an e-mail address is not where an author is named (\emailAdd{bengio@..} before \author put "bengio" first)
+    region = re.sub(r"[\w.+-]+(?:\\_[\w.+-]*)*@[\w-]+(?:\.[\w-]+)+", " ", region)
     positions = []
     for a in authors:
         given = (a.get("given_names") or a.get("given") or "").strip()
