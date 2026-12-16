@@ -16,12 +16,13 @@ stops the run; at `preview` (after `status`) the verdict stands, `overview` stil
 and the run ends with exit 5.
 (`python3 -B scripts/preview.py <id> --no-pdf` skips the PDF.)
 
-`facts` is a sub-step of latex_digest: it runs right after it, writes 03_latex_digest/facts.json (the model's
-verified role of every command and environment name the body uses: citation, reference, front, float, ...)
-and is addressed like a stage (`--only facts`, `--skip facts`, `--from facts`). Every consumer reads it
-through src/facts.py and falls back to its old name tables when facts.json is missing or stale, so a paper
-without facts behaves as before. With --no-model it reuses facts.json when it is valid and is skipped (one
-log line, no error) when it is not.
+`facts` and `counters` are sub-steps of latex_digest: they run right after it (in that order), write
+03_latex_digest/facts.json (the model's verified role of every command and environment name the body uses:
+citation, reference, front, float, ...) and 03_latex_digest/counters.json (how each counter prints and what
+each conditional is at \\begin{document}), and are addressed like stages (`--only facts`, `--skip counters`,
+`--from counters`). Every consumer reads them through src/facts.py / src/counters.py and falls back to its old
+reading when the file is missing or stale, so a paper without them behaves as before. With --no-model a
+sub-step reuses its file when it is valid and is skipped (one log line, no error) when it is not.
 
 Model stages fall into three groups. latex_digest, facts, structure, front and references skip
 work already on disk unless --update is given, which asks (and pays) again. body
@@ -77,7 +78,8 @@ STAGES = [
 NAMES = [s[0] for s in STAGES]
 # A sub-step runs right after its parent stage, in the parent's output folder (03_latex_digest/facts.json), and is
 # addressed like a stage on the command line. STAGES (and STAGE_DIRS, one numbered folder per stage) stay as they are.
-SUB_STAGES = {"latex_digest": ("facts", "digest_facts.py", True, True, True)}
+SUB_STAGES = {"latex_digest": (("facts", "digest_facts.py", True, True, True),
+                               ("counters", "digest_counters.py", True, True, True))}
 
 
 def with_sub_stages(stages) -> list:
@@ -85,12 +87,12 @@ def with_sub_stages(stages) -> list:
     for st in stages:
         out.append(st)
         if st[0] in SUB_STAGES:
-            out.append(SUB_STAGES[st[0]])
+            out.extend(SUB_STAGES[st[0]])
     return out
 # after `status` has decided: their failure is reported but never changes the verdict
 AFTER_STATUS = ("cost", "preview", "overview")
 
-STEPS = {"latex_digest": "latex_digest", "facts": "facts", "structure": "structure", "front": "front", "references": "references", "formulas": "formulas",
+STEPS = {"latex_digest": "latex_digest", "facts": "facts", "counters": "counters", "structure": "structure", "front": "front", "references": "references", "formulas": "formulas",
          "body": "body_raw", "links": "links", "validate": "validate_fix", "fidelity": "heading_pages"}
 
 
@@ -123,9 +125,9 @@ def clear_logs(paper_id: str, names: list[str], update: bool) -> None:
     for name, _script, model, has_update, _nm in with_sub_stages(STAGES):
         if not model or name not in names:
             continue
-        if name in ("facts",):  # a sub-step: its output is one file in its parent's folder
+        if name in ("facts", "counters"):  # a sub-step: its output is one file in its parent's folder
             stage_out = stage_dir(paper_id, "latex_digest", create=False)
-            fresh = (update and has_update) or not (stage_out / "facts.json").exists()
+            fresh = (update and has_update) or not (stage_out / f"{name}.json").exists()
         else:
             stage_out = stage_dir(paper_id, name, create=False)  # renames a folder with an earlier name first
             # validate's logs are its cache (llm.replay reuses an accepted fix for an identical block),

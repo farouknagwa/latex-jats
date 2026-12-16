@@ -285,6 +285,8 @@ def register_facts(paper_id: str) -> None:
         except (OSError, ValueError):
             digest = None
     facts.register_for_paper(paper_id, digest if isinstance(digest, dict) else None)
+    from src import counters  # noqa: PLC0415  (known conditional values decide which branch is counted)
+    counters.register_for_paper(paper_id, digest if isinstance(digest, dict) else None)
 
 
 def build(paper_id: str) -> dict:
@@ -351,9 +353,12 @@ def build(paper_id: str) -> dict:
     n_tab = len(re.findall(r"\\begin\s*\{(?:tabular|tabularx|tabular\*|longtable|tabulary)\}", body))
     from src import facts as _facts  # noqa: PLC0415
     extra_cites = [n for n in _facts.cite_commands() if n not in CITE_COMMANDS]
+    from src import conditionals as _cond  # noqa: PLC0415
+    cond_sig = sorted(f"{g}:{n}={'true' if v else 'false'}" for g, d in _cond.values().items() for n, v in d.items())
     return {
         "paper_id": paper_id,
         **({"facts_cite_commands": extra_cites} if extra_cites else {}),  # only with facts: no change without them
+        **({"counters_conditionals": cond_sig} if cond_sig else {}),  # only with known conditional values
         "words_total": sum(words.values()),
         "words": dict(sorted(words.items())),
         "display_math": [{"tex": norm_tex(s.inner), "env": s.env, "tags": s.tags, "labels": s.labels} for s in display],

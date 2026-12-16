@@ -166,6 +166,39 @@ typeset branch (fixes IEEEtran duplicated text).
 Replaces: normalize `set_format`, float_counters `thefloat_plan`/`subfloat_style`/footnote plan regexes,
 jats_walk theorem `\the<thm>` forms, links `within_section_numbers`.
 
+### Phase 4 status (2026-12-16, code done, no paid call made)
+
+`scripts/digest_counters.py` (pipeline sub-step `counters`, right after `facts`, output `03_latex_digest/counters.json`),
+prompt `prompts/latex_digest/counters/core.md` (a sub-folder, call A and `facts` prompts untouched), `src/counters.py`
+(registry, the shared format expander, consumers' accessors), `src/conditionals.py` (branch resolution). One call
+covers counters and conditionals; 80 candidates per call; fix rounds are `ask()` attempts (3), `--update`,
+`--no-model` and `--estimate` as for `facts`. Thinking level: `thinking.per_call.counters` (`medium`).
+
+| Piece | State |
+|---|---|
+| Candidates measured from the source | counters: equation/figure/table/footnote when used, subfigure/subtable when used, every counter an event names, the digest's theorem and float counters; conditionals: `\newif` flags used by an `\if`, `\iftoggle` names, comment environments, `\ifdefined\x`, `\ifCLASSOPTION..`-style flags |
+| Code measures what it can | `\renewcommand\the<c>`, `\numberwithin`/`\counterwithin`/`\counterwithout`, `\@addtoreset`, `\newcounter[..]`, `\newtheorem[..]..[..]`, `\captionsetup labelformat`; `\appendix` splits body/appendix; a setting inside a group or definition is `unmeasurable` (the model must give a verbatim source or class/package knowledge); conditional value read from `\newif` + `\<x>true/false` |
+| Checks | every candidate exactly once (missing / duplicate / extra = hard problem), `source` verbatim in `main_flat.tex` or an archive file, a conditional `value` that contradicts code's reading is rejected (`unknown` is always accepted), `format` probe-expanded at counter 3 and 4 (well-formed and changing), `reset_by` names counters that exist, a measured format/reset must be stated as the source has it, a different format needs a verbatim source or class/package origin with a reason |
+| Consumer: `live_text()` | `texutil.live_text` (= `drop_dead_code`, which every stage already reads through) resolves model-known `\if<flag>` / `\iftoggle` / `\ifdefined` / comment environments to the typeset branch; `headings.dead_positions` follows; byte-identical with no digest conditionals; `unknown` keeps both branches and writes a status note |
+| Consumer: equation numbers | `normalize.Tokens.use_counters` renders the verified `equation` row (`S\arabic{equation}`, appendix `A.\arabic{equation}`, `\thesection` mixes) from the tracked heading labels; a row it cannot render keeps today's reading; adds a reset the source does not show, never removes one |
+| Consumer: floats | `float_counters.thefloat_plan` (also `links.within_section_numbers`) takes the model plan when code read `default`/`unknown`/different; equal readings keep the static value (byte-identity); `subfloat_style` takes a verified `subfigure`/`subtable` row incl. `labelformat=simple` (`bare:alph`); `footnote_label_plan` takes the verified `footnote` title/body rows when the class file cannot be read or disagrees |
+| Consumer: theorems | `jats_walk` `\the<thm>` format the walker cannot read is taken from the verified row only when it is exactly the format the model verified; number style (`\Roman{lemma}`) from the row |
+| Not switched | figure/table plans where the appendix prints differently (static reading + status note); `reset_by` other than section/subsection for floats (`unknown`: the links model decides); equation formats needing counters the tracker does not follow (chapter, part); `H<counter>` hyperref anchors are not candidates |
+| unknown / unverifiable | today's behaviour is kept AND `status.json` `notes` say so (`counters: ...`); `counters: <what> model=<x> static=<y>` is printed once per disagreement |
+| Missing or stale `counters.json` | exactly today (v4 digest, changed digest hash, changed `main_flat.tex` are ignored with one log line, never guessed) |
+
+Tests: `scripts/tests/test_digest_counters.py` (82 tests, offline, stubbed model); full suite on copies of the outputs:
+1829 passed, 23 skipped (Docker/PDF/Chrome switches), 0 failed. $0 proof on the two simulation papers
+(`1406.2661v1_simnum`, `1406.2661v1_simfacts`, hand-written replies run through `verify()`): equations print `S1..`,
+the `\ifsimlong` dead heading is gone, `printed` and `pdf_heading_recall` pass; what still fails there is outside
+this phase (heading-wrapper words, subfigure caption order, preamble e-mail text in the authors check, PMC pub-date).
+The seven real papers rerun at `--no-model` to byte-identical final XML with no `counters.json` and with a benign one.
+
+Known consequence: a conditional with a known value changes the live heading set, so a stored `structure.json` no
+longer matches (`refresh_offsets` finds a different heading list) and `structure` asks again; run `structure --update`
+once after `counters` for such a paper. The stage also rebuilds `02_inventory` ($0) when the conditional values
+differ from the ones the inventory was built with (`counters_conditionals` in `source_inventory.json`).
+
 ## 4. Phase 5 — style and words
 
 - `cite_style {mode: numeric|author_year|alpha|superscript|other, open, close, sep, aysep, source|package}` →

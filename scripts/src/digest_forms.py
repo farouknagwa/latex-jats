@@ -6,7 +6,7 @@ latex_digest.json (schema 4) holds model-written rows. This module turns them in
   verbatim_env_names(digest)  environments whose body is code (lstnewenvironment, newminted, ...)
   list_envs(digest)           enumitem \\newlist environments: {name: base list type}
   list_env_names(digest)      the same, names only
-  conditional_names(digest)   \\newif / \\newtoggle names (values come with a later phase)
+  conditional_names(digest)   \\newif / \\newtoggle names (values: src/counters.py, Phase 4)
   generated_list_commands(digest)   non_heading_commands the model labelled generated_list
   unresolved_names(digest)    [{file, names, reason}] the digest could not resolve
   macro_meanings(digest)      {macro name: model's one-line meaning}, for prompts only
@@ -390,4 +390,6 @@ def register_for_paper(paper_id: str) -> dict | None:
     set_generated_list_commands(generated_list_commands(digest or {}))
     from src import facts  # the model's verified roles (cite/ref/front/float names); cleared without a valid facts.json
     facts.register_for_paper(paper_id, digest)
+    from src import counters  # the model's verified counter formats and conditional values; cleared without a valid counters.json
+    counters.register_for_paper(paper_id, digest)
     return digest

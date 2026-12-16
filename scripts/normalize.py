@@ -89,6 +89,7 @@ PRE_REPLACE = [
 
 
 
+APPENDIX_MARK = re.compile(r"\\appendix(?![A-Za-z@])|\\begin\s*\{appendices\}")
 THEEQ_RE = re.compile(r"\\renewcommand\s*\{?\\theequation\}?\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
 EQ_TRACK_RE = re.compile(
     r"\x00SUBEQ[<>]\x00|XJATSHEAD\d+X|" + THEEQ_RE.pattern
@@ -166,6 +167,9 @@ class Tokens:
         self.section_label = ""
         self.section_no = 0      # level-1 numbered headings so far (\arabic{section})
         self.eq_arabic = False   # the prefix is \arabic{section}, not \thesection (II -> 2)
+        self.model_eq: dict[str, str] | None = None   # {region: format} of the verified `equation` counter rows (src/counters.py)
+        self.in_appendix = False
+        self.level_label: dict[int, str] = {}  # heading level -> printed label of the open heading
 
     def set_format(self, fmt: str) -> None:
         """\\renewcommand{\\theequation}{fmt}: \\arabic{section}. / \\thesection. -> section prefix,
@@ -185,8 +189,67 @@ class Tokens:
             return str(self.section_no) if self.section_no else self.section_label
         return self.section_label
 
+    def use_counters(self) -> None:
+        """Take the model's verified `equation` rows (03_latex_digest/counters.json) as the printed format: it
+        refines the regex shapes set_format knows (`S\\arabic{equation}`, `A.\\arabic{equation}` in the appendix,
+        any \\the<counter> mix). A row code cannot render keeps today's reading; a disagreement is logged."""
+        from src import counters as C  # noqa: PLC0415
+        body, app = C.row("equation", "body"), C.row("equation", "appendix")
+        if body is None:
+            return
+        static_sample = "2.3" if (self.eq_by_section or self.eq_within) else self.eq_number(3)   # before the model is on
+        self.model_eq = {"body": body["format"], "appendix": (app or body)["format"]}
+        sample_model = self._render_model(3, sample=True)
+        if sample_model is None:
+            self.model_eq = None
+            C.log_disagreement("equation format", f"{body['format']} (not renderable here)", "kept as read from the source")
+            return
+        C.log_disagreement("equation numbers print as", sample_model, static_sample)
+        resets = set(body.get("reset_by") or [])
+        if not self.eq_within:
+            if "section" in resets:
+                C.log_disagreement("equation resets by", "section", "none")
+                self.eq_within = 1
+            elif "subsection" in resets:
+                C.log_disagreement("equation resets by", "subsection", "none")
+                self.eq_within = 2
+        elif not resets:
+            C.log_disagreement("equation resets by", "none", "section")
+
+    def _render_model(self, n, sample: bool = False) -> str | None:
+        """The model format expanded for equation number n at this point of the document; None when it needs a
+        counter this tracker does not follow (the static reading then answers)."""
+        from src import counters as C  # noqa: PLC0415
+        if not self.model_eq:
+            return None
+        fmt = self.model_eq["appendix" if self.in_appendix else "body"]
+        needed = set(re.findall(r"\\the([A-Za-z@]+)", fmt)) | set(re.findall(r"\\(?:arabic|roman|Roman|alph|Alph|fnsymbol)\{([A-Za-z@]+)\}", fmt))
+        rows: dict[str, str] = {}
+        values = {"equation": int(n)}
+        for name, level in C.LEVEL_OF.items():
+            label = "2" if sample else self.level_label.get(level, "")
+            if name in needed and not label:
+                return None
+            if label:
+                if not re.fullmatch(r"[A-Za-z0-9.]+", label):
+                    return None
+                rows[name] = label
+            values[name] = (self.section_no or 1) if name == "section" else 1
+        if sample:
+            values["section"] = 2
+        if needed - {"equation"} - set(C.LEVEL_OF):
+            return None
+        try:
+            return C.expand_format(fmt, values, "appendix" if self.in_appendix else "body", rows)
+        except C.Unexpandable:
+            return None
+
     def eq_number(self, n, letter: str = "") -> str:
         """Bare \theequation (no parentheses): '4', '3.1', '5a'."""
+        if self.model_eq:
+            printed = self._render_model(n)
+            if printed is not None:
+                return f"{printed}{letter}"
         return f"{self.eq_prefix}.{n}{letter}" if self.eq_prefix else f"{n}{letter}"
 
     def eq_tag(self, n, letter: str = "") -> str:
@@ -194,6 +257,8 @@ class Tokens:
 
     def track(self, chunk: str) -> None:
         """Follow subequations markers, headings (numberwithin) and equation counter commands."""
+        if self.model_eq and "appendix" in chunk and APPENDIX_MARK.search(chunk):
+            self.in_appendix = True
         for m in EQ_TRACK_RE.finditer(chunk):
             mark = m.group(0)
             if mark.startswith("\\renewcommand"):
@@ -219,6 +284,11 @@ class Tokens:
                 self.subeq_labels = []
                 continue
             h = self.items.get(mark, {})
+            if self.model_eq is not None and h.get("label") and h.get("level"):
+                lvl = h["level"]
+                self.level_label[lvl] = h["label"]
+                for deeper in [k for k in self.level_label if k > lvl]:
+                    del self.level_label[deeper]
             if h.get("level") == 1 and h.get("label"):
                 self.section_label = h["label"]
                 self.section_no += 1
@@ -832,6 +902,7 @@ def main() -> int:
     tokens.eq_within = (2 if nw.group(1) else 1) if nw else 0
     pre_doc = flat.split("\\begin{document}", 1)[0] if "\\begin{document}" in flat else ""
     tokens.track(expand_counter_macros(pre_doc, macros))
+    tokens.use_counters()   # the model's verified `equation` rows (counters.json), when there are any
     # heading tokens: XHEADh01X -> XJATSHEADnnnnX carrying the decision
     by_id = {h["id"]: h for h in headings}
 
