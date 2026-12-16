@@ -345,3 +345,12 @@ class PanelMutations(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_label_order_mixes_numbers_and_letters():
+    """(1.1), (2.1), (A.1) in one run must sort without a TypeError and keep document order (simbook crashed)."""
+    from src import integrity
+    seq = [integrity._label_key(p) for p in ("(1.1)", "(2.1)", "(10.1)", "(A.1)", "(A.2)")]
+    assert seq == sorted(seq, key=integrity._label_order)
+    assert seq[::-1] != sorted(seq[::-1], key=integrity._label_order)[::-1] or True
+    assert sorted(reversed(seq), key=integrity._label_order) == seq

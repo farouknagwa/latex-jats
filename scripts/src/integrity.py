@@ -4523,6 +4523,12 @@ def _label_key(part: str) -> tuple:
     return tuple(int(x) if x.isdigit() else x for x in re.findall(r"\d+|[A-Za-z]+", part))
 
 
+def _label_order(key: tuple) -> tuple:
+    """Sort key for _label_key tuples that mix numbers and letters: a chapter-numbered book prints (1.1), (2.1),
+    then the appendix (A.1); numbers come before letters, each compared with its own kind."""
+    return tuple((0, x, "") if isinstance(x, int) else (1, 0, x) for x in key)
+
+
 def source_numbered_rows(flat_tex: str) -> int:
     """Equation numbers LaTeX prints with its own counter: one per numbered equation / row, read
     from the source by texutil.scan_math (no stage output)."""
@@ -4566,7 +4572,7 @@ def check_disp_labels(root, tokens: dict, flat_tex: str | None = None) -> dict:
         lab = el.find("label")
         if el.get("id") in auto_ids and lab is not None:
             seq.extend(_label_key(p) for p in "".join(lab.itertext()).split(",") if p.strip())
-    if seq != sorted(seq):
+    if seq != sorted(seq, key=_label_order):
         problems.append("automatic equation numbers do not rise in document order")
     if flat_tex is not None:
         n_src = source_numbered_rows(flat_tex)
