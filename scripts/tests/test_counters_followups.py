@@ -7,7 +7,8 @@
   3. equation formats with \\thechapter / \\thepart: the tracker follows those labels by heading command;
   4. hyperref's \\theH<counter> is an anchor name: never asked, never a format, never a source witness;
   5. \\ContinuedFloat: the number of the continued float repeats the previous float's (caption package); panel letters
-     stay unknown with a status note; \\DeclareCaptionSubType of another type no longer blanks figure/table panels.
+     continue across the continued floats when the continuation is read (tests/test_continued_panels.py), else they stay
+     unknown with a status note; \\DeclareCaptionSubType of another type no longer blanks figure/table panels.
 
 All offline. The model is a hand-written reply run through verify()."""
 from __future__ import annotations
@@ -29,7 +30,8 @@ from lxml import etree  # noqa: E402
 import links  # noqa: E402
 from src import counters as C  # noqa: E402
 from src.float_counters import (  # noqa: E402
-    _thefloat_plan_source, source_counters, subfloat_notes, subfloat_style, thefloat_plan, thefloat_plans)
+    _thefloat_plan_source, source_counters, subfloat_continues, subfloat_notes, subfloat_style, thefloat_plan,
+    thefloat_plans)
 from test_handover_fixes import TempPaper  # noqa: E402
 
 BODY_FIG = r"\thesection.\arabic{figure}"
@@ -634,15 +636,28 @@ class ContinuedFloats(Cleared):
         self.assertIsNone(links.code_float_numbers(figs_of(split), "figure", flat, sc.figure_numbers, sc.figure_regions, None, None,
                                                    sc.figure_continued))
 
-    def test_panel_letters_stay_unknown_with_a_note_that_says_why(self):
+    def test_panel_letters_continue_when_the_continuation_is_read(self):
         sub = CONT.replace(r"\begin{figure}\caption{First", r"\begin{figure}\begin{subfigure}x\caption{p}\end{subfigure}\caption{First", 1)
-        self.assertEqual(subfloat_style(sub, "figure"), "unknown")
-        C.set_rows([{"counter": "subfigure", "region": "body", "format": r"(\alph{subfigure})"}], [])
-        self.assertEqual(subfloat_style(sub, "figure"), "unknown")       # a format row cannot say where the counter stands
+        self.assertEqual(subfloat_style(sub, "figure"), "alph")
+        self.assertTrue(subfloat_continues(sub, "figure"))
+        C.set_rows([{"counter": "subfigure", "region": "body", "format": r"(\alph{subfigure})", "reset_by": ["figure"]}], [])
+        self.assertEqual(subfloat_style(sub, "figure"), "alph")          # a verified row that agrees keeps it
+        C.set_rows([{"counter": "subfigure", "region": "body", "format": r"(\alph{subfigure})", "reset_by": ["section"]}], [])
+        self.assertEqual(subfloat_style(sub, "figure"), "unknown")       # a row that says another counter restarts them: not known
+        self.assertFalse(subfloat_continues(sub, "figure"))
         text = "\n".join(subfloat_notes(sub))
         self.assertIn("ContinuedFloat x2", text)
         self.assertIn("repeats the previous float's", text)
-        self.assertIn("sub-float letters are left out", text)
+
+    def test_panel_letters_stay_unknown_with_a_note_that_says_why_when_it_is_not_read(self):
+        sub = CONT.replace(r"\begin{figure}\caption{First", r"\begin{figure}\begin{subfigure}x\caption{p}\end{subfigure}\caption{First", 1)
+        for bad, why in ((sub.replace(r"\ContinuedFloat", r"\ContinuedFloat*", 1), "starred"),
+                         (sub.replace(r"\usepackage{subcaption}", ""), "not loaded")):
+            self.assertEqual(subfloat_style(bad, "figure"), "unknown", why)
+            self.assertFalse(subfloat_continues(bad, "figure"), why)
+            text = "\n".join(subfloat_notes(bad))
+            self.assertIn("ContinuedFloat x2", text)
+            self.assertIn("sub-float letters are left out", text)
 
     def test_the_note_without_subfloats_is_only_about_numbers(self):
         text = "\n".join(subfloat_notes(CONT))

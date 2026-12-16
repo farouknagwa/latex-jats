@@ -137,7 +137,12 @@ class Context:
     cref_names: dict | None = None
     # alph / Alph / arabic / roman / Roman, or unknown (do not invent panel letters)
     subfig_style: str = "alph"
+    # True when the source's \ContinuedFloat floats are read (float_counters.subfloat_continues): a float that holds
+    # \ContinuedFloat starts its panel letters where the previous float's panels stopped
+    subfig_continue: bool = False
 
+
+_CONTINUED_FLOAT_RE = re.compile(r"\\ContinuedFloat(?![A-Za-z@*])")   # the caption package's plain form
 
 TABLE_SCOPE_RE = re.compile(
     r"\\(begin|end)\s*\{([^{}]+)\}|\\captionof\*?\s*\{(\w+)\}|\\label\s*\{([^{}]*)\}|(XJATSLABEL\d{4}X)"
@@ -261,6 +266,7 @@ class Walker:
         self.fn_count = 0
         self.container: list[dict] = []   # stack of {"type", "id", "pending_labels"}
         self.thm_count = 0                 # statement ids
+        self.panel_run = 0                 # captioned panels the sub-figure counter has stepped since a float reset it
         self.counters: dict = {}           # theorem counter -> value
         self.top_label = ""                # printed label of the current level-1 section (for [section] numbering)
         self.sec_labels: dict[int, str] = {}  # heading level -> printed label of the section open at that level
@@ -977,6 +983,21 @@ class Walker:
         cap = b["c"][1][1]
         return bool(cap) and any(x.get("t") in ("Para", "Plain") and x["c"] for x in cap)
 
+    @staticmethod
+    def _holds_continued_float(blocks: list) -> bool:
+        """True when a float's own content (not its nested panels) holds the raw \\ContinuedFloat."""
+        for b in blocks:
+            t = b.get("t")
+            if t in ("Para", "Plain"):
+                if any(n.get("t") == "RawInline" and _CONTINUED_FLOAT_RE.search(n["c"][1]) for n in b["c"]):
+                    return True
+            elif t == "RawBlock":
+                if _CONTINUED_FLOAT_RE.search(b["c"][1]):
+                    return True
+            elif t == "Div" and Walker._holds_continued_float(b["c"][1]):
+                return True
+        return False
+
     def _auto_panel_label(self, n: int) -> str:
         """Source-order sub-float letter, e.g. '(a)'. Empty when \\thesubfigure is unknown."""
         return format_panel_letter(n, self.ctx.subfig_style or "unknown")
@@ -1147,6 +1168,9 @@ class Walker:
             else:
                 flat.append(b)
         panels = [b for b in flat if (b.get("t") == "Figure") or (b.get("t") == "Div" and self._has_image(b["c"][1]))]
+        # a new float restarts the sub-figure counter; a \ContinuedFloat float (read: ctx.subfig_continue) keeps it running
+        if not (self.ctx.subfig_continue and self._holds_continued_float(content)):
+            self.panel_run = 0
         if len(panels) >= 2 or any(b.get("t") == "Figure" for b in panels):
             label_divs = []
             for b in flat:
@@ -1157,13 +1181,12 @@ class Walker:
             paired_labels = [lbl for _, lbl in label_divs] if len(label_divs) == len(panels) else [""] * len(panels)
             paired_div_set = {id(b) for b, _ in label_divs} if len(label_divs) == len(panels) else set()
             subs, extra = [], []
-            sub_n = 0
             for k, (b, p_lbl) in enumerate(zip(panels, paired_labels)):
                 sub_id = f"{fig_id}-{chr(97 + k)}"
                 label = p_lbl
                 if not (label or "").strip() and self._captioned_subfigure(b):
-                    sub_n += 1
-                    label = self._auto_panel_label(sub_n)
+                    self.panel_run += 1
+                    label = self._auto_panel_label(self.panel_run)
                 if b.get("t") == "Figure":
                     s_attrs, (_s, s_cap), s_content = b["c"]
                     self.container.append({"type": "fig", "id": sub_id, "labels": []})
@@ -1410,6 +1433,7 @@ class Walker:
         if t == "Image":
             attrs, caption, (target, title) = c
             if title.startswith("fig:"):  # pandoc 2.x figure sharing a paragraph with layout nodes
+                self.panel_run = 0   # a float of its own: the sub-figure counter restarts
                 self.fig_count += 1
                 fig_id = f"{self.prefix}fig{self.fig_count}"
                 self.container.append({"type": "fig", "id": fig_id, "labels": []})

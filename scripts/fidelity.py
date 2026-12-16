@@ -1504,6 +1504,8 @@ def main() -> int:
         if pdf_for_cite.exists() and shutil.which("pdftotext") else None
     )
     results.append(check_cite_style(refs_data, root, pdf_txt_for_cite))
+    results.append(integrity_mod.check_panel_markers(root, flat_tex, labels=_labels, shadow=_shadow,
+                                                     pdf_text=pdf_txt_for_cite))
 
     # ---- figures / tables / footnotes / headings
     all_figs = root.findall(".//fig")

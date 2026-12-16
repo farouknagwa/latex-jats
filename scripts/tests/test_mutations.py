@@ -955,6 +955,73 @@ def m_drop_panel_caption(root, rnd):
     return f"removed the caption of panel {f.get('id')}"
 
 
+def _panel_marker_slots(root) -> list[tuple]:
+    """(fig-group, panel <fig>, element holding the marker text, kind) for each panel marker of each fig-group: a
+    <label> that is a marker, or a caption paragraph that is a whole marker (a minipage panel's "(a)")."""
+    from src.integrity import _xml_panel_markers  # noqa: PLC0415
+    out = []
+    for g in root.iter("{*}fig-group"):
+        figs = g.findall("{*}fig")
+        for m in _xml_panel_markers(g):
+            if m["panel"] is None:
+                continue
+            f = figs[m["panel"]]
+            if m["where"] == "label":
+                out.append((g, f, f.find("{*}label"), "label"))
+            else:
+                cap = f.find("{*}caption")
+                p = next(x for x in cap.findall("{*}p") if "".join(x.itertext()).strip().replace(" ", "") == m["text"])
+                out.append((g, f, p, "caption"))
+    return out
+
+
+def _set_marker(el, text: str) -> None:
+    for c in list(el):
+        el.remove(c)
+    el.text = text
+
+
+def m_swap_panel_markers(root, rnd):
+    """Two panels of one figure swap their markers ((a) <-> (b)): the figure then reads wrongly."""
+    slots = _panel_marker_slots(root)
+    pairs = [(a, b) for i, a in enumerate(slots) for b in slots[i + 1:]
+             if a[0] is b[0] and a[1] is not b[1] and "".join(a[2].itertext()).strip() != "".join(b[2].itertext()).strip()]
+    if not pairs:
+        return False
+    a, b = rnd.choice(pairs)
+    ta, tb = "".join(a[2].itertext()), "".join(b[2].itertext())
+    _set_marker(a[2], tb)
+    _set_marker(b[2], ta)
+    return f"swapped the markers {ta.strip()!r} and {tb.strip()!r} of panels {a[1].get('id')} and {b[1].get('id')}"
+
+
+def m_drop_panel_marker(root, rnd):
+    """One panel loses its marker (the label element, or the marker paragraph of its caption)."""
+    slots = _panel_marker_slots(root)
+    if not slots:
+        return False
+    g, f, el, kind = rnd.choice(slots)
+    old = "".join(el.itertext()).strip()
+    el.getparent().remove(el)
+    cap = f.find("{*}caption")
+    if cap is not None and not len(cap) and not (cap.text or "").strip():
+        f.remove(cap)
+    return f"removed the {kind} marker {old!r} of panel {f.get('id')}"
+
+
+def m_duplicate_panel_marker(root, rnd):
+    """One panel prints the marker of another panel of the same figure."""
+    slots = _panel_marker_slots(root)
+    pairs = [(a, b) for a in slots for b in slots
+             if a[0] is b[0] and a[1] is not b[1] and "".join(a[2].itertext()).strip() != "".join(b[2].itertext()).strip()]
+    if not pairs:
+        return False
+    a, b = rnd.choice(pairs)
+    old = "".join(a[2].itertext()).strip()
+    _set_marker(a[2], "".join(b[2].itertext()))
+    return f"panel {a[1].get('id')} marker {old!r} became {''.join(b[2].itertext()).strip()!r}"
+
+
 def m_truncate_footnote(root, rnd):
     fns = [fn for fn in root.iter("{*}fn") if fn.findall("{*}p")]
     rnd.shuffle(fns)
@@ -1097,7 +1164,13 @@ EXPECTED_CATCHER = {
     "footnote truncated": "footnotes / words",
     "environment-printed word removed": "words",
     "macro-only graphic removed": "graphics / figures",
+    "panel markers swapped": "panel_markers",
+    "panel marker removed": "panel_markers",
+    "panel marker duplicated": "panel_markers",
 }
+# mutations whose own check must be the one that fails (the others count when any check fails)
+REQUIRED_CATCHER = {"panel markers swapped": "panel_markers", "panel marker removed": "panel_markers",
+                    "panel marker duplicated": "panel_markers"}
 
 MUTS = [
     ("swap two sentences", m_swap_sentences),
@@ -1155,6 +1228,9 @@ MUTS = [
     ("panel caption removed", m_drop_panel_caption),
     ("environment-printed word removed", m_drop_environment_text),
     ("macro-only graphic removed", m_drop_macro_graphic),
+    ("panel markers swapped", m_swap_panel_markers),
+    ("panel marker removed", m_drop_panel_marker),
+    ("panel marker duplicated", m_duplicate_panel_marker),
 ]
 # the review-2.10 kinds pick their target at random among the candidates: 2 seeds each
 SEEDS_FOR = {name: 2 for name, _ in MUTS[20:]}
@@ -1267,6 +1343,9 @@ class MutationReleaseTest(unittest.TestCase):
                     caught = bool(fails) or bool(soft)
                     if name in CHK11_MUTS:
                         caught = "sec_membership" in fails or any(x.startswith("sec_membership:") for x in soft)
+                    if name in REQUIRED_CATCHER:
+                        own = REQUIRED_CATCHER[name]
+                        caught = own in fails or any(x.startswith(own + ":") for x in soft)
                     if caught:
                         summary[name]["caught"] += 1
                     else:
