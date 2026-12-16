@@ -24,6 +24,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from src.class_maketitle import Reading, macro_body as _macro_body, maketitle_reading
 from src.latexfix import footnote_parts
 from src.texutil import drop_dead_code, match_brace, read_arg, strip_comments
 
@@ -713,46 +714,23 @@ def _class_file_text(documentclass: str) -> str | None:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
-def class_maketitle_uses_fnsymbol(documentclass: str) -> bool | None:
-    """True when the class \\maketitle sets \\thefootnote to \\fnsymbol (article/report).
+def class_maketitle_reading(documentclass: str, options=()) -> Reading:
+    """Does the \\maketitle this class compiles for these \\documentclass options set \\thefootnote to \\fnsymbol?
 
-    None when the class file cannot be read — caller must not guess "*".
-    """
+    Reads the class file's own `\\if@titlepage .. \\else .. \\fi` structure (src/class_maketitle.py): article is
+    notitlepage by default (maketitle sets \\fnsymbol), report and book are titlepage (it does not); the options
+    `titlepage` / `notitlepage` decide. `value` None, with the reason in `why`, when the structure cannot be read."""
     text = _class_file_text(documentclass)
     if text is None:
-        return None
-    # article.cls: \\renewcommand\\thefootnote{\\@fnsymbol\\c@footnote} inside \\maketitle
-    if re.search(r"\\maketitle\b[\s\S]{0,1200}?\\(?:renewcommand|def|let)\s*\\thefootnote\s*\{[^}]*fnsymbol", text):
-        return True
-    if re.search(r"\\(?:renewcommand|def)\s*\\thefootnote\s*\{[^}]*fnsymbol", text) and "\\maketitle" in text:
-        return True
-    return False
+        return Reading(None, f"{(documentclass or 'article').strip()}.cls cannot be read")
+    return maketitle_reading(text, options, _class_file_text)
 
 
-def _macro_body(text: str, i: int) -> str | None:
-    """Replacement text of a \\def/\\newcommand whose name ended at `i`."""
-    j = i
-    while j < len(text) and text[j] not in "{[":
-        if text[j] == "%":
-            nl = text.find("\n", j)
-            j = len(text) if nl < 0 else nl + 1
-            continue
-        if text[j] in " \t\n":
-            j += 1
-            continue
-        if text[j] == "#":
-            j += 1
-            while j < len(text) and text[j].isdigit():
-                j += 1
-            continue
-        break
-    while True:
-        arg, k = read_arg(text, j, optional=True)
-        if arg is None:
-            break
-        j = k
-    body, _ = read_arg(text, j)
-    return body
+def class_maketitle_uses_fnsymbol(documentclass: str, options=()) -> bool | None:
+    """True when the \\maketitle compiled for these options sets \\thefootnote to \\fnsymbol (article; report/book
+    with `notitlepage`), False when it does not (report/book by default). None when the class file or its
+    structure cannot be read: the caller must not guess "*"."""
+    return class_maketitle_reading(documentclass, options).value
 
 
 def class_thanks_prints_mark(documentclass: str) -> bool | None:
@@ -812,6 +790,32 @@ def _arg_footnotes(src: str, cmd_pos: int) -> list[int]:
         return []
     return [j + 1 + m.start() for m in re.finditer(r"\\footnote(?:text)?(?![A-Za-z])", arg)]
 
+def documentclass_of(src: str) -> tuple[str, list[str]]:
+    """(class name, options in force) of the source: the \\documentclass options plus any
+    \\PassOptionsToClass{..}{class} before it. ("article", []) with no \\documentclass."""
+    cls_m = re.search(r"\\documentclass(?:\s*\[([^\]]*)\])?\s*\{([^}]+)\}", src)
+    if not cls_m:
+        return "article", []
+    cls = cls_m.group(2).strip()
+    opts = [o.strip() for o in (cls_m.group(1) or "").split(",") if o.strip()]
+    for p in re.finditer(r"\\PassOptionsToClass\s*\{([^}]*)\}\s*\{" + re.escape(cls) + r"\}", src[:cls_m.start()]):
+        opts += [o.strip() for o in p.group(1).split(",") if o.strip()]
+    return cls, opts
+
+
+def title_scope_positions(src: str, mt_pos: int) -> list[int]:
+    """Offsets of the notes that belong to \\maketitle: a \\footnote / \\footnotetext inside the argument of \\title or
+    \\author before `mt_pos`, and every \\thanks before it (the command is the note). `src` has its comments and
+    dead code dropped. footnote_label_plan numbers them, digest_counters asks the model about their marks."""
+    title_positions: list[int] = []
+    for m in re.finditer(r"\\(title|author)(?![A-Za-z])", src):
+        if m.start() >= mt_pos:
+            continue
+        title_positions.extend(_arg_footnotes(src, m.start()))
+    thanks_positions = [m.start() for m in re.finditer(r"\\thanks(?![A-Za-z])", src) if m.start() < mt_pos]
+    return sorted(set(title_positions + thanks_positions))
+
+
 def footnote_label_plan(flat: str) -> FootnotePlan:
     """Document-level footnote labels per N-10.
 
@@ -822,10 +826,11 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
     """
     plan = FootnotePlan()
     src = drop_dead_code(strip_comments(flat))
-    cls_m = re.search(r"\\documentclass(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}", src)
-    cls = (cls_m.group(1).strip() if cls_m else "article")
-    uses = class_maketitle_uses_fnsymbol(cls)
+    cls, cls_options = documentclass_of(src)
+    reading = class_maketitle_reading(cls, cls_options)
+    uses = reading.value
     from src import counters as C  # noqa: PLC0415  (the model's verified `footnote` rows, when counters.json has them)
+    from src import title_marks  # noqa: PLC0415  (the PDF: what the class really printed)
     model_fn = C.footnote_styles()
     model_title = model_fn.get("title")
     if model_title is not None:
@@ -833,11 +838,6 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
         if static_title is not None:
             C.log_disagreement("title footnote labels", model_title, static_title)
         uses = model_title == "fnsymbol"     # the verified row answers; a class code cannot read no longer needs a guess
-    if uses is None:
-        plan.warnings.append(
-            f"N-10: could not read {cls}.cls; title footnote labels stay arabic (no fnsymbol guess)")
-        uses = False
-    plan.uses_fnsymbol = bool(uses)
     prints_mark = class_thanks_prints_mark(cls)
     plan.thanks_prints_mark = True if prints_mark is None else bool(prints_mark)
 
@@ -863,18 +863,23 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
 
     # maketitle-scope footnote positions: inside \title/\author before maketitle,
     # plus \thanks{...} (the thanks command itself is one note)
-    title_positions: list[int] = []
-    for m in re.finditer(r"\\(title|author)(?![A-Za-z])", src):
-        if m.start() >= mt_pos:
-            continue
-        title_positions.extend(_arg_footnotes(src, m.start()))
-    thanks_positions: list[int] = []
-    for m in re.finditer(r"\\thanks(?![A-Za-z])", src):
-        if m.start() >= mt_pos:
-            continue
-        thanks_positions.append(m.start())
-    scope_pos = sorted(set(title_positions + thanks_positions))
-    title_style = "fnsymbol" if plan.uses_fnsymbol else (model_title if model_title not in (None, "fnsymbol") else "arabic")
+    scope_pos = title_scope_positions(src, mt_pos)
+    title_style = ("fnsymbol" if uses else (model_title if model_title not in (None, "fnsymbol") else "arabic")) \
+        if uses is not None else None
+    # the PDF is the final arbiter of the mark style: it confirms or contradicts the class / model reading
+    measured = title_marks.measure_title_mark(title_marks.registered_pdf(), src, scope_pos[0]) \
+        if scope_pos and plan.thanks_prints_mark else None
+    if measured is not None:
+        if title_style is not None and measured.style != title_style:
+            C.log_title_pdf(title_style, measured.style)
+        title_style = measured.style
+        uses = title_style == "fnsymbol"
+    if uses is None:
+        plan.warnings.append(
+            f"N-10: could not read the \\maketitle of {cls}.cls ({reading.why}); title footnote labels stay arabic "
+            f"(no fnsymbol guess)")
+        uses, title_style = False, "arabic"
+    plan.uses_fnsymbol = bool(uses)
     if plan.thanks_prints_mark:
         for i, _ in enumerate(scope_pos, start=1):
             plan.title_labels.append(_format_fn(i, title_style))

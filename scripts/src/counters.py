@@ -277,6 +277,8 @@ _LOGGED: set[str] = set()
 
 def clear() -> None:
     set_rows([], [])
+    from src import title_marks
+    title_marks.register_pdf(None)
 
 
 def set_rows(counters, conditionals, dropped=None) -> None:
@@ -353,6 +355,12 @@ def _log_once(line: str) -> None:
     if line not in _LOGGED:
         _LOGGED.add(line)
         print(line, file=sys.stderr)
+
+
+def log_title_pdf(reading, pdf_style: str) -> None:
+    """One line `counters: title footnote labels class/model=<x> pdf=<y>` when the PDF's title-note mark contradicts
+    the class / model reading (the PDF wins)."""
+    _log_once(f"counters: title footnote labels class/model={reading} pdf={pdf_style}")
 
 
 def log_disagreement(what: str, model, static) -> None:
@@ -548,12 +556,15 @@ def register_for_paper(paper_id: str, digest: dict | None) -> dict | None:
     except OSError:
         flat_sha = None
     data, why = load_valid(paper_id, digest, flat_sha)
+    from src import title_marks  # the PDF is the evidence for the title-note mark (float_counters.footnote_label_plan)
     if data is None:
         if why not in ("no counters.json", "no latex_digest.json"):
             _log_once(f"counters: ignored ({why}); re-ask with `python3 -B scripts/digest_counters.py {paper_id} --update`")
         clear()
+        title_marks.register_for_paper(paper_id)
         return None
     set_rows(data.get("counters") or [], data.get("conditionals") or [], data.get("dropped") or [])
+    title_marks.register_for_paper(paper_id)
     return data
 
 

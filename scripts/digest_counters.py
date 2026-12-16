@@ -68,6 +68,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from src import counters as C  # noqa: E402
 from src.common import DEFAULT_MODEL, THINKING_LEVELS, need, read_json, rel, stage_dir, write_json  # noqa: E402
 from src.config import thinking_for  # noqa: E402
+from src.float_counters import class_maketitle_reading, documentclass_of, title_scope_positions  # noqa: E402
 from src.texutil import ARG_CONDITIONALS, drop_dead_code, match_brace, read_arg, split_document  # noqa: E402
 
 STEP = "counters"
@@ -216,6 +217,7 @@ class Paper:
     known_counters: set[str]
     has_appendix: bool
     labelformat: list[str]
+    title_notes: int = 0                       # \thanks / \footnote in \title, \author before \maketitle (code measured)
 
 
 def collapse(text: str) -> str:
@@ -450,6 +452,11 @@ def find_counter_candidates(paper: Paper) -> None:
         n = len(re.findall(rx, body))
         if n:
             cands[counter] = {"uses": n}
+    # a \thanks / \footnote in \title, \author, \date before \maketitle is a title note: its mark is the class's, so
+    # the footnote counter is asked even when the body has no footnote (the same positions footnote_label_plan numbers)
+    paper.title_notes = len(title_scope_positions(text, paper.title_pos)) if paper.title_pos is not None else 0
+    if paper.title_notes:
+        cands.setdefault("footnote", {"uses": 0})
     for counter, rx in SUB_USE.items():
         n = len(re.findall(rx, body))
         if n:
@@ -652,8 +659,17 @@ def region_allowed(paper: Paper, counter: str, region: str) -> str:
 
 
 def measured_for(paper: Paper, counter: str, region: str) -> Measured:
-    return apply_events(counter, region, paper.events, paper.app_pos, paper.title_pos,
-                        paper.theorem_init.get(counter), paper.labelformat)
+    m = apply_events(counter, region, paper.events, paper.app_pos, paper.title_pos,
+                     paper.theorem_init.get(counter), paper.labelformat)
+    if counter == "footnote" and region == "title" and m.status == "default":
+        # what \maketitle prints is the CLASS's: read from the compiled branch of its \maketitle (report and book
+        # print 1, article prints *), never the kernel's \fnsymbol default; unreadable -> the row needs its own witness
+        reading = class_maketitle_reading(*documentclass_of(paper.text))
+        if reading.value is None:
+            return Measured(fmt=m.fmt, status="unmeasurable", why=reading.why)
+        return Measured(fmt=r"\fnsymbol{footnote}" if reading.value else r"\arabic{footnote}", resets=m.resets,
+                        status="default", sites=m.sites, why=m.why)
+    return m
 
 
 def anchor_in(text: str, paper: Paper) -> str:
@@ -998,6 +1014,11 @@ def build_payload(flat: str, files_dir: Path | None, local_texts: dict[str, str]
         info = paper.counters[c]
         line = f"- {c}  (used {info['uses']} time(s) in the body)" if info["uses"] else f"- {c}  (declared or set by the paper)"
         parts.append(line)
+        if c == "footnote" and paper.title_notes and not info["uses"]:
+            # only asked because of the title notes: say so (a paper that already asks about body footnotes keeps its
+            # request text, so a stored reply still replays)
+            parts.append(f"    {paper.title_notes} title note(s) (\\thanks or \\footnote in \\title / \\author before \\maketitle, code "
+                         f"measured): also answer the `title` row, the mark the class prints for them (the PDF is the evidence)")
         anchors = sorted({e.counter for e in paper.events if e.op == "theH" and e.counter[1:] == c})
         if anchors:
             parts.append(f"    hyperref sets \\the{anchors[0]}: the anchor NAME of this counter (never printed); it is not a format, ignore it")
