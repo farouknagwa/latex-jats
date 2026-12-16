@@ -79,7 +79,10 @@ MAX_ATTEMPTS = 3
 TOKENS_PER_ROW = 90
 SOURCE_CHARS = 400
 
-CounterOrigin = Literal["", "class-knowledge", "package"]
+# a plain string, not a Literal: Gemini's response schema refuses an enum with an empty member ("enum[0]: cannot be
+# empty"), and "" (no origin: the source states it) must stay valid. verify() checks the values.
+CounterOrigin = str
+ORIGINS = ("", "class-knowledge", "package")
 
 
 class CounterRow(BaseModel):
@@ -661,6 +664,8 @@ def counter_problems(r: CounterRow, paper: Paper, rows_by_region: dict[str, dict
         bad = [ln for ln in source_lines(r.source) if not verbatim(ln, paper)]
         if bad:
             probs.append(f"{lab}: source is not verbatim in main_flat.tex or an archive file: {bad[0][:80]!r}")
+    if r.origin not in ORIGINS:
+        probs.append(f"{lab}: origin must be empty (the source states it), class-knowledge or package, not {r.origin!r}")
     if r.origin == "package":
         pkg = (r.package or "").strip()
         if not pkg:
