@@ -37,8 +37,28 @@ TOKEN = re.compile(
     r"|\\(captionof|caption)(\*?)(?![A-Za-z@])"
     r"|\\(setcounter|addtocounter)\s*\{(table|figure)\}\s*\{(-?\d+)\}"
     r"|\\(refstepcounter|stepcounter)\s*\{(table|figure)\}"
+    r"|\\(ContinuedFloat)(\*?)(?![A-Za-z@])"
 )
+CAPTION_PACKAGES = ("caption", "subcaption")   # \ContinuedFloat is the caption package's (subcaption loads it)
 _WORD = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
+APPENDIX_START = re.compile(r"\\appendix(?![A-Za-z@])|\\begin\s*\{appendices\}")
+
+
+def loads_caption_package(preamble: str) -> bool:
+    """True when the document loads the caption or subcaption package (which define \\ContinuedFloat)."""
+    for m in re.finditer(r"\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}", preamble):
+        if any(name.strip() in CAPTION_PACKAGES for name in m.group(1).split(",")):
+            return True
+    return False
+
+
+def appendix_start(src: str, start: int = 0) -> int | None:
+    """Offset of the first \\appendix (or \\begin{appendices}) after `start` that is a statement of the document's
+    own flow (group depth 0: not inside a \\renewcommand\\appendix body or an \\AtBeginDocument), else None."""
+    for m in APPENDIX_START.finditer(src, start):
+        if _brace_depth(src, m.start()) == 0:
+            return m.start()
+    return None
 
 
 @dataclass
@@ -48,7 +68,9 @@ class Caption:
     counted: bool       # steps the figure / table counter (a custom float steps its own)
     words: list[str]    # first words of the caption text (for matching XML captions)
     number: str | None = None
+    continued: bool = False   # \ContinuedFloat: the caption package does not step the counter, the number repeats
     env: str = ""       # kind "custom": the digest's float environment (src/digest_forms.float_envs)
+    region: str = "body"  # "appendix" when the caption stands after \appendix / \begin{appendices}
 
 
 @dataclass
@@ -58,6 +80,13 @@ class Counters:
     captions: list[Caption] = field(default_factory=list)
     table_numbers: list[str] = field(default_factory=list)
     figure_numbers: list[str] = field(default_factory=list)
+    # where each number above stands (parallel lists): "body" or "appendix" (after \appendix, at group depth 0).
+    # The appendix may print the counter differently (\renewcommand{\thefigure}{A.\arabic{figure}}).
+    table_regions: list[str] = field(default_factory=list)
+    figure_regions: list[str] = field(default_factory=list)
+    # True where the number is a \ContinuedFloat float's: the previous float's number again (parallel lists)
+    table_continued: list[bool] = field(default_factory=list)
+    figure_continued: list[bool] = field(default_factory=list)
     # custom float environments (\\DeclareFloatingEnvironment, \\newfloat, \\DeclareCaptionType): own counter,
     # own printed name, never the figure / table counter
     custom_numbers: dict[str, list[str]] = field(default_factory=dict)  # env -> numbers in source order
@@ -87,10 +116,21 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
     m = re.search(r"\\begin\s*\{document\}", src)
     start = m.end() if m else 0
     out = Counters()
+    app_at = appendix_start(src, start)
+
+    def region_at(pos: int) -> str:
+        return "appendix" if app_at is not None and pos >= app_at else "body"
     val = {"table": 0, "figure": 0}
     cval: dict[str, int] = {}
     stack: list[str] = []
+    stack_pos: list[int] = []     # where each open environment began
+    cont_at: list[int] = []       # offsets of \ContinuedFloat (caption package, no star)
+    caption_pkg = loads_caption_package(src[:start])
     for t in TOKEN.finditer(src, start):
+        if t.group(10):  # \ContinuedFloat: only the plain form of a loaded caption package; the starred form is not read
+            if caption_pkg and not t.group(11):
+                cont_at.append(t.start())
+            continue
         if t.group(5):  # \setcounter or \addtocounter
             op, kind, num = t.group(5), t.group(6), int(t.group(7))
             val[kind] = num if op == "setcounter" else (val[kind] + num)
@@ -102,16 +142,21 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
         if t.group(1) == "begin":
             env = t.group(2)
             stack.append(env)
+            stack_pos.append(t.start())
             if env == LONG:
                 out.table_steps += 1
                 val["table"] += 1
                 out.table_numbers.append(str(val["table"]))
+                out.table_regions.append(region_at(t.start()))
+                out.table_continued.append(False)
             continue
         if t.group(1) == "end":
             env = t.group(2)
             if env in stack:  # close up to the matching begin
-                while stack and stack.pop() != env:
-                    pass
+                while stack:
+                    stack_pos.pop()
+                    if stack.pop() == env:
+                        break
             continue
         cmd, star = t.group(3), t.group(4)
         i = t.end()
@@ -131,8 +176,9 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
                 kind = kind if kind in ("table", "figure") else "none"
             counted = not star and kind != "none"
         else:
-            kind, counted = "none", False
-            for env in reversed(stack):
+            kind, counted, float_pos = "none", False, -1
+            for idx in range(len(stack) - 1, -1, -1):
+                env = stack[idx]
                 if env.rstrip("*") in custom and env not in SUB_ENVS:
                     kind, counted, custom_env = "custom", not star, env.rstrip("*")
                     break
@@ -144,11 +190,18 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
                     break
                 if env in TABLE_ENVS:
                     kind, counted = "table", not star
+                    float_pos = stack_pos[idx]
                     break
                 if env in FIGURE_ENVS:
                     kind, counted = "figure", not star
+                    float_pos = stack_pos[idx]
                     break
         cur_num = None
+        # \ContinuedFloat before this caption inside its float: the caption package suppresses the counter's step, the
+        # caption prints the previous float's number again (checked against caption.sty 2025: `\caption@@refcounter`
+        # "Suppress incrementation of counter"; no "(continued)" text unless the document sets one)
+        continued = bool(counted and kind in ("table", "figure") and cmd == "caption"
+                         and any(float_pos < p < t.start() for p in cont_at))
         if counted and kind == "custom":
             info = custom[custom_env]
             counter = info.get("counter") or custom_env
@@ -161,17 +214,22 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
         elif counted:
             if kind == "table":
                 out.table_steps += 1
-                val["table"] += 1
+                val["table"] += 0 if continued else 1
                 cur_num = str(val["table"])
                 out.table_numbers.append(cur_num)
+                out.table_regions.append(region_at(t.start()))
+                out.table_continued.append(continued)
             else:
                 out.figure_steps += 1
-                val["figure"] += 1
+                val["figure"] += 0 if continued else 1
                 cur_num = str(val["figure"])
                 out.figure_numbers.append(cur_num)
+                out.figure_regions.append(region_at(t.start()))
+                out.figure_continued.append(continued)
         elif kind == "table" and LONG in stack and out.table_numbers:
             cur_num = out.table_numbers[-1]
-        out.captions.append(Caption(t.start(), kind, counted, caption_words(text), number=cur_num, env=custom_env))
+        out.captions.append(Caption(t.start(), kind, counted, caption_words(text), number=cur_num, env=custom_env,
+                                    region=region_at(t.start()), continued=continued))
     return out
 
 
@@ -248,21 +306,30 @@ _SUBLABEL_CHANGE_RE = re.compile(r"labelformat|\\ContinuedFloat(?![A-Za-z])|\\De
 _SUB_ENV_RE = re.compile(r"\\begin\s*\{sub(figure|table)\}(.*?)\\end\s*\{sub\1\}", re.S)
 
 
+_DECLARE_SUBTYPE_RE = re.compile(r"\\DeclareCaptionSubType(\*?)\s*(?:\[([^\]]*)\])?\s*\{([^{}]*)\}")
+_CONTINUED_RE = re.compile(r"\\ContinuedFloat(?![A-Za-z@])")
+
+
 def subfloat_style(flat: str, kind: str = "figure") -> str:
     """Panel-letter style of \\thesub<kind>: alph (default), Alph, arabic, roman, Roman, or unknown.
 
-    unknown also when the source changes the sub-caption label (labelformat, \\ContinuedFloat,
-    \\DeclareCaptionSubType) or has a sub<kind> environment whose \\caption the pandoc tree cannot
-    tell apart from a missing one: \\caption* (no label, no step) or an empty \\caption{} (label).
+    unknown also when the source changes the sub-caption label (labelformat, \\DeclareCaptionSubType of this
+    very type), continues the panel counter across floats (\\ContinuedFloat: the caption package does not reset
+    the sub-counter, so the second float's panels are (c), (d); the walker and the integrity reader both count
+    from (a) in every float, so no letter is printed rather than a wrong one), or has a sub<kind> environment whose
+    \\caption the pandoc tree cannot tell apart from a missing one: \\caption* (no label, no step) or an empty
+    \\caption{} (label). A \\DeclareCaptionSubType of ANOTHER type (algorithm, listing) changes nothing here.
     """
     src = drop_dead_code(strip_comments(flat or ""))
     from src import counters as C  # noqa: PLC0415  (the model's verified `sub<kind>` row, when counters.json has one)
     model = C.sub_style(kind)
-    if re.search(r"\\ContinuedFloat(?![A-Za-z])|\\DeclareCaptionSubType", src):
-        return "unknown"       # the panel counter continues or has its own type: a format row cannot say where it stands
+    if _CONTINUED_RE.search(src):
+        return "unknown"       # the panel counter continues: a format row cannot say where it stands
     for m in _SUB_ENV_RE.finditer(src):
         if m.group(1) == kind and re.search(r"\\caption\s*\*|\\caption\s*(?:\[[^\]]*\])?\s*\{\s*\}", m.group(2)):
             return "unknown"
+    if any(m.group(3).strip() == kind for m in _DECLARE_SUBTYPE_RE.finditer(src)):
+        return model or "unknown"   # this type's own sub-counter declaration: only a verified row can say what prints
     if "labelformat" in src:
         return model or "unknown"   # the label's shape is set by a caption option: only a verified row can say what prints
     style = "alph"
@@ -276,6 +343,30 @@ def subfloat_style(flat: str, kind: str = "figure") -> str:
         C.log_disagreement(f"sub{kind} panel label", model, style)
         return model
     return style
+
+
+def subfloat_notes(flat: str) -> list[str]:
+    """status.json notes (information, no verdict) for what the sub-float readers leave unsaid on purpose."""
+    src = drop_dead_code(strip_comments(flat or ""))
+    out: list[str] = []
+    n_cont = len(_CONTINUED_RE.findall(src))
+    if n_cont:
+        has_sub = bool(_PKG_SUBFLOAT_RE.search(src))
+        starred = bool(re.search(r"\\ContinuedFloat\*", src))
+        out.append(
+            "floats: \\ContinuedFloat x" + str(n_cont) + ": "
+            + ("the number of a continued float repeats the previous float's (the caption package does not step the "
+               "counter; no \"(continued)\" text is added unless the document sets one)"
+               if loads_caption_package(src.split("\\begin{document}", 1)[0]) and not starred
+               else "the caption/subcaption package is not loaded in the source or the starred form is used: the continued "
+                    "float is numbered as a new float and code does not follow the repeat")
+            + ("; panel letters of sub-floats continue across the floats ((c), (d) in the second one) and code does not "
+               "follow that, so sub-float letters are left out rather than printed wrong" if has_sub else ""))
+    for m in _DECLARE_SUBTYPE_RE.finditer(src):
+        if m.group(3).strip() in ("figure", "table"):
+            out.append(f"floats: \\DeclareCaptionSubType for {m.group(3).strip()} changes how its panels print; "
+                       f"only a verified counters.json row for sub{m.group(3).strip()} can say, else no panel letter is printed")
+    return out
 
 
 def format_panel_letter(n: int, style: str) -> str:
@@ -345,7 +436,8 @@ def thefloat_plan(flat: str, kind: str):
     (_thefloat_plan_source), refined by the model's verified `figure` / `table` counter row when
     03_latex_digest/counters.json has one that prints the same in the body and the appendix. The row adds what code
     cannot see (a class numbering floats within sections, a format code left `unknown`); a disagreement is logged
-    `counters: <kind> numbers model=<plan> static=<plan>`."""
+    `counters: <kind> numbers model=<plan> static=<plan>`. When the body and the appendix print differently the
+    answer is per region: see thefloat_plans."""
     static = _thefloat_plan_source(flat, kind)
     from src import counters as C  # noqa: PLC0415
     model = C.float_plan(kind)
@@ -357,8 +449,34 @@ def thefloat_plan(flat: str, kind: str):
     return model
 
 
-def _thefloat_plan_source(flat: str, kind: str):
-    """How this paper prints figure/table numbers, for the whole document.
+def thefloat_plans(flat: str, kind: str) -> dict | None:
+    """{"body": plan, "appendix": plan} when the model's verified `figure` / `table` rows say the appendix prints the
+    counter differently from the body (`\\renewcommand{\\thefigure}{A.\\arabic{figure}}` after \\appendix), else None
+    (thefloat_plan answers for the whole document). Each region's plan is the model row's, in the same vocabulary as
+    thefloat_plan; where code's own reading of that region (_thefloat_plan_source with a region) says the same, the
+    static value is kept, a disagreement is logged `counters: <kind> numbers (<region>) model=.. static=..` and the
+    verified row wins, as it does for the whole document. A region plan of 'unknown' stays 'unknown': the links
+    model decides, nothing is guessed."""
+    from src import counters as C  # noqa: PLC0415
+    model = C.float_plans(kind)
+    if model is None:
+        return None
+    out = {}
+    for region, plan in model.items():
+        static = _thefloat_plan_source(flat, kind, region)
+        if plan == static or (plan == "arabic" and static == "default"):
+            out[region] = static
+        else:
+            C.log_disagreement(f"{kind} numbers ({region})", plan, static)
+            out[region] = plan
+    return out
+
+
+def _thefloat_plan_source(flat: str, kind: str, region: str | None = None):
+    """How this paper prints figure/table numbers, for the whole document (region None) or for the floats of one
+    region: "body" (before \\appendix: settings after it are not read) or "appendix" (every setting up to the end;
+    only the floats after \\appendix count as "the first float", so \\renewcommand{\\thefigure}{A.\\arabic{figure}}
+    right after \\appendix is a plain setting, not a late one).
 
     'default' — no renewcommand / numberwithin
     'arabic' — \\arabic{figure}, one running counter
@@ -374,9 +492,15 @@ def _thefloat_plan_source(flat: str, kind: str):
     """
     src = drop_dead_code(strip_comments(flat or ""))
     doc = re.search(r"\\begin\s*\{document\}", src)
-    first = _FIRST_FLOAT[kind].search(src, doc.end() if doc else 0)  # a float, not a preamble definition
+    doc_end = doc.end() if doc else 0
+    app = appendix_start(src, doc_end) if region else None
+    if region == "appendix" and app is None:
+        return "default"
+    first = _FIRST_FLOAT[kind].search(src, app if region == "appendix" else doc_end)  # a float, not a preamble definition
     fmt, reset = "default", None
     for m in _THEFLOAT_RE.finditer(src):
+        if region == "body" and app is not None and m.start() >= app:
+            break
         if m.group(1):
             if m.group(1) != kind:
                 continue

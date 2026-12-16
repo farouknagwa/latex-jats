@@ -170,6 +170,11 @@ class Tokens:
         self.model_eq: dict[str, str] | None = None   # {region: format} of the verified `equation` counter rows (src/counters.py)
         self.in_appendix = False
         self.level_label: dict[int, str] = {}  # heading level -> printed label of the open heading
+        # sectioning command -> printed label of the open heading of that command (part, chapter, section, ...); read from
+        # the heading tokens' `command`, so \thechapter / \thepart are followed too (book, report). Empty until a heading
+        # token carries a command: then `level_label` (heading level) is what \thesection means, as before.
+        self.cmd_label: dict[str, str] = {}
+        self.eq_reset_cmds: set[str] = set()   # chapter / part: the model's verified row resets equation by it
 
     def set_format(self, fmt: str) -> None:
         """\\renewcommand{\\theequation}{fmt}: \\arabic{section}. / \\thesection. -> section prefix,
@@ -206,6 +211,11 @@ class Tokens:
             return
         C.log_disagreement("equation numbers print as", sample_model, static_sample)
         resets = set(body.get("reset_by") or [])
+        for head in ("part", "chapter"):      # the tracker follows these by heading command, not by level
+            if head in resets:
+                if head not in self.eq_reset_cmds:
+                    C.log_disagreement("equation resets by", head, "none")
+                self.eq_reset_cmds.add(head)
         if not self.eq_within:
             if "section" in resets:
                 C.log_disagreement("equation resets by", "section", "none")
@@ -223,11 +233,21 @@ class Tokens:
         if not self.model_eq:
             return None
         fmt = self.model_eq["appendix" if self.in_appendix else "body"]
-        needed = set(re.findall(r"\\the([A-Za-z@]+)", fmt)) | set(re.findall(r"\\(?:arabic|roman|Roman|alph|Alph|fnsymbol)\{([A-Za-z@]+)\}", fmt))
+        direct = set(re.findall(r"\\(?:arabic|roman|Roman|alph|Alph|fnsymbol)\{([A-Za-z@]+)\}", fmt))
+        needed = set(re.findall(r"\\the([A-Za-z@]+)", fmt)) | direct
         rows: dict[str, str] = {}
         values = {"equation": int(n)}
+        if direct & {"part", "chapter"}:
+            return None     # the VALUE of a chapter / part counter is not tracked, only its printed label (\thechapter)
+        for name in ("part", "chapter"):
+            if name in needed:
+                label = "2" if sample else self.cmd_label.get(name, "")
+                if not label or not re.fullmatch(r"[A-Za-z0-9.]+", label):
+                    return None
+                rows[name] = label
+                values[name] = 1
         for name, level in C.LEVEL_OF.items():
-            label = "2" if sample else self.level_label.get(level, "")
+            label = "2" if sample else (self.cmd_label.get(name, "") if self.cmd_label else self.level_label.get(level, ""))
             if name in needed and not label:
                 return None
             if label:
@@ -237,7 +257,7 @@ class Tokens:
             values[name] = (self.section_no or 1) if name == "section" else 1
         if sample:
             values["section"] = 2
-        if needed - {"equation"} - set(C.LEVEL_OF):
+        if needed - {"equation", "part", "chapter"} - set(C.LEVEL_OF):
             return None
         try:
             return C.expand_format(fmt, values, "appendix" if self.in_appendix else "body", rows)
@@ -284,6 +304,15 @@ class Tokens:
                 self.subeq_labels = []
                 continue
             h = self.items.get(mark, {})
+            cmd = h.get("command")
+            from src import counters as C  # noqa: PLC0415
+            if self.model_eq is not None and cmd in C.HEADING_COUNTERS and h.get("label"):
+                self.cmd_label[cmd] = h["label"]
+                rank = C.HEADING_COUNTERS.index(cmd)
+                for deeper in C.HEADING_COUNTERS[rank + 1:]:
+                    self.cmd_label.pop(deeper, None)
+            if cmd in self.eq_reset_cmds and h.get("label"):
+                self.auto_eq = 0
             if self.model_eq is not None and h.get("label") and h.get("level"):
                 lvl = h["level"]
                 self.level_label[lvl] = h["label"]
@@ -908,7 +937,8 @@ def main() -> int:
 
     def head_sub(m: re.Match) -> str:
         h = by_id[m.group(1)]
-        return tokens.add("HEAD", {"heading": h["id"], "label": h.get("label", ""), "role": h["role"], "level": h["level"]})
+        return tokens.add("HEAD", {"heading": h["id"], "label": h.get("label", ""), "role": h["role"], "level": h["level"],
+                                   "command": h.get("command", "")})
 
     text = re.sub(r"XHEAD(h\d+)X", head_sub, text)
     refs_path = stage_dir(pid, "references", create=False) / "references.json"

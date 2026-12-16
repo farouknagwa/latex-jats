@@ -179,6 +179,9 @@ def expand_format(fmt: str, values: dict[str, int], region: str = "body", rows: 
             elif cs.startswith("the") and len(cs) > 3:
                 counter = cs[3:]
                 body = (rows or {}).get(counter)
+                if body is None and counter not in values and counter.startswith("H") and counter[1:2].islower():
+                    raise Unexpandable(f"\\{cs} is hyperref's anchor name for counter {counter[1:]!r} (a link target, never "
+                                       f"printed); the printed format is \\the{counter[1:]}")
                 if body is None:
                     body = default_format(counter, region)
                 out.append(expand_format(body, values, region, rows, _depth + 1))
@@ -378,34 +381,58 @@ def parse_prefixed(fmt: str, counter: str) -> tuple[str, str] | None:
     return (m.group(1), m.group(2)) if m else None
 
 
+def _plan_of(kind: str, row: dict):
+    """The thefloat_plan reading of one verified row:
+      'arabic' | ('section', 'thesection'|'arabic', reset: bool) | ('chapter', 'thechapter'|'arabic', reset: bool)
+      | ('prefix', 'B') | 'unknown'
+    'unknown' is a format that is a real model answer code cannot link (a reset without a heading prefix, a reset by
+    a counter the floats' labels do not carry): the links model then decides, as it does today."""
+    resets = sorted(row.get("reset_by") or [])
+    if parse_style(row["format"], kind) == "arabic":
+        return "arabic" if not resets else "unknown"
+    pp = parse_prefixed(row["format"], kind)
+    if pp is None or pp[1] != "arabic":
+        return "unknown"
+    prefix = pp[0]
+    for head in ("section", "chapter"):    # chapter: the book/report classes (\thechapter.\arabic{figure}, reset by chapter)
+        if prefix in (r"\the" + head, r"\arabic{" + head + "}"):
+            if resets not in ([], [head]):
+                return "unknown"
+            return (head, "the" + head if prefix == r"\the" + head else "arabic", resets == [head])
+    if re.fullmatch(r"[A-Za-z0-9]+", prefix):
+        return ("prefix", prefix) if not resets else "unknown"
+    return "unknown"
+
+
 def float_plan(kind: str):
     """The thefloat_plan answer the model's verified `figure` / `table` row gives, or None (no row, region
-    changes the format, unsupported shape: the caller keeps its own plan).
+    changes the format: float_plans answers that, unsupported shape: the caller keeps its own plan).
 
-      'arabic' | ('section', 'thesection'|'arabic', reset: bool) | ('prefix', 'B') | 'unknown'
+      'arabic' | ('section', 'thesection'|'arabic', reset: bool) | ('chapter', 'thechapter'|'arabic', reset: bool)
+      | ('prefix', 'B') | 'unknown'
 
-    'unknown' is returned for a format that is a real model answer code cannot link (a reset without a section
+    'unknown' is returned for a format that is a real model answer code cannot link (a reset without a heading
     prefix, a reset by another counter): the links model then decides, as it does today."""
     body, app = _COUNTERS.get((kind, "body")), _COUNTERS.get((kind, "appendix"))
     if body is None:
         return None
-    if app is not None and (canon(app["format"]), sorted(app.get("reset_by") or [])) != \
-            (canon(body["format"]), sorted(body.get("reset_by") or [])):
+    if app is not None and _differs(body, app):
         return None
-    resets = sorted(body.get("reset_by") or [])
-    if parse_style(body["format"], kind) == "arabic":
-        return "arabic" if not resets else "unknown"
-    pp = parse_prefixed(body["format"], kind)
-    if pp is None or pp[1] != "arabic":
-        return "unknown"
-    prefix = pp[0]
-    if prefix in (r"\thesection", r"\arabic{section}"):
-        if resets not in ([], ["section"]):
-            return "unknown"
-        return ("section", "thesection" if prefix == r"\thesection" else "arabic", resets == ["section"])
-    if re.fullmatch(r"[A-Za-z0-9]+", prefix):
-        return ("prefix", prefix) if not resets else "unknown"
-    return "unknown"
+    return _plan_of(kind, body)
+
+
+def _differs(body: dict, app: dict) -> bool:
+    return (canon(app["format"]), sorted(app.get("reset_by") or [])) != (canon(body["format"]), sorted(body.get("reset_by") or []))
+
+
+def float_plans(kind: str) -> dict | None:
+    """{"body": plan, "appendix": plan} when the verified `figure` / `table` rows of the body and the appendix print
+    differently, else None (float_plan answers for the whole document). A region plan is what float_plan would say
+    for that row alone."""
+    body, app = _COUNTERS.get((kind, "body")), _COUNTERS.get((kind, "appendix"))
+    if body is None or app is None or not _differs(body, app):
+        return None
+    return {"body": _plan_of(kind, body), "appendix": _plan_of(kind, app)}
 
 
 def sub_style(kind: str) -> str | None:
@@ -547,9 +574,16 @@ def notes() -> list[str]:
         out.append(f"counters: {len(cdropped)} conditional row(s) did not verify and are not used: "
                    + ", ".join(names[:12]) + (f" (+{len(names) - 12} more)" if len(names) > 12 else ""))
     for kind in ("figure", "table"):
-        body, app = _COUNTERS.get((kind, "body")), _COUNTERS.get((kind, "appendix"))
-        if body and app and (canon(body["format"]), sorted(body.get("reset_by") or [])) != \
-                (canon(app["format"]), sorted(app.get("reset_by") or [])):
-            out.append(f"counters: {kind} numbers print differently in the appendix ({app['format']} vs {body['format']}); "
-                       f"the one-plan reader does not take the model's rows, the links model decides")
+        plans = float_plans(kind)
+        if plans is None:
+            row = _COUNTERS.get((kind, "body"))
+            if row is not None and float_plan(kind) == "unknown":
+                resets = ", reset by " + ", ".join(row.get("reset_by") or []) if row.get("reset_by") else ""
+                out.append(f"counters: {kind} numbers print as {row['format']}{resets}; code links only plain numbers, a section or "
+                           f"chapter prefix (reset at each heading or running) and a literal prefix, so the links model decides")
+            continue
+        unlinkable = [f"{region}: {_COUNTERS[(kind, region)]['format']}" for region, plan in plans.items() if plan == "unknown"]
+        if unlinkable:
+            out.append(f"counters: {kind} numbers print differently in the appendix; code cannot link the format of "
+                       f"{' and '.join(unlinkable)} (a reset or style it does not follow), so the links model decides")
     return out
