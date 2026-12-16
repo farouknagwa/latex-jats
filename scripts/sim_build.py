@@ -1,0 +1,231 @@
+"""Build simulation variants of existing papers: inject constructs, tar, compile PDF in Docker.
+
+Usage: python3 -I build.py <variant> [--compile]
+Writes <out>/<variant>.tar.gz and <out>/<variant>.pdf under sim/out/.
+"""
+import shutil
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+INPUT = HERE.parent / "data" / "input"
+OUT = Path("/tmp/latex-jats-sim")
+
+
+def rep(text: str, old: str, new: str, count: int = 1) -> str:
+    n = text.count(old)
+    if n < count:
+        raise SystemExit(f"anchor not found ({n}x): {old[:60]!r}")
+    return text.replace(old, new, count)
+
+
+def v_simnum(t: str) -> str:
+    """Numbering, panel letters, script marks, heading wrapper with an argument after the title."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: numbering probes ----\n"
+            "\\usepackage{subcaption}\n"
+            "\\captionsetup[sub]{labelformat=simple}\n"
+            "\\renewcommand{\\thefigure}{\\thesection.\\arabic{figure}}\n"
+            "\\renewcommand{\\theequation}{S\\arabic{equation}}\n"
+            "\\newcommand{\\topicx}[3]{\\section{#2}\\label{#3}}\n"
+            "% ------------------------------------------\n")
+    t = rep(t, "\\section{Adversarial nets}", "\\topicx{adv}{Adversarial nets}{sec:advnets}")
+    t = rep(t, "\\section{Introduction}\n",
+            "\\section{Introduction}\n"
+            "Probe marks: carbon-13 is written ${}^{13}$C, a note mark$^{12}$, joint marks$^{1,2}$,\n"
+            "a dagger$^{\\dagger}$ and water H$_2$O; real math stays math: $x^2$ and $e^{-t}$.\n"
+            "Section~\\ref{sec:advnets} defines the game.\n\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "\\subsection{Note on CO$_2$ capture}\n"
+            "Probe heading with a chemical subscript. See the panels of Figure~\\ref{fig:sim-panels}.\n\n"
+            "\\begin{figure}[h]\n\\centering\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{mnist_samples.png}\\end{subfigure}\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{tfd_samples.png}"
+            "\\caption{TFD panel}\\label{fig:sim-panel-tfd}\\end{subfigure}\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{cifar_full_samples.png}"
+            "\\caption{CIFAR panel}\\end{subfigure}\n"
+            "\\caption{Probe panels: the first panel has no caption, the others print simple letters.}\n"
+            "\\label{fig:sim-panels}\n\\end{figure}\n\n"
+            "\\section{Advantages and disadvantages}")
+    t = rep(t, "{\\small\n\\bibliography",
+            "\\appendix\n"
+            "\\renewcommand{\\thefigure}{A.\\arabic{figure}}\n\\setcounter{figure}{0}\n"
+            "\\section{Extra samples}\n"
+            "Probe appendix: figures restart as A.1, body figures keep their section numbers.\n"
+            "\\begin{equation}\\label{eq:sim-app}\nE = m c^2\n\\end{equation}\n"
+            "\\begin{figure}[h]\n\\centering\n\\includegraphics[width=5cm]{trans.png}\n"
+            "\\caption{Probe appendix figure.}\\label{fig:sim-app}\n\\end{figure}\n"
+            "See Figure~\\ref{fig:sim-app} and Equation~\\eqref{eq:sim-app}.\n\n"
+            "{\\small\n\\bibliography")
+    return t
+
+
+SIMFRONT_STY = r"""% latex-jats sim: a journal-style package with its own front-matter commands (like JHEP's \emailAdd)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{simfront}[2026/12/14 sim]
+\def\@simemails{}
+\newcommand{\emailAdd}[1]{\g@addto@macro\@simemails{\par\texttt{#1}}}
+\newcommand{\simkeywords}[1]{\gdef\@simkeywords{#1}}
+\def\@simkeywords{}
+\let\sim@maketitle\maketitle
+\renewcommand{\maketitle}{\sim@maketitle
+  \begin{center}\small E-mail:\@simemails\par\medskip\textbf{Keywords:} \@simkeywords\end{center}}
+\endinput
+"""
+
+
+def v_simfacts(t: str) -> str:
+    """Facts the digest should decide: cite command, front commands, conditionals, env kinds, printed words."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: facts probes ----\n"
+            "\\usepackage{simfront}\n"
+            "\\emailAdd{goodfellow@example.org}\n"
+            "\\emailAdd{bengio@example.org}\n"
+            "\\simkeywords{generative models, adversarial training}\n"
+            "\\usepackage{newfloat}\n"
+            "\\DeclareFloatingEnvironment[name={Supplementary Figure}]{suppfigure}\n"
+            "\\usepackage{listings}\n"
+            "\\lstnewenvironment{python}{\\lstset{language=Python,basicstyle=\\ttfamily\\small}}{}\n"
+            "\\newlist{steps}{enumerate}{1}\n"
+            "\\setlist[steps]{label=(\\roman*)}\n"
+            "\\newif\\ifsimlong\n\\simlongfalse\n"
+            "\\renewcommand{\\algorithmicrequire}{\\textbf{Input:}}\n"
+            "% --------------------------------------\n")
+    t = rep(t, "\\label{alg:AGF}\n", "\\label{alg:AGF}\n\\REQUIRE{the number of discriminator steps $k$}\n")
+    t = rep(t, "\\section{Related work}\n",
+            "\\section{Related work}\n"
+            "Probe cite: as \\citefullauthor{Hinton06} showed, deep belief nets can be trained greedily.\n\n")
+    t = rep(t, "\\section{Adversarial nets}",
+            "\\ifsimlong\n\\subsection{Extended discussion}\nThis text is only in the long version.\n"
+            "\\else\n\\subsection{Short note}\nThis text is in the short version that is typeset.\n\\fi\n\n"
+            "\\section{Adversarial nets}")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "\\subsection{Probe blocks}\n"
+            "Supplementary Figure~\\ref{sfig:probe} is a separate float type.\n"
+            "\\begin{suppfigure}[h]\n\\centering\n\\includegraphics[width=4cm]{trans.png}\n"
+            "\\caption{Supplementary probe figure.}\\label{sfig:probe}\n\\end{suppfigure}\n"
+            "The training loop in Python:\n"
+            "\\begin{python}\ndef step(x):  # 50% of {the} time\n    return {\"d\": x}\n\\end{python}\n"
+            "The steps are:\n"
+            "\\begin{steps}\n\\item Sample noise.\n\\item Update the discriminator.\n\\end{steps}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
+def v_simrefs_tex(t: str) -> str:
+    """Reference probes: math and Cyrillic in .bib titles, ADS-bibcode and plus-sign keys, arXiv venue with eprint."""
+    t = rep(t, "\\documentclass[12pt,a4paper]{article}\n",
+            "\\documentclass[12pt,a4paper]{article}\n\\usepackage[T2A,T1]{fontenc}\n\\usepackage[russian,english]{babel}\n")
+    t = t.replace("holmes2017assigning", "2017JRSSB..79.1H")
+    t = t.replace("lyddon2019general", "Lyddon+2019")
+    t = rep(t, "\\citep{kozumi2011gibbs}.",
+            "\\citep{kozumi2011gibbs}. Related probes: \\citet{sim2020alpha}, \\citet{sim2019russian} "
+            "and \\citet{sim2015adam}.")
+    return t
+
+
+def v_simrefs_bib(b: str) -> str:
+    b = b.replace("holmes2017assigning", "2017JRSSB..79.1H").replace("lyddon2019general", "Lyddon+2019")
+    b = rep(b, "title={Gibbs sampling methods for Bayesian quantile regression}",
+            "title={Gibbs sampling methods for Bayesian quantile regression with $\\alpha$-stable errors}")
+    b += (
+        "\n@article{sim2020alpha,\n  title={Measurement of $\\sin^2\\theta_W$ in a simulated likelihood},\n"
+        "  author={Smith, John and Lee, Anna},\n  journal={Physical Review Letters},\n  volume={124},\n"
+        "  pages={101801},\n  year={2020}\n}\n"
+        "\n@article{sim2019russian,\n  title={\\foreignlanguage{russian}{Байесовский вывод при неверно заданной модели}},\n"
+        "  author={Ivanov, Ivan},\n  journal={Vestnik},\n  volume={12},\n  pages={1--20},\n  year={2019}\n}\n"
+        "\n@article{sim2015adam,\n  title={Adam: A method for stochastic optimization},\n"
+        "  author={Kingma, Diederik P. and Ba, Jimmy},\n  journal={arXiv preprint arXiv:1412.6980},\n"
+        "  eprint={1412.6980},\n  archiveprefix={arXiv},\n  year={2015}\n}\n")
+    return b
+
+
+SIMFRONT2_STY = r"""% latex-jats sim: front-matter commands that are not in any static table
+\def\sim@corr{}\def\sim@run{}\def\sim@fund{}
+\newcommand{\corrauthor}[1]{\gdef\sim@corr{#1}}
+\newcommand{\runningtitle}[1]{\gdef\sim@run{#1}}
+\newcommand{\fundingnote}[1]{\gdef\sim@fund{#1}}
+\newcommand{\simmakefront}{\par\noindent\textbf{Corresponding author:} \sim@corr. \textbf{Funding:} \sim@fund. \par}
+\endinput
+"""
+
+
+def v_simcites(t: str) -> str:
+    """Cite commands outside CITE_COMMANDS: \\citetalias, \\citepalias, \\citetext, \\citeauthor*."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n\\defcitealias{Hinton06}{HOT06}\n")
+    t = rep(t, "\\section{Related work}\n",
+            "\\section{Related work}\n"
+            "Probe cites: \\citetalias{Hinton06} proposed it; see also \\citepalias{Hinton06}, "
+            "and \\citetext{\\citeauthor*{Hinton06}, a note; also \\citealp{Bengio-2009-book}}.\n\n")
+    return t
+
+
+def v_simfront(t: str) -> str:
+    """Front commands outside FRONT_COMMANDS: \\corrauthor, \\runningtitle, \\fundingnote printed after the title."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n\\usepackage{simfront2}\n"
+            "\\corrauthor{Ian Goodfellow (goodfellow@example.org)}\n"
+            "\\runningtitle{Generative adversarial nets}\n"
+            "\\fundingnote{Supported by the Example Science Foundation, grant 42}\n")
+    t = rep(t, "\\maketitle\n", "\\maketitle\n\\simmakefront\n")
+    return t
+
+
+VARIANTS = {
+    "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
+    "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
+    "2610.35187v1_simrefs": ("2610.35187v1", "draft.tex", v_simrefs_tex, {}),
+    "1406.2661v1_simcites": ("1406.2661v1", "adversarial.tex", v_simcites, {}),
+    "1406.2661v1_simfront": ("1406.2661v1", "adversarial.tex", v_simfront, {"simfront2.sty": SIMFRONT2_STY}),
+}
+BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
+
+
+def build(name: str, do_compile: bool) -> None:
+    base, main, fn, extra = VARIANTS[name]
+    work = OUT / name
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    with tarfile.open(INPUT / f"{base}.tar.gz") as tf:
+        tf.extractall(work, filter="data")
+    src = (work / main).read_text(encoding="utf-8")
+    header = (f"% latex-jats SIMULATION PAPER {name} (2026-12-14), made from arXiv {base}.\n"
+              f"% Purpose: probes for REVIEW_2026-12-14.md fixes and DIGEST_V5_DESIGN.md facts. {fn.__doc__}\n")
+    (work / main).write_text(header + fn(src), encoding="utf-8")
+    for fname, body in extra.items():
+        (work / fname).write_text(body, encoding="utf-8")
+    if name in BIB_EDITS:
+        bname, bfn = BIB_EDITS[name]
+        (work / bname).write_text(bfn((work / bname).read_text(encoding="utf-8")), encoding="utf-8")
+    files = sorted(p for p in work.iterdir() if p.is_file())
+    with tarfile.open(OUT / f"{name}.tar.gz", "w:gz") as tf:
+        for p in files:
+            tf.add(p, arcname=p.name)
+    if do_compile:
+        build_dir = OUT / f"{name}.build"
+        shutil.rmtree(build_dir, ignore_errors=True)
+        shutil.copytree(work, build_dir)
+        cmd = ["docker", "run", "--rm", "--network", "none", "-v", f"{build_dir}:/work", "-w", "/work",
+               "latex-jats-tex:1", "sh", "-c",
+               f"pdflatex -interaction=nonstopmode {main} >/dev/null; "
+               f"if ls *.bib >/dev/null 2>&1; then bibtex {main[:-4]} > bib.log; fi; "
+               f"pdflatex -interaction=nonstopmode {main} >/dev/null; "
+               f"pdflatex -interaction=nonstopmode {main} > run.log; echo exit=$?"]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        print(r.stdout.strip(), r.stderr.strip()[-500:])
+        pdf = build_dir / main.replace(".tex", ".pdf")
+        if pdf.exists():
+            shutil.copy(pdf, OUT / f"{name}.pdf")
+            print("pdf:", OUT / f"{name}.pdf")
+        log = (build_dir / main.replace(".tex", ".log")).read_text(errors="replace")
+        errs = [ln for ln in log.splitlines() if ln.startswith("!") or "undefined" in ln.lower()]
+        print("errors/undefined:", errs[:20])
+
+
+if __name__ == "__main__":
+    build(sys.argv[1], "--compile" in sys.argv)
