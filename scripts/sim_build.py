@@ -176,6 +176,71 @@ def v_simfront(t: str) -> str:
     return t
 
 
+def v_simbook(t: str) -> str:
+    """Chapters: a report-class document (figures, tables, equations, theorems numbered per chapter, an appendix chapter)."""
+    return r"""\documentclass[11pt]{report}
+\usepackage{amsmath,amsthm,graphicx}
+\newtheorem{theorem}{Theorem}[chapter]
+\title{A Small Report on Chapter Numbering}
+\author{Ada Example\thanks{Example University.}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+This report probes numbering that restarts at every chapter.
+\end{abstract}
+\chapter{Introduction}
+\label{ch:intro}
+Chapter~\ref{ch:intro} states the problem. Equation~\eqref{eq:one} is the first equation.
+\begin{equation}\label{eq:one}
+E = mc^2
+\end{equation}
+\section{Setting}
+The setting is simple. See Figure~\ref{fig:a}.
+\begin{figure}[h]
+\centering
+\includegraphics[width=3cm]{trans.png}
+\caption{The first chapter figure.}\label{fig:a}
+\end{figure}
+\begin{theorem}\label{thm:one}
+Every probe prints its chapter number.
+\end{theorem}
+\chapter{Method}
+\section{Approach}
+Equation~\eqref{eq:two} restarts after the chapter change, and Table~\ref{tab:a} lists the values.
+\begin{equation}\label{eq:two}
+a^2 + b^2 = c^2
+\end{equation}
+\begin{table}[h]
+\centering
+\caption{Values per chapter.}\label{tab:a}
+\begin{tabular}{ll}
+chapter & value \\ one & 1 \\ two & 2
+\end{tabular}
+\end{table}
+\begin{figure}[h]
+\centering
+\includegraphics[width=3cm]{trans.png}
+\caption{The second chapter figure.}\label{fig:b}
+\end{figure}
+\begin{theorem}\label{thm:two}
+Theorem numbers restart in each chapter, as in Theorem~\ref{thm:one}.
+\end{theorem}
+\appendix
+\chapter{Extra material}
+\begin{equation}\label{eq:app}
+x = y
+\end{equation}
+\begin{figure}[h]
+\centering
+\includegraphics[width=3cm]{trans.png}
+\caption{An appendix chapter figure.}\label{fig:c}
+\end{figure}
+See Figure~\ref{fig:c} and Equation~\eqref{eq:app}.
+\end{document}
+"""
+
+
 def v_simauth(t: str) -> str:
     """R15: \\citeauthor* in numeric mode prints the cited authors' names inside the citation."""
     t = rep(t, "\\section{Related work}\n",
@@ -233,6 +298,7 @@ VARIANTS = {
     "2610.35187v1_simrefs": ("2610.35187v1", "draft.tex", v_simrefs_tex, {}),
     "1406.2661v1_simcites": ("1406.2661v1", "adversarial.tex", v_simcites, {}),
     "1406.2661v1_simfront": ("1406.2661v1", "adversarial.tex", v_simfront, {"simfront2.sty": SIMFRONT2_STY}),
+    "1406.2661v1_simbook": ("1406.2661v1", "adversarial.tex", v_simbook, {}),
     "1406.2661v1_simauth": ("1406.2661v1", "adversarial.tex", v_simauth, {}),
     "1406.2661v1_simgraph": ("1406.2661v1", "adversarial.tex", v_simgraph, {}),
     "1406.2661v1_simfloat": ("1406.2661v1", "adversarial.tex", v_simfloat, {}),
