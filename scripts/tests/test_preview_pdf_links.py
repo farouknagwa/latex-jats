@@ -23,7 +23,12 @@ PIDS = ("1406.2661v1", "1409.0473v7", "2610.35187v1", "2610.35037v1", "2106.0968
 MARGIN_PT = 2.2 * 72 / 2.54  # 2.2 cm
 TOL_PT = 3.0
 # Soft residuals: (paper, page) -> reason. At most 2 per paper.
-KNOWN_SPARSE: dict[tuple[str, int], str] = {}
+KNOWN_SPARSE: dict[tuple[str, int], str] = {
+    ("2106.09685v2", 20): (
+        "Figures 6 and 7 are full-height images; they do not fit under the H.1 text on page 20, so TeX moves "
+        "them to page 21 (normal float placement, nothing is lost)"
+    ),
+}
 # Soft residuals: (paper, check, page) -> reason. At most 2 pages / 3 items per paper.
 KNOWN_SOFT: dict[tuple[str, str, int], str] = {
     ("2610.35187v1", "page_count", 0): (
@@ -496,10 +501,21 @@ def _xml_text_no_math(el) -> str:
     return " ".join("".join(parts).split())
 
 
+def _text_only_formula(f) -> bool:
+    """True for $\\text{Adapter}^{\\text{H}}$ and the like: TeX sets them in the text font, so no math-font run exists."""
+    tex = "".join(t.text or "" for t in f.iter("tex-math"))
+    tex = re.sub(r"\\documentclass.*?\\begin\{document\}|\\end\{document\}", "", tex, flags=re.S)
+    rest = re.sub(r"\\(?:text|textrm|mathrm|textit|textbf|mathbf)\s*\{[^{}]*\}", "", tex)
+    rest = re.sub(r"[\s${}^_]", "", rest)
+    return bool(tex.strip()) and not rest
+
+
 def _formula_count(el) -> int:
+    """Formulas of a caption that must show up as math-font runs in the PDF (text-only ones do not)."""
     if el is None:
         return 0
-    return sum(1 for _ in el.iter("inline-formula")) + sum(1 for _ in el.iter("disp-formula"))
+    forms = list(el.iter("inline-formula")) + list(el.iter("disp-formula"))
+    return sum(1 for f in forms if not _text_only_formula(f))
 
 
 def _math_runs(page, rect) -> int:
