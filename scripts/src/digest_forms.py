@@ -30,6 +30,7 @@ from typing import Iterable
 from src.texutil import read_arg
 
 NAME_RE = re.compile(r"[A-Za-z@]+\*?")
+INFO_NAME_RE = re.compile(r"[A-Za-z0-9@_.:*-]+")  # names shown in a note only (digits occur in internal names)
 
 FLOAT_FORMS = ("DeclareFloatingEnvironment", "newfloat", "DeclareCaptionType")
 VERBATIM_FORMS = ("lstnewenvironment", "DefineVerbatimEnvironment", "CustomVerbatimEnvironment",
@@ -307,12 +308,12 @@ def generated_list_commands(digest: dict) -> tuple[str, ...]:
 
 
 def unresolved_names(digest: dict) -> list[dict]:
-    """[{file, names, reason}] from the digest's `unresolved` rows (names valid identifiers only)."""
+    """[{file, names, reason}] from the digest's `unresolved` rows (printable identifiers only; for notes, not decisions)."""
     out = []
     for row in (digest or {}).get("unresolved") or []:
         if not isinstance(row, dict):
             continue
-        names = [n for n in (_strip(x) for x in row.get("names") or []) if n and _valid_name(n)]
+        names = [n for n in (_strip(x) for x in row.get("names") or []) if n and INFO_NAME_RE.fullmatch(n)]
         if names:
             out.append({"file": str(row.get("file") or ""), "names": names,
                         "reason": str(row.get("reason") or "")})
