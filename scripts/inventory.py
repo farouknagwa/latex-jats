@@ -27,6 +27,18 @@ from src.texutil import (  # noqa: E402
 )
 
 CITE_RE = re.compile(r"\\(" + "|".join(CITE_COMMANDS) + r")\*?(?![A-Za-z])")
+CITE_TEMPLATE = r"\\(@NAMES@)\*?(?![A-Za-z])"
+
+
+def cite_re():
+    """CITE_RE for this paper: the static cite commands plus the verified model ones (src/facts.py)."""
+    from src import facts
+    return facts.compile_names(CITE_TEMPLATE, facts.cite_commands())
+
+
+def cite_equivalent(name: str) -> str:
+    from src import facts
+    return facts.cite_equivalent(name)
 HEADING_RE = re.compile(r"\\(" + "|".join(HEADING_COMMANDS) + r")(\*?)(?![A-Za-z])")
 
 
@@ -44,8 +56,8 @@ def merge_spans(spans) -> list[tuple[int, int]]:
 
 def cite_keys(body: str) -> list[str]:
     keys = []
-    for m in CITE_RE.finditer(body):
-        if m.group(1) == "nocite":
+    for m in cite_re().finditer(body):
+        if cite_equivalent(m.group(1)) == "nocite":
             continue
         i = m.end()
         while True:
@@ -259,7 +271,24 @@ def count_subfigures(body: str) -> int:
     return len(_PKG_SUBFIG_RE.findall(body)) + extra
 
 
+def register_facts(paper_id: str) -> None:
+    """The model's verified cite commands (03_latex_digest/facts.json) count as citations here too, when the
+    digest and facts already exist (a rerun, or digest_facts.py rebuilding this stage). No facts: the static
+    table only. The verbatim registry is not set here: this stage never read the digest."""
+    import json  # noqa: PLC0415
+    from src import facts  # noqa: PLC0415
+    path = stage_dir(paper_id, "latex_digest", create=False) / "latex_digest.json"
+    digest = None
+    if path.exists():
+        try:
+            digest = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            digest = None
+    facts.register_for_paper(paper_id, digest if isinstance(digest, dict) else None)
+
+
 def build(paper_id: str) -> dict:
+    register_facts(paper_id)
     flat = need(stage_dir(paper_id, "sources", create=False) / "main_flat.tex", "sources").read_text(encoding="utf-8")
     preamble, body, _ = split_document(flat)
     bbl_macros = bbl_fallback_macros(body)
@@ -320,8 +349,11 @@ def build(paper_id: str) -> dict:
             words += tex_words(t)
     extra_subs, grid_tabs = walker_style_panels(body)
     n_tab = len(re.findall(r"\\begin\s*\{(?:tabular|tabularx|tabular\*|longtable|tabulary)\}", body))
+    from src import facts as _facts  # noqa: PLC0415
+    extra_cites = [n for n in _facts.cite_commands() if n not in CITE_COMMANDS]
     return {
         "paper_id": paper_id,
+        **({"facts_cite_commands": extra_cites} if extra_cites else {}),  # only with facts: no change without them
         "words_total": sum(words.values()),
         "words": dict(sorted(words.items())),
         "display_math": [{"tex": norm_tex(s.inner), "env": s.env, "tags": s.tags, "labels": s.labels} for s in display],

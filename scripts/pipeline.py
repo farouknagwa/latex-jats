@@ -16,7 +16,14 @@ stops the run; at `preview` (after `status`) the verdict stands, `overview` stil
 and the run ends with exit 5.
 (`python3 -B scripts/preview.py <id> --no-pdf` skips the PDF.)
 
-Model stages fall into three groups. latex_digest, structure, front and references skip
+`facts` is a sub-step of latex_digest: it runs right after it, writes 03_latex_digest/facts.json (the model's
+verified role of every command and environment name the body uses: citation, reference, front, float, ...)
+and is addressed like a stage (`--only facts`, `--skip facts`, `--from facts`). Every consumer reads it
+through src/facts.py and falls back to its old name tables when facts.json is missing or stale, so a paper
+without facts behaves as before. With --no-model it reuses facts.json when it is valid and is skipped (one
+log line, no error) when it is not.
+
+Model stages fall into three groups. latex_digest, facts, structure, front and references skip
 work already on disk unless --update is given, which asks (and pays) again. body
 and links always run; --update discards their cached model decisions and asks
 again. formulas, validate and fidelity take no --update: formulas and validate
@@ -68,10 +75,22 @@ STAGES = [
     ("overview", "overview.py", False, False, False),
 ]
 NAMES = [s[0] for s in STAGES]
+# A sub-step runs right after its parent stage, in the parent's output folder (03_latex_digest/facts.json), and is
+# addressed like a stage on the command line. STAGES (and STAGE_DIRS, one numbered folder per stage) stay as they are.
+SUB_STAGES = {"latex_digest": ("facts", "digest_facts.py", True, True, True)}
+
+
+def with_sub_stages(stages) -> list:
+    out = []
+    for st in stages:
+        out.append(st)
+        if st[0] in SUB_STAGES:
+            out.append(SUB_STAGES[st[0]])
+    return out
 # after `status` has decided: their failure is reported but never changes the verdict
 AFTER_STATUS = ("cost", "preview", "overview")
 
-STEPS = {"latex_digest": "latex_digest", "structure": "structure", "front": "front", "references": "references", "formulas": "formulas",
+STEPS = {"latex_digest": "latex_digest", "facts": "facts", "structure": "structure", "front": "front", "references": "references", "formulas": "formulas",
          "body": "body_raw", "links": "links", "validate": "validate_fix", "fidelity": "heading_pages"}
 
 
@@ -101,13 +120,17 @@ def clear_logs(paper_id: str, names: list[str], update: bool) -> None:
     logs = out / "00_api_call_logs"
     if not logs.is_dir():
         return
-    for name, _script, model, has_update, _nm in STAGES:
+    for name, _script, model, has_update, _nm in with_sub_stages(STAGES):
         if not model or name not in names:
             continue
-        stage_out = stage_dir(paper_id, name, create=False)  # renames a folder with an earlier name first
-        # validate's logs are its cache (llm.replay reuses an accepted fix for an identical block),
-        # so they are only cleared like every other stage: with --update or when the output is gone
-        fresh = (update and has_update) or not (stage_out.is_dir() and any(stage_out.iterdir()))
+        if name in ("facts",):  # a sub-step: its output is one file in its parent's folder
+            stage_out = stage_dir(paper_id, "latex_digest", create=False)
+            fresh = (update and has_update) or not (stage_out / "facts.json").exists()
+        else:
+            stage_out = stage_dir(paper_id, name, create=False)  # renames a folder with an earlier name first
+            # validate's logs are its cache (llm.replay reuses an accepted fix for an identical block),
+            # so they are only cleared like every other stage: with --update or when the output is gone
+            fresh = (update and has_update) or not (stage_out.is_dir() and any(stage_out.iterdir()))
         old = [d for d in logs.iterdir() if d.name.endswith("_" + STEPS[name])]
         if not old:
             continue
@@ -158,12 +181,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id", nargs="?")
     parser.add_argument("--tar", help="local arXiv source archive (for `sources`)")
-    parser.add_argument("--from", dest="start", choices=NAMES)
-    parser.add_argument("--to", dest="end", choices=NAMES)
-    parser.add_argument("--only", nargs="+", choices=NAMES)
-    parser.add_argument("--skip", nargs="+", choices=NAMES, default=[])
+    stages = with_sub_stages(STAGES)
+    names_all = [s[0] for s in stages]
+    parser.add_argument("--from", dest="start", choices=names_all)
+    parser.add_argument("--to", dest="end", choices=names_all)
+    parser.add_argument("--only", nargs="+", choices=names_all)
+    parser.add_argument("--skip", nargs="+", choices=names_all, default=[])
     parser.add_argument("--update", action="store_true",
-                        help="latex_digest structure front references body links: ask the model again even if their output exists; formulas, validate and fidelity ignore it")
+                        help="latex_digest facts structure front references body links: ask the model again even if their output exists; formulas, validate and fidelity ignore it")
     parser.add_argument("--no-model", action="store_true", help="never call the model (stages that can do without)")
     parser.add_argument("--model", help="model for every model stage")
     parser.add_argument("--thinking-level", choices=("minimal", "low", "medium", "high"))
@@ -176,19 +201,19 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.list:
-        for name, script, model, *_ in STAGES:
+        for name, script, model, *_ in stages:
             print(f"{name:11s} {'model' if model else '     '}  scripts/{script}")
         return 0
     if not args.paper_id:
         parser.error("paper_id is required")
 
-    names = NAMES
+    names = names_all
     if args.start:
         names = names[names.index(args.start):]
     if args.end:
         names = names[:names.index(args.end) + 1]
     if args.only:
-        names = [n for n in NAMES if n in args.only]
+        names = [n for n in names_all if n in args.only]
     names = [n for n in names if n not in args.skip]
 
     # Cost must reflect the latest run only. cost.py sums every call log, so the
@@ -233,7 +258,7 @@ def main() -> int:
         signal.signal(signal.SIGTERM, killed)
     parallel_refs = None
     after_status_failed: list[str] = []
-    for name, script, model, has_update, has_no_model in STAGES:
+    for name, script, model, has_update, has_no_model in stages:
         if name not in names:
             continue
         if KILLED["signal"]:  # the signal came between two stages

@@ -36,7 +36,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from src.common import rel, PROJECT_ROOT, need, read_json, stage_dir, write_json, write_text  # noqa: E402
 from src.citestyle import CiteStyle, detect as detect_cite_style, render_group, token_form_for  # noqa: E402
 from src.frontclean import printed_date_from_pdf, replace_today, strip_wrapping_font  # noqa: E402
-from src import digest_forms  # noqa: E402
+from src import digest_forms, facts  # noqa: E402
 from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa: E402
 from src.latexfix import after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
@@ -48,6 +48,20 @@ from src.texutil import (  # noqa: E402
 LEVEL_COMMANDS = {1: "section", 2: "subsection", 3: "subsubsection", 4: "paragraph", 5: "subparagraph", 6: "subparagraph"}
 CITE_RE = re.compile(r"\\(" + "|".join(CITE_COMMANDS) + r")(\*?)(?![A-Za-z])")
 REF_RE = re.compile(r"\\(" + "|".join(REF_COMMANDS) + r")\*?\s*\{([^}]*)\}")
+CITE_TEMPLATE = r"\\(@NAMES@)(\*?)(?![A-Za-z])"
+REF_TEMPLATE = r"\\(@NAMES@)\*?\s*\{([^}]*)\}"
+FRONT_ARG_TEMPLATE = r"\\(@NAMES@)(?![A-Za-z@])\*?"
+
+
+def cite_re():
+    """CITE_RE for this paper: the static cite commands plus the verified model ones (src/facts.py)."""
+    return facts.compile_names(CITE_TEMPLATE, facts.cite_commands())
+
+
+def ref_re():
+    return facts.compile_names(REF_TEMPLATE, facts.ref_commands())
+
+
 LABEL_RE = re.compile(r"\\label\s*\{([^}]*)\}")
 TOKEN_RE = re.compile(r"XJATS(DISP|INL|CITE|REF|LABEL|HEAD)(\d{4})X")
 
@@ -395,6 +409,7 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
     # citations
     def cite_sub(m: re.Match) -> str:
         cmd = m.group(1)
+        eff = facts.cite_equivalent(cmd)  # a model-found cite command renders as the standard one it stands for
         star = bool(m.group(2))
         i = m.end()
         opts = []
@@ -409,10 +424,10 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
             return m.group(0)
         cite_sub.end = j
         keys = [k.strip() for k in arg.split(",") if k.strip()]
-        if cmd == "nocite":
+        if eff == "nocite":
             return ""
         pre, post = ("", opts[0]) if len(opts) == 1 else (opts[0], opts[1]) if len(opts) >= 2 else ("", "")
-        form = token_form_for(style, cmd, star=star)
+        form = token_form_for(style, eff, star=star)
         toks = []
         for idx, k in enumerate(keys):
             extra_tok = {}
@@ -422,11 +437,11 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
                 if idx == len(keys) - 1 and post.strip():
                     extra_tok["post"] = tex_text(post).strip()
             toks.append(tokens.add("CITE", {"key": k, "command": cmd + ("*" if star else ""), "form": form, **extra_tok}))
-        return render_group(style, cmd, toks, pre, post)
+        return render_group(style, eff, toks, pre, post)
 
     out = []
     pos = 0
-    for m in CITE_RE.finditer(text):
+    for m in cite_re().finditer(text):
         if m.start() < pos:
             continue
         cite_sub.end = None
@@ -439,7 +454,7 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
     out.append(text[pos:])
     text = "".join(out)
 
-    text = REF_RE.sub(lambda m: tokens.add("REF", {"command": m.group(1), "key": m.group(2).strip()}), text)
+    text = ref_re().sub(lambda m: tokens.add("REF", {"command": facts.ref_equivalent(m.group(1)), "key": m.group(2).strip()}), text)
     text = LABEL_RE.sub(lambda m: tokens.add("LABEL", {"key": m.group(1).strip()}), text)
     text = expand_macros(text, macros)
     text = resolve_onedot(text)
@@ -536,11 +551,16 @@ FLOAT_BEGIN = re.compile(r"\\begin\s*\{(figure|table|wrapfigure|wraptable)(\*?)\
 FRONT_ARG_RE = re.compile(r"\\(" + "|".join(FRONT_COMMANDS) + r")(?![A-Za-z@])\*?")
 
 
+def front_arg_re():
+    """FRONT_ARG_RE for this paper: the static front commands plus every command the model gave role front."""
+    return facts.compile_names(FRONT_ARG_TEMPLATE, facts.front_commands())
+
+
 def front_command_args(text: str) -> list[tuple[int, int]]:
     """Spans of the arguments of \\title, \\author, \\thanks, ... (FRONT_COMMANDS): a note inside
     one belongs to the title block (front / assemble), not to the body."""
     spans = []
-    for m in FRONT_ARG_RE.finditer(text):
+    for m in front_arg_re().finditer(text):
         i = m.end()
         while True:
             opt, j = read_arg(text, i, optional=True)

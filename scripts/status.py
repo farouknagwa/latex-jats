@@ -99,6 +99,8 @@ def resolution(pid: str, chain: dict, chains: list[dict]) -> dict | None:
              and c["payload"] == chain["payload"] and c["attempts"][0]["at"] > chain["attempts"][-1]["at"]]
     if later:
         return {"call": chain["label"], "how": "same request later succeeded", "by": later[-1]["first"]}
+    if chain["step"] == "facts":
+        return facts_superseded(pid, chain)
     if step_output_parts(chain["step"]):
         return reused_rejected(pid, chain) or unused_interrupted(pid, chain, chains) or digest_superseded(pid, chain)
     if chain["step"] == "body_raw":
@@ -184,6 +186,27 @@ def digest_superseded(pid: str, chain: dict) -> dict | None:
             "verified, and never uses a cut or rejected reply"
         ),
     }
+
+
+def facts_superseded(pid: str, chain: dict) -> dict | None:
+    """A failed `facts` call (a rejected reply after the fix rounds) whose facts.json was written after it:
+    digest_facts.py keeps only the rows that passed every check and lists the others under `dropped`; their
+    consumers fall back to the static tables, so nothing of the rejected reply is used."""
+    out = paper_dir(pid) / STAGE_DIRS["latex_digest"] / "facts.json"
+    if not out.exists():
+        return None
+    try:
+        data = read_json(out) or {}
+    except Exception:  # noqa: BLE001
+        return None
+    file_t = _epoch(data.get("written_at")) if isinstance(data.get("written_at"), str) else None
+    last_t = _epoch(chain["attempts"][-1]["at"])
+    if file_t is None or last_t is None or file_t <= last_t:
+        return None
+    return {"call": chain["label"], "how": "later facts file",
+            "proof": (f"facts.json written_at {data['written_at']} is after this call's last attempt "
+                      f"{chain['attempts'][-1]['at']}; it holds only rows that passed every check "
+                      f"({len(data.get('roles') or [])} kept, {len(data.get('dropped') or [])} dropped from use)")}
 
 
 def unused_interrupted(pid: str, chain: dict, chains: list[dict]) -> dict | None:

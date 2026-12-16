@@ -147,6 +147,9 @@ def _name_denied(name: str) -> str | None:
         return "name contains @"
     if name in NAME_DENY:
         return "structural/front/cite/ref/font name"
+    from src import facts  # the model's verified citation / reference / front commands (none without facts.json)
+    if name in facts.known_names("citation", "reference", "front"):
+        return "structural/front/cite/ref/font name (model role)"
     if name.startswith("the"):
         return "counter printer"
     if name.endswith("name"):

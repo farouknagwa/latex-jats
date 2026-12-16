@@ -1037,6 +1037,8 @@ def tex_text(latex: str, keep_urls: bool = False) -> str:
     text = re.sub(r"\\penalty\s*-?\d+", " ", text)
     # \urlstyle{rm} (natbib's \doi expansion in a .bbl) picks a font, not the word "rm"
     text = re.sub(r"\\urlstyle\s*\{[^{}]*\}", " ", text)
+    from src import facts as _facts  # the model's verified citation / reference commands join the static tables
+    cite_names, ref_names = _facts.cite_set(), _facts.ref_set()
     out = []
     i = 0
     n = len(text)
@@ -1050,7 +1052,7 @@ def tex_text(latex: str, keep_urls: bool = False) -> str:
                 continue
             name = m.group(1)
             i += len(m.group(0))
-            if name in CITE_COMMANDS:
+            if name in cite_names:
                 # the keys are not printed, but a note such as [Ch. V, (14.65)] is
                 notes = []
                 while True:
@@ -1118,7 +1120,7 @@ def tex_text(latex: str, keep_urls: bool = False) -> str:
                     i = j
                     out.append(" " + arg + " ")
                 continue
-            if name in NON_TEXT_ARG_COMMANDS:
+            if name in NON_TEXT_ARG_COMMANDS or name in ref_names:
                 # drop its optional and mandatory (braced) non-text arguments
                 for _ in range(NON_TEXT_ARG_COUNT.get(name, 1)):
                     while True:
