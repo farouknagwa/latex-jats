@@ -1496,6 +1496,7 @@ class Walker:
                 form=data.get("form", ""),
                 pre=data.get("pre", ""),
                 post=data.get("post", ""),
+                alias=data.get("alias", ""),
             )
         if kind == "REF":
             return f"\x00REF:{data['key']}:{data['command']}\x00"
@@ -1510,11 +1511,13 @@ class Walker:
             return ""
         return esc(token)
 
-    def _cite_xref(self, key: str, form: str = "", pre: str = "", post: str = "") -> str:
+    def _cite_xref(self, key: str, form: str = "", pre: str = "", post: str = "", alias: str = "") -> str:
         ref = self.ctx.ref_ids.get(key)
         if not ref:
             self.r.unknown_cites.append(key)
             return esc(f"{key}?")
+        if alias:  # \\citetalias: the text \\defcitealias gave the key
+            return f"<xref ref-type=\"bibr\" rid={attr(ref['id'])} specific-use=\"cite-alias\">{esc(alias)}</xref>"
         if not form or self.ctx.cite_style is None:
             return f"<xref ref-type=\"bibr\" rid={attr(ref['id'])}>{esc(ref['label'])}</xref>"
         from src.citestyle import render_cite_xref

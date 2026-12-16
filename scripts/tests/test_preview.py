@@ -38,6 +38,8 @@ PAPERS = {
     # 2 of the 507 formulas are in reference titles (R13); they carry MathML too (R13b), so the page shows all 507 <math>
     "2610.35187v1_simrefs": {"math": 507, "fig": 2, "table": 3},
     "1406.2661v1_simnum": {"math": 203, "fig": 13, "table": 2},
+    "1406.2661v1_simfront": {"math": 200, "fig": 9, "table": 2},
+    "1406.2661v1_simcites": {"math": 200, "fig": 9, "table": 2},
     "1406.2661v1_simfacts": {"math": 201, "fig": 10, "table": 2},
 }
 KEPT = ["{pid}.xml", "13_fidelity/fidelity.json", "14_pmc_style/pmc_style.json"]

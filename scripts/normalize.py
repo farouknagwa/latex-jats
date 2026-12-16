@@ -34,7 +34,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from src.common import rel, PROJECT_ROOT, need, read_json, stage_dir, write_json, write_text  # noqa: E402
-from src.citestyle import CiteStyle, detect as detect_cite_style, render_group, token_form_for  # noqa: E402
+from src.citestyle import CiteStyle, cite_alias_texts, detect as detect_cite_style, render_group, token_form_for  # noqa: E402
 from src.frontclean import printed_date_from_pdf, replace_today, strip_wrapping_font  # noqa: E402
 from src import digest_forms, facts  # noqa: E402
 from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa: E402
@@ -42,7 +42,7 @@ from src.latexfix import after_expansion, box_options, close_stray_groups, detec
 from src.texutil import multirow  # noqa: E402
 from src.texutil import (  # noqa: E402
     CITE_COMMANDS, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, expand_delim_macros, expand_macros, find_env,
-    mask_verbatim, read_arg, scan_math, skip_ws, split_document, substitute_args, tex_text,
+    mask_verbatim, read_arg, scan_math, skip_ws, split_document, strip_comments, substitute_args, tex_text,
 )
 
 LEVEL_COMMANDS = {1: "section", 2: "subsection", 3: "subsubsection", 4: "paragraph", 5: "subparagraph", 6: "subparagraph"}
@@ -320,6 +320,17 @@ def expand_float_macros(text: str, macros) -> str:
     return expand_macros(text, block) if block else text
 
 
+ALIAS_CMDS = ("citetalias", "citepalias")
+
+
+def cite_aliases(flat: str) -> dict[str, str]:
+    """natbib \\defcitealias{key}{alias}: \\citetalias / \\citepalias print the alias, not the authors."""
+    return cite_alias_texts(flat, tex_text, strip_comments)
+
+
+CITE_ALIASES: dict[str, str] = {}
+
+
 def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | None = None) -> str:
     """Steps 3-5 on one piece of LaTeX."""
     style = style or CiteStyle()
@@ -436,7 +447,12 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
                     extra_tok["pre"] = tex_text(pre).strip()
                 if idx == len(keys) - 1 and post.strip():
                     extra_tok["post"] = tex_text(post).strip()
+            if cmd in ALIAS_CMDS and k in CITE_ALIASES:
+                extra_tok["alias"] = CITE_ALIASES[k]
             toks.append(tokens.add("CITE", {"key": k, "command": cmd + ("*" if star else ""), "form": form, **extra_tok}))
+        if cmd in ALIAS_CMDS and all(k in CITE_ALIASES for k in keys):
+            joined = ", ".join(toks)
+            return f"{style.open}{joined}{style.close}" if cmd == "citepalias" else joined
         return render_group(style, eff, toks, pre, post)
 
     out = []
@@ -453,6 +469,7 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
         pos = cite_sub.end
     out.append(text[pos:])
     text = "".join(out)
+    text = unwrap_citetext(text, style)
 
     text = ref_re().sub(lambda m: tokens.add("REF", {"command": facts.ref_equivalent(m.group(1)), "key": m.group(2).strip()}), text)
     text = LABEL_RE.sub(lambda m: tokens.add("LABEL", {"key": m.group(1).strip()}), text)
@@ -461,6 +478,21 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
     # \footnote[3]{...}: pandoc does not read the optional mark; keep it in the token table
     text = re.sub(r"\\footnote\s*\[[^\]]*\]", r"\\footnote", text)
     return unmask(text)
+
+
+def unwrap_citetext(text: str, style: CiteStyle) -> str:
+    """natbib \\citetext{X} prints X inside the citation brackets; pandoc cannot read it (it expects keys),
+    so it becomes the brackets and X (the citations inside X are already tokens)."""
+    out, pos = [], 0
+    for m in re.finditer(r"\\citetext(?![A-Za-z@])\s*", text):
+        if m.start() < pos:
+            continue
+        arg, end = read_arg(text, m.end())
+        if arg is None:
+            continue
+        out.append(text[pos:m.start()] + style.open + arg + style.close)
+        pos = end
+    return "".join(out) + text[pos:]
 
 
 LT_MARK = re.compile(r"\\(endfirsthead|endhead|endfoot|endlastfoot)(?![A-Za-z])")
@@ -820,6 +852,8 @@ def main() -> int:
         if refs_path.exists():
             refs_json["cite_style"] = cite_style.to_dict()
             write_json(refs_path, refs_json)
+    CITE_ALIASES.clear()
+    CITE_ALIASES.update(cite_aliases(flat))
     body_tex = protect(text, tokens, macros, "body", style=cite_style)
     # macro bodies expanded by protect() may carry register set-up (\vskip-\lastskip in a table macro)
     body_tex = unmask(after_expansion(body_tex))  # register set-up / caption blank lines a macro body brought

@@ -155,13 +155,13 @@ SIMFRONT2_STY = r"""% latex-jats sim: front-matter commands that are not in any 
 
 
 def v_simcites(t: str) -> str:
-    """Cite commands outside CITE_COMMANDS: \\citetalias, \\citepalias, \\citetext, \\citeauthor*."""
+    """Cite commands outside CITE_COMMANDS: \\citetalias, \\citepalias."""
     t = rep(t, "\\usepackage{graphicx}\n",
             "\\usepackage{graphicx}\n\\defcitealias{Hinton06}{HOT06}\n")
     t = rep(t, "\\section{Related work}\n",
             "\\section{Related work}\n"
             "Probe cites: \\citetalias{Hinton06} proposed it; see also \\citepalias{Hinton06}, "
-            "and \\citetext{\\citeauthor*{Hinton06}, a note; also \\citealp{Bengio-2009-book}}.\n\n")
+            "and \\citetext{a note; also \\citealp{Bengio-2009-book}}.\n\n")
     return t
 
 

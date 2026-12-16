@@ -199,7 +199,9 @@ class Verification(Fixture):
         per, _, _ = DF.verify(self.rows_for(p, cases), list(p.names), p)
         self.assertIn("origin local", per["command:label"][0])
         self.assertIn("not loaded", per["command:ref"][0])
-        self.assertIn("defined in the archive", per["command:citefullauthor"][0])
+        # a defined name claimed as package/kernel is corrected to local by the code's own measurement, not re-asked
+        self.assertNotIn("command:citefullauthor", per)
+        self.assertEqual(cases[("command", "citefullauthor")].origin, "local")
 
     def test_graphic_file_must_resolve(self):
         p = self.paper()
@@ -682,3 +684,13 @@ class StatusProof(Fixture):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MergeKeptRows(unittest.TestCase):
+    def test_row_verified_earlier_survives_a_later_regression(self):
+        kept = {("command", "corrauthor"): {"name": "corrauthor", "what": "command", "role": "front", "origin": "local"}}
+        good = [{"name": "other", "what": "command", "role": "no_print"}]
+        dropped = [{"name": "corrauthor", "what": "command", "problems": ["origin"]}]
+        out, d = DF.merge_kept(good, dropped, kept)
+        self.assertEqual({r["name"] for r in out}, {"other", "corrauthor"})
+        self.assertEqual(d, [])

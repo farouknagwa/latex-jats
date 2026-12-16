@@ -898,7 +898,7 @@ def check_cite_style(refs_data: dict, root, pdf_text: str | None = None) -> dict
             if root is not None:
                 for x in root.findall(".//xref[@ref-type='bibr']"):
                     t = "".join(x.itertext()).strip()
-                    if not t or t.isdigit():
+                    if not t or t.isdigit() or x.get("specific-use") == "cite-alias":
                         continue
                     rid = x.get("rid") or ""
                     allowed = set()

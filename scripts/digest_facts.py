@@ -371,9 +371,7 @@ def row_problems(r: RoleRow, info: NameInfo, paper: Paper) -> tuple[list[str], s
             probs.append(f"{lab}: origin local, but nothing in main_flat.tex or a loaded local file defines it "
                          f"(a name from a package or class has origin package/class/latex-kernel)")
     else:
-        if local:
-            probs.append(f"{lab}: it is defined in the archive (see its local definition); origin must be local")
-        if r.origin in ("package", "class"):
+        if r.origin in ("package", "class") and not local:
             pkg = (r.package or "").strip()
             if not pkg:
                 probs.append(f"{lab}: origin {r.origin} needs the {r.origin} name in package")
@@ -426,9 +424,10 @@ def row_problems(r: RoleRow, info: NameInfo, paper: Paper) -> tuple[list[str], s
         if r.part is None or r.part not in allowed:
             probs.append(f"{lab}: role {r.role} needs part, one of {', '.join(allowed)}")
         if r.role == "front":
-            if r.content_arg is None:
-                probs.append(f"{lab}: role front needs content_arg (which mandatory argument holds the text)")
-            elif r.what == "command" and r.content_arg > max_args:
+            if r.content_arg is None and r.what == "command":
+                probs.append(f"{lab}: role front needs content_arg (which mandatory argument holds the text); "
+                             f"a command that only starts the title block (\\maketitle) is role no_print")
+            elif r.what == "command" and r.content_arg is not None and r.content_arg > max_args:
                 probs.append(f"{lab}: content_arg {r.content_arg}, but no call has {r.content_arg} mandatory "
                              f"{{argument}}s (at most {max_args}). Examples: {'; '.join(info.examples)}")
     elif r.role == "caption":
@@ -494,12 +493,28 @@ def verify(rows: list[RoleRow], asked: list[tuple[str, str]], paper: Paper) -> t
         k = (r.what, r.name.strip().lstrip("\\"))
         if k not in want or seen[k] > 1:
             continue
+        base_name = k[1].rstrip("*")
+        is_local = (base_name in paper.local_cmds) if r.what == "command" else (
+            base_name in paper.local_envs or k[1] in paper.local_envs)
+        if is_local and r.origin != "local":  # the archive's own text decides (a .sty in the archive is local)
+            r.origin, r.package = "local", ""
         probs, w = row_problems(r.model_copy(update={"name": k[1]}), paper.names[k], paper)
         if probs:
             per[key(*k)] = probs
         if w:
             wit[key(*k)] = w
     return per, whole, wit
+
+
+def merge_kept(good: list[dict], dropped: list[dict], kept: dict) -> tuple[list[dict], list[dict]]:
+    """Rows that verified in an earlier attempt win over a later attempt that dropped or changed them."""
+    have = {(r["what"], r["name"]) for r in good}
+    out = [kept.get((r["what"], r["name"]), r) for r in good]
+    for k, row in kept.items():
+        if k not in have:
+            out.append(row)
+    dropped = [d for d in dropped if (d["what"], d["name"]) not in kept]
+    return out, dropped
 
 
 def problems_of(rows, asked, paper) -> list[str]:
@@ -704,7 +719,12 @@ def run(pid: str, model: str, thinking: str, update: bool) -> int:
                 if len(slices) > 1 else "")
         payload = build_payload(flat, files_dir, local_texts, loaded, paper, names, note)
 
-        def check(reply: DigestFacts, names=names) -> list[str]:
+        kept: dict[tuple[str, str], dict] = {}  # rows that verified in any attempt stay, whatever a later attempt says
+
+        def check(reply: DigestFacts, names=names, kept=kept) -> list[str]:
+            g_now, _d = accepted_rows(reply.roles, names, paper)
+            for row in g_now:
+                kept.setdefault((row["what"], row["name"]), row)
             return problems_of(reply.roles, names, paper)
 
         try:
@@ -714,6 +734,7 @@ def run(pid: str, model: str, thinking: str, update: bool) -> int:
                 max_output_tokens=output_ceiling(thinking, len(names)),
             )
             g, d = accepted_rows(reply.roles, names, paper)
+            g, d = merge_kept(g, d, kept)
             calls_log.append({"item": item, "outcome": "accepted", "names": len(names)})
         except BudgetStop:
             raise
@@ -731,6 +752,7 @@ def run(pid: str, model: str, thinking: str, update: bool) -> int:
                 g, d = [], [{"name": n, "what": w, "problems": ["no usable reply"]} for w, n in names]
             else:  # rows that passed are kept; the ones that did not are dropped from use
                 g, d = accepted_rows(error.reply.roles, names, paper)
+                g, d = merge_kept(g, d, kept)
             calls_log.append({"item": item, "outcome": "partial", "call_id": getattr(error, "call_id", None),
                               "names": len(names), "kept": len(g), "dropped": len(d)})
             print(f"facts: {item}: {len(d)} of {len(names)} name(s) unresolved after {MAX_ATTEMPTS} attempts, "

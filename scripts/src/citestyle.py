@@ -678,3 +678,11 @@ def render_cite_xref(style: CiteStyle, ref: dict, form: str, pre: str = "", post
         text = format_author_year(author, year, style.aysep)
         return f"<xref ref-type=\"bibr\" rid={attr(rid)}>{esc(text)}</xref>"
     return f"<xref ref-type=\"bibr\" rid={attr(rid)}>{esc(label)}</xref>"
+
+
+CITE_ALIAS_RE = re.compile(r"\\defcitealias\s*\{([^{}]*)\}\s*\{([^{}]*)\}")
+
+
+def cite_alias_texts(flat: str, tex_text, strip_comments) -> dict[str, str]:
+    """natbib \\defcitealias{key}{alias}: \\citetalias / \\citepalias print the alias, not the authors."""
+    return {k.strip(): tex_text(a).strip() for k, a in CITE_ALIAS_RE.findall(strip_comments(flat))}

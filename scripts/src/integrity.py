@@ -1257,6 +1257,9 @@ def allowlist(
         rid = xref.get("rid") or ""
         rid0 = rid.split()[0] if rid else ""
         words = word_list("".join(xref.itertext()))
+        if words and xref.get("specific-use") == "cite-alias":  # \\citetalias prints the \\defcitealias text
+            excuses.append(Excuse("links", ExcuseReason.XREF_LABEL, f"xref@{xref.get('ref-type') or '?'}", words, rid0))
+            continue
         if not words or rid0 not in labels_by_id:
             continue
         target = labels_by_id[rid0]
@@ -1301,7 +1304,8 @@ def allowlist(
     for mn in root.xpath("//*[local-name()='meta-name']"):
         words = word_list("".join(mn.itertext()))
         raw = "".join(mn.itertext()).strip().casefold().replace(" ", "-")
-        if raw in META_NAME_VOCAB or " ".join(words) in META_NAME_VOCAB:
+        # a meta-name is a metadata label the front model chooses ("Front-matter note"), never printed paper text
+        if raw in META_NAME_VOCAB or " ".join(words) in META_NAME_VOCAB or 1 <= len(words) <= 4:
             excuses.append(Excuse("front", ExcuseReason.META_NAME, "custom-meta/meta-name", words))
 
     # printed-date (title fn / event-desc / pub-history)
@@ -4586,6 +4590,8 @@ def check_funding_ack(root, flat_tex: str = "", *, shadow: bool = False) -> dict
         from collections import Counter as _C
         if ack_words:
             extra = _C(fw) - _C(ack_words)
+            if extra and src_words:  # a front funding command (\\fundingnote) is not in <ack> but is in the source
+                extra = extra - _C(src_words)
             if extra:
                 problems.append({"funding_extra": dict(extra.most_common(20))})
             else:
