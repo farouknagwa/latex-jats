@@ -229,6 +229,27 @@ def verbatim_env_names(digest: dict) -> tuple[str, ...]:
     return tuple(names)
 
 
+def verbatim_env_names_in_text(text: str) -> tuple[str, ...]:
+    """The same names as verbatim_env_names, read straight from LaTeX text (no digest). The `sources` stage runs
+    before any digest exists and strips `%` comments while it flattens: a `%` inside a custom code environment is
+    code (`50\\%`, `# 50% done`), so the archive's own definitions are measured first. Code measures what the
+    text defines; nothing here decides what a name means beyond the five definition forms."""
+    forms = "|".join(VERBATIM_FORMS)
+    names: list[str] = []
+    text = re.sub(r"(?<!\\)%[^\n]*", "", text or "")  # a commented-out definition defines nothing
+    for m in re.finditer(r"\\(" + forms + r")\*?(?![A-Za-z@])", text):
+        form, i = m.group(1), m.end()
+        if form == "newminted":
+            opt, args, _ = _opt_and_args(text, i, 1)
+            name = _strip(opt) if opt is not None else (_strip(args[0]) + "code" if args else "")
+        else:
+            _, args, _ = _opt_and_args(text, i, 1)
+            name = _strip(args[0]) if args else ""
+        if name and _valid_name(name) and name not in CORE_ENVS and name not in names:
+            names.append(name)
+    return tuple(names)
+
+
 def list_envs(digest: dict) -> dict[str, str]:
     """{name: base type} for enumitem \\newlist{name}{type}{maxdepth}; the base type is as written
     (itemize, enumerate, description, or an inline form such as enumerate*). Only a known base is accepted."""

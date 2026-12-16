@@ -509,6 +509,18 @@ def main() -> int:
     main_tex = find_main(files_dir, names)
 
     log: list[str] = []
+    # custom code environments defined in the archive: their `%` is code, not a comment (read before flattening)
+    from src import digest_forms  # noqa: PLC0415
+    from src.texutil import set_extra_verbatim_envs  # noqa: PLC0415
+    defs: list[str] = []
+    for f in sorted(files_dir.rglob("*")):
+        if f.is_file() and f.suffix.lower() in (".tex", ".sty", ".cls") and f.stat().st_size < 4_000_000:
+            try:
+                defs.extend(digest_forms.verbatim_env_names_in_text(f.read_text(encoding="utf-8", errors="replace")))
+            except Exception:  # noqa: BLE001  (an unreadable file is the flattener's to report)
+                continue
+    if set_extra_verbatim_envs(defs):
+        log.append("custom code environment(s) kept verbatim while flattening: " + ", ".join(set_extra_verbatim_envs(defs)))
     flat = flatten(main_tex, files_dir, {main_tex.resolve()}, log)
     flat, bbl = inline_bbl(flat, main_tex, log)
     flat = resolve_toggles(flat)  # \iftoggle{hq}{a.pdf}{b.jpg} in graphic paths and text
