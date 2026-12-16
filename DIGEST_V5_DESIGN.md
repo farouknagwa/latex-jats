@@ -214,6 +214,24 @@ The cases the first Phase 4 left unswitched. Same rule: a verified row adds to t
 
 Tests: `scripts/tests/test_counters_followups.py` (58 tests; hand-written replies through `verify()`).
 
+### Float-environment gaps status (2026-12-16, code done, no paid call made)
+
+The document's own float types (digest `other_definitions`: `\newfloat`, `\DeclareFloatingEnvironment`,
+`\DeclareCaptionType`; `digest_forms.float_envs`) had three open gaps.
+
+| Gap | State |
+|---|---|
+| `within` on a custom counter | `float_counters.custom_float_plan(counter, within)` reads the declared option (`within=section|chapter` is `\the<within>.\arabic{counter}`, any other `within` is `unknown`) and the model's verified counter row of that counter (`counters.float_plan`, so a `\numberwithin{suppfigure}{section}` the declaration does not show, or a `S.\arabic{suppfigure}` prefix, is read): equal readings keep the static one, a difference is logged (`counters: suppfigure numbers model=.. static=..`) and the verified row wins, body/appendix rows that differ stay `unknown`. `links.custom_float_numbers` applies the plan the way figure/table plans are applied (`within_section_numbers` with the enclosing heading's printed label; `\thechapter` only for a chapter paper; the source counter for a prefix row), and only when the XML floats of the counter and its counted source captions agree one to one. Anything else gets no number (no label, no link) and `links.json` `float_numbering.custom_plans` says why. A plain counter is read from the source as before |
+| Hand-typed mention of the float | `links.custom_mentions`: the declared name (`label`) typed in full or each word as the period-ended abbreviation that word gives (`Suppl.`/`Supp.` for `Supplementary`, `Fig.`/`Figs.`/`Figures` for `Figure`, at least 3 letters, a period; nothing from outside the name) followed by a number or a list of numbers. A number an existing float has becomes an `<xref>` to that float (`ref-type` `fig` or `table` by the float's element); one it has not stays text. The mention is claimed whole, so the built-in `Fig. 2` / `Table 2` scan never turns `Suppl. Fig. 2` into Figure 2 (it did before: a wrong link). A custom name equal to a built-in word (`Figure`, `Table`) is never linked by name. Not read: `Fig. S1`-style names no declared word gives, a name with no number |
+| Short caption (fidelity `figures`) | `float_counters.match_caption` needs 3 words, so `\caption{Overview.}` was not matched: the float stayed in the figure list and took a Figure number (every later figure shifted) and `source_custom_captions` did not equal `custom_floats`. `float_counters.align_custom_captions` matches by place: the XML's captioned top-level floats against the source's figure/table/custom captions one to one in order, only when both lists have the same length and every XML caption long enough for the word match agrees with its place; else {} (the check keeps failing honestly). `links.json` marks such a float `matched_by: position`. The fidelity check is unchanged |
+
+Proof: variant `1406.2661v1_simfloat` (`scripts/sim_build.py`; the PDF prints "Supplementary Figure 2.1" and "4.1"), a $0 rerun with a
+hand-written digest row, a hand-written raw-node reply (through `body`'s own `check`) and a hand-written counters reply (through
+`digest_counters.verify`): labels `Supplementary Figure 2.1` / `4.1`, the typed `Supplementary Fig. 2.1`, `Suppl. Fig. 4.1`,
+`Supplementary Figures 2.1 and 4.1` linked, `Suppl. Fig. 2`, `Supplementary Fig. 1`, `Suppl. Fig. 9` left as text, regular Figure 1..3
+unshifted, fidelity `figures` and `printed` pass. What a paid run still has to show: the model's own `latex_digest`/`facts`/`counters`/
+`body` replies for this paper. Tests: `scripts/tests/test_custom_float_within.py`.
+
 ## 4. Phase 5 — style and words
 
 - `cite_style {mode: numeric|author_year|alpha|superscript|other, open, close, sep, aysep, source|package}` →
