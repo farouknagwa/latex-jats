@@ -36,3 +36,12 @@ def test_xref_numbers_catches_a_retargeted_typed_link():
     assert not res["ok"] and len(res["data"]["bad"]) == 1 and "f2" in res["data"]["bad"][0]
     ok = integrity.check_xref_numbers(etree.fromstring(xml.replace("rid='f2'>2.1", "rid='f1'>2.1")))
     assert ok["ok"]
+
+
+def test_xref_numbers_panel_target_uses_the_floats_number():
+    xml = ("<article><body><p><xref ref-type='fig' rid='g1-a'>2.1</xref></p>"
+           "<fig-group id='g1'><label>Figure 1</label><fig id='g1-a'><label>(a)</label></fig></fig-group>"
+           "<fig-group id='g2'><label>Supplementary Figure 2.1</label><fig id='g2-a'><label>(a)</label></fig></fig-group>"
+           "</body></article>")
+    assert not integrity.check_xref_numbers(etree.fromstring(xml))["ok"]
+    assert integrity.check_xref_numbers(etree.fromstring(xml.replace("rid='g1-a'", "rid='g2-a'")))["ok"]

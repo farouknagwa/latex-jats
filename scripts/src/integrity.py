@@ -3095,8 +3095,10 @@ def check_xref_numbers(root) -> dict:
         if len(rids) != 1 or not m:
             continue
         target = by_id.get(rids[0])
-        lab = target.find("label") if target is not None else None
-        label = " ".join("".join(lab.itertext()).split()) if lab is not None else ""
+        # the target's own label, plus its enclosing float's (a panel's "(a)" belongs to "Figure 1": a link to
+        # the panel is still a link whose number is the float's)
+        labs = [target.find("label")] + [a.find("label") for a in (target.iterancestors() if target is not None else ())]
+        label = " ".join(" ".join("".join(l.itertext()).split()) for l in labs if l is not None)
         tokens = [t.group(1) for t in _XREF_NUM_RE.finditer(label)]
         if not any(c.isdigit() for c in label):
             continue
