@@ -322,11 +322,26 @@ def macro_meanings(digest: dict) -> dict[str, str]:
 # Per-process registry for stage scripts
 # ---------------------------------------------------------------------------
 
+_REGISTERED_FLOATS: dict[str, dict] = {}
+
+
+def registered_float_envs() -> dict[str, dict]:
+    """float_envs of the digest this process registered (register_for_paper); {} before or without one.
+    Name checks deep inside integrity / fidelity read it instead of taking a digest argument."""
+    return _REGISTERED_FLOATS
+
+
+def set_registered_float_envs(envs: dict[str, dict] | None) -> None:
+    global _REGISTERED_FLOATS
+    _REGISTERED_FLOATS = dict(envs or {})
+
+
 def register_for_paper(paper_id: str) -> dict | None:
-    """Stage entry point: read 03_latex_digest/latex_digest.json when it exists and tell texutil which
-    extra environments are verbatim for this process (lstnewenvironment, \\newminted, ...). Returns the
-    digest (None when there is none: the defaults stay). Call once at the start of a stage's main().
-    Pipeline stages are separate processes, so the registry never leaks from one paper to the next."""
+    """Stage entry point: read 03_latex_digest/latex_digest.json when it exists and set this process's
+    registries from it: texutil's extra verbatim environments (lstnewenvironment, \\newminted, ...) and
+    registered_float_envs(). Returns the digest (None when there is none: the defaults stay). Call once
+    at the start of a stage's main(). Pipeline stages are separate processes, so a registry never leaks
+    from one paper to the next."""
     from src.common import read_json, stage_dir
     from src.texutil import register_digest_verbatim
     path = stage_dir(paper_id, "latex_digest", create=False) / "latex_digest.json"
@@ -336,5 +351,7 @@ def register_for_paper(paper_id: str) -> dict | None:
             digest = read_json(path)
         except (OSError, ValueError):
             digest = None
-    register_digest_verbatim(digest if isinstance(digest, dict) else None)
-    return digest if isinstance(digest, dict) else None
+    digest = digest if isinstance(digest, dict) else None
+    register_digest_verbatim(digest)
+    set_registered_float_envs(float_envs(digest or {}))
+    return digest

@@ -8,6 +8,7 @@ the full source_stream module. CP3b adds Tok/Excuse/Report, source_stream (S-1..
 from __future__ import annotations
 
 import copy
+import functools
 import re
 import unicodedata
 from collections import Counter
@@ -596,6 +597,17 @@ LABEL_WORD_RE = re.compile(
 LABEL_SYMBOL_RE = re.compile(r"^[*†‡§¶‖]+$")
 
 
+def custom_float_label_re():
+    """Label words of the document's own float environments ("Supplementary Figure 1"): the printed name
+    comes from the digest (src/digest_forms.float_envs, registered by the stage), so it is a label word
+    here exactly as "Figure" is. None when the digest declares none."""
+    from src.digest_forms import registered_float_envs
+    labels = sorted({v["label"] for v in registered_float_envs().values() if v.get("label")}, key=len, reverse=True)
+    if not labels:
+        return None
+    return re.compile(r"^(?:" + "|".join(re.escape(x) for x in labels) + r")\s*[\[(]?[a-z]?\d*(?:\.\d+)*[a-z]?[\])]?[.:]?$", re.I)
+
+
 def word_list(text: str) -> list[str]:
     """Normalized word tokens (same rules as normalize_word + WORD_RE).
 
@@ -1171,6 +1183,9 @@ def allowlist(
                 cont = _local(a)
                 break
         ok = bool(LABEL_WORD_RE.match(text.strip()) or LABEL_SYMBOL_RE.match(text.strip()))
+        if not ok and cont in ("fig", "table-wrap"):
+            custom_re = custom_float_label_re()
+            ok = bool(custom_re and custom_re.match(text.strip()))
         if re.fullmatch(r"\(\d+[a-z]?\)", text.strip()):
             ok = True
         # Multi-eq labels: "(9), (10), (11), (12)"
@@ -1925,6 +1940,19 @@ _MML_NS = "http://www.w3.org/1998/Math/MathML"
 _FLOAT_ENV_RE = re.compile(
     r"\\begin\{((?:wrap|sideways)?(?:figure|table)\*?|algorithm\*?)\}"
 )
+
+
+def float_env_re():
+    """_FLOAT_ENV_RE plus the document's own float environments (digest_forms.registered_float_envs)."""
+    from src.digest_forms import registered_float_envs
+    extra = tuple(sorted(registered_float_envs()))
+    return _float_env_re_for(extra) if extra else _FLOAT_ENV_RE
+
+
+@functools.lru_cache(maxsize=8)
+def _float_env_re_for(extra: tuple[str, ...]):
+    alt = "|".join(re.escape(e) + r"\*?" for e in extra)
+    return re.compile(r"\\begin\{((?:wrap|sideways)?(?:figure|table)\*?|algorithm\*?|" + alt + r")\}")
 _FIGURE_PANEL_ENV_RE = re.compile(r"^(?:wrap|sideways)?figure\*?$")
 _LAYOUT_CELL_RE = re.compile(r"^[lcrp|@{}!\s\[\]0-9.]*$", re.I)
 
@@ -2312,7 +2340,7 @@ def _source_float_units(flat_tex: str) -> list[dict]:
     out: list[dict] = []
     i = 0
     while True:
-        m = _FLOAT_ENV_RE.search(text, i)
+        m = float_env_re().search(text, i)
         if not m:
             break
         env = m.group(1)
@@ -2992,9 +3020,11 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
     text = "".join(_chars)
 
     # Source: replace floats with qqfloat, footnotes with qqfn, strip math
+    from src.digest_forms import registered_float_envs
     FLOAT_ENV = (
         r"(?:wrap|sideways)?(?:figure|table)\*?|algorithm\*?|"
         r"tabularx?\*?|longtable|tabulary"
+        + "".join("|" + re.escape(e) + r"\*?" for e in sorted(registered_float_envs()))  # digest: own float envs
     )
     out, i = [], 0
     qqfn_i = 0  # distinct tokens so footnote moves change order

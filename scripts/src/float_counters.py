@@ -44,10 +44,11 @@ _WORD = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
 @dataclass
 class Caption:
     pos: int            # offset in the comment-stripped source
-    kind: str           # "table" | "figure" | "sub" | "none"
-    counted: bool       # steps the figure / table counter
+    kind: str           # "table" | "figure" | "sub" | "custom" | "none"
+    counted: bool       # steps the figure / table counter (a custom float steps its own)
     words: list[str]    # first words of the caption text (for matching XML captions)
     number: str | None = None
+    env: str = ""       # kind "custom": the digest's float environment (src/digest_forms.float_envs)
 
 
 @dataclass
@@ -57,6 +58,10 @@ class Counters:
     captions: list[Caption] = field(default_factory=list)
     table_numbers: list[str] = field(default_factory=list)
     figure_numbers: list[str] = field(default_factory=list)
+    # custom float environments (\\DeclareFloatingEnvironment, \\newfloat, \\DeclareCaptionType): own counter,
+    # own printed name, never the figure / table counter
+    custom_numbers: dict[str, list[str]] = field(default_factory=dict)  # env -> numbers in source order
+    custom_unsure: set[str] = field(default_factory=set)  # env counter resets inside a section etc.: no number
 
 
 def caption_words(text: str, n: int = 6) -> list[str]:
@@ -71,12 +76,19 @@ def caption_words(text: str, n: int = 6) -> list[str]:
     return ws[:n]
 
 
-def source_counters(flat: str) -> Counters:
+def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counters:
+    """custom: the document's own float environments, {env: {label, counter, within, ...}} from
+    src/digest_forms.float_envs. A caption in one of them steps that environment's own counter
+    (shared by every env naming the same counter) and is neither a figure nor a table. When the
+    counter is reset by another counter (within), the numbers are not worked out: custom_unsure."""
+    custom = custom or {}
+    by_counter = {v.get("counter") or k: k for k, v in custom.items()}  # \\captionof{<counter or env>}
     src = drop_dead_code(strip_comments(flat))
     m = re.search(r"\\begin\s*\{document\}", src)
     start = m.end() if m else 0
     out = Counters()
     val = {"table": 0, "figure": 0}
+    cval: dict[str, int] = {}
     stack: list[str] = []
     for t in TOKEN.finditer(src, start):
         if t.group(5):  # \setcounter or \addtocounter
@@ -109,13 +121,21 @@ def source_counters(flat: str) -> Counters:
         _short, i = read_arg(src, i, optional=True)
         text, _ = read_arg(src, i)
         text = text or ""
+        custom_env = ""
         if cmd == "captionof":
             kind = (kind_arg or "").strip()
-            kind = kind if kind in ("table", "figure") else "none"
+            if kind in custom or kind in by_counter:
+                custom_env = kind if kind in custom else by_counter[kind]
+                kind = "custom"
+            else:
+                kind = kind if kind in ("table", "figure") else "none"
             counted = not star and kind != "none"
         else:
             kind, counted = "none", False
             for env in reversed(stack):
+                if env.rstrip("*") in custom and env not in SUB_ENVS:
+                    kind, counted, custom_env = "custom", not star, env.rstrip("*")
+                    break
                 if env in SUB_ENVS:
                     kind = "sub"
                     break
@@ -129,7 +149,16 @@ def source_counters(flat: str) -> Counters:
                     kind, counted = "figure", not star
                     break
         cur_num = None
-        if counted:
+        if counted and kind == "custom":
+            info = custom[custom_env]
+            counter = info.get("counter") or custom_env
+            cval[counter] = cval.get(counter, 0) + 1
+            if info.get("within"):
+                out.custom_unsure.add(custom_env)
+            else:
+                cur_num = str(cval[counter])
+                out.custom_numbers.setdefault(custom_env, []).append(cur_num)
+        elif counted:
             if kind == "table":
                 out.table_steps += 1
                 val["table"] += 1
@@ -142,7 +171,7 @@ def source_counters(flat: str) -> Counters:
                 out.figure_numbers.append(cur_num)
         elif kind == "table" and LONG in stack and out.table_numbers:
             cur_num = out.table_numbers[-1]
-        out.captions.append(Caption(t.start(), kind, counted, caption_words(text), number=cur_num))
+        out.captions.append(Caption(t.start(), kind, counted, caption_words(text), number=cur_num, env=custom_env))
     return out
 
 
