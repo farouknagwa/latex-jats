@@ -25,3 +25,14 @@ def test_names_of_cited_refs():
     assert Counter(["hinton", "osindero", "teh"]) <= bag
     assert Counter(integrity.word_list("Hinton, Osindero and Teh")) - bag == Counter()
     assert integrity._names_of_cited_refs(root, "nope") == Counter()
+
+
+def test_xref_numbers_catches_a_retargeted_typed_link():
+    xml = ("<article><body><p>See <xref ref-type='fig' rid='f1'>2.1</xref> and <xref ref-type='fig' rid='f2'>2.1</xref>"
+           " and <xref ref-type='disp-formula' rid='e1'>(3)</xref>.</p>"
+           "<fig id='f1'><label>Supplementary Figure 2.1</label></fig><fig id='f2'><label>Figure 1</label></fig>"
+           "<disp-formula id='e1'><label>(3)</label></disp-formula></body></article>")
+    res = integrity.check_xref_numbers(etree.fromstring(xml))
+    assert not res["ok"] and len(res["data"]["bad"]) == 1 and "f2" in res["data"]["bad"][0]
+    ok = integrity.check_xref_numbers(etree.fromstring(xml.replace("rid='f2'>2.1", "rid='f1'>2.1")))
+    assert ok["ok"]

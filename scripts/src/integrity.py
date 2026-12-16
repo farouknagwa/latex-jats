@@ -3073,6 +3073,42 @@ def check_xref_targets(root, flat_tex: str, refs: list[dict] | None, labels: dic
     }
 
 
+_XREF_NUM_RE = re.compile(r"\(?([A-Za-z]?\d+(?:\.\d+)*[a-z]?)\)?")
+
+
+def check_xref_numbers(root) -> dict:
+    """A link whose text is a bare number ("2.1", "(3)", "A.1") must show the number its target prints.
+
+    `xref_targets` counts links the source's own \\ref/\\cite make; a hand-typed "Figure 3" that the links stage
+    turns into an <xref> has no source \\ref to count, so a retargeted one (the "2.1" of Supplementary Figure 2.1
+    pointing at another figure) went unseen. Here the target's own <label> must contain the link text. Only
+    single-target links of a figure, table, equation or section whose target has a numeric label are compared."""
+    by_id = {e.get("id"): e for e in root.iter() if isinstance(e.tag, str) and e.get("id")}
+    bad: list[str] = []
+    n = 0
+    for x in root.iter("xref"):
+        if x.get("ref-type") not in ("fig", "table", "disp-formula", "sec"):
+            continue
+        rids = (x.get("rid") or "").split()
+        text = " ".join("".join(x.itertext()).split())
+        m = _XREF_NUM_RE.fullmatch(text)
+        if len(rids) != 1 or not m:
+            continue
+        target = by_id.get(rids[0])
+        lab = target.find("label") if target is not None else None
+        label = " ".join("".join(lab.itertext()).split()) if lab is not None else ""
+        tokens = [t.group(1) for t in _XREF_NUM_RE.finditer(label)]
+        if not any(c.isdigit() for c in label):
+            continue
+        n += 1
+        if m.group(1) not in tokens:
+            bad.append(f"link {text!r} -> {rids[0]} whose label is {label!r}")
+    return {"check": "xref_numbers", "ok": not bad,
+            "detail": f"{n} numeric link(s) compared with their target's label; {len(bad)} differ"
+                      + (f": {'; '.join(bad[:4])}" if bad else ""),
+            "data": {"level": "error" if bad else "info", "bad": bad[:30]}}
+
+
 def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = None,
                               heading_commands: list | None = None,
                               xref_ids: dict | None = None, info: dict | None = None,

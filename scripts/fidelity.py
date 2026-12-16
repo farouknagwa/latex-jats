@@ -1423,6 +1423,7 @@ def main() -> int:
                          {"unknown": unknown}))
     _xref_check = integrity_mod.check_xref_targets(root, flat_tex, refs, walk.get("labels") or {})
     results.append(_xref_check)
+    results.append(integrity_mod.check_xref_numbers(root))  # a typed "Fig. 2.1" link shows its target's number
 
     # ---- references (CHK-05 / FIX-14h / CHK-13 / N-14)
     ref_els = root.findall(".//ref-list/ref")
