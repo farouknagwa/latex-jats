@@ -486,6 +486,23 @@ def custom_float_numbers(found: dict, items: list, custom: dict, counters: Count
     return out
 
 
+def unnumbered_custom_floats(custom_floats: dict, custom_envs: dict, custom_plans: dict) -> dict[str, dict]:
+    """{float environment: {label, counter, floats: [xml ids], why}} for the custom floats that got no number (no
+    label, no link): their XML floats and counted source captions disagree, or code cannot work the numbers of
+    their counter out. `why` is the sentence links.json float_numbering.custom_plans holds for the counter."""
+    out: dict[str, dict] = {}
+    for fid, v in custom_floats.items():
+        if v.get("number"):
+            continue
+        env = v.get("env") or ""
+        counter = (custom_envs.get(env) or {}).get("counter") or env
+        why = custom_plans.get(counter) or ""
+        why = why[why.index("(not numbered"):] if "(not numbered" in why else "(not numbered: code could not work the number out)"
+        entry = out.setdefault(env, {"label": v.get("label", ""), "counter": counter, "floats": [], "why": why})
+        entry["floats"].append(fid)
+    return out
+
+
 def split_custom_floats(figs: list, tables: list, counters: Counters, custom: dict, flat: str = "",
                         top_command: str | None = None, report: dict | None = None) -> tuple[list, list, dict]:
     """(figs, tables) without the floats of the document's own float environments, and {xml id:
@@ -796,6 +813,9 @@ def main() -> int:
         for counter_, how_ in custom_plans.items():
             if "not numbered" in how_:
                 print(f"  links: custom float counter {counter_}: {how_}")
+    unnumbered = unnumbered_custom_floats(custom_floats, custom_envs, custom_plans)
+    if unnumbered:   # status.json says so (a NOTE, never a verdict): a person sees which float environment has no number
+        numbering["unnumbered_custom_floats"] = unnumbered
     region_report: dict = {}
     code_fig = code_float_numbers(fig_items, "figure", flat, sc.figure_numbers, sc.figure_regions, top_command, region_report,
                                   sc.figure_continued)

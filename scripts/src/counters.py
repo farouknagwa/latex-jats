@@ -450,6 +450,12 @@ def sub_style(kind: str) -> str | None:
     return style if wrapped else "bare:" + style
 
 
+def sub_reset_by(kind: str) -> list[str] | None:
+    """`reset_by` of the verified `sub<kind>` row (the counters that restart the panel letters), None without a row."""
+    r = _COUNTERS.get(("sub" + kind, "body"))
+    return None if r is None else sorted(r.get("reset_by") or [])
+
+
 def footnote_styles() -> dict[str, str]:
     """{region: style} of the verified `footnote` rows whose format is a plain `\\<style>{footnote}`."""
     out = {}

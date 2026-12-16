@@ -447,6 +447,15 @@ def decide(pid: str, stopped: str | None = None) -> dict:
         from src.float_counters import subfloat_notes  # noqa: PLC0415
         notes = notes + subfloat_notes(flat_path.read_text(encoding="utf-8"))
 
+    # a custom float environment (\newfloat, \DeclareFloatingEnvironment, \DeclareCaptionType) whose floats got no
+    # number is otherwise only in links.json: say which environment, so a person looks (a note, never a reason)
+    links_json = load("links", "links.json")
+    for env, u in sorted((((links_json or {}).get("float_numbering") or {}).get("unnumbered_custom_floats") or {}).items()):
+        notes.append(f"floats: custom float environment `{env}`"
+                     + (f" ({u.get('label')})" if u.get("label") else "")
+                     + f": {len(u.get('floats') or [])} float(s) ({', '.join((u.get('floats') or [])[:6])}) got no number, "
+                       f"so no label and no link ({str(u.get('why') or '').strip('()')}); see 10_links/links.json float_numbering")
+
     # PDF words the XML lacks (advisory check, src/pdf_words.py): shown so a person looks, never a reason
     for c in (fid.get("checks", []) if isinstance(fid, dict) else []):
         clusters = (c.get("data") or {}).get("clusters") if c.get("check") == "pdf_words" else None

@@ -16,7 +16,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Iterable
 
-from src.float_counters import subfloat_style
+from src.float_counters import subfloat_continues, subfloat_style
 from src.script_marks import is_jats_script_mark
 from src.texutil import LOGOS, WORD_RE, grouped_emails, render_logos, skip_ws, tex_text, words
 from src.typeset import printed_flat
@@ -2054,18 +2054,15 @@ _SUBFLOAT_TOKEN_RE = re.compile(
     r"\\begin\s*\{(sub(?:figure|table))\}|\\subfloat(?![A-Za-z@])|\\subcaptionbox(?![A-Za-z@])(\*?)")
 
 
-def _source_subfloat_labels(unit_body: str, styles: dict) -> list[str]:
-    """Letters the sub-caption packages print in a figure unit, read from the source here (not the
-    walker's rule, which counts captions in the pandoc tree). Only a captioned panel prints a letter
-    and steps its own counter: subfigure / subtable environment with a \\caption (also an empty one;
-    not \\caption*), \\subfloat[..]{..} (no optional argument: no label), \\subcaptionbox (not *).
-    [] when a needed style is unknown: the walker leaves those labels out too."""
-    from src.float_counters import format_panel_letter
-    labels, count, i = [], {"figure": 0, "table": 0}, 0
+def _captioned_panel_kinds(unit_body: str) -> list[str]:
+    """The kind (figure / table) of each captioned panel of a float unit, source order. Only a captioned panel prints
+    a letter and steps its own counter: subfigure / subtable environment with a \\caption (also an empty one; not
+    \\caption*), \\subfloat[..]{..} (no optional argument: no label), \\subcaptionbox (not *)."""
+    kinds, i = [], 0
     while True:
         m = _SUBFLOAT_TOKEN_RE.search(unit_body, i)
         if not m:
-            break
+            return kinds
         i = m.end()
         if m.group(1):
             kind, depth, j = m.group(1)[3:], 1, m.end()
@@ -2081,15 +2078,53 @@ def _source_subfloat_labels(unit_body: str, styles: dict) -> list[str]:
             captioned = (m.group(2) == "" if m.group(2) is not None
                          else unit_body[skip_ws(unit_body, m.end()):].startswith("["))
         if captioned:
-            count[kind] += 1
-            lab = format_panel_letter(count[kind], styles.get(kind, "unknown"))
-            if not lab:
-                return []
-            labels.append(lab)
+            kinds.append(kind)
+
+
+def _source_subfloat_labels(unit_body: str, styles: dict, start: dict | None = None) -> list[str]:
+    """Letters the sub-caption packages print in a figure unit, read from the source here (not the
+    walker's rule, which counts captions in the pandoc tree). `start` is how many captioned panels of each kind
+    the counter has already stepped when the unit begins: 0, or the previous floats' panels when the unit holds
+    \\ContinuedFloat (the caption package does not restart the panel counter there: (c), (d)); see
+    `_panel_chain_starts`. [] when a needed style is unknown: the walker leaves those labels out too."""
+    from src.float_counters import format_panel_letter
+    labels, count = [], {"figure": 0, "table": 0, **(start or {})}
+    for kind in _captioned_panel_kinds(unit_body):
+        count[kind] += 1
+        lab = format_panel_letter(count[kind], styles.get(kind, "unknown"))
+        if not lab:
+            return []
+        labels.append(lab)
     return labels
 
 
-def _source_panel_labels(unit_body: str, env: str = "", style: str | dict = "alph") -> list[str]:
+def _unit_float_kind(env: str) -> str | None:
+    """figure / table for a float environment name the panel counters follow, else None."""
+    from src.float_counters import FIGURE_ENVS, TABLE_ENVS
+    base = (env or "")
+    return "figure" if base in FIGURE_ENVS else "table" if base in TABLE_ENVS else None
+
+
+def _panel_chain_starts(units: list[dict], continues: dict | None) -> list[dict]:
+    """Per source float unit, how many captioned panels each kind's counter has already stepped when the unit begins.
+    A float restarts its kind's panel counter, unless it holds \\ContinuedFloat and the continuation is read
+    (`continues[kind]`, float_counters.subfloat_continues: the plain caption-package form, the verified style): then
+    the letters go on from the previous float's last panel, down a chain of continued floats. Units split out of one
+    float environment (more than one \\caption) are one float: only the first of them is a new float."""
+    starts, run = [], {"figure": 0, "table": 0}
+    for u in units:
+        fkind = _unit_float_kind(u.get("kind") or "")
+        if fkind is not None and u.get("part", 0) == 0:
+            continued = bool((continues or {}).get(fkind)) and re.search(r"\\ContinuedFloat(?![A-Za-z@])", u.get("body") or "")
+            if not continued:
+                run[fkind] = 0
+        starts.append(dict(run))
+        for kind in _captioned_panel_kinds(u.get("body") or ""):
+            run[kind] += 1
+    return starts
+
+
+def _source_panel_labels(unit_body: str, env: str = "", style: str | dict = "alph", start: dict | None = None) -> list[str]:
     """Panel markers in a figure/wrapfigure/sidewaysfigure unit, source order.
 
     Hand-typed minipage/parbox/tabular markers win. Otherwise the sub-caption package letters
@@ -2115,7 +2150,7 @@ def _source_panel_labels(unit_body: str, env: str = "", style: str | dict = "alp
     if tab:
         return tab
     styles = style if isinstance(style, dict) else {"figure": style, "table": style}
-    return _source_subfloat_labels(unit_body, styles)
+    return _source_subfloat_labels(unit_body, styles, start)
 
 
 _DOTS_CELL_RE = re.compile(r"^\\(?:l?dots|cdots|ldots|dotsb|dotsc|dotsi|dotsm)\*?$|^\.{2,}$|^…$")
@@ -2407,10 +2442,10 @@ def _source_float_units(flat_tex: str) -> list[dict]:
         env = m.group(1)
         e = _find_env_end(text, env, m.start())
         body = text[m.end() : e]
-        for u in _split_multi_caption_float(body):
+        for k, u in enumerate(_split_multi_caption_float(body)):
             caps, labs = _unit_caption_words(u)
             out.append({"kind": env, "cap_words": caps, "labels": labs, "body": u,
-                        "cap_segments": _unit_caption_segments(u)})
+                        "cap_segments": _unit_caption_segments(u), "part": k})
         i = e
     return out
 
@@ -3458,9 +3493,10 @@ def check_float_units(root, flat_tex: str, inv: dict | None = None, *, shadow: b
     xml_units = _xml_float_units(root)
     pairs = _pair_float_units(src_units, xml_units, xref_ids_for(None, labels)["label"])
     panel_style = {"figure": subfloat_style(flat_tex, "figure"), "table": subfloat_style(flat_tex, "table")}
+    panel_starts = _panel_chain_starts(src_units, {k: subfloat_continues(flat_tex, k) for k in ("figure", "table")})
     for i, j, how in pairs:
         s = src_units[i]
-        src_panels = _source_panel_labels(s.get("body") or "", s.get("kind") or "", style=panel_style)
+        src_panels = _source_panel_labels(s.get("body") or "", s.get("kind") or "", style=panel_style, start=panel_starts[i])
         if j is None:
             if s["cap_words"]:
                 problems.append({
@@ -3552,6 +3588,212 @@ def check_float_units(root, flat_tex: str, inv: dict | None = None, *, shadow: b
             "shadow": shadow,
             "cells_as_error": cells_as_error,
         },
+    }
+
+
+def _source_image_panel_markers(unit_body: str, env: str = "") -> list[str]:
+    r"""Markers typed under / beside an image inside a minipage or parbox that holds the image itself
+    (`\begin{minipage}\includegraphics{..}\\(a)\end{minipage}`): `_source_panel_labels` skips such a box (it looks for a
+    box that holds only the marker). The walker keeps the typed text as the panel's caption. Source order; a box whose
+    leftover text is not a whole marker adds nothing."""
+    from src.layout import canonical_panel, is_panel_marker, panel_plain
+    from src.texutil import read_arg
+
+    if not _FIGURE_PANEL_ENV_RE.fullmatch(env or ""):
+        return []
+    cands = sorted(_minipage_bodies(unit_body) + _parbox_bodies(unit_body), key=lambda x: x[0])
+    out = []
+    for _, inner in cands:
+        if not re.search(r"\\includegraphics\b", inner):
+            continue
+        rest, i = [], 0
+        for m in re.finditer(r"\\includegraphics\*?(?![A-Za-z@])", inner):
+            if m.start() < i:
+                continue
+            j = m.end()
+            for _ in range(2):   # [options] ... {file}
+                _opt, k = read_arg(inner, j, optional=True)
+                if _opt is None:
+                    break
+                j = k
+            _file, j = read_arg(inner, j)
+            rest.append(inner[i:m.start()])
+            i = j if _file is not None else m.end()
+        rest.append(inner[i:])
+        mark = canonical_panel(panel_plain("".join(rest)))
+        if is_panel_marker(mark):
+            out.append(mark)
+    return out
+
+
+_MARKER_STEM_RE = re.compile(r"^\(?([A-Za-z]{1,4}|\d{1,3})\)?$")
+_ROMAN_LOWER = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"]
+
+
+def _marker_index(stem: str, style: str) -> int | None:
+    """1-based position of a marker's letter in the style's own sequence, None when it is not in it."""
+    if style == "alph":
+        return ord(stem) - 96 if re.fullmatch(r"[a-z]", stem) else None
+    if style == "Alph":
+        return ord(stem) - 64 if re.fullmatch(r"[A-Z]", stem) else None
+    if style == "roman":
+        return _ROMAN_LOWER.index(stem) + 1 if stem in _ROMAN_LOWER else None
+    if style == "Roman":
+        return _ROMAN_LOWER.index(stem.lower()) + 1 if stem.isupper() and stem.lower() in _ROMAN_LOWER else None
+    return int(stem) if stem.isdigit() and not stem.startswith("0") else None
+
+
+def _xml_panel_markers(el) -> list[dict]:
+    """Every panel marker of one fig-group in document order: {"panel": index of the <fig> (None: the group's own
+    caption), "text": canonical marker, "where": label | caption | group-caption}. A <label> counts when its text is
+    a marker, with or without brackets ("(a)", "a)", "a"); a caption paragraph counts when it is a whole bracketed
+    marker (a one-letter caption is a caption)."""
+    from src.layout import canonical_panel, is_panel_marker
+
+    if el is None or _local(el.tag) != "fig-group":
+        return []
+    out, panel = [], -1
+    for child in list(el):
+        tag = _local(child.tag)
+        if tag == "caption":
+            for p in child:
+                if _local(p.tag) == "p":
+                    mark = canonical_panel("".join(p.itertext()).strip())
+                    if is_panel_marker(mark):
+                        out.append({"panel": None, "text": mark, "where": "group-caption"})
+        elif tag == "fig":
+            panel += 1
+            lab = child.find("{*}label")
+            if lab is not None:
+                t = canonical_panel("".join(lab.itertext()).strip())
+                if t and _MARKER_STEM_RE.fullmatch(t):
+                    out.append({"panel": panel, "text": t, "where": "label"})
+            cap = child.find("{*}caption")
+            if cap is not None:
+                for p in cap:
+                    if _local(p.tag) == "p":
+                        mark = canonical_panel("".join(p.itertext()).strip())
+                        if is_panel_marker(mark):
+                            out.append({"panel": panel, "text": mark, "where": "caption"})
+    return out
+
+
+def _canonical_marker_run(texts: list[str], start: int) -> str | None:
+    """The style (alph, Alph, roman, Roman, arabic) in which `texts` are `start + 1`, `start + 2`, ... one bracket
+    shape throughout, or None."""
+    shapes = {("(" if t.startswith("(") else "") + ("" if t.endswith(")") else "-") for t in texts}
+    if len(shapes) > 1:
+        return None
+    stems = []
+    for t in texts:
+        m = _MARKER_STEM_RE.fullmatch(t)
+        if not m:
+            return None
+        stems.append(m.group(1))
+    for style in ("alph", "Alph", "arabic", "roman", "Roman"):
+        if [_marker_index(s, style) for s in stems] == [start + k + 1 for k in range(len(stems))]:
+            return style
+    return None
+
+
+def _pdf_marker_before(pdf_norm: str, words_: list[str]) -> tuple[str, int] | None:
+    """(marker printed right before the caption's first words (up to 4, at least 2), number of times those words occur in the PDF text), None
+    when the words are not found or are not preceded by a marker. `pdf_norm` is the PDF text, whitespace collapsed."""
+    if len(words_) < 2:
+        return None
+    pat = re.compile(r"(?<![A-Za-z0-9])" + r"[\s\-]+".join(re.escape(w) for w in words_[:4]) + r"(?![A-Za-z0-9])", re.I)
+    hits = [m.start() for m in pat.finditer(pdf_norm)]
+    if not hits:
+        return None
+    before = pdf_norm[max(0, hits[0] - 14):hits[0]]
+    m = re.search(r"(?:^|\s)(\(\s*[A-Za-z0-9]{1,4}\s*\)|[A-Za-z0-9]{1,4}\))\s*$", before)
+    return (re.sub(r"\s+", "", m.group(1)), len(hits)) if m else None
+
+
+def check_panel_markers(root, flat_tex: str, *, labels: dict | None = None, pdf_text: str | None = None,
+                        shadow: bool = False) -> dict:
+    r"""Panel markers of every fig-group: "(a)", "(b)", ... Some are WRITTEN by the converter (a captioned
+    subfigure's letter is `\thesubfigure`, generated text with no source words) and some are typed text of the
+    paper kept as a panel label or as a panel's caption (`(a)` under an image in a minipage). Nothing else checked a
+    marker that sits in a panel's caption, and a swapped, missing or repeated letter is a wrong figure.
+
+    For a fig-group paired with its source float (as CHK-04 pairs them) the markers, in document order, are the ones
+    the source gives: the typed markers of the float (minipage / parbox / tabular cells, `_source_panel_labels`; a
+    box that holds the image too, `_source_image_panel_markers`) or else the caption package's letters in the verified
+    style (`subfloat_style`), counted from where the previous floats' panels stopped when the float holds
+    \ContinuedFloat (`_panel_chain_starts`). Without a source reading to compare with, the markers must be the
+    canonical sequence of one style from the first letter (or from the continued chain's), one bracket shape, each
+    typed in the source float. In every case a panel carries one marker. The arXiv PDF, where it prints a marker right
+    before a panel's caption (the caption's first words found once), must print the same marker."""
+    src_units = _source_float_units(flat_tex)
+    xml_units = _xml_float_units(root)
+    pairs = {j: i for i, j, _how in _pair_float_units(src_units, xml_units, xref_ids_for(None, labels)["label"])
+             if j is not None}
+    panel_style = {"figure": subfloat_style(flat_tex, "figure"), "table": subfloat_style(flat_tex, "table")}
+    starts = _panel_chain_starts(src_units, {k: subfloat_continues(flat_tex, k) for k in ("figure", "table")})
+    pdf_norm = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", pdf_text or "")) if pdf_text else ""
+    problems, groups, n_markers = [], 0, 0
+    for j, x in enumerate(xml_units):
+        el = x.get("el")
+        if x.get("tag") != "fig-group" or el is None:
+            continue
+        groups += 1
+        marks = _xml_panel_markers(el)
+        n_markers += len(marks)
+        texts = [m["text"] for m in marks]
+        panels = el.findall("{*}fig")
+        i = pairs.get(j)
+        why = []
+        per_panel = Counter(m["panel"] for m in marks if m["panel"] is not None)
+        if any(n > 1 for n in per_panel.values()):
+            why.append("a panel carries more than one marker")
+        expected: list[str] = []
+        if i is not None:
+            s = src_units[i]
+            expected = (_source_panel_labels(s.get("body") or "", s.get("kind") or "", style=panel_style, start=starts[i])
+                        or _source_image_panel_markers(s.get("body") or "", s.get("kind") or ""))
+        if expected:
+            if texts != expected:
+                why.append(f"the source float's markers are {expected}, the XML's are {texts}")
+        elif texts:
+            first = starts[i].get("figure", 0) if i is not None else 0
+            if len(set(texts)) != len(texts):
+                why.append("a marker is repeated")
+            elif _canonical_marker_run(texts, first) is None:
+                why.append(f"the markers are not a, b, c, ... from {first + 1} in one style and one bracket shape")
+            elif i is not None:
+                body = src_units[i].get("body") or ""
+                untyped = [t for t in texts if not re.search(r"\(?\s*" + re.escape(t.strip("()")) + r"\s*\)", body)]
+                if untyped:
+                    why.append(f"markers {untyped} are neither typed in the source float nor the caption package's letters")
+            if len(texts) > len(panels):
+                why.append("more markers than panels")
+        if pdf_norm and texts:
+            for p_i, p in enumerate(panels):
+                cap = p.find("{*}caption")
+                words_ = [w for w in (_prose_words_xml(cap) if cap is not None else [])]
+                found = _pdf_marker_before(pdf_norm, words_)
+                mine = [m["text"] for m in marks if m["panel"] == p_i]
+                if not (found and found[1] == 1):
+                    continue
+                if mine and re.sub(r"\s+", "", found[0]) != mine[0]:
+                    why.append(f"the PDF prints {found[0]} before the caption of panel {p_i + 1}, the XML has {mine[0]}")
+                elif not mine:
+                    why.append(f"the PDF prints {found[0]} before the caption of panel {p_i + 1}, the XML has no marker")
+        if why:
+            problems.append({"xml_id": x.get("id"), "markers": texts, "why": why[:4]})
+    if shadow:
+        level, ok = "info", True
+    elif problems:
+        level, ok = "error", False
+    else:
+        level, ok = "info", True
+    return {
+        "check": "panel_markers",
+        "ok": ok,
+        "detail": (f"CHK-04b panel_markers groups={groups} markers={n_markers} failed={len(problems)}"
+                   + (f": {problems[0]}" if problems else "") + (" [error]" if not ok else "")),
+        "data": {"level": level, "groups": groups, "markers": n_markers, "failed": problems[:20], "shadow": shadow},
     }
 
 

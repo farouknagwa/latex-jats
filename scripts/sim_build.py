@@ -3,6 +3,7 @@
 Usage: python3 -I build.py <variant> [--compile]
 Writes <out>/<variant>.tar.gz and <out>/<variant>.pdf under sim/out/.
 """
+import os
 import shutil
 import subprocess
 import sys
@@ -11,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 INPUT = HERE.parent / "data" / "input"
-OUT = Path("/tmp/latex-jats-sim")
+OUT = Path(os.environ.get("LATEX_JATS_SIM_OUT") or "/tmp/latex-jats-sim")
 
 
 def rep(text: str, old: str, new: str, count: int = 1) -> str:
@@ -227,6 +228,31 @@ def v_simfloat(t: str) -> str:
     return t
 
 
+def v_simcont(t: str) -> str:
+    """\\ContinuedFloat: a float that repeats the previous float's number, panels (c), (d) continue the letters."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: continued float, panel letters ----\n"
+            "\\usepackage{caption}\n\\usepackage{subcaption}\n"
+            "% ---------------------------------------------------------\n")
+    panels = ("\\begin{subfigure}{.45\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{%s}"
+              "\\caption{%s}\\label{fig:sim-cont-%s}\\end{subfigure}\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe panels: Figure~\\ref{fig:sim-c1} has two panels, Figure~\\ref{fig:sim-c2} continues it with two more"
+            " and Figure~\\ref{fig:sim-c3} starts again.\n\n"
+            "\\begin{figure}[h]\n\\centering\n"
+            + panels % ("mnist_samples.png", "MNIST panel", "m") + panels % ("tfd_samples.png", "TFD panel", "t")
+            + "\\caption{Probe first float.}\\label{fig:sim-c1}\n\\end{figure}\n"
+            "\\begin{figure}[h]\n\\ContinuedFloat\n\\centering\n"
+            + panels % ("cifar_full_samples.png", "CIFAR panel", "c") + panels % ("cifar_conv_samples.png", "Conv panel", "v")
+            + "\\caption{Probe first float, continued.}\\label{fig:sim-c2}\n\\end{figure}\n"
+            "\\begin{figure}[h]\n\\centering\n"
+            + panels % ("mnist_samples.png", "Again one", "x") + panels % ("tfd_samples.png", "Again two", "y")
+            + "\\caption{Probe second float.}\\label{fig:sim-c3}\n\\end{figure}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
 VARIANTS = {
     "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
     "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
@@ -236,6 +262,7 @@ VARIANTS = {
     "1406.2661v1_simauth": ("1406.2661v1", "adversarial.tex", v_simauth, {}),
     "1406.2661v1_simgraph": ("1406.2661v1", "adversarial.tex", v_simgraph, {}),
     "1406.2661v1_simfloat": ("1406.2661v1", "adversarial.tex", v_simfloat, {}),
+    "1406.2661v1_simcont": ("1406.2661v1", "adversarial.tex", v_simcont, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 

@@ -359,21 +359,104 @@ _DECLARE_SUBTYPE_RE = re.compile(r"\\DeclareCaptionSubType(\*?)\s*(?:\[([^\]]*)\
 _CONTINUED_RE = re.compile(r"\\ContinuedFloat(?![A-Za-z@])")
 
 
+_FLOAT_BEGIN_RE = re.compile(r"\\begin\s*\{(" + "|".join(re.escape(e) for e in sorted(FIGURE_ENVS | TABLE_ENVS)) + r")\}")
+_SUB_ENV_TOKEN_RE = re.compile(r"\\(begin|end)\s*\{sub(?:figure|table)\}|\\caption(?![A-Za-z@])")
+
+
+def _float_spans(src: str) -> list[tuple[str, str, int, int]]:
+    """(env, kind, start, end) of every figure / table float environment of `src` (kind: figure | table);
+    start and end are the offsets of its inside."""
+    out, i = [], 0
+    while True:
+        m = _FLOAT_BEGIN_RE.search(src, i)
+        if not m:
+            return out
+        env, depth, end, nxt = m.group(1), 1, len(src), m.end()
+        for e in re.finditer(r"\\(begin|end)\s*\{" + re.escape(env) + r"\}", src[m.end():]):
+            depth += 1 if e.group(1) == "begin" else -1
+            if depth == 0:
+                end, nxt = m.end() + e.start(), m.end() + e.end()
+                break
+        out.append((env, "table" if env in TABLE_ENVS else "figure", m.end(), end))
+        i = nxt
+
+
+def continued_layout_problem(inside: str) -> str | None:
+    r"""None when a float that holds \ContinuedFloat is laid out the way the continuation was checked against the
+    caption package (a local pdflatex compile): \ContinuedFloat before the first panel and every panel before the
+    float's own \caption (a panel typeset after that caption restarted its letters there: (a) again). Else the reason."""
+    cont = _CONTINUED_RE.search(inside)
+    if cont is None:
+        return None
+    panels = [m.start() for m in _PKG_SUBFLOAT_RE.finditer(inside)]
+    if not panels:
+        return None
+    if cont.start() > panels[0]:
+        return "\\ContinuedFloat stands after a panel of its float"
+    depth, outer = 0, None
+    for t in _SUB_ENV_TOKEN_RE.finditer(inside):
+        if t.group(1):
+            depth += 1 if t.group(1) == "begin" else -1
+        elif depth <= 0:
+            outer = t.start()
+            break
+    if outer is not None and panels[-1] > outer:
+        return "a panel stands after the float's own \\caption"
+    return None
+
+
+def continuation(flat: str) -> dict[str, tuple[int, str | None]]:
+    r"""{"figure": (n, problem), "table": (n, problem)}: how many floats of the kind hold \ContinuedFloat and why the
+    panel letters cannot be followed across them (None: they can). The caption package's plain \ContinuedFloat
+    (checked against caption.sty 2025 and a local pdflatex compile with floats of two panels each) does not step the
+    float counter and the panel counter does not restart: the second float's panels are (c), (d); a chain of
+    continued floats goes on (e), (f); the next float that is not continued starts at (a) again. Not followed: the
+    starred form, a document without the caption / subcaption package, a \ContinuedFloat outside a figure / table
+    environment, and a layout other than the one checked (continued_layout_problem)."""
+    src = drop_dead_code(strip_comments(flat or ""))
+    out: dict[str, tuple[int, str | None]] = {"figure": (0, None), "table": (0, None)}
+    total = len(_CONTINUED_RE.findall(src))
+    if not total:
+        return out
+    problem = None
+    if re.search(r"\\ContinuedFloat\*", src):
+        problem = "the starred \\ContinuedFloat is not read"
+    elif not loads_caption_package(src.split("\\begin{document}", 1)[0]):
+        problem = "the caption / subcaption package is not loaded"
+    inside = 0
+    for _env, kind, a, b in _float_spans(src):
+        n = len(_CONTINUED_RE.findall(src[a:b]))
+        inside += n
+        if n:
+            old = out[kind]
+            out[kind] = (old[0] + n, old[1] or continued_layout_problem(src[a:b]))
+    if inside != total:   # a \ContinuedFloat outside every figure / table environment (a macro body, a custom float)
+        problem = problem or "a \\ContinuedFloat stands outside a figure / table environment"
+    if problem:
+        out = {k: (v[0], v[1] or problem) for k, v in out.items()}
+    return out
+
+
 def subfloat_style(flat: str, kind: str = "figure") -> str:
     """Panel-letter style of \\thesub<kind>: alph (default), Alph, arabic, roman, Roman, or unknown.
 
     unknown also when the source changes the sub-caption label (labelformat, \\DeclareCaptionSubType of this
-    very type), continues the panel counter across floats (\\ContinuedFloat: the caption package does not reset
-    the sub-counter, so the second float's panels are (c), (d); the walker and the integrity reader both count
-    from (a) in every float, so no letter is printed rather than a wrong one), or has a sub<kind> environment whose
-    \\caption the pandoc tree cannot tell apart from a missing one: \\caption* (no label, no step) or an empty
-    \\caption{} (label). A \\DeclareCaptionSubType of ANOTHER type (algorithm, listing) changes nothing here.
+    very type), continues the panel counter across floats in a way code cannot follow (\\ContinuedFloat: see
+    `continuation`; when it can, the letters go on across the continued floats and the style is the ordinary
+    one), or has a sub<kind> environment whose \\caption the pandoc tree cannot tell apart from a missing one:
+    \\caption* (no label, no step) or an empty \\caption{} (label). A \\DeclareCaptionSubType of ANOTHER type
+    (algorithm, listing) changes nothing here.
     """
     src = drop_dead_code(strip_comments(flat or ""))
     from src import counters as C  # noqa: PLC0415  (the model's verified `sub<kind>` row, when counters.json has one)
     model = C.sub_style(kind)
-    if _CONTINUED_RE.search(src):
-        return "unknown"       # the panel counter continues: a format row cannot say where it stands
+    n_cont, cont_problem = continuation(flat)[kind]
+    if cont_problem:
+        return "unknown"       # the panel counter continues and code cannot follow where it stands
+    if n_cont:
+        reset_by = C.sub_reset_by(kind)
+        if reset_by is not None and reset_by != [kind]:
+            return "unknown"   # the verified row says another counter restarts the letters: "continued" is not known
     for m in _SUB_ENV_RE.finditer(src):
         if m.group(1) == kind and re.search(r"\\caption\s*\*|\\caption\s*(?:\[[^\]]*\])?\s*\{\s*\}", m.group(2)):
             return "unknown"
@@ -394,6 +477,14 @@ def subfloat_style(flat: str, kind: str = "figure") -> str:
     return style
 
 
+def subfloat_continues(flat: str, kind: str = "figure") -> bool:
+    r"""True when a float of `kind` holds \ContinuedFloat and its panel letters can be followed across the continued
+    floats (`continuation`: nothing unread, and the verified style / `reset_by` row says so): the walker and the
+    integrity reader then start such a float's letters where the previous float's panels stopped."""
+    n_cont, problem = continuation(flat)[kind]
+    return bool(n_cont) and not problem and subfloat_style(flat, kind) != "unknown"
+
+
 def subfloat_notes(flat: str) -> list[str]:
     """status.json notes (information, no verdict) for what the sub-float readers leave unsaid on purpose."""
     src = drop_dead_code(strip_comments(flat or ""))
@@ -402,6 +493,19 @@ def subfloat_notes(flat: str) -> list[str]:
     if n_cont:
         has_sub = bool(_PKG_SUBFLOAT_RE.search(src))
         starred = bool(re.search(r"\\ContinuedFloat\*", src))
+        cont = continuation(flat)
+        kinds = [k for k in ("figure", "table") if cont[k][0]]
+        reasons = sorted({cont[k][1] for k in kinds if cont[k][1]} | {v[1] for v in cont.values() if v[1] and not kinds})
+        followed = bool(kinds) and all(subfloat_continues(flat, k) for k in kinds)
+        if not has_sub:
+            tail = ""
+        elif followed:
+            tail = ("; panel letters of sub-floats continue across the continued floats ((c), (d) in the second one) and "
+                    "the walker and the integrity reader follow that")
+        else:
+            tail = ("; panel letters of sub-floats continue across the floats ((c), (d) in the second one) and code does "
+                    "not follow that here" + (f" ({'; '.join(reasons)})" if reasons else "")
+                    + ", so sub-float letters are left out rather than printed wrong")
         out.append(
             "floats: \\ContinuedFloat x" + str(n_cont) + ": "
             + ("the number of a continued float repeats the previous float's (the caption package does not step the "
@@ -409,8 +513,7 @@ def subfloat_notes(flat: str) -> list[str]:
                if loads_caption_package(src.split("\\begin{document}", 1)[0]) and not starred
                else "the caption/subcaption package is not loaded in the source or the starred form is used: the continued "
                     "float is numbered as a new float and code does not follow the repeat")
-            + ("; panel letters of sub-floats continue across the floats ((c), (d) in the second one) and code does not "
-               "follow that, so sub-float letters are left out rather than printed wrong" if has_sub else ""))
+            + tail)
     for m in _DECLARE_SUBTYPE_RE.finditer(src):
         if m.group(3).strip() in ("figure", "table"):
             out.append(f"floats: \\DeclareCaptionSubType for {m.group(3).strip()} changes how its panels print; "
