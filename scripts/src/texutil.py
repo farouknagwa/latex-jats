@@ -1224,6 +1224,127 @@ def drop_gobbled(body: str, macros: dict, drops: list | None = None) -> str:
     return "".join(out) + body[last:]
 
 
+# commands whose argument is a KEY (a name), never printed words: a parameter that only ever sits inside one
+# of these in a macro body prints nothing of the argument it is given. \cite is not here: its argument is
+# a real citation that the XML must carry.
+KEY_COMMANDS = ("label", "ref", "eqref", "autoref", "pageref", "nameref", "vref", "Vref", "cref", "Cref",
+                "cpageref", "Cpageref")
+_KEY_CALL_RE = re.compile(r"\\(?:" + "|".join(KEY_COMMANDS) + r")\*?\s*\{")
+# any way a name can be (re)defined; a name defined twice, or redefined, has no single body to read
+_REDEF_RE = re.compile(
+    r"\\(?:(?:re)?newcommand|providecommand|DeclareRobustCommand|DeclareMathOperator)\*?\s*\{?\s*\\([A-Za-z@]+)"
+    r"|\\(?:g|e|x)?def\s*\\([A-Za-z@]+)|\\let\s*\\([A-Za-z@]+)")
+
+
+def unprinted_params(macro: Macro) -> tuple[frozenset[int], frozenset[int]]:
+    r"""(unused, key_only): the parameters of a user macro whose argument never reaches the page.
+
+    unused: #n does not occur in the body at all (\newcommand{\topicx}[3]{\section{#2}..}: #1).
+    key_only: every #n sits inside the braces of \label / \ref-like commands (\label{#3}): the argument
+    is a name, not words. Any other occurrence (an \ifx test, a nested macro call, \cite, a bare #n)
+    makes the parameter used, so the argument counts as source content. A body with ## (a nested
+    definition) is not analysed."""
+    body = macro.body
+    if macro.nargs < 1 or "##" in body:
+        return frozenset(), frozenset()
+    key_spans = []
+    for m in _KEY_CALL_RE.finditer(body):
+        end = match_brace(body, m.end() - 1)
+        if end > 0:
+            key_spans.append((m.end(), end))
+    plain, in_key = set(), set()
+    for m in PARAM_RE.finditer(body):
+        if m.start() and body[m.start() - 1] == "\\" and not _escaped_backslash(body, m.start() - 1):
+            continue  # \#1: the character #, then 1
+        n = int(m.group(1))
+        (in_key if any(a <= m.start() < b for a, b in key_spans) else plain).add(n)
+    every = set(range(1, macro.nargs + 1))
+    return frozenset(every - plain - in_key), frozenset(in_key - plain)
+
+
+def redefined_names(text: str) -> set[str]:
+    r"""Macro names the text defines more than once, or redefines (\renewcommand, \let, \gdef..): which
+    body a call site sees depends on where it stands, so no body is trusted for them."""
+    seen: Counter = Counter()
+    out: set[str] = set()
+    for m in _REDEF_RE.finditer(text or ""):
+        name = next(g for g in m.groups() if g)
+        seen[name] += 1
+        if "renewcommand" in m.group(0) or m.group(0).startswith("\\let") or re.match(r"\\[gex]def", m.group(0)):
+            out.add(name)
+    return out | {n for n, c in seen.items() if c > 1}
+
+
+def drop_unprinted_args(body: str, macros: dict, drops: list | None = None, *, keys: bool = True,
+                        defs_text: str = "") -> str:
+    r"""A user macro that does not print some of its arguments hides them: with
+    \newcommand{\topicx}[3]{\section{#2}\label{#3}}, \topicx{adv}{Adversarial nets}{sec:advnets} prints
+    only "Adversarial nets"; #1 is never used and #3 is a \label key. Those arguments are not source
+    words, formulas or citations (as normalize's expansion drops them). Each is replaced by {} at the
+    call site (the call itself stays, so its other arguments read as before) and recorded in `drops`.
+
+    keys=False drops only the parameters the body never mentions; keys=True also those that are only a
+    \label / \ref key. Conservative on purpose: a macro redefined anywhere in defs_text, a call whose
+    arguments are not all braced, an optional first argument, a body with ##, and any parameter that is
+    used in any other way (a test, another macro, \cite) leave the call as written."""
+    skip = redefined_names(defs_text) if defs_text else set()
+    todo: dict[str, tuple[Macro, frozenset[int]]] = {}
+    for name, mac in macros.items():
+        if name in skip or mac.nargs < 1:
+            continue
+        unused, key_only = unprinted_params(mac)
+        gone = unused | key_only if keys else unused
+        if gone and mac.body.strip() not in GOBBLE_BODIES:  # those are drop_gobbled's, call and all
+            todo[name] = (mac, gone)
+    if not todo:
+        return body
+    call = re.compile(r"\\(" + "|".join(re.escape(n) for n in sorted(todo, key=len, reverse=True)) + r")(?![A-Za-z@])")
+    out, last = [], 0
+    for m in call.finditer(body):
+        if m.start() < last:
+            continue
+        if m.start() and body[m.start() - 1] == "\\" and not _escaped_backslash(body, m.start() - 1):
+            continue  # \\name: a line break, then letters
+        mac, gone = todo[m.group(1)]
+        i, spans, ok = m.end(), [], True
+        first = 1
+        if mac.default is not None:  # an optional first argument: present only when written in [..]
+            opt, i2 = read_arg(body, i, optional=True)
+            if opt is not None:
+                spans.append((1, skip_ws(body, i), i2, opt))
+                i = i2
+            first = 2
+        for n in range(first, mac.nargs + 1):
+            j = skip_ws(body, i)
+            if j >= len(body) or body[j] != "{":  # a macro called without braces: not read
+                ok = False
+                break
+            arg, i2 = read_arg(body, i)
+            if arg is None:
+                ok = False
+                break
+            spans.append((n, j, i2, arg))
+            i = i2
+        if not ok:
+            continue
+        cut = [(n, a, b, arg) for n, a, b, arg in spans if n in gone and arg.strip()]
+        if not cut:
+            continue
+        pieces = []
+        for n, a, b, arg in cut:
+            pieces.append((a, b, "[]" if body[a] == "[" else "{}"))
+            if drops is not None:
+                drops.append({"what": "unprinted-arg", "text": tex_text(arg),
+                              "reason": f"argument {n} of \\{m.group(1)}: its definition never prints it "
+                                        "(not used, or only a \\label / \\ref key)",
+                              "excuse": False})  # the inventory no longer counts it: nothing to excuse
+        for a, b, rep in pieces:
+            out.append(body[last:a])
+            out.append(rep)
+            last = b
+    return "".join(out) + body[last:]
+
+
 # etoolbox / ifthen / xifthen tests take their branches as arguments and have no \fi:
 # counting them as \if would leave an \iffalse block unbalanced (kept in the text)
 ARG_CONDITIONALS = (

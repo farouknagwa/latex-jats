@@ -22,7 +22,7 @@ from src.common import rel, PROJECT_ROOT, need, stage_dir, write_json  # noqa: E
 from src.latexfix import algorithms, includesvg, mhchem  # noqa: E402
 from src.stymacros import apply_sty_macros, sty_macros as load_sty_macros  # noqa: E402
 from src.texutil import (  # noqa: E402
-    CITE_COMMANDS, HEADING_COMMANDS, collect_macros, drop_dead_code, drop_gobbled, expand_delim_macros, find_env, norm_tex, read_arg, scan_math,
+    CITE_COMMANDS, HEADING_COMMANDS, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, expand_delim_macros, find_env, norm_tex, read_arg, scan_math,
     split_document, tex_words, render_logos,
 )
 
@@ -289,6 +289,18 @@ def register_facts(paper_id: str) -> None:
     counters.register_for_paper(paper_id, digest if isinstance(digest, dict) else None)
 
 
+def paper_macros(paper_id: str, flat: str) -> tuple[dict, dict]:
+    """(macros of the loaded local .sty files, the paper's own macros): a name the paper defines itself is not
+    taken from a .sty. Every stage that reads a macro call as the paper's reader would (the words, the order
+    check) takes its table from here."""
+    tex_macros = collect_macros(flat)[0]
+    files_dir = stage_dir(paper_id, "sources", create=False) / "files"
+    sty_acc, _ = load_sty_macros(flat, files_dir if files_dir.is_dir() else None)
+    for name in tex_macros:
+        sty_acc.pop(name, None)
+    return sty_acc, tex_macros
+
+
 def build(paper_id: str) -> dict:
     register_facts(paper_id)
     flat = need(stage_dir(paper_id, "sources", create=False) / "main_flat.tex", "sources").read_text(encoding="utf-8")
@@ -299,13 +311,11 @@ def build(paper_id: str) -> dict:
         body = body[:start] + body[end:]
     # \be ... \ee, \blocka{..}: as normalize expands them; not in the references (\etalchar{+} -> $^{+}$),
     # which normalize hands to the references stage unexpanded
-    tex_macros = collect_macros(flat)[0]
-    files_dir = stage_dir(paper_id, "sources", create=False) / "files"
-    sty_acc, _ = load_sty_macros(flat, files_dir if files_dir.is_dir() else None)
-    for name in tex_macros:
-        sty_acc.pop(name, None)
+    sty_acc, tex_macros = paper_macros(paper_id, flat)
     gobble = {**sty_acc, **tex_macros}
     body = drop_gobbled(drop_dead_code(body), gobble)
+    # \newcommand{\topicx}[3]{\section{#2}\label{#3}}: #1 is never printed; normalize's expansion drops it
+    body = drop_unprinted_args(body, gobble, keys=False, defs_text=flat)
     bib = find_env(body, "thebibliography")
     cut, bib_end = (bib[0], bib[3]) if bib else (len(body), len(body))
     delim = gobble
@@ -343,6 +353,9 @@ def build(paper_id: str) -> dict:
     # definitions were dropped) decide what the entries print: expanded as references.py does
     body = expand_bbl(body, bbl_macros)
     body_words = drop_short_captions(BBL_SETUP.sub(r"\1", body))
+    # a macro that only uses an argument as a \label / \ref key (#3 above) does not print it either; the
+    # \label list and the formulas keep reading the call as written
+    body_words = drop_unprinted_args(body_words, gobble, keys=True, defs_text=flat)
     words = tex_words(render_logos(mhchem(body_words)))  # \ce{H2O} is printed H<sub>2</sub>O, as normalize writes it
     # \\tag{ProbeA} / \\eqno sit inside math, so tex_words on the body never sees them; they print
     # as the formula <label> and must be in the source bag (CHK-01).

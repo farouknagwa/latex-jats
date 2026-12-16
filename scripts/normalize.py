@@ -41,7 +41,7 @@ from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa:
 from src.latexfix import after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
 from src.texutil import (  # noqa: E402
-    CITE_COMMANDS, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, expand_delim_macros, expand_macros, find_env,
+    CITE_COMMANDS, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, expand_delim_macros, expand_macros, find_env,
     mask_verbatim, read_arg, scan_math, skip_ws, split_document, strip_comments, substitute_args, tex_text,
 )
 
@@ -925,6 +925,9 @@ def main() -> int:
     text = box_options(item_labels(close_stray_groups(footnote_text(page_layout(table_notes(split_table_floats(starred_tables(nested_tabulars(unwrap_boxes(stacked_cells(subequations(column_types(text, defs_from=flat))))))))))), digest_lists))  # x{42} -> >{\centering}p{42pt}; FIX-06 table_notes
     # body_start precedes every edit, so slicing after editing is safe
     text = drop_gobbled(drop_dead_code(text, drops), macros, drops)  # \eat{...}: its argument is not printed
+    # \topicx{adv}{Title}{sec:x} with \newcommand{\topicx}[3]{\section{#2}\label{#3}}: expansion below prints only
+    # #2 and keeps the \label key. Record what is never printed (the text stays as written: #3 is a live label)
+    drop_unprinted_args(text, macros, drops, keys=True, defs_text=flat)
 
     tokens = Tokens()
     nw = re.search(r"\\(?:numberwithin|counterwithin)\*?\s*\{equation\}\s*\{(sub)?(?:section|chapter)\}", flat)
