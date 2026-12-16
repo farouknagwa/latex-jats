@@ -44,6 +44,9 @@ PAPERS = {
     # simauth and simgraph (counted from their XML 2026-12-16); simgraph: 200 + the end code's $\square$, 9 + the probe figure
     "1406.2661v1_simauth": {"math": 200, "fig": 9, "table": 2},
     "1406.2661v1_simgraph": {"math": 201, "fig": 10, "table": 2},
+    # simfloat (two supplementary figures, one with a one-word caption) and simbook (report class, chapters)
+    "1406.2661v1_simfloat": {"math": 200, "fig": 11, "table": 2},
+    "1406.2661v1_simbook": {"math": 3, "fig": 3, "table": 1},
 }
 KEPT = ["{pid}.xml", "13_fidelity/fidelity.json", "14_pmc_style/pmc_style.json"]
 
