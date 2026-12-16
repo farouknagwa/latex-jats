@@ -27,6 +27,7 @@ Checks:
     front_dupes custom-meta is in the front-matter source and not a duplicate of a held field
     xref_form  disp-formula xref parentheses vs the PDF (confirmed mismatches only)
     pdf_outline heading levels vs the PDF's outline (informational, never fails)
+    pdf_words   stretches of PDF words missing from the XML (advisory, never fails)
     raw         no unconverted LaTeX left
     schema      valid against JATS 1.4 DTD and XSD
 
@@ -59,7 +60,7 @@ from src.bibtex import ARXIV_IN_TEXT  # noqa: E402
 from src.texutil import collect_macros, norm_tex, scan_math, split_document, unwrap_tex, words  # noqa: E402
 from src.config import SCHEMA, thinking_for  # noqa: E402
 from src import pdf_labels  # noqa: E402
-from src import pdf_outline  # noqa: E402
+from src import pdf_outline, pdf_words  # noqa: E402
 from src import integrity as integrity_mod  # noqa: E402
 import links as links_mod  # noqa: E402
 from src.integrity import ExcuseReason  # noqa: E402
@@ -1657,6 +1658,11 @@ def main() -> int:
     # ---- heading levels vs the PDF outline: informational, never fails a paper (src/pdf_outline.py)
     oc = pdf_outline.compare(structure_json.get("headings", []), pdf_outline.read_outline(pdf) if pdf.exists() else None)
     results.append(check("pdf_outline", True, oc["detail"], {"level": "info", **{k: v for k, v in oc.items() if k != "detail"}}))
+
+    # ---- PDF words missing from the XML: advisory, never fails (src/pdf_words.py; REVIEW_2026-12-14 F1)
+    wc = pdf_words.compare(root, pdf)
+    results.append(check("pdf_words", True, wc["detail"],
+                         {"level": "warn" if wc["clusters"] else "info", "missing": wc["missing"], "clusters": wc["clusters"][:20]}))
 
     # ---- pdf_heading_recall (model: page images). BudgetStop before ModelBlocked.
     from src import heading_pages, llm  # noqa: PLC0415
