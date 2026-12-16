@@ -176,12 +176,42 @@ def v_simfront(t: str) -> str:
     return t
 
 
+def v_simauth(t: str) -> str:
+    """R15: \\citeauthor* in numeric mode prints the cited authors' names inside the citation."""
+    t = rep(t, "\\section{Related work}\n",
+            "\\section{Related work}\n"
+            "Probe author cite: \\citeauthor*{Hinton06} showed that deep belief nets train greedily "
+            "\\citep{Hinton06}, and \\citeauthor{Bengio-2009-book} wrote the book.\n\n")
+    return t
+
+
+def v_simgraph(t: str) -> str:
+    """Roles stored but not read yet: a custom graphics command, proof environment and thanks block."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: role probes ----\n"
+            "\\newcommand{\\myfig}[2]{\\includegraphics[width=#1\\linewidth]{#2}}\n"
+            "\\newenvironment{proofsketch}{\\par\\noindent\\emph{Proof sketch.}\\ }{\\hfill$\\square$\\par}\n"
+            "\\newenvironment{thanksblock}{\\par\\noindent\\textbf{Thanks.}\\ }{\\par}\n"
+            "% --------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "\\subsection{Role probes}\n"
+            "\\begin{figure}[h]\n\\centering\n\\myfig{.4}{trans.png}\n"
+            "\\caption{Probe figure drawn through a custom graphics command.}\\label{fig:sim-myfig}\n\\end{figure}\n"
+            "\\begin{proofsketch}\nBy construction both players reach the same optimum.\n\\end{proofsketch}\n\n"
+            "\\begin{thanksblock}\nWe thank the probe reviewers for their careful reading.\n\\end{thanksblock}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
 VARIANTS = {
     "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
     "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
     "2610.35187v1_simrefs": ("2610.35187v1", "draft.tex", v_simrefs_tex, {}),
     "1406.2661v1_simcites": ("1406.2661v1", "adversarial.tex", v_simcites, {}),
     "1406.2661v1_simfront": ("1406.2661v1", "adversarial.tex", v_simfront, {"simfront2.sty": SIMFRONT2_STY}),
+    "1406.2661v1_simauth": ("1406.2661v1", "adversarial.tex", v_simauth, {}),
+    "1406.2661v1_simgraph": ("1406.2661v1", "adversarial.tex", v_simgraph, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 

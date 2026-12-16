@@ -99,6 +99,14 @@ def resolution(pid: str, chain: dict, chains: list[dict]) -> dict | None:
              and c["payload"] == chain["payload"] and c["attempts"][0]["at"] > chain["attempts"][-1]["at"]]
     if later:
         return {"call": chain["label"], "how": "same request later succeeded", "by": later[-1]["first"]}
+    if chain["step"] == "references" and chain["item"].startswith("refs_") and not chain["item"].endswith("_fix"):
+        # a chunk reply with a few bad entries is not asked again as a whole: the stage re-asks just those entries
+        # (`refs_NN_fix`, subset_retry) and merges them; the chunk's own failed call is resolved by that later success
+        fix = [c for c in chains if c["ok"] and c["step"] == "references" and c["item"] == chain["item"] + "_fix"
+               and c["attempts"][0]["at"] > chain["attempts"][-1]["at"]]
+        if fix and (paper_dir(pid) / STAGE_DIRS["references"] / "references.json").exists():
+            return {"call": chain["label"], "how": "failed entries re-asked in a later successful subset call",
+                    "by": fix[-1]["first"]}
     if chain["step"] == "facts":
         return facts_superseded(pid, chain)
     if chain["step"] == "counters":
