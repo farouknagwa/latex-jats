@@ -429,6 +429,14 @@ def decide(pid: str, stopped: str | None = None) -> dict:
         from src import digest_forms  # noqa: PLC0415
         notes = digest_forms.unresolved_notes(digest)
 
+    # PDF words the XML lacks (advisory check, src/pdf_words.py): shown so a person looks, never a reason
+    for c in (fid.get("checks", []) if isinstance(fid, dict) else []):
+        clusters = (c.get("data") or {}).get("clusters") if c.get("check") == "pdf_words" else None
+        if clusters:
+            notes.append(f"pdf_words: {len(clusters)} stretch(es) of printed words not found in the XML "
+                         f"(PDF pages {', '.join(str(x['page']) for x in clusters[:8])}; e.g. "
+                         f"\"{' '.join(clusters[0]['words'][:8])}\"); math, figure text and accents also show here")
+
     result = {
         "paper_id": pid,
         "status": status,

@@ -74,7 +74,7 @@ def row(pid: str, prices: dict) -> dict:
                           led["historical_source"] if not led["new_calls_usd"] else f"ledger, incl. {led['historical_source']}")
     except Exception:  # noqa: BLE001
         pass
-    return {"id": pid, "status": status, "reasons": st.get("reasons", []),
+    return {"id": pid, "status": status, "reasons": st.get("reasons", []), "notes": st.get("notes", []),
             "valid": val.get("valid"), "pmc": pmc,
             "fidelity_failed": [c.get("check") for c in checks if not c.get("ok", True)],
             "math": n_math, "mathml": n_mml, "figs": xml.count("<fig ") + xml.count("<fig>"),
@@ -106,7 +106,8 @@ def write_overview() -> Path:
         body.append(
             f"<tr{' class=bad' if bad else ''}><td><b>{name}</b></td>"
             f"<td style='color:{color.get(r['status'], '#555')}'><b>{e(r['status'])}</b>"
-            + (f"<div class=r>{'<br>'.join(e(x) for x in r['reasons'][:6])}</div>" if r["reasons"] else "") + "</td>"
+            + (f"<div class=r>{'<br>'.join(e(x) for x in r['reasons'][:6])}</div>" if r["reasons"] else "")
+            + (f"<div class=r><i>note:</i> {'<br><i>note:</i> '.join(e(x) for x in r['notes'][:4])}</div>" if r["notes"] else "") + "</td>"
             f"<td>{'✔' if r['valid'] else ('✘' if r['valid'] is False else '—')}</td>"
             f"<td>{pmc.get('errors', '—')} / {pmc.get('accepted', '—')} / {pmc.get('warnings', '—')}</td>"
             f"<td>{e(', '.join(r['fidelity_failed'])) or '—'}</td>"
