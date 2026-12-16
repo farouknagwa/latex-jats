@@ -36,6 +36,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from src.common import rel, PROJECT_ROOT, need, read_json, stage_dir, write_json, write_text  # noqa: E402
 from src.citestyle import CiteStyle, detect as detect_cite_style, render_group, token_form_for  # noqa: E402
 from src.frontclean import printed_date_from_pdf, replace_today, strip_wrapping_font  # noqa: E402
+from src import digest_forms  # noqa: E402
 from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa: E402
 from src.latexfix import after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
@@ -600,11 +601,19 @@ def front_floats(front: str) -> str:
     return "\n\n".join(out) + ("\n\n" if out else "")
 
 
-VERBATIM_RE = re.compile(
-    r"\\begin\s*\{(verbatim\*?|lstlisting|minted|Verbatim|comment)\}.*?\\end\s*\{\1\}"
-    r"|\\verb\*?([^A-Za-z\s]).*?\2|\\lstinline\s*\{[^}]*\}",
-    re.S,
-)
+def verbatim_re():
+    """Code spans (verbatim, lstlisting, minted, comment, \\verb, \\lstinline) plus the document's own
+    code environments from the digest (texutil registry, set at the start of main)."""
+    from src.texutil import extra_verbatim_envs
+    names = "verbatim\\*?|lstlisting|minted|Verbatim|comment" + "".join("|" + re.escape(n) for n in extra_verbatim_envs())
+    return re.compile(
+        r"\\begin\s*\{(" + names + r")\}.*?\\end\s*\{\1\}"
+        r"|\\verb\*?([^A-Za-z\s]).*?\2|\\lstinline\s*\{[^}]*\}",
+        re.S,
+    )
+
+
+VERBATIM_RE = verbatim_re()  # the defaults, as before
 
 
 def leftover_macro_problems(mac: dict, texts: list[str], token_items: dict) -> list[str]:
@@ -625,7 +634,8 @@ def leftover_macro_problems(mac: dict, texts: list[str], token_items: dict) -> l
     watch = admitted | claimed_unused
     if not watch:
         return []
-    parts = [VERBATIM_RE.sub(" ", t or "") for t in texts]
+    vre = verbatim_re()
+    parts = [vre.sub(" ", t or "") for t in texts]
     for item in (token_items or {}).values():
         for key, val in item.items():
             if key != "source" and isinstance(val, str):
@@ -677,6 +687,7 @@ def main() -> int:
         macros.setdefault(name, sty_mac)
     # 03_latex_digest: drop definition-making macros, add the model's standard rewrites
     mac = read_json(need(stage_dir(pid, "latex_digest", create=False) / "latex_digest.json", "latex_digest"))
+    digest_forms.register_for_paper(pid)  # texutil: the document's own code environments are verbatim
     for name in mac.get("complex_macros", []):
         macros.pop(name, None)
     for m in mac.get("model_macros", []):
@@ -759,7 +770,8 @@ def main() -> int:
     # table/box fixes below, or its adjustbox/parbox wrappers reach pandoc and the caption is lost
     text = expand_float_macros(text, macros)
     text = mhchem(algorithms(includesvg(text)))  # pseudocode -> numbered list; \ce{} -> text
-    text = box_options(item_labels(close_stray_groups(footnote_text(page_layout(table_notes(split_table_floats(starred_tables(nested_tabulars(unwrap_boxes(stacked_cells(subequations(column_types(text, defs_from=flat)))))))))))))  # x{42} -> >{\centering}p{42pt}; FIX-06 table_notes
+    digest_lists = digest_forms.list_envs(mac)  # enumitem \newlist environments behave as their base list
+    text = box_options(item_labels(close_stray_groups(footnote_text(page_layout(table_notes(split_table_floats(starred_tables(nested_tabulars(unwrap_boxes(stacked_cells(subequations(column_types(text, defs_from=flat))))))))))), digest_lists))  # x{42} -> >{\centering}p{42pt}; FIX-06 table_notes
     # body_start precedes every edit, so slicing after editing is safe
     text = drop_gobbled(drop_dead_code(text, drops), macros, drops)  # \eat{...}: its argument is not printed
 

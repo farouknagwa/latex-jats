@@ -53,6 +53,7 @@ from lxml import etree  # noqa: E402
 import front as front_mod  # noqa: E402
 import inventory  # noqa: E402
 from src.common import DEFAULT_MODEL, THINKING_LEVELS, final_xml_sha256, INPUT_DIR, need, paper_dir, read_json, rel, stage_dir, write_json, write_text  # noqa: E402
+from src import digest_forms  # noqa: E402
 from src.jats_walk import fold_dotless, label_kinds  # noqa: E402
 from src.bibtex import ARXIV_IN_TEXT  # noqa: E402
 from src.texutil import collect_macros, norm_tex, scan_math, split_document, unwrap_tex, words  # noqa: E402
@@ -1256,6 +1257,7 @@ def main() -> int:
     parser.add_argument("--xml")
     parser.add_argument("--unsure-pages-only", action="store_true")
     args = parser.parse_args()
+    digest_forms.register_for_paper(args.paper_id)  # texutil: the document's own code environments are verbatim
     if args.no_model:
         os.environ["LATEX_JATS_NO_MODEL"] = "1"
     pid = args.paper_id

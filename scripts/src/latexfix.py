@@ -975,11 +975,25 @@ LIST_ENV_RE = re.compile(r"\\(begin|end)\s*\{([A-Za-z]+\*?)\}|\\item(?![A-Za-z])
 LIST_ENVS = {"itemize", "enumerate", "compactitem", "compactenum", "inparaenum", "asparaenum", "description"}
 
 
-def item_labels(text: str) -> str:
+def custom_list_envs(text: str, custom: dict[str, str]) -> str:
+    """\\begin{steps}..\\end{steps} for an enumitem \\newlist{steps}{enumerate}{1} (the digest's
+    other_definitions, src/digest_forms.list_envs: {name: base}): renamed to the base list, so pandoc
+    reads a real list and item_labels treats its \\item[..] like any enumerate. The inline bases
+    (enumerate*) become the plain list."""
+    custom = {n: b.rstrip("*") for n, b in (custom or {}).items() if n and n not in LIST_ENVS}
+    if not custom:
+        return text
+    pat = re.compile(r"(\\(?:begin|end)\s*\{)(" + "|".join(re.escape(n) for n in sorted(custom, key=len, reverse=True)) + r")\}")
+    return pat.sub(lambda m: m.group(1) + custom[m.group(2)] + "}", text)
+
+
+def item_labels(text: str, custom_lists: dict[str, str] | None = None) -> str:
     """\\item[ii)] in itemize/enumerate: pandoc drops the optional label (the words are lost), so it is
     written as \\jatsitemlabel{ii)}, which the walker turns into the item's <label>. Description
-    lists keep \\item[term] (pandoc reads that as the term)."""
+    lists keep \\item[term] (pandoc reads that as the term). custom_lists: enumitem \\newlist
+    environments of this document ({name: base}); they behave as their base list (custom_list_envs)."""
     from src.texutil import read_arg
+    text = custom_list_envs(text, custom_lists or {})
     out, pos, stack = [], 0, []
     for m in LIST_ENV_RE.finditer(text):
         if m.start() < pos:

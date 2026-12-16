@@ -41,6 +41,7 @@ from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
+from src import digest_forms  # noqa: E402
 from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan, subfloat_style  # noqa: E402
@@ -716,6 +717,7 @@ def main() -> int:
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--thinking-level", default=DEFAULT_THINKING, choices=THINKING_LEVELS)
     args = parser.parse_args()
+    digest_forms.register_for_paper(args.paper_id)  # texutil: the document's own code environments are verbatim
     if args.approve_paid_regate:
         print("  note: --approve-paid-regate is no longer needed (the paid re-ask is open by default; "
               "close it with body_raw_regate_paid=false in config.json, or use --no-model)")

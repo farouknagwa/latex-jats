@@ -316,3 +316,25 @@ def macro_meanings(digest: dict) -> dict[str, str]:
         if name and meaning and _valid_name(name) and isinstance(source, str) and name in source:
             out[name] = re.sub(r"\s+", " ", meaning)[:200]
     return out
+
+
+# ---------------------------------------------------------------------------
+# Per-process registry for stage scripts
+# ---------------------------------------------------------------------------
+
+def register_for_paper(paper_id: str) -> dict | None:
+    """Stage entry point: read 03_latex_digest/latex_digest.json when it exists and tell texutil which
+    extra environments are verbatim for this process (lstnewenvironment, \\newminted, ...). Returns the
+    digest (None when there is none: the defaults stay). Call once at the start of a stage's main().
+    Pipeline stages are separate processes, so the registry never leaks from one paper to the next."""
+    from src.common import read_json, stage_dir
+    from src.texutil import register_digest_verbatim
+    path = stage_dir(paper_id, "latex_digest", create=False) / "latex_digest.json"
+    digest = None
+    if path.exists():
+        try:
+            digest = read_json(path)
+        except (OSError, ValueError):
+            digest = None
+    register_digest_verbatim(digest if isinstance(digest, dict) else None)
+    return digest if isinstance(digest, dict) else None

@@ -40,6 +40,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json  # noqa: E402
+from src import digest_forms  # noqa: E402
 from src.headings import find_headings as finder_headings  # noqa: E402
 from src.texutil import (  # noqa: E402
     HEADING_COMMANDS, match_brace, read_arg, scan_math, skip_ws, split_document,
@@ -581,8 +582,7 @@ def main() -> int:
 
     out = stage_dir(args.paper_id, "structure") / "structure.json"
     flat = need(stage_dir(args.paper_id, "sources", create=False) / "main_flat.tex", "sources").read_text(encoding="utf-8")
-    digest_path = stage_dir(args.paper_id, "latex_digest", create=False) / "latex_digest.json"
-    digest = read_json(digest_path) if digest_path.exists() else None
+    digest = digest_forms.register_for_paper(args.paper_id)  # also: the document's code environments are verbatim
     preamble, body, _ = split_document(flat)
     found = find_headings(body, digest, flat=flat)
     unlocated = []
