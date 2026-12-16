@@ -2362,6 +2362,36 @@ def _unit_caption_words(body: str) -> tuple[list[str], list[str]]:
     return words, labs
 
 
+def _unit_caption_segments(body: str) -> list[tuple[str, list[str]]]:
+    r"""The caption texts of one float unit, one entry per caption, in source order: ("outer", words) for
+    the float's own \caption, ("panel", words) for a panel's caption (a \caption inside a subfigure /
+    subtable environment, \subcaption, \subcaptionbox, \subfloat). A caption with no words is left out."""
+    from src.texutil import read_arg, tex_text as _tt
+
+    panel_envs = [(m.start(), _find_env_end(body, m.group(1), m.start()))
+                  for m in re.finditer(r"\\begin\s*\{(subfigure|subtable)\*?\}", body)]
+    found: list[tuple[int, str, str]] = []
+    for cm in re.finditer(r"\\caption\s*(?:\[[^\]]*\])?\s*\{", body):
+        arg, _ = read_arg(body, cm.end() - 1)
+        kind = "panel" if any(a <= cm.start() < b for a, b in panel_envs) else "outer"
+        found.append((cm.start(), kind, arg or ""))
+    for cm in re.finditer(r"\\(?:subcaption(?:box)?|subfloat)\*?(?![A-Za-z])", body):
+        name = cm.group(0).lstrip("\\").rstrip("*")
+        opt, j = read_arg(body, cm.end(), optional=True)
+        if name.startswith("subfloat"):
+            arg = opt or ""
+        else:
+            arg, _ = read_arg(body, j)
+            arg = arg or ""
+        found.append((cm.start(), "panel", arg))
+    out = []
+    for _, kind, arg in sorted(found):
+        words = word_list(_tt(_strip_inline_math_tex(arg))) if arg else []
+        if words:
+            out.append((kind, words))
+    return out
+
+
 def _source_float_units(flat_tex: str) -> list[dict]:
     """Source float caption units (wrapfigure/sideways included; multi-caption split)."""
     from src.texutil import drop_dead_code
@@ -2378,7 +2408,8 @@ def _source_float_units(flat_tex: str) -> list[dict]:
         body = text[m.end() : e]
         for u in _split_multi_caption_float(body):
             caps, labs = _unit_caption_words(u)
-            out.append({"kind": env, "cap_words": caps, "labels": labs, "body": u})
+            out.append({"kind": env, "cap_words": caps, "labels": labs, "body": u,
+                        "cap_segments": _unit_caption_segments(u)})
         i = e
     return out
 
@@ -2401,19 +2432,45 @@ def _xml_float_units(root) -> list[dict]:
             if "algo" not in ct and ct not in ("", "algorithm"):
                 continue
         caps: list[str] = []
+        segs: list[tuple[str, list[str]]] = []
         if tag == "statement":
             title = el.find("{*}title")
             if title is not None:
                 caps.extend(_prose_words_xml(title))
         for cap in el.xpath("./*[local-name()='caption']"):
-            caps.extend(_prose_words_xml(cap))
+            w = _prose_words_xml(cap)
+            caps.extend(w)
+            if w:
+                segs.append(("outer", w))
         if tag == "fig-group":
             for child in el.xpath(
                 "./*[local-name()='fig']/*[local-name()='caption']"
             ):
-                caps.extend(_prose_words_xml(child))
-        out.append({"id": el.get("id") or "", "cap_words": caps, "tag": tag, "el": el})
+                w = _prose_words_xml(child)
+                caps.extend(w)
+                if w:
+                    segs.append(("panel", w))
+        out.append({"id": el.get("id") or "", "cap_words": caps, "tag": tag, "el": el,
+                    "cap_segments": segs})
     return out
+
+
+def _caption_order_deletions(s: dict, x: dict) -> int:
+    r"""Source caption words the XML float holds in a different order (the bag is already equal).
+
+    A fig-group (JATS has no other shape for a figure with captioned panels) prints its own caption first
+    and the panels' <fig> captions after it, wherever the source put the outer \caption, so for such a
+    float each caption is compared as its own sequence: the outer caption against the outer caption, the
+    panel captions against the panel captions in order, panel by panel. A word out of order inside a
+    caption, a word moved from one caption to another, or two panels' captions swapped all still count.
+    Every other float, and a fig-group whose captions do not line up one to one, is one sequence."""
+    sseg, xseg = s.get("cap_segments") or [], x.get("cap_segments") or []
+    if x.get("tag") == "fig-group" and sseg and xseg:
+        pick = lambda segs, kind: [w for k, w in segs if k == kind]  # noqa: E731
+        so, xo, sp, xp = pick(sseg, "outer"), pick(xseg, "outer"), pick(sseg, "panel"), pick(xseg, "panel")
+        if sp and xp and len(so) == len(xo) and len(sp) == len(xp):
+            return sum(_seq_source_deletions(a, b) for a, b in list(zip(so, xo)) + list(zip(sp, xp)))
+    return _seq_source_deletions(s["cap_words"], x["cap_words"])
 
 
 def _label_match_float(lab: str, xid: str) -> bool:
@@ -2983,7 +3040,7 @@ def check_xref_targets(root, flat_tex: str, refs: list[dict] | None, labels: dic
 def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = None,
                               heading_commands: list | None = None,
                               xref_ids: dict | None = None, info: dict | None = None,
-                              ) -> tuple[int, int]:
+                              user_macros: dict | None = None) -> tuple[int, int]:
     """CHK-02 main + ack prose streams.
 
     Returns (main_order_deletions, ack_order_deletions). Acknowledgements are cut
@@ -2991,7 +3048,7 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
     are compared as their own segment. Source-only ack (no XML <ack>) is not gated
     here — content may land in funding-statement or a body section.
     """
-    from src.texutil import drop_dead_code, tex_text as _tt, read_arg, split_document
+    from src.texutil import collect_macros, drop_dead_code, drop_unprinted_args, tex_text as _tt, read_arg, split_document
 
     if root is None:
         return 0, 0
@@ -3001,6 +3058,10 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
         text = body or text
     except Exception:
         pass
+    # \topicx{adv}{Title}{sec:x} with \newcommand{\topicx}[3]{\section{#2}\label{#3}} prints only the title:
+    # an argument the macro never prints is not in the XML, so it is not in the source stream either
+    text = drop_unprinted_args(text, user_macros if user_macros is not None else collect_macros(flat_tex or "")[0],
+                               keys=True, defs_text=flat_tex or "")
     text = re.sub(
         r"\\begin\{thebibliography\}.*?\\end\{thebibliography\}",
         " ", text, flags=re.S,
@@ -3203,7 +3264,7 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
 def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool = False,
                 as_error: bool = True, labels: dict | None = None,
                 structure: dict | None = None, heading_commands: list | None = None,
-                refs: list[dict] | None = None) -> dict:
+                refs: list[dict] | None = None, user_macros: dict | None = None) -> dict:
     """CHK-02 (CP4): full order — main prose + formula labels + float captions + ack.
 
     Cross-float SequenceMatcher order is NOT gated (floats relocate to first-ref).
@@ -3219,7 +3280,7 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
     try:
         d_prose, d_ack = _body_main_order_deletions(
             flat_tex, root, structure=structure, heading_commands=heading_commands,
-            xref_ids=xref_ids, info=info)
+            xref_ids=xref_ids, info=info, user_macros=user_macros)
     except Exception as err:  # REVIEW 2.12: a check that could not run has not passed
         d_prose, d_ack = 0, 0
         crashed = f"main prose order not compared: {type(err).__name__}: {err}"
@@ -3342,7 +3403,7 @@ def check_order(root, flat_tex: str, macros: dict | None = None, *, shadow: bool
         bag_miss = Counter(s["cap_words"]) - Counter(x["cap_words"])
         n = sum(bag_miss.values())
         if n == 0:
-            n = _seq_source_deletions(s["cap_words"], x["cap_words"])
+            n = _caption_order_deletions(s, x)
         by_seg[f"float:caption{i}"] = n
         if n:
             d_float += n

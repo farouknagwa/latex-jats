@@ -899,6 +899,62 @@ def m_swap_fig_captions(root, rnd):
     return f"swapped captions of {a.get('id')} and {b.get('id')}"
 
 
+def _source_panel_caption(fig) -> bool:
+    """A panel caption that carries words of the source. The "(a)" / "(b)" a minipage figure gets is a marker
+    the converter wrote (the source has no such text); swapping those is the panel-label checks' business."""
+    from src.layout import canonical_panel, is_panel_marker  # noqa: PLC0415
+    cap = fig.find("{*}caption")
+    return cap is not None and bool(_text(cap)) and not is_panel_marker(canonical_panel(_text(cap)))
+
+
+def _captioned_groups(root):
+    """(fig-group, its caption, [panel <fig> with a caption of source words]) for each group that has both."""
+    out = []
+    for g in root.iter("{*}fig-group"):
+        figs = [f for f in g.findall("{*}fig") if _source_panel_caption(f)]
+        cap = g.find("{*}caption")
+        if figs and cap is not None:
+            out.append((g, cap, figs))
+    return out
+
+
+def m_swap_panel_captions(root, rnd):
+    """Two panels of one figure swap their captions: a set of caption segments would not see it."""
+    from src.integrity import word_list  # noqa: PLC0415
+    pairs = [(a, b) for _, _, figs in _captioned_groups(root) for i, a in enumerate(figs) for b in figs[i + 1:]
+             if word_list(_text(a.find("{*}caption"))) != word_list(_text(b.find("{*}caption")))]
+    if not pairs:
+        return False
+    a, b = rnd.choice(pairs)
+    ca, cb = a.find("{*}caption"), b.find("{*}caption")
+    a.replace(ca, copy.deepcopy(cb))
+    b.replace(cb, copy.deepcopy(ca))
+    return f"swapped the captions of panels {a.get('id')} and {b.get('id')}"
+
+
+def m_swap_outer_and_panel_caption(root, rnd):
+    """A figure's own caption and one panel's caption trade places (a word moved between caption segments)."""
+    from src.integrity import word_list  # noqa: PLC0415
+    cands = [(g, cap, f) for g, cap, figs in _captioned_groups(root) for f in figs
+             if word_list(_text(cap)) != word_list(_text(f.find("{*}caption")))]
+    if not cands:
+        return False
+    g, cap, f = rnd.choice(cands)
+    pc = f.find("{*}caption")
+    g.replace(cap, copy.deepcopy(pc))
+    f.replace(pc, copy.deepcopy(cap))
+    return f"swapped the outer caption of {g.get('id')} with the caption of panel {f.get('id')}"
+
+
+def m_drop_panel_caption(root, rnd):
+    cands = [f for _, _, figs in _captioned_groups(root) for f in figs if _text(f.find("{*}caption")).split()]
+    if not cands:
+        return False
+    f = rnd.choice(cands)
+    f.remove(f.find("{*}caption"))
+    return f"removed the caption of panel {f.get('id')}"
+
+
 def m_truncate_footnote(root, rnd):
     fns = [fn for fn in root.iter("{*}fn") if fn.findall("{*}p")]
     rnd.shuffle(fns)
@@ -970,6 +1026,9 @@ EXPECTED_CATCHER = {
     "text ext-link href changed": "urls",
     "graphic hrefs swapped": "graphics",
     "float captions swapped": "order / float_units (captions)",
+    "panel captions swapped": "order (caption segments)",
+    "outer and panel caption swapped": "order (caption segments)",
+    "panel caption removed": "words / order / float_units",
     "footnote truncated": "footnotes / words",
 }
 
@@ -1024,6 +1083,9 @@ MUTS = [
     ("graphic hrefs swapped", m_swap_graphics),
     ("float captions swapped", m_swap_fig_captions),
     ("footnote truncated", m_truncate_footnote),
+    ("panel captions swapped", m_swap_panel_captions),
+    ("outer and panel caption swapped", m_swap_outer_and_panel_caption),
+    ("panel caption removed", m_drop_panel_caption),
 ]
 # the review-2.10 kinds pick their target at random among the candidates: 2 seeds each
 SEEDS_FOR = {name: 2 for name, _ in MUTS[20:]}

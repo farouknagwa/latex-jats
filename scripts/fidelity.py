@@ -1327,6 +1327,8 @@ def main() -> int:
         excused_list.append({"stage": "front", "text": u["text"], "reason": u["reason"],
                              "class": getattr(cls, "value", str(cls))})
     for d in drops:
+        if d.get("excuse") is False:  # the inventory already leaves this out of the source words: excusing it
+            continue                  # as well could hide a real loss of the same word elsewhere
         excused += words(d["text"])
         excused_list.append({"stage": "normalize", "text": d["text"][:200], "reason": d["reason"]})
     from src.headings import find_headings as _finder_headings, short_title_excuses  # noqa: PLC0415
@@ -1366,9 +1368,11 @@ def main() -> int:
         _structure = None
     if not (isinstance(_structure, dict) and isinstance(_structure.get("headings"), list)):
         _structure = None
+    _sty_m, _tex_m = inventory.paper_macros(pid, flat_tex)
     results.append(integrity_mod.check_order(
         root, flat_tex, macros=_macros, shadow=_shadow, labels=_labels, as_error=True,
         structure=_structure or {}, heading_commands=heading_commands, refs=refs,
+        user_macros={**_sty_m, **_tex_m},
     ))
     results.append(integrity_mod.check_float_units(
         root, flat_tex, inv, shadow=_shadow, cells_as_error=True, labels=_labels,
