@@ -13,7 +13,13 @@ stage adds MathML for <alternatives>, trying in order:
 
 A formula no engine converts keeps tex-math alone — valid JATS, nothing lost.
 
+Formulas inside reference titles (`$\\alpha$-stable` in a .bib/.bbl title) are converted here too,
+with steps 1-2 only (the model is never asked for a bibliography formula): a TeX already
+converted as a body formula reuses that MathML, the rest go through pandoc / LaTeXML once per
+distinct TeX. `assemble` places them next to their tex-math.
+
 Output: 08_formulas/formulas.json  {token: {mathml, engine, tex_for_mathml?}}
+        08_formulas/ref_formulas.json  {tex: {mathml, engine}}  (reference-title formulas)
 """
 
 from __future__ import annotations
@@ -455,6 +461,38 @@ class RewriteReply(BaseModel):
     formulas: list[Rewrite]
 
 
+def convert_ref_math(refs: list[dict], body: dict[str, dict], tokens: dict) -> dict[str, dict]:
+    """{tex: {mathml, engine}} for the formulas in reference titles (src/refmath.ref_math_texts).
+
+    A TeX that is also an inline body formula with MathML reuses it (no second conversion); the
+    others go through pandoc in one run, then LaTeXML for what pandoc could not read. No model."""
+    from src.refmath import ref_math_texts  # noqa: PLC0415
+
+    texts = ref_math_texts(refs)
+    by_tex: dict[str, dict] = {}
+    for token, data in tokens.items():
+        done = body.get(token) or {}
+        if data.get("kind") == "INL" and done.get("mathml"):
+            by_tex.setdefault(data["tex"].strip(), done)
+    result: dict[str, dict] = {}
+    todo = []
+    for tex in texts:
+        if tex in by_tex:
+            result[tex] = {"mathml": by_tex[tex]["mathml"], "engine": by_tex[tex]["engine"]}
+        else:
+            todo.append((tex, tex, False))
+    for tex, mathml in pandoc_batch(todo).items():
+        result[tex] = {"mathml": mathml, "engine": "pandoc"}
+    for tex, _, _ in todo:
+        if tex not in result and (mathml := latexml_one(tex)):
+            result[tex] = {"mathml": mathml, "engine": "latexmlmath"}
+    for tex in texts:
+        result.setdefault(tex, {"mathml": None, "engine": None})
+        if result[tex]["mathml"]:
+            result[tex]["mathml"] = repair_xml(result[tex]["mathml"], tex)
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
@@ -575,6 +613,13 @@ def main() -> int:
         if result[token].get("mathml"):
             result[token]["mathml"] = repair_xml(result[token]["mathml"], tex)
     write_json(out_path, result)
+    refs_path = stage_dir(pid, "references", create=False) / "references.json"
+    if refs_path.exists():
+        ref_result = convert_ref_math(read_json(refs_path).get("refs") or [], result, tokens)
+        write_json(out_path.with_name("ref_formulas.json"), ref_result)
+        if ref_result:
+            got = sum(1 for v in ref_result.values() if v["mathml"])
+            print(f"  reference titles: {got}/{len(ref_result)} formulas with MathML")
     engines = {}
     for v in result.values():
         engines[v["engine"] or "tex-math only"] = engines.get(v["engine"] or "tex-math only", 0) + 1

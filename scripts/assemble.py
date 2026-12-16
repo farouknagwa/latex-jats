@@ -27,6 +27,7 @@ from src.bibtex import strip_tex_residue  # noqa: E402
 from src.jats_walk import attr, esc, resolve_refs  # noqa: E402
 from src.affparts import valid_parts  # noqa: E402
 from src.texutil import TEX_DOC_HEAD, TEX_DOC_TAIL, scan_math, tex_delims  # noqa: E402
+from src.refmath import REF_MATH_FIELDS, field_math_spans as _field_math_spans, formula_xml, ref_math_inners, ref_mathml_for  # noqa: E402
 from src.xmlpretty import indent  # noqa: E402
 from src.config import JOURNAL, SCHEMA  # noqa: E402
 from src.float_counters import footnote_label_plan  # noqa: E402
@@ -94,13 +95,6 @@ def front_text_xml(text: str, labels: dict | None = None, problems: list[str] | 
 
 
 
-def ref_math_inners(latex: str) -> list[str]:
-    """Inner TeX of each $...$ span in a bibliography entry's latex (source order)."""
-    if not latex or "$" not in latex:
-        return []
-    return [s.inner for s in scan_math(latex) if s.env == "$" and s.inner]
-
-
 def _math_inner_index(text: str, inner: str, pos: int) -> int:
     """Index of a TeX math inner as a whole token at/after pos, not a substring of a word.
 
@@ -120,17 +114,14 @@ def _math_inner_index(text: str, inner: str, pos: int) -> int:
         return i
 
 
-# A $...$ span of a reference is placed only inside a title field: a name or a year never holds
-# math, and a one-letter inner ("k") found inside a word ("Mackay") is not that formula (review 5.1).
-REF_MATH_FIELDS = {"article-title", "chapter-title", "source", "trans-title", "trans-source", "part-title"}
-
-
 def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: list[int],
-                       used: set[int] | None = None) -> str:
-    """Replace pending math inners (in source order, whole-word positions) with inline-formula/tex-math.
+                       used: set[int] | None = None, ref_mathml: dict | None = None) -> str:
+    """Replace pending math inners (in source order, whole-word positions) with inline-formula.
 
-    N-14: tex-math only (no MathML). counter is a one-element list mutated for unique ids; the
-    index of each inner placed is added to `used` (an inner not found here stays pending).
+    Each is tex-math, in <alternatives> with the MathML the formulas stage made for that TeX
+    (08_formulas/ref_formulas.json, `ref_mathml`); with none it stays tex-math alone (N-14).
+    counter is a one-element list mutated for unique ids; the index of each inner placed is added
+    to `used` (an inner not found here stays pending).
     """
     if not text or not inners:
         return esc(text)
@@ -147,12 +138,7 @@ def emit_with_ref_math(text: str, inners: list[str], id_prefix: str, counter: li
         out.append(esc(text[pos:i]))
         counter[0] += 1
         fid = f"{id_prefix}-rm{counter[0]}"
-        # CDATA keeps backslashes; formula_ids wraps as a minimal document
-        body = inner.replace("]]>", "]]]]><![CDATA[>")
-        out.append(
-            f'<inline-formula id="{fid}"><tex-math id="{fid}-tex">'
-            f"<![CDATA[{body}]]></tex-math></inline-formula>"
-        )
+        out.append(formula_xml(fid, inner, ref_mathml_for(ref_mathml, inner)))
         pos = i + len(inner)
     out.append(esc(text[pos:]))
     return "".join(out)
@@ -224,7 +210,8 @@ def _apply_source_hrefs(inner: str, latex: str, segs: list | None = None) -> str
     return (root.text or "") + "".join(etree.tostring(child, encoding="unicode") for child in root)
 
 
-def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: str = "]") -> str:
+def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: str = "]",
+                   ref_mathml: dict | None = None) -> str:
     segs = ref.get("segments") or [{"text": ref["text"], "field": "none", "person": 0}]
     segs = merge_given_names(segs)
     seen_ids: set[str] = set()
@@ -241,7 +228,7 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
     def emit_text(t: str, field: str = "none") -> str:
         if not math_inners or field not in REF_MATH_FIELDS:
             return esc(t)
-        return emit_with_ref_math(t, math_inners, rid, math_counter, math_used)
+        return emit_with_ref_math(t, math_inners, rid, math_counter, math_used, ref_mathml)
 
     def close_name():
         nonlocal name_open
@@ -324,16 +311,12 @@ def mixed_citation(ref: dict, ref_ids: dict, cite_open: str = "[", cite_close: s
     return f"<mixed-citation publication-type={attr(ptype)}{lang}>{inner}</mixed-citation>"
 
 
-def _field_math_spans(text: str) -> list:
-    return [m for m in scan_math(text or "") if m.env in ("$", "\\(") and m.inner.strip()] \
-        if ("$" in (text or "") or "\\(" in (text or "")) else []
-
-
-def emit_field_math(text: str, id_prefix: str, counter: list[int], source_spans: int | None = None) -> str:
+def emit_field_math(text: str, id_prefix: str, counter: list[int], source_spans: int | None = None,
+                    ref_mathml: dict | None = None) -> str:
     """A structured reference field whose text keeps TeX math (element_from: latex_to_text leaves
     `$\\sin^2\\theta_W$` as written): each $...$ / \\(...\\) span becomes inline-formula/tex-math,
-    the rest is escaped text (review 2026-12-14 R13: raw TeX in <article-title>). tex-math only, as
-    emit_with_ref_math (N-14).
+    the rest is escaped text (review 2026-12-14 R13: raw TeX in <article-title>). Each formula carries
+    MathML when the formulas stage made it (`ref_mathml`), else tex-math alone, as emit_with_ref_math.
 
     `source_spans`: how many math spans the .bib field itself has. latex_to_text also turns `\\$5`
     into `$5`, so the text's spans are math only when they are as many as the source's (an escaped
@@ -346,8 +329,8 @@ def emit_field_math(text: str, id_prefix: str, counter: list[int], source_spans:
         out.append(esc(text[pos:span.start]))
         counter[0] += 1
         fid = f"{id_prefix}-rm{counter[0]}"
-        body = span.inner.strip().replace("]]>", "]]]]><![CDATA[>")
-        out.append(f'<inline-formula id="{fid}"><tex-math id="{fid}-tex"><![CDATA[{body}]]></tex-math></inline-formula>')
+        tex = span.inner.strip()
+        out.append(formula_xml(fid, tex, ref_mathml_for(ref_mathml, tex)))
         pos = span.end
     out.append(esc(text[pos:]))
     return "".join(out)
@@ -367,7 +350,7 @@ def _source_math_counts(ref: dict) -> dict:
     return {"article-title": 0 if book else len(_field_math_spans(title)), "source": len(_field_math_spans(source))}
 
 
-def element_citation(ref: dict) -> str:
+def element_citation(ref: dict, ref_mathml: dict | None = None) -> str:
     """A structured entry (.bib / biblatex) as <element-citation>."""
     e = ref["element"]
     out = []
@@ -398,7 +381,7 @@ def element_citation(ref: dict) -> str:
     for field in ("article-title", "source", "edition", "publisher-loc", "publisher-name", "year",
                   "volume", "issue", "fpage", "lpage"):
         if e.get(field):
-            text = (emit_field_math(e[field], rid, math_counter, source_math.get(field))
+            text = (emit_field_math(e[field], rid, math_counter, source_math.get(field), ref_mathml)
                     if field in REF_MATH_FIELDS else esc(e[field]))
             out.append(f"<{field}>{text}</{field}>")
     if e.get("doi") and is_doi(e["doi"]):
@@ -657,6 +640,10 @@ def build(pid: str) -> str:
     bparts = read_json(ldir / "back_parts.json")
     refs_data = read_json(stage_dir(pid, "references", create=False) / "references.json")
     refs = refs_data["refs"]
+    # MathML for the formulas in reference titles: the formulas stage converted them (same engines
+    # as the body's); a file from an older run or a failed conversion leaves tex-math alone
+    ref_formulas_path = stage_dir(pid, "formulas", create=False) / "ref_formulas.json"
+    ref_mathml = read_json(ref_formulas_path) if ref_formulas_path.exists() else {}
     cstyle = refs_data.get("cite_style") or {}
     cite_open = cstyle.get("open") or "["
     cite_close = cstyle.get("close") or "]"
@@ -932,7 +919,7 @@ def build(pid: str) -> str:
     if refs:
         items = "".join(
             f"<ref id={attr(r['id'])}><label>{esc(r['label'])}</label>"
-            f"{element_citation(r) if r.get('element') else mixed_citation(r, ref_ids, cite_open, cite_close)}</ref>" for r in refs
+            f"{element_citation(r, ref_mathml) if r.get('element') else mixed_citation(r, ref_ids, cite_open, cite_close, ref_mathml)}</ref>" for r in refs
         )
         back.append(f"<ref-list><title>References</title>{items}</ref-list>")
     back_xml = f"<back>{''.join(back)}</back>" if back else ""
