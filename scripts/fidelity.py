@@ -952,6 +952,8 @@ def mixed_citation_compare_text(mc) -> str:
         if tag == "tex-math":
             parts.append(unwrap_tex("".join(el.itertext())))
             return
+        if isinstance(el.tag, str) and el.tag.startswith("{http://www.w3.org/1998/Math/MathML}"):
+            return  # the MathML twin of the tex-math just read: its tokens are not printed text twice
         if el.text:
             parts.append(el.text)
         for child in el:
