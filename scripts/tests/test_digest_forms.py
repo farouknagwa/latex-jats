@@ -155,3 +155,14 @@ class RealDigest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GeneratedListWitness(unittest.TestCase):
+    def test_a_label_without_a_list_generator_is_not_accepted(self):
+        # REVIEW_2026-12-14 N4: a real heading macro the model labelled generated_list must not vanish
+        d = {"non_heading_commands": [
+            {"name": "relwork", "source": "\\newcommand\\relwork{\\section{Related Work}}", "reason": "generated_list"},
+            {"name": "listofalgs", "source": "\\newcommand\\listofalgs{\\listofalgorithms}", "reason": "generated_list"},
+            {"name": "thebibliography", "source": "\\newenvironment{thebibliography}[1]{\\section*{\\refname}\\list{}{}}{\\endlist}",
+             "reason": "generated_list"}]}
+        self.assertEqual(df.generated_list_commands(d), ("listofalgs", "thebibliography"))

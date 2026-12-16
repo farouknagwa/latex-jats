@@ -279,15 +279,29 @@ def conditional_names(digest: dict) -> tuple[str, ...]:
     return tuple(names)
 
 
+# What a generated list's definition mentions: a list-name macro (\\refname, \\contentsname, ...), a table-of-
+# contents / index / bibliography command, or the list machinery of a bibliography. A cross-check on the
+# model's label (REVIEW_2026-12-14 N4: `\\newcommand\\relwork{\\section{Related Work}}` labelled
+# generated_list would make a real heading vanish): a definition with none of these is not accepted.
+GENERATOR_MARKERS = re.compile(
+    r"\\(?:refname|bibname|contentsname|listfigurename|listtablename|indexname|glossaryname|nomenclature|"
+    r"abbrevname|@starttoc|tableofcontents|listoffigures|listoftables|listofalgorithms|listofschemes|printindex|"
+    r"printbibliography|printnomenclature|printglossaries|printglossary|printacronyms|bibitem|list|endlist|"
+    r"@biblabel|bibsection|bibliography|@mkboth|index|makeindex)(?![A-Za-z@])|thebibliography")
+
+
 def generated_list_commands(digest: dict) -> tuple[str, ...]:
     """Names of non_heading_commands rows with reason generated_list (a command or environment that prints a
-    list: bibliography, contents, index). The name must occur in the row's source."""
+    generated list: bibliography, contents, index). Accepted only when the name occurs in the row's source
+    and that source mentions a list generator (GENERATOR_MARKERS): the model's label alone does not make a
+    command disappear from the text."""
     out: list[str] = []
     for row in (digest or {}).get("non_heading_commands") or []:
         if not isinstance(row, dict) or row.get("reason") != "generated_list":
             continue
         name, source = _strip(row.get("name")), row.get("source")
-        if name and _valid_name(name) and isinstance(source, str) and name in source and name not in out:
+        if (name and _valid_name(name) and isinstance(source, str) and name in source
+                and GENERATOR_MARKERS.search(source) and name not in out):
             out.append(name)
     return tuple(out)
 
@@ -339,7 +353,7 @@ def set_registered_float_envs(envs: dict[str, dict] | None) -> None:
 def register_for_paper(paper_id: str) -> dict | None:
     """Stage entry point: read 03_latex_digest/latex_digest.json when it exists and set this process's
     registries from it: texutil's extra verbatim environments (lstnewenvironment, \\newminted, ...) and
-    registered_float_envs(). Returns the digest (None when there is none: the defaults stay). Call once
+    registered_float_envs() and layout's generated-list commands. Returns the digest (None when there is none: the defaults stay). Call once
     at the start of a stage's main(). Pipeline stages are separate processes, so a registry never leaks
     from one paper to the next."""
     from src.common import read_json, stage_dir
@@ -351,7 +365,9 @@ def register_for_paper(paper_id: str) -> dict | None:
             digest = read_json(path)
         except (OSError, ValueError):
             digest = None
+    from src.layout import set_generated_list_commands
     digest = digest if isinstance(digest, dict) else None
     register_digest_verbatim(digest)
     set_registered_float_envs(float_envs(digest or {}))
+    set_generated_list_commands(generated_list_commands(digest or {}))
     return digest

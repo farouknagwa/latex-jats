@@ -36,6 +36,21 @@ LAYOUT = {
       "extracolsep", "textwidth", "textheight", "columnsep", "hbadness", "vbadness", "hfuzz", "vfuzz", "tolerance",
       "pretolerance", "emergencystretch", "renewcommand"},
 }
+# Commands that print a generated list (the digest's non_heading_commands reason generated_list, verified by
+# src/digest_forms.generated_list_commands). Like \tableofcontents in LAYOUT they print no words of the paper.
+# One registry per process, set by the stage at its start (digest_forms.register_for_paper).
+_GENERATED_LISTS: frozenset[str] = frozenset()
+
+
+def set_generated_list_commands(names) -> None:
+    global _GENERATED_LISTS
+    _GENERATED_LISTS = frozenset(n for n in (names or ()) if isinstance(n, str) and n and n not in ("begin", "end"))
+
+
+def is_layout_name(name: str) -> bool:
+    return name in LAYOUT or name in _GENERATED_LISTS
+
+
 # commands whose arguments are lengths, names of lengths or colours, never text: dropped with them
 LAYOUT_ARGS = {"setlength": 2, "addtolength": 2, "newlength": 1, "settowidth": 1, "settoheight": 1, "fontsize": 2,
                "color": 1, "hspace": 1, "vspace": 1, "linespread": 1}
@@ -75,7 +90,7 @@ def layout_only(text: str) -> bool:
         return False
     rest = strip_layout_args(text)
     names = re.findall(r"\\([A-Za-z@]+)\*?", rest)
-    if any(n not in LAYOUT for n in names):
+    if any(not is_layout_name(n) for n in names):
         return False
     return bool(names) or bool(SPACING_SYMBOL_RE.search(rest))
 
@@ -117,7 +132,7 @@ def _drop_layout_names(text: str) -> str:
     for m in re.finditer(r"\\([A-Za-z@]+)\*?(?![A-Za-z@])", text):
         if m.start() < i:
             continue
-        if m.group(1) in LAYOUT:
+        if is_layout_name(m.group(1)):
             out.append(text[i:m.start()])
             i = m.end()
     return "".join(out) + text[i:]

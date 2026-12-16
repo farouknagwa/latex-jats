@@ -54,6 +54,17 @@ HEADING_RE = re.compile(r"\\(" + "|".join(HEADING_COMMANDS) + r")(\*?)(?![A-Za-z
 OTHER_MARKERS = re.compile(r"\\(appendix|maketitle|tableofcontents|listoffigures|listoftables|@starttoc|begin\s*\{(?:abstract|thebibliography|acknowledg\w*)\})")
 
 
+def other_markers(digest: dict | None):
+    """OTHER_MARKERS plus the document's own generated-list commands (digest non_heading_commands, reason
+    generated_list, verified in src/digest_forms): \\listofalgorithms, \\printnomenclature, ... are shown to the
+    structure model as markers the same way \\tableofcontents is. Without such rows it is OTHER_MARKERS itself."""
+    names = digest_forms.generated_list_commands(digest or {})
+    if not names:
+        return OTHER_MARKERS
+    extra = "|".join(re.escape(n) + r"(?![A-Za-z@])" for n in names)
+    return re.compile(OTHER_MARKERS.pattern[:-1] + "|" + extra + ")")
+
+
 class HeadingDecision(BaseModel):
     id: str = Field(description="The heading id exactly as given (h01, h02, ...)")
     role: Literal["section", "appendix", "ack", "drop"]
@@ -245,7 +256,7 @@ def _format_settings(rows: list[tuple[int, str]]) -> list[str]:
 
 
 def payload(preamble: str, body: str, headings: list[dict],
-            local_files: dict[str, str] | None = None) -> str:
+            local_files: dict[str, str] | None = None, digest: dict | None = None) -> str:
     """Settings the structure model needs for printed heading numbers (whole commands)."""
     pre_set = collect_heading_number_settings(preamble)
     body_set = collect_heading_number_settings(body)
@@ -266,7 +277,7 @@ def payload(preamble: str, body: str, headings: list[dict],
             lines.append("(none)")
     doc_class = re.search(r"\\documentclass\s*(\[[^]]*\])?\s*\{([^}]*)\}", preamble)
     lines.append("\nDOCUMENT CLASS: " + (doc_class.group(2) if doc_class else "unknown"))
-    markers = [f"- {m.group(0)} at character {m.start()}" for m in OTHER_MARKERS.finditer(body)]
+    markers = [f"- {m.group(0)} at character {m.start()}" for m in other_markers(digest).finditer(body)]
     for h in headings:
         if h.get("runs_appendix"):
             markers.append(f"- \\appendix at character {h['start']}")
@@ -625,7 +636,7 @@ def main() -> int:
 
     files_dir = stage_dir(args.paper_id, "sources", create=False) / "files"
     local_files = file_texts(flat, files_dir if files_dir.is_dir() else None)
-    text = payload(preamble, body, headings, local_files=local_files or None)
+    text = payload(preamble, body, headings, local_files=local_files or None, digest=digest)
     try:
         reply = ask(
             args.paper_id, item="paper", step=STEP, prompt_stage="structure",
