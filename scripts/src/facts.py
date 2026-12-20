@@ -539,15 +539,16 @@ def pdf_word_stream(paper_id: str | None) -> list[str] | None:
 
 
 # Roles whose only consumer in a raw node (a LaTeX fragment pandoc could not read, decided by body_raw) is a one-line
-# note for the reader of that node. The decision stays the model's, checked by body's own word/token gates.
-HINT_ROLES = ("no_print", "caption", "drawing", "back_block", "subfloat", "proof", "generated_list", "bibliography", "math_display",
-              "list", "verbatim", "fixed_text")
+# note for the reader of that node. The decision stays the model's, checked by body's own word/token gates. Only names
+# of a package or class (the model's knowledge is needed there), never a static table's name (\caption, \tableofcontents,
+# \vspace ...): a node the static code already reads gets no extra line, so its request does not change.
+HINT_ROLES = ("caption", "drawing", "back_block", "subfloat", "proof", "generated_list", "math_display", "list",
+              "verbatim", "fixed_text")
+STANDARD_CAPTIONS = ("caption", "captionof", "subcaption", "subcaptionbox", "subfloat")
 
 
 def _hint(r: dict) -> str:
     role = r["role"]
-    if role == "no_print":
-        return "prints nothing (set-up): its argument is not text"
     if role == "caption":
         return f"a caption command; its text is argument {r.get('content_arg') or 1}"
     if role == "drawing":
@@ -560,8 +561,6 @@ def _hint(r: dict) -> str:
         return "a proof environment"
     if role == "generated_list":
         return "prints a generated list (contents, index, glossary): none of the paper's own text"
-    if role == "bibliography":
-        return "part of the printed bibliography (the references stage reads it)"
     if role == "math_display":
         return f"display math (numbering: {r.get('numbering') or 'unknown'})"
     if role == "list":
@@ -569,6 +568,14 @@ def _hint(r: dict) -> str:
     if role == "verbatim":
         return "code, kept as typed"
     return f"prints the fixed words {str(r.get('text') or '')[:60]!r}"
+
+
+def _static_name(name: str) -> bool:
+    """A name a static table already reads (layout, generated lists, cite/ref/front, math environments, logos)."""
+    from src.layout import STATIC_GENERATED, is_layout_name
+    t = _static()
+    return (is_layout_name(name) or name in STATIC_GENERATED or name in t.CITE_COMMANDS or name in t.REF_COMMANDS
+            or name in t.FRONT_COMMANDS or name in t.MATH_ENVS or name in t.LOGOS or name in t.VERB_ENV_NAMES)
 
 
 def role_hint_lines(text: str, limit: int = 4) -> str:
@@ -584,7 +591,8 @@ def role_hint_lines(text: str, limit: int = 4) -> str:
             continue
         seen.add((what, name))
         r = _ROWS.get((what, name))
-        if r and r["role"] in HINT_ROLES:
+        if r and r["role"] in HINT_ROLES and r.get("origin") in ("package", "class") and name not in STANDARD_CAPTIONS \
+                and not _static_name(name):
             lab = f"\\begin{{{name}}}" if what == "environment" else f"\\{name}"
             lines.append(f"ROLE {lab} (digest facts, verified role {r['role']}; a hint only): {_hint(r)}\n")
             if len(lines) >= limit:
