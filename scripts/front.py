@@ -469,10 +469,11 @@ def _ack_names_alt(names) -> str:
 
 
 @functools.lru_cache(maxsize=16)
-def _ack_patterns(envs: tuple[str, ...], cmds: tuple[str, ...]):
-    """(ACK_ENV_RE, ACK_RUNIN_RE, ACK_END) with the model's verified back_block names added. With none these are
-    the module's own static patterns (the very same objects)."""
-    if not envs and not cmds:
+def _ack_patterns(envs: tuple[str, ...], cmds: tuple[str, ...], bibs: tuple[str, ...] = ()):
+    """(ACK_ENV_RE, ACK_RUNIN_RE, ACK_END) with the model's verified back_block names added (and its bibliography
+    environments, which end an acknowledgements block as thebibliography does). With none these are the module's
+    own static patterns (the very same objects)."""
+    if not envs and not cmds and not bibs:
         return ACK_ENV_RE, ACK_RUNIN_RE, ACK_END
     env_re = ACK_ENV_RE
     end_re = ACK_END
@@ -480,14 +481,16 @@ def _ack_patterns(envs: tuple[str, ...], cmds: tuple[str, ...]):
     if envs:
         alt = _ack_names_alt(envs)
         env_re = re.compile(ACK_ENV_RE.pattern[:-3] + "|" + alt + r")\}", re.I)
-        end_re = re.compile(ACK_END.pattern + r"|\\end\s*\{(?:" + alt + r")\}", re.I)
+        end_re = re.compile(end_re.pattern + r"|\\end\s*\{(?:" + alt + r")\}", re.I)
+    if bibs:
+        end_re = re.compile(end_re.pattern + r"|\\begin\s*\{(?:" + _ack_names_alt(bibs) + r")\}", re.I)
     if cmds:
         alt = _ack_names_alt(cmds)
         runin_re = re.compile(ACK_RUNIN_RE.pattern + r"|^[ \t]*\\(?:" + alt + r")(?![A-Za-z@])", re.I | re.M)
     return env_re, runin_re, end_re
 
 
-def _facts_ack_names() -> tuple[tuple[str, ...], tuple[str, ...]]:
+def _facts_ack_names() -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     """(environments, commands) the model's verified `back_block` rows with part ack or funding name (src/facts.py);
     the static names are not repeated. Both empty without facts."""
     from src import facts
@@ -495,7 +498,8 @@ def _facts_ack_names() -> tuple[tuple[str, ...], tuple[str, ...]]:
     static_env = re.compile(r"acknowledg\w*|acks?|funding", re.I)
     envs = tuple(n for n in names["environment"] if not static_env.fullmatch(n))
     cmds = tuple(n for n in names["command"] if n not in ("acknowledgments", "acknowledgements", "acks"))
-    return envs, cmds
+    bibs = tuple(n for n in facts.bibliography_envs() if n != "thebibliography")
+    return envs, cmds, bibs
 
 
 def ack_env_re() -> re.Pattern:

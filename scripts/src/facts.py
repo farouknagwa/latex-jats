@@ -143,6 +143,7 @@ def _cache_clear() -> None:
     _frozen_cached.cache_clear()
     _display_math_cached.cache_clear()
     _fixed_cached.cache_clear()
+    _unprinted_cached.cache_clear()
 
 
 def _log_disagreements() -> None:
@@ -383,8 +384,9 @@ def list_envs() -> dict[str, str]:
 
 
 def proof_envs() -> tuple[str, ...]:
-    """Verified `proof` environments (IEEEproof, proof*): not the standard `proof`, whose reading is built in."""
-    return tuple(n for n in names_with("proof", "environment") if n.rstrip("*") != "proof")
+    """Verified `proof` environments the archive does not define (IEEEproof, ...): not the standard `proof`, whose
+    reading is built into pandoc."""
+    return tuple(n for n in _foreign("proof", "environment") if n.rstrip("*") != "proof")
 
 
 def caption_commands() -> dict[str, int]:
@@ -422,6 +424,56 @@ def fixed_texts() -> dict[str, str]:
 
 _NAME_ONLY_RE = re.compile(r"[A-Za-z]+")
 _PAPER_ID: str | None = None
+
+
+def unprinted_arg_commands() -> frozenset[str]:
+    """Commands whose first argument is NOT text, proven: the model's verified `no_print` commands the archive does not
+    define, for which code finds, in every call of the paper's flattened source, a braced argument none of whose word
+    sequences the paper's own PDF prints. Dropping words from the source count is the one direction that could hide a
+    loss, so the model's word alone never does it: no PDF, a call without an argument, or an argument the PDF prints
+    (a `\\centering {Words}` that only looks like an argument) and the command is not used. Static commands
+    (texutil.NON_TEXT_ARG_COMMANDS) stay as they are."""
+    return _unprinted_cached(_VERSION, _PAPER_ID)
+
+
+@functools.lru_cache(maxsize=8)
+def _unprinted_cached(_version: int, paper_id: str | None) -> frozenset[str]:
+    t = _static()
+    cand = [n for n in _foreign("no_print", "command")
+            if n not in t.NON_TEXT_ARG_COMMANDS and n not in t.CITE_COMMANDS and n not in t.REF_COMMANDS
+            and _NAME_ONLY_RE.fullmatch(n)]
+    if not cand or not paper_id:
+        return frozenset()
+    from src.common import stage_dir
+    from src.layout import is_layout_name
+    flat_path = stage_dir(paper_id, "sources", create=False) / "main_flat.tex"
+    stream = pdf_word_stream(paper_id)
+    if stream is None or not flat_path.is_file():
+        return frozenset()
+    flat = t.split_document(flat_path.read_text(encoding="utf-8", errors="replace"))[1]
+    flat = t.strip_comments(flat)
+    out = set()
+    for n in cand:
+        if is_layout_name(n):
+            continue
+        groups, bad = 0, False
+        for m in re.finditer(r"\\" + re.escape(n) + r"(?![A-Za-z@])\*?", flat):
+            args, _end = call_args(flat, m.end(), limit=1)
+            if not args:
+                continue
+            want = word_tokens(re.sub(r"\\[A-Za-z@]+", " ", args[0]))  # (not tex_text: it reads this very set)
+            groups += 1
+            if want and _in_order(want, stream):
+                bad = True
+                break
+        if groups and not bad:
+            out.add(n)
+        elif bad:
+            line = f"facts: {n} model=no_print not used (its argument words are printed in the paper's PDF)"
+            if line not in _LOGGED:
+                _LOGGED.add(line)
+                print(line, file=sys.stderr)
+    return frozenset(out)
 
 
 @functools.lru_cache(maxsize=8)
@@ -484,6 +536,60 @@ def pdf_word_stream(paper_id: str | None) -> list[str] | None:
                 words = None
         _PDF_WORDS[paper_id] = words
     return _PDF_WORDS[paper_id]
+
+
+# Roles whose only consumer in a raw node (a LaTeX fragment pandoc could not read, decided by body_raw) is a one-line
+# note for the reader of that node. The decision stays the model's, checked by body's own word/token gates.
+HINT_ROLES = ("no_print", "caption", "drawing", "back_block", "subfloat", "proof", "generated_list", "bibliography", "math_display",
+              "list", "verbatim", "fixed_text")
+
+
+def _hint(r: dict) -> str:
+    role = r["role"]
+    if role == "no_print":
+        return "prints nothing (set-up): its argument is not text"
+    if role == "caption":
+        return f"a caption command; its text is argument {r.get('content_arg') or 1}"
+    if role == "drawing":
+        return "a drawing: picture code, not text; words inside it are labels the figure prints"
+    if role == "back_block":
+        return f"a back-matter block ({r.get('part') or 'other'}); its words are the paper's own"
+    if role == "subfloat":
+        return f"a panel of a {r.get('parent') or 'figure'}"
+    if role == "proof":
+        return "a proof environment"
+    if role == "generated_list":
+        return "prints a generated list (contents, index, glossary): none of the paper's own text"
+    if role == "bibliography":
+        return "part of the printed bibliography (the references stage reads it)"
+    if role == "math_display":
+        return f"display math (numbering: {r.get('numbering') or 'unknown'})"
+    if role == "list":
+        return f"a {r.get('base') or 'plain'} list"
+    if role == "verbatim":
+        return "code, kept as typed"
+    return f"prints the fixed words {str(r.get('text') or '')[:60]!r}"
+
+
+def role_hint_lines(text: str, limit: int = 4) -> str:
+    """One line per name of a raw node whose verified role is in HINT_ROLES ("ROLE \\figcaption (verified role caption:
+    a caption command ...)"): a hint for the reader of the node, from facts.json. The node's own LaTeX stays the
+    evidence; "" when no row applies (and always without facts)."""
+    if not _ROWS or not text:
+        return ""
+    seen, lines = set(), []
+    for m in re.finditer(r"\\begin\s*\{([A-Za-z@]+\*?)\}|\\([A-Za-z@]+)", text):
+        what, name = ("environment", m.group(1)) if m.group(1) else ("command", m.group(2))
+        if (what, name) in seen or name in ("begin", "end"):
+            continue
+        seen.add((what, name))
+        r = _ROWS.get((what, name))
+        if r and r["role"] in HINT_ROLES:
+            lab = f"\\begin{{{name}}}" if what == "environment" else f"\\{name}"
+            lines.append(f"ROLE {lab} (digest facts, verified role {r['role']}; a hint only): {_hint(r)}\n")
+            if len(lines) >= limit:
+                break
+    return "".join(lines)
 
 
 # ---------------------------------------------------------------------------

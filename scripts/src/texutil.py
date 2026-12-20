@@ -662,6 +662,30 @@ def split_document(text: str) -> tuple[str, str, int]:
     return text[:m.start()], text[m.end():body_end], m.end()
 
 
+def bibliography_env_names() -> tuple[str, ...]:
+    """`thebibliography` plus the environments the model verified as the printed bibliography (a wrapper around it
+    made with \\newenvironment, which no name table knows). With no facts: ("thebibliography",)."""
+    from src import facts
+    extra = [n for n in facts.bibliography_envs() if n != "thebibliography"]
+    return ("thebibliography", *extra) if extra else ("thebibliography",)
+
+
+def find_bibliography(text: str, start: int = 0):
+    """find_env for the printed bibliography: `thebibliography` first (as every stage read it), else the first
+    verified bibliography environment: (begin_start, content_start, content_end, end_end) or None."""
+    for env in bibliography_env_names():
+        span = find_env(text, env, start)
+        if span and (env == "thebibliography" or verified_bibliography_span(text, span)):
+            return span
+    return None
+
+
+def verified_bibliography_span(text: str, span) -> bool:
+    r"""A model-named bibliography environment is a bibliography only when code finds `\bibitem` entries inside it:
+    a mislabelled environment must never make its text disappear into the references stage."""
+    return bool(re.search(r"\\bibitem(?![A-Za-z@])", text[span[1]:span[2]]))
+
+
 def find_env(text: str, env: str, start: int = 0):
     """(begin_start, content_start, content_end, end_end) of the first env at/after start."""
     b = re.compile(r"\\begin\s*\{" + re.escape(env) + r"\}").search(text, start)
@@ -1164,6 +1188,7 @@ def tex_text(latex: str, keep_urls: bool = False) -> str:
     text = re.sub(r"\\urlstyle\s*\{[^{}]*\}", " ", text)
     from src import facts as _facts  # the model's verified citation / reference commands join the static tables
     cite_names, ref_names = _facts.cite_set(), _facts.ref_set()
+    unprinted_names = _facts.unprinted_arg_commands()  # model no_print commands whose argument the PDF proves unprinted
     out = []
     i = 0
     n = len(text)
@@ -1245,7 +1270,7 @@ def tex_text(latex: str, keep_urls: bool = False) -> str:
                     i = j
                     out.append(" " + arg + " ")
                 continue
-            if name in NON_TEXT_ARG_COMMANDS or name in ref_names:
+            if name in NON_TEXT_ARG_COMMANDS or name in ref_names or name in unprinted_names:
                 # drop its optional and mandatory (braced) non-text arguments
                 for _ in range(NON_TEXT_ARG_COUNT.get(name, 1)):
                     while True:

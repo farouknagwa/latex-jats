@@ -41,7 +41,7 @@ from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
-from src import digest_forms  # noqa: E402
+from src import digest_forms, facts  # noqa: E402
 from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan, subfloat_continues, subfloat_style  # noqa: E402
@@ -687,6 +687,7 @@ def decide_raw(pid: str, raw: list[dict], ctx: Context, model: str, thinking: st
         payload = "Raw LaTeX nodes pandoc could not read (key, block/inline, LaTeX, surrounding text):\n\n" + "\n\n".join(
             f"[{r['key']}] {r['kind']}\nLATEX: {r['text']}\n"
             + macro_note_lines(r["text"], getattr(ctx, "macro_notes", None))
+            + facts.role_hint_lines(r["text"])
             + f"BEFORE: …{r.get('before', '')}\nAFTER: {r.get('after', '')}…"
             for r in batch
         )
