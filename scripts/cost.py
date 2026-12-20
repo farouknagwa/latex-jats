@@ -132,10 +132,9 @@ def main() -> int:
         runlog.correct_history(pid)  # runs once priced by the old batch rule get an appended correction line
         led = ledger.summary(pid)
         grand += total
-        cap = f"cap ${led['cap_usd']:.2f}" if led.get("cap_usd") is not None else f"cap invalid: {led.get('cap_error')}"
-        print(f"{pid}: ${total:.4f} in the surviving call logs; ${led['usd']:.4f} cumulative (cost_ledger.jsonl, "
-              f"{cap}" + (f"; {led['lost_calls']} interrupted call(s) estimated at ${led['lost_usd']:.4f}"
-                          if led['lost_calls'] else "") + ")")
+        print(f"{pid}: ${total:.4f} in the surviving call logs; ${led['usd']:.4f} cumulative (cost_ledger.jsonl"
+              + (f"; {led['lost_calls']} interrupted call(s) estimated at ${led['lost_usd']:.4f}"
+                 if led['lost_calls'] else "") + ")")
         for s in skipped:
             print(f"  WARNING: call log skipped, not in the total: {s}")
         for step, r in steps.items():
@@ -148,12 +147,10 @@ def main() -> int:
             for s, r in steps.items())
         skipped_html = (f"<p><b>{len(skipped)} call log(s) skipped, not in the total:</b></p><ul>"
                         + "".join(f"<li>{html.escape(s)}</li>" for s in skipped) + "</ul>") if skipped else ""
-        cap_html = (f"${led['cap_usd']:.2f} cap" if led.get("cap_usd") is not None
-                    else f"cap (invalid: {html.escape(str(led.get('cap_error')))})")
         write_text(stage_dir(pid, "cost") / "cost_report.html", f"""<!doctype html><html><head><meta charset="utf-8">
 <title>Cost {html.escape(pid)}</title><style>body{{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto}}
 td,th{{border-bottom:1px solid #ddd;padding:.4rem .6rem;text-align:right}}td:first-child,th:first-child{{text-align:left}}</style></head>
-<body><h1>Model cost — {html.escape(pid)}</h1><p>Cumulative spend on this paper (cost_ledger.jsonl, every attempt incl. killed runs; never reset by the tool): <b>${led['usd']:.4f}</b> of the {cap_html}{f" (historical ${led['historical_usd']:.4f} {html.escape(led['historical_source'])}; new calls ${led['new_calls_usd']:.4f})" if led['historical_source'] else ""}.</p><p>Calls in the current call logs: <b>${total:.4f}</b> (prices: {html.escape(rel(PRICES_PATH))}, checked {html.escape(prices.get('checked_on', '?'))})</p>
+<body><h1>Model cost — {html.escape(pid)}</h1><p>Cumulative spend on this paper (cost_ledger.jsonl, every attempt incl. killed runs; never reset by the tool): <b>${led['usd']:.4f}</b>{f" (historical ${led['historical_usd']:.4f} {html.escape(led['historical_source'])}; new calls ${led['new_calls_usd']:.4f})" if led['historical_source'] else ""}.</p><p>Calls in the current call logs: <b>${total:.4f}</b> (prices: {html.escape(rel(PRICES_PATH))}, checked {html.escape(prices.get('checked_on', '?'))})</p>
 <table><tr><th>step</th><th>calls</th><th>rejected</th><th>input</th><th>thinking</th><th>output</th><th>USD</th><th>time</th></tr>{rows}</table>{skipped_html}</body></html>""")
     if len(ids) > 1:
         print(f"ALL PAPERS: ${grand:.4f}")
