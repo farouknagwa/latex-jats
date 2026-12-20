@@ -22,6 +22,7 @@ which kind each caption belongs to, and numbers only the matching XML floats.
 from __future__ import annotations
 
 import re
+import sys
 from dataclasses import dataclass, field
 
 from src.class_maketitle import Reading, macro_body as _macro_body, maketitle_reading
@@ -43,6 +44,29 @@ TOKEN = re.compile(
 CAPTION_PACKAGES = ("caption", "subcaption")   # \ContinuedFloat is the caption package's (subcaption loads it)
 _WORD = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
 APPENDIX_START = re.compile(r"\\appendix(?![A-Za-z@])|\\begin\s*\{appendices\}")
+
+
+_LOGGED_VIEW: set[str] = set()
+
+
+def float_source(flat: str) -> str:
+    r"""The text every float reader here (captions, counters, panels, \ContinuedFloat, \thefigure) scans: the
+    source as a typesetter prints it. The paper's own macros and environments that print a float
+    (`\newenvironment{myfig}{\begin{figure}}{\end{figure}}`, `\newcommand{\myfig}[2]{\begin{figure}..\caption{#2}..}`)
+    are expanded at their call sites by src/typeset.py, the code the inventory and normalize read through, so a float
+    the PDF prints and the XML holds is counted and numbered here too; a definition written in the body is not a
+    float. Comments and dead code are out first. The very same string a reader took before when the body calls no
+    such macro; the static reading (the written source) when the expansion cannot be made, said once on stderr."""
+    clean = drop_dead_code(strip_comments(flat or ""))
+    try:
+        from src import typeset  # noqa: PLC0415
+        return typeset.printed_flat(clean, counters=True)
+    except Exception as exc:  # noqa: BLE001  (static fallback: the written source)
+        line = f"floats: typeset view not available ({type(exc).__name__}: {str(exc)[:120]}); the written source is read"
+        if line not in _LOGGED_VIEW:
+            _LOGGED_VIEW.add(line)
+            print(line, file=sys.stderr)
+        return clean
 
 
 def loads_caption_package(preamble: str) -> bool:
@@ -113,7 +137,7 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
     counter is reset by another counter (within), the numbers are not worked out: custom_unsure."""
     custom = custom or {}
     by_counter = {v.get("counter") or k: k for k, v in custom.items()}  # \\captionof{<counter or env>}
-    src = drop_dead_code(strip_comments(flat))
+    src = float_source(flat)
     m = re.search(r"\\begin\s*\{document\}", src)
     start = m.end() if m else 0
     out = Counters()
@@ -414,7 +438,7 @@ def continuation(flat: str) -> dict[str, tuple[int, str | None]]:
     continued floats goes on (e), (f); the next float that is not continued starts at (a) again. Not followed: the
     starred form, a document without the caption / subcaption package, a \ContinuedFloat outside a figure / table
     environment, and a layout other than the one checked (continued_layout_problem)."""
-    src = drop_dead_code(strip_comments(flat or ""))
+    src = float_source(flat)
     out: dict[str, tuple[int, str | None]] = {"figure": (0, None), "table": (0, None)}
     total = len(_CONTINUED_RE.findall(src))
     if not total:
@@ -448,7 +472,7 @@ def subfloat_style(flat: str, kind: str = "figure") -> str:
     \\caption* (no label, no step) or an empty \\caption{} (label). A \\DeclareCaptionSubType of ANOTHER type
     (algorithm, listing) changes nothing here.
     """
-    src = drop_dead_code(strip_comments(flat or ""))
+    src = float_source(flat)
     from src import counters as C  # noqa: PLC0415  (the model's verified `sub<kind>` row, when counters.json has one)
     model = C.sub_style(kind)
     n_cont, cont_problem = continuation(flat)[kind]
@@ -488,7 +512,7 @@ def subfloat_continues(flat: str, kind: str = "figure") -> bool:
 
 def subfloat_notes(flat: str) -> list[str]:
     """status.json notes (information, no verdict) for what the sub-float readers leave unsaid on purpose."""
-    src = drop_dead_code(strip_comments(flat or ""))
+    src = float_source(flat)
     out: list[str] = []
     n_cont = len(_CONTINUED_RE.findall(src))
     if n_cont:
@@ -643,7 +667,7 @@ def _thefloat_plan_source(flat: str, kind: str, region: str | None = None):
         or after the first float of this kind (it applies only from there on), a reset
         without a section prefix (1, 2, 1, 2), and a reset by any counter but section.
     """
-    src = drop_dead_code(strip_comments(flat or ""))
+    src = float_source(flat)
     doc = re.search(r"\\begin\s*\{document\}", src)
     doc_end = doc.end() if doc else 0
     app = appendix_start(src, doc_end) if region else None
