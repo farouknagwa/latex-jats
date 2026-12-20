@@ -79,15 +79,44 @@ def clusters(stream: list[tuple[int, str]], xml_count: collections.Counter) -> t
     return len(missing), kept
 
 
-def compare(root, pdf: Path) -> dict:
-    """{ok, detail, missing, clusters: [{page, words}]}; ok is always True (advisory)."""
+COPY_SHARE = 0.9     # a stretch whose distinct words are this share present in the XML repeats XML text
+
+
+def split_generated(found: list[dict], xml_count: collections.Counter) -> tuple[list[dict], list[dict]]:
+    """(real, copies): when the source calls a generated-list command, a stretch whose distinct words are (nearly)
+    all words the XML prints elsewhere is that list (headings or captions printed again), not text the XML lacks.
+    A stretch with words the XML never prints stays a real one, so a lost paragraph is never excused."""
+    real, copies = [], []
+    for c in found:
+        distinct = set(c["words"])
+        if distinct and sum(1 for w in distinct if xml_count.get(w, 0) > 0) >= COPY_SHARE * len(distinct):
+            copies.append(c)
+        else:
+            real.append(c)
+    return real, copies
+
+
+def compare(root, pdf: Path, generated: list[str] | None = None) -> dict:
+    """{ok, detail, missing, clusters: [{page, words}]}; ok is always True (advisory). `generated`: the
+    generated-list commands the source calls (layout.generated_list_calls); with any, stretches that only
+    repeat XML words are set aside as `generated_list_copies` (not counted, still listed)."""
     if not pdf.exists() or not shutil.which("pdftotext"):
         return {"ok": True, "detail": "NOT CHECKED: no arXiv PDF in data/input/ or no pdftotext", "missing": 0, "clusters": []}
-    n_missing, found = clusters(pdf_stream(pdf), xml_counter(root))
+    xml_count = xml_counter(root)
+    n_missing, found = clusters(pdf_stream(pdf), xml_count)
+    copies: list[dict] = []
+    if generated and found:
+        found, copies = split_generated(found, xml_count)
+    extra = {"generated_list_copies": copies[:20], "generated_lists": list(generated)} if copies else {}
+    if copies and not found:
+        printed = ", ".join("\\" + g for g in generated)
+        return {"ok": True, "missing": n_missing, "clusters": [], **extra,
+                "detail": f"no stretch of the PDF reading order is missing from the XML ({len(copies)} stretch(es) only repeat "
+                          f"XML text: the paper prints {printed})"}
     if not found:
         return {"ok": True, "detail": f"no stretch of the PDF reading order is missing from the XML ({n_missing} scattered words, noise)",
                 "missing": n_missing, "clusters": []}
     pages = ", ".join(str(c["page"]) for c in found[:12])
-    return {"ok": True, "missing": n_missing, "clusters": found,
+    return {"ok": True, "missing": n_missing, "clusters": found, **extra,
             "detail": f"{len(found)} stretch(es) of printed words not found in the XML (pages {pages}); advisory: "
                       "math, figure text and accents also show here"}

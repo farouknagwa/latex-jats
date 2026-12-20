@@ -47,7 +47,7 @@ from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, 
 from src.float_counters import footnote_label_plan, subfloat_continues, subfloat_style  # noqa: E402
 from src.layout import LAYOUT, LAYOUT_ARGS, REGISTER_RE, SPACING_SYMBOL_RE, layout_only, strip_layout_args  # noqa: E402
 from src.pandoc_ast import parse_latex  # noqa: E402
-from src.texutil import read_arg, tex_text, tex_words, words  # noqa: E402
+from src.texutil import read_arg, render_fixed_text, tex_text, tex_words, words  # noqa: E402
 
 from src.config import thinking_for, batch_size  # noqa: E402
 from src.xmlpretty import pretty_fragment  # noqa: E402
@@ -313,7 +313,7 @@ def printed_words(text: str):
     t = _TABULAR_OPTS_RE.sub(r"\\begin{tabular}", t)
     t = _RESIZEBOX_DIMS_RE.sub(r"\\resizebox", t)
     # bare wrapfigure placement letter left as a single-letter arg: drop lone "r"/"l" after begin
-    return tex_words(t)
+    return tex_words(render_fixed_text(t))  # a package command that prints fixed words (the model's, PDF-proven): its words count
 
 
 def _order_seq(text: str) -> list[str]:

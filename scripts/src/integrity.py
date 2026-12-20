@@ -754,12 +754,15 @@ _LOGO_MAP = tuple(
 
 
 def s3_tex_logos(flat: str) -> Counter:
-    """S-3: \\LaTeX / \\TeX logos print as words."""
+    """S-3: \\LaTeX / \\TeX logos print as words (and the model's PDF-proven fixed_text commands, src/facts.py)."""
+    from src.texutil import printed_names  # noqa: PLC0415
+    extra = tuple((re.compile(r"\\" + re.escape(n) + r"(?![A-Za-z])"), t) for n, t in printed_names().items() if n not in LOGOS)
     bag: Counter = Counter()
-    for rx, word in _LOGO_MAP:
+    for rx, word in _LOGO_MAP + extra:
         n = len(rx.findall(flat or ""))
         if n:
-            bag += Counter({normalize_word(word): n})
+            for w in word.split():  # "et al." is two words
+                bag += Counter({normalize_word(w): n})
     return bag
 
 
@@ -2822,11 +2825,11 @@ def _cut_ack_spans(text: str, structure: dict | None = None, heading_commands: l
                     end = min(end, nxt["start"])
                     break
             spans.append((h["start"], h["end"], end))
-    for m in _front.ACK_ENV_RE.finditer(text):
+    for m in _front.ack_env_re().finditer(text):
         end = _front._ack_end(text, m.end(), 2)
         spans.append((m.start(), m.end(), end))
     if not spans:
-        for m in _front.ACK_RUNIN_RE.finditer(text):
+        for m in _front.ack_runin_re().finditer(text):
             end = _front._ack_end(text, m.end(), 2, run_in=True)
             spans.append((m.start(), m.end(), end))
     if not spans:

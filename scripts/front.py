@@ -19,6 +19,7 @@ Output: 05_front/front.json
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import re
 import sys
@@ -461,6 +462,55 @@ ACK_ENV_RE = re.compile(r"\\begin\s*\{(acknowledg\w*|acks?|funding)\}", re.I)
 ACK_RUNIN_RE = re.compile(r"\\(?:emph|textbf|textit|textsc|textsf)\s*\{\s*" + ACK_WORDS + r"\s*[.:]?\s*\}"
                           r"|\{\s*\\(?:bf|it|em|sc|bfseries|itshape|scshape)\s+" + ACK_WORDS + r"\s*[.:]?\s*\}"
                           r"|^[ \t]*\\(?:acknowledgments|acknowledgements|acks)(?![A-Za-z])", re.I | re.M)
+
+
+def _ack_names_alt(names) -> str:
+    return "|".join(re.escape(n) for n in names)
+
+
+@functools.lru_cache(maxsize=16)
+def _ack_patterns(envs: tuple[str, ...], cmds: tuple[str, ...]):
+    """(ACK_ENV_RE, ACK_RUNIN_RE, ACK_END) with the model's verified back_block names added. With none these are
+    the module's own static patterns (the very same objects)."""
+    if not envs and not cmds:
+        return ACK_ENV_RE, ACK_RUNIN_RE, ACK_END
+    env_re = ACK_ENV_RE
+    end_re = ACK_END
+    runin_re = ACK_RUNIN_RE
+    if envs:
+        alt = _ack_names_alt(envs)
+        env_re = re.compile(ACK_ENV_RE.pattern[:-3] + "|" + alt + r")\}", re.I)
+        end_re = re.compile(ACK_END.pattern + r"|\\end\s*\{(?:" + alt + r")\}", re.I)
+    if cmds:
+        alt = _ack_names_alt(cmds)
+        runin_re = re.compile(ACK_RUNIN_RE.pattern + r"|^[ \t]*\\(?:" + alt + r")(?![A-Za-z@])", re.I | re.M)
+    return env_re, runin_re, end_re
+
+
+def _facts_ack_names() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """(environments, commands) the model's verified `back_block` rows with part ack or funding name (src/facts.py);
+    the static names are not repeated. Both empty without facts."""
+    from src import facts
+    names = facts.back_block_names()
+    static_env = re.compile(r"acknowledg\w*|acks?|funding", re.I)
+    envs = tuple(n for n in names["environment"] if not static_env.fullmatch(n))
+    cmds = tuple(n for n in names["command"] if n not in ("acknowledgments", "acknowledgements", "acks"))
+    return envs, cmds
+
+
+def ack_env_re() -> re.Pattern:
+    """ACK_ENV_RE for this paper: acknowledgements/funding environments, plus the model's verified back_block ones."""
+    return _ack_patterns(*_facts_ack_names())[0]
+
+
+def ack_runin_re() -> re.Pattern:
+    return _ack_patterns(*_facts_ack_names())[1]
+
+
+def ack_end_re() -> re.Pattern:
+    return _ack_patterns(*_facts_ack_names())[2]
+
+
 SECTIONING_RE = re.compile(r"\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)(?![A-Za-z])\*?\s*[\[{]")
 # what ends acknowledgements whatever their level
 ACK_END = re.compile(r"\\(?:appendix|bibliography(?:style)?|printbibliography|backmatter)(?![A-Za-z])"
@@ -525,7 +575,7 @@ def _ack_end(body: str, start: int, rank: int, run_in: bool = False, *, heading_
     higher level, the appendix, the bibliography or the end of the environment / document;
     a run-in head's block also stops at its paragraph's end."""
     stop = len(body)
-    m = ACK_END.search(body, start)
+    m = ack_end_re().search(body, start)
     if m:
         stop = m.start()
     if heading_rows is not None:
@@ -570,10 +620,10 @@ def ack_spans(flat: str, structure: dict | None = None, heading_commands: list |
         for m in ACK_HEAD_RE.finditer(body):
             spans.append((m.end(), _ack_end(body, m.end(), SECTION_RANK[m.group(1).lower()],
                                            heading_rows=rows)))
-    for m in ACK_ENV_RE.finditer(body):
+    for m in ack_env_re().finditer(body):
         spans.append((m.end(), _ack_end(body, m.end(), 2, heading_rows=rows)))
     if not spans:
-        for m in ACK_RUNIN_RE.finditer(body):
+        for m in ack_runin_re().finditer(body):
             spans.append((m.end(), _ack_end(body, m.end(), 2, run_in=True, heading_rows=rows)))
     merged: list[tuple[int, int]] = []
     for a, b in sorted(spans):

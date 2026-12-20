@@ -26,6 +26,20 @@ INLINE_ENVS = ("math",)
 # mean something inside them.
 SINGLE_FORMULA_ENVS = ("equation", "equation*", "displaymath", "dmath", "dmath*", "math")
 
+
+def math_display_numbering() -> dict[str, str]:
+    """{env: whole | rows | none} of the verified model `math_display` environments the static MATH_ENVS table
+    does not list (src/facts.py: only names the archive does not define). Empty without facts."""
+    from src import facts
+    return facts.display_math_envs()
+
+
+def math_envs() -> tuple[str, ...]:
+    """MATH_ENVS plus the model's verified display-math environments (IEEEeqnarray, empheq, ...): a static
+    name stays, a model row only adds. With no facts this is MATH_ENVS itself."""
+    extra = math_display_numbering()
+    return MATH_ENVS + tuple(n for n in extra if n not in MATH_ENVS) if extra else MATH_ENVS
+
 CITE_COMMANDS = (
     "cite", "citep", "citet", "citealp", "citealt", "citeauthor", "citeyear",
     "parencite", "textcite", "autocite", "footcite", "Cite", "Citep", "Citet",
@@ -697,7 +711,7 @@ def scan_math(text: str) -> list[MathSpan]:
                 i = end + 2
                 continue
             m = re.match(r"\\begin\s*\{([A-Za-z]+\*?)\}", text[i:])
-            if m and m.group(1) in MATH_ENVS:
+            if m and m.group(1) in math_envs():
                 env = m.group(1)
                 e = re.compile(r"\\end\s*\{" + re.escape(env) + r"\}").search(text, i + m.end())
                 if e:
@@ -811,10 +825,13 @@ def _math(text, start, end, display, env, inner) -> MathSpan:
             span.tag_starred.append(False)
         span.labels = LABEL_RE.findall(inner)
         base = env.rstrip("*")
-        if base in WHOLE_ENVS or base in ROW_ENVS:
+        kind = "whole" if base in WHOLE_ENVS else "rows" if base in ROW_ENVS else None
+        if kind is None and env not in MATH_ENVS:
+            kind = {"whole": "whole", "rows": "rows"}.get(math_display_numbering().get(env, ""))  # the model's numbering
+        if kind:
             # one number per row of align/gather (one for equation/multline): its own \tag, else
             # LaTeX's next number unless the row has \nonumber (a starred environment numbers none)
-            for row in ([inner] if base in WHOLE_ENVS else top_rows(inner)):
+            for row in ([inner] if kind == "whole" else top_rows(inner)):
                 tagged = find_tags(row)
                 eqno = EQNO_RE.search(row)
                 if tagged:
@@ -1036,6 +1053,36 @@ def _prints_arg(before: str) -> bool:
 LOGOS = {"XeLaTeX": "XeLaTeX", "BibTeX": "BibTeX", "LaTeX": "LaTeX", "TeX": "TeX"}
 
 
+def printed_names() -> dict[str, str]:
+    """LOGOS plus the model's verified `fixed_text` commands (src/facts.py: package/class commands whose words the
+    paper's PDF prints), longest name first. With no such row this is LOGOS itself."""
+    from src import facts
+    extra = facts.fixed_texts()
+    if not extra:
+        return LOGOS
+    merged = {**LOGOS, **{n: t for n, t in extra.items() if n not in LOGOS}}
+    return dict(sorted(merged.items(), key=lambda kv: -len(kv[0])))
+
+
+def render_fixed_text(text: str) -> str:
+    """Only the model's PDF-proven `fixed_text` commands (not the TeX logos) written as the words they print:
+    for a reader of a raw node (body.py), where today's reading of the TeX logos stays as it was. Identity without them."""
+    extra = {n: t for n, t in printed_names().items() if n not in LOGOS}
+    return _render_names(text, extra, glue=False) if extra else text
+
+
+def _render_names(text: str, table: dict[str, str], glue: bool) -> str:
+    for name, printed in table.items():
+        lit = printed if glue else printed + " "  # a model command is never glued to the word after it
+        sub = lambda m, p=lit: p  # noqa: E731  (a literal, never a regex template: the text may hold a backslash)
+        text = re.sub(r"\{\\" + name + r"\}", sub, text)
+        text = re.sub(r"\\" + name + r"\{\}", sub, text)
+        text = re.sub(r"\\" + name + r"\\[ \t]?", lambda m, p=printed + " ": p, text)
+        text = re.sub(r"\\" + name + r"(?![A-Za-z])[ \t]+(?=[A-Za-z])", sub, text)
+        text = re.sub(r"\\" + name + r"(?![A-Za-z])", sub, text)
+    return text
+
+
 def render_logos(text: str) -> str:
     """Rewrite TeX logo commands to the letters they print, glued as pandoc 3.12.1 does.
 
@@ -1044,14 +1091,9 @@ def render_logos(text: str) -> str:
     -> a TeXbook b TeXbook c TeXbook d LaTeX x e LaTeX.
     (pandoc writes a nbsp after \\LaTeX\\ ; we use a normal space, which tokenizes the same.)
     Do not touch \\TeXt / \\TeXmacro (the name is not TeX).
+    The model's PDF-proven `fixed_text` commands (src/facts.py) are written as their words too, never glued to what follows.
     """
-    for name, printed in LOGOS.items():
-        text = re.sub(r"\{\\" + name + r"\}", printed, text)
-        text = re.sub(r"\\" + name + r"\{\}", printed, text)
-        text = re.sub(r"\\" + name + r"\\[ \t]?", printed + " ", text)
-        text = re.sub(r"\\" + name + r"(?![A-Za-z])[ \t]+(?=[A-Za-z])", printed, text)
-        text = re.sub(r"\\" + name + r"(?![A-Za-z])", printed, text)
-    return text
+    return render_fixed_text(_render_names(text, LOGOS, glue=True))
 
 
 def tex_text(latex: str, keep_urls: bool = False) -> str:
@@ -1255,8 +1297,15 @@ DISPLAY_ENVS = re.compile(r"\\begin\s*\{(equation|align|alignat|flalign|gather|m
 
 def is_display_env(tex: str) -> bool:
     """True when the formula is itself a display-math environment (align, gather, ...). An inner
-    environment such as cases, aligned, array or pmatrix is NOT: it needs math delimiters."""
-    return bool(DISPLAY_ENVS.match(tex.lstrip()))
+    environment such as cases, aligned, array or pmatrix is NOT: it needs math delimiters. A display
+    environment the model verified (IEEEeqnarray, empheq) counts too."""
+    if DISPLAY_ENVS.match(tex.lstrip()):
+        return True
+    extra = math_display_numbering()
+    if extra:
+        m = re.match(r"\\begin\s*\{([A-Za-z]+\*?)\}", tex.lstrip())
+        return bool(m and m.group(1) in extra)
+    return False
 
 
 def tex_delims(tex: str, display: bool) -> str:
