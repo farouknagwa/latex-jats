@@ -1,0 +1,15 @@
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\section{Introduction}
+Intro text with Figure 1 in the body and Figure B.1 in the appendix.
+\begin{figure}\centering\includegraphics{body_one.png}\caption{Body figure with a caption of its own.}\end{figure}
+\section*{Acknowledgments}
+Thanks to everybody.
+\appendix
+\renewcommand{\thefigure}{B.\arabic{figure}}
+\setcounter{figure}{0}
+\section{Proofs and data}
+\begin{figure}\centering\includegraphics{app_one.png}\caption{Appendix figure after the back matter.}\end{figure}
+\begin{table}\caption{Appendix table after the back matter.}\begin{tabular}{c}y\end{tabular}\end{table}
+\end{document}

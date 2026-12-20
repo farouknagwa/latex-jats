@@ -577,7 +577,9 @@ _FIRST_FLOAT = {
 
 
 def _parse_thefloat_body(kind: str, fmt: str):
-    """arabic | ('section', thesection|arabic) | ('prefix', 'B') | 'unknown'."""
+    """arabic | ('section', thesection|arabic) | ('prefix', 'B') | 'unknown'. A literal prefix has a dot
+    (`B.\\arabic{figure}`: B.1); `S\\arabic{figure}` (S1) is read by code only from the model's verified counter row
+    (src/counters.py `_plan_of`), the static reading leaves it to that row or the links model."""
     fmt = re.sub(r"\s+", "", fmt or "")
     if fmt == r"\arabic{" + kind + "}":
         return "arabic"
