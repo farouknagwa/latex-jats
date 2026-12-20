@@ -683,6 +683,7 @@ def build(pid: str) -> str:
     # N-11: title \thanks -> title-group/fn-group/fn (DTD: fn only inside fn-group)
     # N-10: labels from document footnote plan (fnsymbol in maketitle scope when class says so)
     title_fn_labels = []
+    from src import style as style_registry  # noqa: PLC0415
     try:
         flat_tex = (stage_dir(pid, "sources", create=False) / "main_flat.tex").read_text(encoding="utf-8")
         from src import counters as counters_registry  # noqa: PLC0415
@@ -690,6 +691,7 @@ def build(pid: str) -> str:
         digest_path = stage_dir(pid, "latex_digest", create=False) / "latex_digest.json"
         digest = json.loads(digest_path.read_text(encoding="utf-8")) if digest_path.exists() else None
         counters_registry.register_for_paper(pid, digest)   # the verified `footnote` rows, when counters.json has them
+        style_registry.register_for_paper(pid, digest)      # the verified printed words (reference-list heading), when style.json has them
         title_fn_labels = list(footnote_label_plan(flat_tex).title_labels)
     except Exception as error:  # noqa: BLE001  (the notes are still written, with no invented mark)
         print(f"WARNING: footnote label plan failed ({type(error).__name__}: {error}); "
@@ -926,7 +928,7 @@ def build(pid: str) -> str:
             f"<ref id={attr(r['id'])}><label>{esc(r['label'])}</label>"
             f"{element_citation(r, ref_mathml) if r.get('element') else mixed_citation(r, ref_ids, cite_open, cite_close, ref_mathml)}</ref>" for r in refs
         )
-        back.append(f"<ref-list><title>References</title>{items}</ref-list>")
+        back.append(f"<ref-list><title>{esc(style_registry.reference_heading())}</title>{items}</ref-list>")   # \refname / \bibname as printed
     back_xml = f"<back>{''.join(back)}</back>" if back else ""
 
     # namespaces are declared once, on <article>

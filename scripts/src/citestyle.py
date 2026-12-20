@@ -566,11 +566,12 @@ def detect(flat: str, files_dir: Path | None = None, bibitems: list[dict] | None
         open_b, close_b, sep = "[", "]", ", "
         evidence.append("default -> numeric")
 
-    return CiteStyle(
+    from src import style as style_registry  # the model's verified cite_style row (03_latex_digest/style.json), if any
+    return style_registry.refine_cite_style(CiteStyle(
         mode=mode, open=open_b, close=close_b, sep=sep,
         aysep=aysep, yysep=yysep, sort=sort, compress=compress,
         evidence=tuple(evidence),
-    )
+    ))
 
 
 def token_form_for(style: CiteStyle, cmd: str, star: bool = False) -> str:

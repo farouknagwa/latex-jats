@@ -582,6 +582,23 @@ ALGORITHMIC_KEYWORDS = frozenset(
     "downto and or not true false break continue goto assert".split()
 )
 
+def generated_headings() -> set:
+    """GENERATED_HEADINGS plus the headings the paper's class / babel language prints for what it generates
+    (03_latex_digest/style.json: \\abstractname, \\refname / \\bibname, \\contentsname, \\appendixname)."""
+    from src import style  # noqa: PLC0415
+    extra = {style.printed(n) for n in ("abstractname", "refname", "bibname", "contentsname", "appendixname") if style.has_printed(n)}
+    return GENERATED_HEADINGS | extra if extra else GENERATED_HEADINGS
+
+
+def algorithmic_keywords() -> frozenset:
+    """The built-in keyword set plus the words of the algorithmic keywords the paper prints
+    (03_latex_digest/style.json `printed_text`: "Input:" for \\algorithmicrequire, a language's "falls"/"dann"), so a
+    redefined keyword is excused like a default one. Without style rows: ALGORITHMIC_KEYWORDS itself."""
+    from src import style  # noqa: PLC0415
+    extra = {normalize_word(w) for w in style.keyword_words()}
+    return ALGORITHMIC_KEYWORDS | extra if extra else ALGORITHMIC_KEYWORDS
+
+
 # FIX-14c meta-name closed vocabulary (subset; front also enforces)
 META_NAME_VOCAB = frozenset({
     "msc", "pacs", "running-title", "running-head", "editor", "version",
@@ -602,8 +619,10 @@ def custom_float_label_re():
     """Label words of the document's own float environments ("Supplementary Figure 1"): the printed name
     comes from the digest (src/digest_forms.float_envs, registered by the stage), so it is a label word
     here exactly as "Figure" is. None when the digest declares none."""
+    from src import style  # the words the paper's \\figurename / \\tablename print (style.json), a label word too
     from src.digest_forms import registered_float_envs
-    labels = sorted({v["label"] for v in registered_float_envs().values() if v.get("label")}, key=len, reverse=True)
+    labels = sorted({v["label"] for v in registered_float_envs().values() if v.get("label")}
+                    | set(style.label_words("figure")) | set(style.label_words("table")), key=len, reverse=True)
     if not labels:
         return None
     return re.compile(r"^(?:" + "|".join(re.escape(x) for x in labels) + r")\s*[\[(]?[a-z]?\d*(?:\.\d+)*[a-z]?[\])]?[.:]?$", re.I)
@@ -1167,8 +1186,8 @@ def allowlist(
     ):
         words = word_list("".join(title.itertext()))
         joined = " ".join(words)
-        if joined in {normalize_word(h) for h in GENERATED_HEADINGS} or all(
-            w in {normalize_word(h) for h in GENERATED_HEADINGS} for w in words
+        if joined in {normalize_word(h) for h in generated_headings()} or all(
+            w in {normalize_word(h) for h in generated_headings()} for w in words
         ):
             parent = _local(title.getparent())
             excuses.append(Excuse("assemble", ExcuseReason.GENERATED_HEADING, f"title@{parent}", words))
@@ -1177,7 +1196,7 @@ def allowlist(
     for title in root.xpath("//*[local-name()='title']"):
         words = word_list("".join(title.itertext()))
         joined = " ".join(words)
-        if len(words) <= 3 and joined in {normalize_word(h) for h in GENERATED_HEADINGS}:
+        if len(words) <= 3 and joined in {normalize_word(h) for h in generated_headings()}:
             parent = _local(title.getparent()) if title.getparent() is not None else "?"
             zone = f"title@{parent}"
             if not any(e.zone == zone and e.reason == ExcuseReason.GENERATED_HEADING for e in excuses):
@@ -1189,7 +1208,7 @@ def allowlist(
     # Denied \acks / generated section names printed as a lone paragraph (1910)
     for p_el in root.xpath("//*[local-name()='p']"):
         words = word_list("".join(p_el.itertext()))
-        if len(words) <= 2 and " ".join(words) in {normalize_word(h) for h in GENERATED_HEADINGS}:
+        if len(words) <= 2 and " ".join(words) in {normalize_word(h) for h in generated_headings()}:
             excuses.append(Excuse("assemble", ExcuseReason.GENERATED_HEADING, "body", words))
 
     # label-word
@@ -1319,7 +1338,7 @@ def allowlist(
                     # Heuristic: statement with bold keywords from closed list
                     pass
         words = word_list("".join(bold.itertext()))
-        if words and all(w in ALGORITHMIC_KEYWORDS for w in words):
+        if words and all(w in algorithmic_keywords() for w in words):
             excuses.append(Excuse("body", ExcuseReason.ALGORITHMIC_KEYWORD, "algorithm/bold", words))
 
     # meta-name
@@ -2944,7 +2963,8 @@ def _algo_words(words: list[str]) -> list[str]:
     """Words compared inside an algorithm: keywords (for, do, then, ...) and line numbers are
     printed by the converter, not written by the author, so they are left out on both sides; only
     "end" stays (every \\EndFor / \\ENDIF closes a block: the steps around it keep their place)."""
-    return [w for w in words if w == "end" or (w not in ALGORITHMIC_KEYWORDS and not w.isdigit())]
+    kw = algorithmic_keywords()
+    return [w for w in words if w == "end" or (w not in kw and not w.isdigit())]
 
 
 _ALGO_END_RE = re.compile(r"\\(?:END|End)(?:FOR|For|IF|If|WHILE|While|LOOP|Loop|FUNCTION|Function|PROCEDURE|Procedure|ALL|All)(?![A-Za-z])")
