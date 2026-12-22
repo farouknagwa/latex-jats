@@ -887,6 +887,7 @@ What the model may decide is narrow by design:</p>
 <tr><td>latex_digest (formerly macros)</td><td>what complex macro definitions mean (theorems, environments, delimited <code>\def</code>s)</td><td>every name, printed word and counter must come from the definitions; every listed item accounted for</td></tr>
 <tr><td><a href="#st-facts">facts</a></td><td>the role of every command and environment name the body uses (citation, reference, front, float, display math, verbatim, &hellip;)</td><td>every name once; origin and package must be real; a citation&rsquo;s key argument must hold bibliography keys, a reference&rsquo;s label keys, a graphic&rsquo;s file must be in the archive; a row that fails is dropped</td></tr>
 <tr><td><a href="#st-counters">counters</a></td><td>how every counter prints and what resets it; the value of every conditional at <code>\begin{document}</code></td><td>source lines verbatim; the format probe-expanded and compared with the paper&rsquo;s own text; a conditional value must agree with code&rsquo;s own reading, else <code>unknown</code></td></tr>
+<tr><td><a href="#st-style">style</a></td><td>how citations print, the word <code>\autoref</code> / <code>\cref</code> put before a number, the words LaTeX prints for names and keywords (<code>Fig.</code>, <code>Abbildung</code>, <code>Input:</code>)</td><td>source lines verbatim; the paper&rsquo;s own definition must be repeated exactly; a word that differs from the English default needs a witness (source, or a loaded package with a reason) and must stand in the arXiv PDF text; an empty field is <code>unknown</code></td></tr>
 <tr><td>structure</td><td>each heading's role, level and printed number</td><td>every heading answered once; title words exactly the source's; consistent level offset</td></tr>
 <tr><td>front</td><td>which front-matter text is title, author, affiliation, e-mail, funding&hellip;</td><td>verbatim copies; every front-matter word lands somewhere or in <code>unused</code> with a reason</td></tr>
 <tr><td>references</td><td>where each field of a reference starts and ends</td><td>the segments joined must equal the entry text, character for character</td></tr>
@@ -899,7 +900,7 @@ What the model may decide is narrow by design:</p>
 <h3 id="c-cache">Caching and $0 replay</h3>
 <p>Nothing is paid for twice. Three layers make re-runs free:</p>
 <ol>
-<li><b>Stage output on disk.</b> <code>latex_digest</code>, <code>facts</code>, <code>counters</code>, <code>structure</code>, <code>front</code>, <code>references</code> print "<code>exists (use --update to ask again)</code>" and do nothing (<code>facts</code> and <code>counters</code> first re-verify their rows with the current code, at $0) when their JSON exists. <code>body</code> and <code>links</code> keep per-item caches (<code>raw_decisions.json</code>, <code>model_decisions.json</code>) and re-check them against today's rules.</li>
+<li><b>Stage output on disk.</b> <code>latex_digest</code>, <code>facts</code>, <code>counters</code>, <code>style</code>, <code>structure</code>, <code>front</code>, <code>references</code> print "<code>exists (use --update to ask again)</code>" and do nothing (<code>facts</code>, <code>counters</code> and <code>style</code> first re-verify their rows with the current code, at $0) when their JSON exists. <code>body</code> and <code>links</code> keep per-item caches (<code>raw_decisions.json</code>, <code>model_decisions.json</code>) and re-check them against today's rules.</li>
 <li><b>Call-log replay.</b> Before any request, <code>llm.replay()</code> looks in <code>00_api_call_logs/</code> for an earlier <em>accepted</em> call of the same step with the same prompt text and the same payload hash (sha256, first 16 hex characters). If today's check still passes that reply, it is reused for $0, even under the kill switch. Steps can widen the match: <code>validate</code> renumbers generated ids (<code>renumber</code>), <code>front</code> adapts an earlier reply (<code>adapt</code>) and may reuse a once-rejected reply that passes today (<code>reuse_rejected</code>).</li>
 </ol>
 <p>Because the cost report sums the <a class="gl" href="#g-calllog">call logs</a>, <code>pipeline.py</code> moves the old logs of a model stage that is about to be asked again (with <code>--update</code>, or when its output folder is empty) out of <code>00_api_call_logs/</code> into <code>00_api_call_logs_archive/&lt;UTC time&gt;_&lt;stage&gt;/</code> in the paper folder, and prints <code>archived N old `stage` call logs to &hellip;: cost shows this run only (nothing deleted)</code>. No reader looks in the archive, so archived calls are neither counted nor replayed, but nothing is lost. The ledger is never touched. (Before 1 Dec 2026 those logs were deleted.)</p>
@@ -1459,8 +1460,8 @@ if it cites, give role citation (cite_form, key_arg 1), otherwise keep your answ
 <p>What the model sees for each name, from the same call (<code>contents_02_text.txt</code>): <code>- \STATE  (command, 5 call(s))</code>, followed by the first example calls such as <code>call: \FOR{number of training iterations}</code> and, for a local name, the definition.</p>
 <p><b>Failure modes.</b> A reply that never verifies for some rows: those rows are <code>dropped</code> and the stages keep the static lists (the cost is the extra attempts, never a stopped paper). A truncated or degenerate reply, an API error, or an unpriced model stops the step (<code>FAILED</code> exit 1, <code>UNPRICED MODEL</code> exit 3); <code>--no-model</code> with no valid file skips with one line and exit 0. <code>status</code> counts a failed <code>facts</code> call as superseded when a later valid <code>facts.json</code> exists (<code>resolved_calls</code>, how = <code>later facts file</code>).</p>
 
-<!-- ======================= 03b counters (sub-step of latex_digest) ======================= -->
-<h3 id="st-counters">03b &middot; counters <span class="pill model">model: counters</span> <span class="pill det">sub-step of latex_digest</span></h3>
+<!-- ======================= 03c counters (sub-step of latex_digest) ======================= -->
+<h3 id="st-counters">03c &middot; counters <span class="pill model">model: counters</span> <span class="pill det">sub-step of latex_digest</span></h3>
 <div class="tw"><table class="glance">
 <tr><th>Script</th><td><code>scripts/digest_counters.py &lt;paper_id&gt; [--update] [--model M] [--thinking-level L] [--no-model] [--estimate]</code></td></tr>
 <tr><th>Reads</th><td><code>latex_digest.json</code> (so it must exist), <code>main_flat.tex</code>, archive <code>.tex</code> files, local <code>.sty</code>/<code>.cls</code>; the arXiv PDF in <code>data/input/</code> only for the title-note marks (read by the consumers, not by this script)</td></tr>
@@ -1517,13 +1518,100 @@ if it cites, give role citation (cite_form, key_arg 1), otherwise keep your answ
 <p>A paper of the report class shows the other face of the same file. The <code>counters.json</code> of <code>1406.2661v1_simbook</code> (a report-class variant) has <code>equation</code>, <code>figure</code> and <code>table</code> rows with format <code>\thechapter.\arabic{&hellip;}</code> and <code>reset_by: [chapter]</code>, all with <code>origin: class-knowledge</code> and a warning (&ldquo;the PDF is the evidence&rdquo;), because nothing in the archive says it; its footnote <code>title</code> row is <code>\arabic{footnote}</code> because the report class prints title notes with digits.</p>
 <p><b>Failure modes.</b> A row that never verifies is dropped and the consumer keeps its static reading (a <code>counters: N counter row(s) did not verify</code> note in <code>status.json</code>); a conditional the model or code cannot decide stays <code>unknown</code> and both branches stay in the text, with a note <code>counters: conditional(s) with an unknown value, both branches stay in the text and the PDF check decides</code>. A counter that the paper steps in a way no code reads (inside a group, a definition) is answered from a verbatim source or a class/package origin, or dropped. A <code>\theH</code> line used as a source is a hard problem. API, truncation, degeneration and unpriced-model handling are as for <code>facts</code>.</p>
 
-<!-- ======================= 03c style (phase 5, not merged) ======================= -->
-<h3 id="st-style">03c &middot; style <span class="pill warn">in progress</span></h3>
-<p><b>Phase 5 (style): in progress.</b> The last phase of the digest redesign (the citation style, the printed names of references and the printed text of generated words: <code>cite_style</code>, <code>ref_names</code>, <code>printed_text</code>) is being built separately and is <b>not part of this tool yet</b>. This manual describes it once it is merged. Nothing in the pipeline reads such a file today; the stages use the static lists and the verified <code>facts</code> and <code>counters</code> rows described above.</p>
+<!-- ======================= 03d style (phase 5, merged 22 Dec 2026) ======================= -->
+<h3 id="st-style">03d &middot; style <span class="pill model">model: style</span> <span class="pill det">sub-step of latex_digest</span></h3>
+<div class="tw"><table class="glance">
+<tr><th>Script</th><td><code>scripts/digest_style.py &lt;paper_id&gt; [--update] [--model M] [--thinking-level L] [--no-model] [--estimate]</code></td></tr>
+<tr><th>Reads</th><td><code>latex_digest.json</code> (so it must exist), <code>main_flat.tex</code>, the archive <code>.tex</code> files, local <code>.sty</code>, <code>.cls</code> and <code>.bst</code> files, and the arXiv PDF <code>data/input/&lt;id&gt;.pdf</code> (its text through <code>pdftotext</code>) as the witness for every word that is not the English default</td></tr>
+<tr><th>Writes</th><td><code>03_latex_digest/style.json</code> (no folder of its own)</td></tr>
+<tr><th>Read next by</th><td><code>citestyle</code>, <code>refnames</code>, <code>latexfix</code>, <code>integrity</code>, <code>links</code>, <code>fidelity</code>, <code>pdf_labels</code>, <code>assemble</code> and <code>jats_walk</code>, through the one registry <code>src/style.py</code> (see the table &ldquo;What reads the rows&rdquo; below)</td></tr>
+</table></div>
+<p><b>Purpose.</b> A paper prints many words its author never typed. LaTeX puts &ldquo;Figure&rdquo; in front of every figure number, &ldquo;References&rdquo; above the bibliography, &ldquo;Proof.&rdquo; at the start of a proof and &ldquo;Require:&rdquo; at the top of an algorithm. A journal class, a package, a language (German prints &ldquo;Abbildung&rdquo;) or one line of the author&rsquo;s preamble can change any of them, and so can the way citations look: <code>[1]</code>, <code>(Smith, 2020)</code> or raised numbers. The XML has to carry the words the PDF shows, and before this step each stage guessed them from a short list of English defaults. <code>style</code> is the last of the sub-steps of <code>latex_digest</code> (phase 5 of the digest redesign, <code>DIGEST_V5_DESIGN.md</code>, section 4). The rule is the same as for <code>facts</code> and <code>counters</code>: <b>the model says what the paper prints, code builds the list of what to ask, and code checks every answer</b> against the paper&rsquo;s own text and against the arXiv PDF. It is merged since 22 December 2026 and runs right after <code>counters</code>: the pipeline order is <code>latex_digest</code> &rarr; <code>facts</code> &rarr; <code>drawings</code> &rarr; <code>counters</code> &rarr; <code>style</code> &rarr; <code>structure</code> (<code>pipeline.py --only style</code>, <code>--skip style</code>, <code>--from style</code> work like for a stage).</p>
+<p><b>What is asked.</b> Code builds the list, never the model; every item is answered exactly once, and a paper that has nothing to ask about gets an empty file with no call. One call carries at most 80 items (<code>CANDIDATES_PER_CALL</code>); a longer list is split into <code>style_01</code>, <code>style_02</code>, &hellip; (every call still sends the whole paper). Three kinds of row:</p>
+<div class="tw"><table>
+<tr><th>Rows</th><th>The question</th><th>Which items code lists</th></tr>
+<tr><td><code>cite_style</code></td><td>How does a citation look in the PDF? <code>mode</code> (<code>numeric</code>, <code>author_year</code>, <code>alpha</code>, <code>superscript</code>, <code>other</code>), the brackets <code>open</code> / <code>close</code>, the separator <code>sep</code> between two works, and <code>aysep</code> between author and year</td><td>one row, when the paper cites (a <code>\cite</code>-like command, <code>\nocite</code>, a <code>thebibliography</code>, <code>\bibliography</code> or <code>\printbibliography</code>). Shown to the model: code&rsquo;s own reading (<code>citestyle.detect</code>) and the evidence it rests on, a few <code>\bibitem</code> labels, and what the PDF&rsquo;s reference list looks like (numbered or author-year)</td></tr>
+<tr><td><code>ref_names</code></td><td>Which word do <code>\autoref</code> and <code>\cref</code> / <code>\Cref</code> print in front of a number? <code>autoref</code> (<code>Figure</code>, <code>Abbildung</code>, <code>Fig.</code>), and for cleveref <code>cref</code>, <code>cref_plural</code>, <code>Cref</code>, <code>Cref_plural</code></td><td>only when the paper uses <code>\autoref</code> or a cleveref command: one row per counter it has (figure, table, equation, the heading levels it uses, appendix, footnote, algorithm, and the theorem names of the digest for <code>\cref</code>). The English defaults of hyperref (lower-case <code>section</code>) and cleveref (<code>eq.</code>, <code>fig.</code>) and the paper&rsquo;s own <code>\def\figureautorefname</code> / <code>\crefname</code> are shown</td></tr>
+<tr><td><code>printed_text</code></td><td>Which words does LaTeX print for a name? <code>text</code> is plain words, no TeX</td><td>every name the paper redefines (<code>\renewcommand</code>, <code>\def</code>, <code>\algrenewcommand</code>, <code>\captionsetup{name=&hellip;}</code>) and every name the document prints for what it uses: <code>figurename</code> and <code>tablename</code>, <code>abstractname</code>, <code>refname</code> or <code>bibname</code>, <code>proofname</code>, <code>contentsname</code> and the list names, the algorithmic keywords of the commands its algorithms call (<code>algorithmicrequire</code>, <code>algorithmicif</code>, &hellip;), the composed ones (<code>algorithmicendif</code> is <code>\algorithmicend</code> plus <code>\algorithmicif</code>, printed <code>end if</code>), algorithm2e&rsquo;s keyword commands (<code>KwIn</code>, <code>KwOut</code>, <code>KwData</code>, <code>KwRet</code>, <code>Return</code> and the names the paper makes with <code>\SetKw</code>, <code>\SetKwInput</code>, <code>\SetKwInOut</code>; the value is the word without its colon), and <code>&lt;env&gt;name</code> (for example <code>suppfigurename</code>) for each float environment the paper declares itself</td></tr>
+</table></div>
+<p>Three details of the list. <b>Class headings:</b> whether the reference list is headed by <code>\refname</code> (article-like classes) or <code>\bibname</code> (book-like ones) is read from the class file and its <code>\LoadClass</code> chain (<code>src/class_headings.py</code>); the short list of chapter classes is only the fallback. <b>Languages:</b> the <code>babel</code>, <code>polyglossia</code> and <code>\selectlanguage</code> lines are measured and shown to the model together with code&rsquo;s own reading of them (the main language and the others); a language changes the words (<code>ngerman</code>: Abbildung, Tabelle, Literatur) but a class may print its own English word whatever the language is, so the PDF decides. <b>Custom floats:</b> the name of a float environment the paper declares with <code>\newfloat</code>, <code>\DeclareFloatingEnvironment</code> or <code>\DeclareCaptionType</code> is listed with the name it was declared with.</p>
+<ol class="steps">
+<li><b>Measure.</b> Code first reads what the paper itself says. For a name: <code>\renewcommand</code>, <code>\def</code>, <code>\algrenewcommand</code> and <code>\captionsetup{name=}</code> give the value and its verbatim <code>source</code>; a definition inside <code>\addto</code>, a group or another macro is <code>unmeasurable</code> (code cannot tell which one is in force). For a reference name: <code>\def\&lt;c&gt;autorefname</code>, <code>\crefname</code>, <code>\Crefname</code>. For citations: natbib options, <code>\bibpunct</code>, <code>\setcitestyle</code> and the biblatex style, through <code>citestyle.detect</code>. TeX accents in a definition (<code>zur\&quot;uck</code>) are decoded before they are compared.</li>
+<li><b>Call.</b> One call per 80 items (<code>item = style</code>, prompt <code>prompts/latex_digest/style/core.md</code>, thinking level <code>thinking.per_call.style</code> in <code>config.json</code>, medium), through the same <code>llm.ask()</code> as every other step: priced, recorded in the ledger, an identical earlier request replayed at $0. The call must answer every item of the list and nothing else.</li>
+<li><b>Verification</b> (<code>verify()</code>): see the table below. In short, every word the model gives needs a witness code can see, either the paper&rsquo;s own source or the arXiv PDF text.</li>
+<li><b>Fix rounds.</b> A failing row goes back with its problems (at most <code>MAX_ATTEMPTS</code> = 3 attempts, the complete corrected reply each time). A row that verified in <em>any</em> attempt is kept. A row still failing after the rounds is <b>dropped</b>: listed under <code>dropped</code> in <code>style.json</code> with its problems, a <code>style:</code> note in <code>status.json</code>, and its consumer keeps its own reading. <b>A reply with nothing usable never stops the paper</b>; only a truncated or degenerate reply, an API error or an unpriced model stops the step.</li>
+<li><b>Register.</b> <code>src/style.py</code> is the one registry, registered by <code>digest_forms.register_for_paper</code> like the facts and counters. A verified row only <b>adds</b> or <b>refines</b> what the consumer&rsquo;s own code read; an empty field is <code>unknown</code> and always accepted, and means &ldquo;keep your reading&rdquo;. When the model and the static code disagree one line is printed on stderr, <code>style: &lt;what&gt; model=&lt;x&gt; static=&lt;y&gt;</code>.</li>
+</ol>
+<p><b>What code checks.</b> The model never writes a word that nothing in the paper or the PDF supports.</p>
+<div class="tw"><table>
+<tr><th>Rule</th><th>Detail</th></tr>
+<tr><td>Completeness</td><td>every listed item has exactly one row, no other item has one; <code>cite_style</code> is present exactly when the paper cites; a field the paper does not use (a <code>\cref</code> form, say) stays empty</td></tr>
+<tr><td>Source evidence</td><td>every <code>source</code> line is verbatim in <code>main_flat.tex</code>, a local file or another archive <code>.tex</code> file</td></tr>
+<tr><td>The paper&rsquo;s own definition wins</td><td>where code reads a plain definition (<code>\renewcommand\figurename{Fig.}</code>, <code>\def\figureautorefname{Fig.}</code>, <code>\crefname{figure}{fig.}{figs.}</code>, <code>\algrenewcommand\algorithmicrequire{\textbf{Input:}}</code>) the row must say exactly what it prints. A definition code cannot read (inside <code>\addto</code>, a group) needs the verbatim source line AND the words in the PDF</td></tr>
+<tr><td>A word that differs from the English default</td><td>needs <code>origin</code> <code>package</code> (the loaded babel, polyglossia, hyperref or cleveref decides; the package must really be loaded) or <code>class-knowledge</code>, with a one-line <code>reason</code>, or a verbatim source, <b>and the word must stand in the arXiv PDF text</b> (a reference name in front of a number, a printed name anywhere). Accents are folded before the comparison (<code>pdftotext</code> splits them); a plural <code>\cref</code> word is witnessed by its own occurrence in front of several numbers. Without a PDF a differing word is rejected</td></tr>
+<tr><td>The default under another language</td><td>the English default under a non-English language must itself stand in the PDF text (several conference styles print &ldquo;Abstract&rdquo; in a German paper)</td></tr>
+<tr><td>Plain words only</td><td>no TeX in a <code>text</code>; <code>cref</code> and <code>cref_plural</code>, <code>Cref</code> and <code>Cref_plural</code> go together</td></tr>
+<tr><td>Citations</td><td>a <b>firm</b> reading of the paper (natbib options, <code>\bibpunct</code>, <code>\setcitestyle</code>, a biblatex <code>style=</code>) must be repeated exactly (mode, brackets, separator). A <b>soft</b> reading (natbib loaded with no option, a <code>\bibitem</code> label rule, a <code>.bst</code> name) needs a verbatim source line, or a loaded package with a reason, and the arXiv PDF&rsquo;s reference list (numbered or author-year, <code>fidelity._pdf_cite_mode</code>) must not contradict the mode</td></tr>
+<tr><td>Composed keywords</td><td>a composed algorithm keyword (<code>end if</code>) is checked against code&rsquo;s reading of its parts (<code>ALG_COMPOSED</code>), including the paper&rsquo;s changes to a part (<code>\algrenewcommand\algorithmicend{Ende}</code> gives <code>Ende if</code>)</td></tr>
+</table></div>
+<p><b>What reads the rows.</b> The old readers stay; a consumer asks <code>src/style.py</code> and the answer refines what its own code read. With no row, an empty field or a row that did not verify the accessor answers None and the consumer behaves exactly as before the step existed.</p>
+<div class="tw"><table>
+<tr><th>Consumer</th><th>What changes</th></tr>
+<tr><td><code>citestyle.detect</code> (and every caller of it)</td><td>ends in <code>style.refine_cite_style</code>: a firm static reading wins (a disagreement is logged), a soft one is refined by the verified row (mode, brackets, separators; the evidence list gets the line <code>style.json: model row verified</code>); <code>other</code> never refines. It reads the bibliography through <code>texutil.find_bibliography</code> now, so a wrapper around <code>thebibliography</code> is seen</td></tr>
+<tr><td><code>refnames.autoref_names</code> / <code>cleveref_names</code></td><td>the static readers (<code>static_autoref_names</code>, <code>static_cleveref_names</code>, split out unchanged) merged with the verified words: a verified word replaces the default, an empty field defers</td></tr>
+<tr><td><code>latexfix</code> (algorithms)</td><td>the pseudocode keywords <code>**Require:**</code> become <code>\textbf{Input:}</code> when the paper prints &ldquo;Input:&rdquo;; a composed keyword (<code>end if</code>) needs every part verified</td></tr>
+<tr><td><code>integrity</code></td><td>keyword words, generated headings (<code>abstractname</code>, <code>refname</code>, <code>bibname</code>, <code>contentsname</code>, <code>appendixname</code>) and the label words of custom floats are no longer reported as lost or extra words</td></tr>
+<tr><td><code>links</code></td><td>the label text of a figure or table: <code>Fig. 1</code> for <code>\figurename</code> = Fig. (the label word of a <em>custom</em> float still comes from its declaration; open item r3-1)</td></tr>
+<tr><td><code>assemble</code></td><td>the <code>&lt;title&gt;</code> of the <code>&lt;ref-list&gt;</code> is the heading the paper prints (<code>\refname</code> or <code>\bibname</code>)</td></tr>
+<tr><td><code>jats_walk</code></td><td>the head of a proof: pandoc hard-codes &ldquo;Proof.&rdquo;, the walker writes the verified <code>proofname</code> instead (&ldquo;Beweis&rdquo;); an optional proof title is kept. The preview follows the label of the XML</td></tr>
+<tr><td><code>fidelity</code> and <code>pdf_labels</code></td><td>the printed-label word lists and the search for the reference heading in the PDF use the verified words; a caption of a renamed float, and of each custom float (a caption type of its own), is recognised in the PDF</td></tr>
+<tr><td><code>status</code></td><td>a <code>style:</code> note for a dropped row; a failed <code>style</code> call whose rows a later valid <code>style.json</code> replaced is listed in <code>resolved_calls</code> (<code>how</code> = <code>later style file</code>)</td></tr>
+</table></div>
+<p><b>The new fidelity check <code>style_words</code></b> (<code>integrity.check_style_words</code>; see also <a href="#fid-new-checks">the checks added in December</a>). Before it, nothing compared these words with the PDF: an XML that said &ldquo;Require:&rdquo; under a PDF that said &ldquo;Input:&rdquo; passed every check. With a <code>style.json</code>, a verified word that differs from the English default is a fact, so the XML must not still show the default: the label of a figure or table must not start with &ldquo;Figure&rdquo; or &ldquo;Table&rdquo; when the paper prints &ldquo;Fig.&rdquo; or &ldquo;Tabelle&rdquo;; the label of a custom float must not start with the name it was declared with when the paper prints another; a proof must not start with &ldquo;Proof&rdquo; when the paper prints &ldquo;Beweis&rdquo;; the reference-list title must be the printed <code>\refname</code> or <code>\bibname</code>; a bold algorithm keyword (the algorithmic family and algorithm2e) must not be the default. With the flattened source the check is also positive: a keyword the paper&rsquo;s algorithm really calls (<code>\ENDIF</code>, <code>\ENDFOR</code>, <code>\ELSIF</code>, the composed ones too) and whose words are verified must stand in the XML as a bold word. Without a <code>style.json</code> every count is zero and the check passes. Three mutations in <code>tests/test_mutations.py</code> (<em>algorithm keyword reverted to the default</em>, <em>caption word reverted to the default</em>, <em>reference heading reverted to the default</em>) must be caught by this check and no other; they apply only to a paper that has a <code>style.json</code> (today <code>1406.2661v1_alg</code>) and print <code>SKIP</code> elsewhere.</p>
+<p><b>Caches, flags and cost.</b> <code>style.json</code> carries <code>digest_sha256</code> (a hash of the <em>decisions</em> of <code>latex_digest.json</code>) and <code>main_flat_sha256</code>; a changed digest or flat source makes the file stale and it is ignored with one log line (<code>style: stored style.json is not usable (&hellip;); asking again</code>). A valid file is reused: no call, every row <b>re-verified with the current code at $0</b>, and the file rewritten only when a row no longer verifies. <code>--update</code> asks again; <code>--no-model</code> (or <code>LATEX_JATS_NO_MODEL=1</code>) reuses a valid file and otherwise skips the step with one line and exit 0 (<code>style: skipped, no model call</code>); <code>--estimate</code> prints the candidates, the estimated tokens, the output ceiling and the projected cost, and calls nothing. The thinking level is <code>thinking.per_call.style</code> in <code>config.json</code> (medium; <code>--thinking-level</code> overrides). There is no spending cap: the cost is recorded in the ledger like every other call. The six real papers cost about $0.22 together on the one style call each (the lead&rsquo;s run in a scratch copy after the round 2 merge, 22&ndash;23 December 2026, all ACCEPTED, final XML unchanged; figure from <code>REVIEW_2026-12-14.md</code>, section 13).</p>
+<figure class="ex"><figcaption><span class="t">style.json of the _alg probe, nine printed words (the rows shortened)</span><span class="p">1406.2661v1_alg/03_latex_digest/style.json &middot; hand-written reply through verify(), 22 Dec 2026, schema_version 1</span><span class="lang">json</span></figcaption><pre><code class="language-json">{
+  &quot;schema_version&quot;: 1,
+  &quot;paper_id&quot;: &quot;1406.2661v1_alg&quot;,
+  &quot;cite_style&quot;: {&quot;mode&quot;: &quot;numeric&quot;, &quot;open&quot;: &quot;[&quot;, &quot;close&quot;: &quot;]&quot;, &quot;sep&quot;: &quot;,&quot;,
+    &quot;source&quot;: &quot;\\usepackage[numbers,sort&amp;compress]{natbib}&quot;,
+    &quot;witness&quot;: &quot;as code reads the paper&#x27;s settings: ... PDF agrees (31/31 numbered reference lines in PDF)&quot;},
+  &quot;ref_names&quot;: [],
+  &quot;printed_text&quot;: [
+    {&quot;name&quot;: &quot;algorithmicrequire&quot;, &quot;text&quot;: &quot;Input:&quot;,
+     &quot;witness&quot;: &quot;as the paper defines it: \\renewcommand{\\algorithmicrequire}{\\textbf{Input:}}&quot;},
+    {&quot;name&quot;: &quot;figurename&quot;, &quot;text&quot;: &quot;Fig.&quot;,
+     &quot;witness&quot;: &quot;as the paper defines it: \\renewcommand{\\figurename}{Fig.}&quot;},
+    {&quot;name&quot;: &quot;refname&quot;, &quot;text&quot;: &quot;Literature&quot;,
+     &quot;witness&quot;: &quot;as the paper defines it: \\renewcommand{\\refname}{Literature}&quot;},
+    {&quot;name&quot;: &quot;tablename&quot;, &quot;text&quot;: &quot;Table&quot;,
+     &quot;witness&quot;: &quot;the English default; nothing in the paper changes it&quot;}
+  ],
+  &quot;dropped&quot;: [],
+  &quot;calls&quot;: [{&quot;item&quot;: &quot;style&quot;, &quot;outcome&quot;: &quot;accepted&quot;, &quot;candidates&quot;: 10}]
+}</code></pre><div class="note">Four of the nine <code>printed_text</code> rows and the citation row of the file kept in the scratch copy of the phase 5 work (the paper is 1406.2661v1 with <code>\renewcommand{\algorithmicrequire}{\textbf{Input:}}</code>, <code>\figurename</code> = Fig. and <code>\refname</code> = Literature injected by <code>sim_build.py</code>). <b>This file did not come from a paid call:</b> the reply was written by hand and passed through <code>digest_style.verify</code>, so it shows the shape and the <code>witness</code> lines that code writes, not what the model answers. The <code>witness</code> text is always written by code. The first paid run on this sim is still open (item p2 of <code>REVIEW_2026-12-14.md</code>). Backslashes are doubled because this is JSON.</div></figure>
+<figure class="ex short"><figcaption><span class="t">what the XML shows for the same probe</span><span class="p">1406.2661v1_alg/1406.2661v1_alg.xml (scratch copy) &middot; fidelity.json: style_words</span><span class="lang">text</span></figcaption><pre><code>&lt;label&gt;Fig. 1&lt;/label&gt;   &lt;label&gt;Fig. 2&lt;/label&gt;   &lt;label&gt;Fig. 3&lt;/label&gt;     \figurename = Fig.
+&lt;bold&gt;Input:&lt;/bold&gt; the number of discriminator steps               \algorithmicrequire = Input:
+&lt;ref-list&gt;&lt;title&gt;Literature&lt;/title&gt;                                   \refname = Literature
+
+style_words  ok  9 verified printed word(s); 4 place(s) compared with the XML; 0 still show the default</code></pre><div class="note">The PDF of the probe prints <code>Input:</code>, <code>Fig. 1:</code> and <code>Literature</code> (checked by hand). The <code>style_words</code> line is the detail of that file&rsquo;s check; in the same run <code>pdf_heading_recall</code> was not compared because model calls were off, which is why that scratch run is QUARANTINED.</div></figure>
+<figure class="ex short"><figcaption><span class="t">digest_style.py --estimate (no call)</span><span class="p">console capture, 22 Dec 2026, on the 1406.2661v1_alg probe &middot; $0</span><span class="lang">json</span></figcaption><pre><code class="language-json">{
+  &quot;paper_id&quot;: &quot;1406.2661v1_alg&quot;,
+  &quot;candidates&quot;: 10,
+  &quot;cite&quot;: 1,
+  &quot;ref_names&quot;: 0,
+  &quot;printed_text&quot;: 9,
+  &quot;calls&quot;: 1,
+  &quot;est_input_tokens&quot;: 20284,
+  &quot;output_tokens_ceiling&quot;: 26800,
+  &quot;est_answer_tokens&quot;: 800,
+  &quot;projected_usd_worst_case&quot;: 0.1157
+}</code></pre><div class="note">One citation row and nine printed words: <code>abstractname</code>, <code>figurename</code>, <code>tablename</code>, <code>proofname</code>, <code>refname</code>, <code>algorithmicrequire</code> (the paper redefines it) and the three keywords the paper&rsquo;s algorithm calls (<code>algorithmicfor</code>, <code>algorithmicdo</code>, <code>algorithmicendfor</code>). The paper uses no <code>\autoref</code> or <code>\cref</code>, so there is no <code>ref_names</code> row. <code>projected_usd_worst_case</code> is the cost if the reply used the whole output ceiling; it is a projection, not a limit.</div></figure>
+<p><b>Failure modes.</b> Rows that never verify are dropped (the cost is the extra attempts, never a stopped paper); a word the PDF cannot confirm is dropped, not guessed. A truncated or degenerate reply, an API error or an unpriced model stops the step (<code>FAILED</code> exit 1, <code>UNPRICED MODEL</code> exit 3); <code>--no-model</code> with no valid file skips with exit 0. A paper without any <code>style.json</code> behaves exactly as before.</p>
+<p><b>Open items</b> (<code>REVIEW_2026-12-14.md</code>, section 13): the label word of a custom float in <code>links.py</code> does not read the <code>&lt;env&gt;name</code> rows yet (r3-1); algorithm2e multi-word forms (<code>\SetKwIF</code>, <code>\SetKwFor</code>, &hellip;) are not candidates, and algorithm2e bodies are not converted by the pipeline at all (it fails loud by design, r3-2); and every new row awaits the paid style run on the new simulation papers (r3-4, p1, p2, p8).</p>
 
 
 <!-- ======================= cross-stage readers: typeset view, live text ======================= -->
-<h3 id="st-typeset">03d &middot; The typeset source view, live text, table panels and appendix floats <span class="pill det">not a stage: shared readers</span></h3>
+<h3 id="st-typeset">03e &middot; The typeset source view, live text, table panels and appendix floats <span class="pill det">not a stage: shared readers</span></h3>
 <p><b>Purpose.</b> Every stage after <code>sources</code> reads the paper&rsquo;s LaTeX. What the author <em>wrote</em> and what the page <em>prints</em> are not the same text: a macro prints a graphic the call sites never show, a conditional hides a branch, a macro argument is a label key that prints nothing, a counter prints as <code>S3</code>. Four shared readers close that gap; they are code only, make no model call, and are the same for every consumer, so inventory, order, floats, links and fidelity all see one text. Each leaves the text byte for byte unchanged when the paper holds nothing for it to change.</p>
 <h4 id="st-typeset-view">The typeset source view (<code>src/typeset.py</code>)</h4>
 <p>A paper&rsquo;s own <code>\newcommand{\myfig}[2]{\includegraphics[...]{#2}}</code> or simple <code>\newenvironment</code> prints words, a formula, an image, a footnote, a caption, a citation or a float that the call sites do not show. The inventory counted the file name <code>trans.png</code> as words and had one image fewer than the XML. <code>typeset.printed_flat(flat)</code> expands such macros and environments at their call sites, using the <em>same</em> code the <code>normalize</code> stage uses (<code>texutil.expand_macros</code>, <code>expand_environments</code>, <code>apply_digest_macros</code>), so the readers and the XML agree.</p>
@@ -4129,7 +4217,8 @@ Return the complete corrected reply (all items, not only the fixed ones), follow
 <div class="tw"><table>
 <tr><th>Step</th><th>With <code>--no-model</code> / kill switch, when no cached answer exists</th></tr>
 <tr><td>latex_digest, structure, front, references</td><td>no <code>--no-model</code> option: the call raises <code>MODEL BLOCKED</code>, exit 3, the pipeline stops (a cached JSON or an identical earlier call is reused for $0). A new paper has no stub digest: the message names <code>python3 -B scripts/pipeline.py &lt;id&gt; --only latex_digest --update</code> (paid, once); afterwards <code>--from inventory --no-model</code> is $0. references makes none when the bibliography is structured (.bib / biblatex).</td></tr>
-<tr><td>facts, counters</td><td><code>--no-model</code> (script option) or the kill switch: a valid <code>facts.json</code> / <code>counters.json</code> is reused (its rows re-verified with the current code at $0); with no valid file the step prints one line and exits 0, and the stages behave exactly as before the step existed (static name lists, the paper&rsquo;s own counter reading, both branches of an unknown conditional)</td></tr>
+<tr><td>facts, counters, style</td><td><code>--no-model</code> (script option) or the kill switch: a valid <code>facts.json</code> / <code>counters.json</code> / <code>style.json</code> is reused (its rows re-verified with the current code at $0); with no valid file the step prints one line and exits 0, and the stages behave exactly as before the step existed (static name lists, the paper&rsquo;s own counter reading, both branches of an unknown conditional, the English default words and the code&rsquo;s own citation-style reading)</td></tr>
+<tr><td>drawings</td><td>no model at all: it never needs <code>--no-model</code>. It compiles only when a verified <code>drawing</code> name of the paper&rsquo;s package or class is called in the body, and then needs Docker (exit 5 when Docker is down)</td></tr>
 <tr><td>formulas</td><td>step 3 skipped: formulas no converter reads keep tex-math alone (valid; fidelity still passes formulas)</td></tr>
 <tr><td>body</td><td>undecided raw nodes stay as <code>unconverted-latex</code> markers; fidelity <code>raw</code> fails, so QUARANTINED. (With <code>--no-model</code> absent but the paid re-ask closed by configuration, they are quarantined instead and body exits 1.)</td></tr>
 <tr><td>links</td><td>custom-numbered figures stay unnumbered; ambiguous equation mentions stay plain text</td></tr>
@@ -4137,7 +4226,7 @@ Return the complete corrected reply (all items, not only the fixed ones), follow
 </table></div>
 
 <h3 id="m-steps">Per-step reference</h3>
-<p>Each step below gives the prompt <b>in full</b>, a real payload and reply, the reply schema, and the guards. Prompt sizes on 1 Dec 2026 (<code>python3 -B scripts/src/prompting.py</code>): body_raw 1,714; formulas 1,056; front 5,388; heading_pages 2,632; latex_digest 9,598 (facts 6,859 and counters 7,953 bytes were added on 22 Dec 2026); links 1,443; references 3,259; structure 4,102; validate_fix 808 characters. (The old <code>macros</code> prompt, <code>prompts/macros/core.md</code>, was removed: nothing sent it.)</p>
+<p>Each step below gives the prompt <b>in full</b>, a real payload and reply, the reply schema, and the guards. Prompt sizes on 22 Dec 2026 (<code>python3 -B scripts/src/prompting.py</code>, characters): body_raw 1,783; formulas 1,056; front 5,388; heading_pages 2,632; latex_digest 14,798; links 1,443; references 3,259; structure 3,944; validate_fix 808; and, in the sub-folders of <code>prompts/latex_digest/</code> that the call-A prompt does not read, facts 6,859, counters 7,953 and style 10,981 (10,984 bytes). (The old <code>macros</code> prompt, <code>prompts/macros/core.md</code>, was removed: nothing sent it. The <code>drawings</code> sub-step has no prompt.)</p>
 
 <h4 id="m-latex-digest">latex_digest</h4>
 <p><b>When.</b> Always: the model reads the whole paper (stage 03). Prompt: <code>prompts/latex_digest/core.md</code>. <b>Thinking.</b> medium, rising to high after 2 rejected replies; a reply cut at the token limit lowers it instead. <b>Schema.</b> version 4: <code>macro_table</code>, <code>heading_commands</code> (with <code>package</code> on class-knowledge rows), <code>non_heading_commands</code>, <code>theorems</code>, <code>environments</code>, <code>other_definitions</code>, <code>external_names</code>, <code>unresolved</code>. A stored schema-3 digest is not reused. <b>Guards.</b> See <a href="#st-latex-digest">stage 03</a>: every row verbatim in the sources, arguments, per-site readings, heading coverage, theorem counters, body-name coverage; A/B calls up to 4 attempts, fix rounds one attempt; only failing rows are re-asked. <b>Value.</b> One verified reading of the author's definitions that every later stage uses: macro expansion, author heading commands, theorem numbering. <b>Observed cost</b> (fresh run of 1 Dec 2026, schema 3). One call each, none rejected: $0.0302 (2610.35187v1), $0.0480 (2610.35037v1), $0.0483 (1406.2661v1), $0.0568 (1406.2661v1_authorheads), $0.0996 (1409.0473v7) and $0.1120 (1801.00862v3). On 2106.09685v2, $0.8513 for 7 requests in total (735 s): the whole-paper call and 5 answer slices (466 macro rows), of which 6 were accepted and 1 was rejected (<code>digest_05</code> attempt 1) then accepted on attempt 2. No eighth request and no fix round.</p>
@@ -4326,7 +4415,7 @@ A row that fails comes back alone with its problems; return the complete correct
 The reply is the JSON of <a href="#st-facts">the example in stage 03a</a>; the rejected first attempt is shown there too.</div></figure>
 
 <h4 id="m-counters">counters</h4>
-<p><b>When.</b> Once per paper, after <code>facts</code> (<a href="#st-counters">stage 03b</a>). <b>Prompt.</b> <code>prompts/latex_digest/counters/core.md</code> (7,953 bytes on 22 Dec 2026). <b>Thinking.</b> <code>thinking.per_call.counters</code> (medium). <b>Schema.</b> <code>DigestCounters</code>: <code>counters</code> (<code>CounterRow</code>) and <code>conditionals</code> (<code>ConditionalRow</code>); the enum fields that Gemini&rsquo;s response schema accepts are plain strings with an empty member allowed (<code>origin</code>), because the API refuses an empty enum member (<code>test_response_schemas.py</code>). <b>Calls.</b> one per 80 candidates, item <code>counters</code> (<code>counters_01</code>, &hellip;), at most 3 attempts. <b>Guards.</b> See <a href="#st-counters">stage 03b</a>: verbatim sources, probe expansion, agreement with the paper&rsquo;s own settings, <code>unknown</code> always allowed for a conditional. <b>Observed cost.</b> The last two calls of <code>1406.2661v1_simnum</code> (10 candidates; the paper&rsquo;s ledger holds seven <code>counters</code> attempts from several runs, $0.1108 in all): attempt 1 used 17,702 input, 4,594 thinking and 694 output tokens, attempt 2 17,774, 3,297 and 706.</p>
+<p><b>When.</b> Once per paper, after <code>facts</code> (<a href="#st-counters">stage 03c</a>). <b>Prompt.</b> <code>prompts/latex_digest/counters/core.md</code> (7,953 bytes on 22 Dec 2026). <b>Thinking.</b> <code>thinking.per_call.counters</code> (medium). <b>Schema.</b> <code>DigestCounters</code>: <code>counters</code> (<code>CounterRow</code>) and <code>conditionals</code> (<code>ConditionalRow</code>); the enum fields that Gemini&rsquo;s response schema accepts are plain strings with an empty member allowed (<code>origin</code>), because the API refuses an empty enum member (<code>test_response_schemas.py</code>). <b>Calls.</b> one per 80 candidates, item <code>counters</code> (<code>counters_01</code>, &hellip;), at most 3 attempts. <b>Guards.</b> See <a href="#st-counters">stage 03c</a>: verbatim sources, probe expansion, agreement with the paper&rsquo;s own settings, <code>unknown</code> always allowed for a conditional. <b>Observed cost.</b> The last two calls of <code>1406.2661v1_simnum</code> (10 candidates; the paper&rsquo;s ledger holds seven <code>counters</code> attempts from several runs, $0.1108 in all): attempt 1 used 17,702 input, 4,594 thinking and 694 output tokens, attempt 2 17,774, 3,297 and 706.</p>
 <figure class="ex wrap"><figcaption><span class="t">prompts/latex_digest/counters/core.md</span><span class="p">prompts/latex_digest/counters/core.md</span><span class="lang">markdown</span></figcaption><pre><code class="language-markdown"># Role
 
 You read one whole arXiv LaTeX paper, every file of it, as a LaTeX expert. You answer two questions: how the paper&#x27;s COUNTERS print (`\theequation`, `\thefigure`, `\thefootnote`, a theorem counter) and what its CONDITIONALS are when `\begin{document}` runs (`\newif` switches, class-option switches, etoolbox toggles, comment environments). You never invent anything. Code checks your answers against the paper and sends a row back when it fails a check.
@@ -4390,7 +4479,93 @@ A row that fails comes back with its problems; return the complete corrected rep
 
 CONDITIONALS TO ANSWER (exactly one row each, no other name; `name` exactly as listed):
 (none)</code></pre>
-Attempt 1 came back with one problem, <code>counter subfigure (body): reset_by figure is not in the source; if a class or package does it, say origin class-knowledge or package with a reason</code>. Attempt 2 returned the complete reply again with <code>origin: package</code>, <code>package: subcaption</code> and a reason on that row (the <code>subfigure</code> row quoted in <a href="#st-counters">stage 03b</a>) and was accepted.</div></figure>
+Attempt 1 came back with one problem, <code>counter subfigure (body): reset_by figure is not in the source; if a class or package does it, say origin class-knowledge or package with a reason</code>. Attempt 2 returned the complete reply again with <code>origin: package</code>, <code>package: subcaption</code> and a reason on that row (the <code>subfigure</code> row quoted in <a href="#st-counters">stage 03c</a>) and was accepted.</div></figure>
+
+<h4 id="m-style">style</h4>
+<p><b>When.</b> Once per paper, after <code>counters</code> (<a href="#st-style">stage 03d</a>); with <code>--update</code> or when <code>style.json</code> is stale. <b>Prompt.</b> <code>prompts/latex_digest/style/core.md</code> (10,984 bytes on 22 Dec 2026). <b>Thinking.</b> <code>thinking.per_call.style</code> (medium). <b>Schema.</b> <code>DigestStyle</code>: one optional <code>cite_style</code> (<code>CiteStyleRow</code>), a list of <code>ref_names</code> (<code>RefNameRow</code>) and a list of <code>printed_text</code> (<code>PrintedTextRow</code>); every field that may be empty (<code>origin</code>, the punctuation fields, the words) is a plain string, because Gemini&rsquo;s response schema refuses an enum with an empty member (<code>test_response_schemas.py</code> covers <code>DigestStyle</code>). <b>Calls.</b> one per 80 items, item <code>style</code> (<code>style_01</code>, &hellip; when split), at most 3 attempts. <b>Guards.</b> See <a href="#st-style">stage 03d</a>: verbatim sources, the paper&rsquo;s own definition wins, a differing word needs a witness and must stand in the PDF text. <b>Value.</b> The English default lists in the stages become a floor the paper&rsquo;s own class, language and preamble can change. <b>Observed cost.</b> The six real papers together about $0.22, one call each (the lead&rsquo;s run in a scratch copy; <code>REVIEW_2026-12-14.md</code>, section 13). The worst-case projection of <code>--estimate</code> for the <code>_alg</code> probe is $0.1157 (20,284 input tokens, output ceiling 26,800); no paid run of a sim is stored yet.</p>
+<figure class="ex wrap"><figcaption><span class="t">prompts/latex_digest/style/core.md</span><span class="p">prompts/latex_digest/style/core.md</span><span class="lang">markdown</span></figcaption><pre><code class="language-markdown"># Role
+
+You read one whole arXiv LaTeX paper, every file of it, as a LaTeX expert. You answer three questions about what the PDF of this paper PRINTS: how its CITATIONS look (`cite_style`), which WORD `\autoref` / `\cref` put before a reference number (`ref_names`), and which WORDS LaTeX prints for names and keywords (`printed_text`: the algorithmic keywords, the caption word, the heading of the abstract and of the reference list, ...). You never invent anything. Code checks your answers against the paper and the arXiv PDF text and sends a row back when it fails a check.
+
+# What you receive
+
+1. `MAIN DOCUMENT (main_flat.tex)`: the flattened paper (preamble and body, every `\input`/`\include` inlined, the `.bbl` inlined, comments removed).
+2. `OTHER .tex FILES IN THE ARCHIVE`, `LOCAL STYLE AND CLASS FILES`, `LOCAL .bst FILES (head)`, `FILES OF THE ARCHIVE`: every file of the archive that is not inlined.
+3. `LOADED CLASSES AND PACKAGES`, `DOCUMENT CLASS LINE`, `LANGUAGE`, `LANGUAGE READING`, `REFERENCE-LIST HEADING MACRO`: what code measured. `LANGUAGE` lists the babel / polyglossia / `\selectlanguage` lines (verbatim); with none the language is English. `LANGUAGE READING` (only when the source selects a language) is code&#x27;s reading of them: the main language and the others. `REFERENCE-LIST HEADING MACRO` is the macro the class prints as the heading of the reference list (`refname` or `bibname`), read from the class file.
+4. `CITATION STYLE TO ANSWER`: code&#x27;s own reading of the citation style, the evidence it rests on, a few `\bibitem` labels and what the arXiv PDF&#x27;s reference list looks like (numbered or author-year).
+5. `REFERENCE NAMES TO ANSWER`: the counters the paper has, the reference forms it uses (`\autoref`, `\cref`), code&#x27;s default word for each and the paper&#x27;s own definition when it has one.
+6. `PRINTED TEXT TO ANSWER`: the names whose printed words code needs: names the paper redefines, names the document prints for what it uses, and the keywords of the algorithm commands it calls; each with the English default and the definitions code found (verbatim).
+
+# What to return
+
+## cite_style
+
+At most one row (null only when the paper cites nothing: then code does not ask). Decide how citations print in the PDF.
+
+- `mode`: `numeric` ([1], [1, 2]), `author_year` ((Smith, 2020)), `alpha` ([Smi20]), `superscript` (raised numbers, no brackets), `other` (anything else, or you cannot tell: code then keeps its own reading and you say nothing more).
+- `open`, `close`: the brackets around a group (`[` `]`, `(` `)`, `{` `}`, `&lt;` `&gt;`), empty for superscripts. `sep`: what stands between two works cited together (`,` or `;`). `aysep`: for `author_year` what stands between the author and the year (`,` or a blank). Punctuation only.
+- Decide from the paper: the natbib options (`numbers`, `authoryear`, `super`, `round`, `square`, `sort&amp;compress`), `\bibpunct`, `\setcitestyle`, `\citestyle`, the biblatex `style=`, the `\bibliographystyle` and what that `.bst` (a local file, or a conference/journal style you know such as `icml2024`, `aaai24`, `plainnat`, `abbrvnat`, `ieeetr`, `apalike`) does, the loaded class (`revtex`, `elsarticle`, `aastex`, `mnras`, `IEEEtran` ...), and the shape of the `\bibitem` labels. A `\bibitem[Smith(2020)]{..}` list means author-year; plain `\bibitem{..}` means numbers.
+- `source`: the verbatim line(s) of the paper (or a local file) that set the style, one per line, copied exactly: `\usepackage[numbers]{natbib}`, `\bibpunct{(}{)}{;}{a}{,}{,}`, `\bibliographystyle{icml2024}`. Empty only when no line shows it.
+- `package`: when no line of the archive shows it and a loaded class or package decides, its name exactly as loaded (`revtex4-2`, `IEEEtran`), with a one-line `reason`.
+
+## ref_names
+
+One row for every counter listed, exactly one, no other counter. `counter` exactly as listed.
+
+- `autoref`: the word `\autoref` prints before the number (`Figure 3`, `Abbildung 3`, `Fig. 3`, `Section 2`): `Figure`, `Abbildung`, `Fig.`. hyperref&#x27;s English defaults are `Figure`, `Table`, `Equation`, `Appendix`, `Theorem`, but **`section`, `subsection` and `paragraph` in lower case**. A babel / polyglossia language changes them (`ngerman`: `Abbildung`, `Tabelle`, `Abschnitt`); the paper&#x27;s own `\def\figureautorefname{Fig.}` / `\renewcommand*{\sectionautorefname}{Sec.}` changes them. Only when the paper uses `\autoref` (the list says which forms are used).
+- `cref`, `cref_plural`, `Cref`, `Cref_plural`: the words cleveref&#x27;s `\cref` / `\Cref` print for one and for several references (`fig.` / `figs.`, `Fig.` / `Figs.`). cleveref&#x27;s English defaults abbreviate only equation (`eq.`) and figure (`fig.`) and put `\Cref` in capitals; `\crefname{figure}{fig.}{figs.}` and `\Crefname` set them; the package options `noabbrev` and `capitalise` change them. Only when the paper uses `\cref` or `\Cref`.
+- Leave a field EMPTY (= unknown, code keeps its default) when the paper does not use that form, or when you cannot find the word printed in the paper. Never guess a word.
+- The plural (`cref_plural`, `Cref_plural`) is the word `\cref` prints in front of SEVERAL references (`Abb. 2 und 3`): give what the PDF prints, even when it is the singular word again; a plural the paper&#x27;s text never prints in front of several references stays empty. Code looks for the plural in front of a number in the PDF too.
+- `source`: the verbatim line(s) that set the word (`\def\figureautorefname{Fig.}`, `\crefname{figure}{fig.}{figs.}`, the `\usepackage[ngerman]{babel}` line); empty when the English default of hyperref / cleveref applies.
+- `origin` / `package` / `reason`: leave `origin` empty when the paper itself or the English default decides. Use `package` (the loaded babel, polyglossia, hyperref or cleveref decides, `package` names it exactly as loaded) or `class-knowledge` with a one-line `reason` when the archive does not state the word but a language or class changes it. The PDF is the evidence: code looks for your word in front of a number in the PDF text, so give only what you see printed (`Abbildung 3`).
+
+## printed_text
+
+One row for every name listed, exactly one, no other name. `name` exactly as listed, without backslash.
+
+- `text`: the words LaTeX prints for that name in this paper, plain text without TeX: `Input:`, `Fig.`, `Abbildung`, `Zusammenfassung`, `References`. For an algorithmic keyword (`algorithmicrequire`, `algorithmicif`, ...) the keyword as printed, without the bold: `\algrenewcommand\algorithmicrequire{\textbf{Input:}}` gives `Input:`. For a composed keyword (`algorithmicendif` = `\algorithmicend\ \algorithmicif`, `algorithmicelsif`) the whole printed text (`end if`, `else if`), taking the paper&#x27;s changes to its parts into account. Empty = unknown (code keeps the default).
+- Where the paper redefines the name (`\renewcommand{\figurename}{Fig.}`, `\def\abstractname{Summary}`, `\algrenewcommand`, `\captionsetup{name=Fig.}`, `\addto\captionsngerman{\renewcommand\figurename{Abb.}}`) your text must be what that definition prints; code reads plain definitions itself and rejects a different text. A definition inside `\addto` or a group is not read by code: then give the verbatim definition as `source`, and the words must stand in the PDF text.
+- Where the paper does not define the name, the English default applies (`Figure`, `Table`, `Abstract`, `References` for article-like classes, `Bibliography` for book-like ones, `Proof`, `Contents`, `Require:`, `Ensure:`, `if`, `then`, ...) unless a babel / polyglossia language or the class changes it (`ngerman`: `Abbildung`, `Tabelle`, `Zusammenfassung`, `Literatur`). Give the default word, or the language&#x27;s word with `origin` `package` (babel or polyglossia as loaded) or `class-knowledge` plus a one-line `reason`; a word that differs from the default must stand in the arXiv PDF text, so give only what the PDF prints.
+- `source`: the verbatim line(s) that define it, one per line; empty when no line of the archive does.
+- A language that `LANGUAGE READING` shows (babel, polyglossia) changes the words: you may leave `origin` empty for a word the PDF prints under that language, code accepts it when the arXiv PDF text holds it. But a class or a style can print its own English word whatever the language is (several conference styles print `Abstract` in a German paper): the PDF is the evidence, answer what it prints. Write a word with its accents (`zurück`, `Übersicht`) as printed.
+- `proofname`: the word a `proof` environment starts with (`Proof`, `Beweis`, `Démonstration`), without the final dot.
+- algpseudocode / algorithmicx composed keywords: `algorithmicendif`, `algorithmicendfor`, `algorithmicelsif`, ... print the parts joined by a blank (`\algorithmicend\ \algorithmicif` = `end if`). Code reads the paper&#x27;s changes to the parts (`\algrenewcommand\algorithmicend{Ende}`) and lists what it read; give the whole printed text (`Ende if`).
+- algorithm2e keyword commands (`KwIn`, `KwOut`, `KwData`, `KwResult`, `KwTo`, `KwRet`, `Return`, and every name the paper defines with `\SetKw`, `\SetKwInput`, `\SetKwInOut`) are listed with their default word. `text` is the word the command prints WITHOUT the colon the input / output commands add: `\SetKwInOut{KwIn}{Given}` gives `Given`, `\SetKw{KwRet}{give back}` gives `give back`. A language option of the package (`german`) changes the defaults: the PDF is the evidence.
+- A name `&lt;env&gt;name` (for example `suppfigurename`) is the printed name of the paper&#x27;s own float environment `&lt;env&gt;` (`\DeclareFloatingEnvironment`, `\newfloat`, `\DeclareCaptionType`); the declared name is listed. Answer the words its captions start with in the PDF (`Supplementary Figure`), without the number.
+- The reference-list heading is listed as `refname` (article-like classes) or `bibname` (book-like): answer with the heading the PDF prints. The abstract heading is `abstractname`.
+
+# What code checks
+
+- `cite_style` is present exactly when the paper cites; every listed counter and name has exactly one row and no other has one.
+- Every `source` line occurs verbatim in the paper or an archive file.
+- Where code reads the paper&#x27;s own settings (natbib options, `\bibpunct`, `\setcitestyle`, biblatex `style=`; a plain `\def` / `\renewcommand` / `\algrenewcommand` / `\crefname`), your row must say the same.
+- A word the paper does not define and the default does not give needs origin `package` / `class-knowledge` with a reason (the package really loaded) or a verbatim source, and the arXiv PDF text must hold it (a reference name in front of a number).
+- The arXiv PDF&#x27;s reference list (numbered or author-year) must not contradict `mode`.
+- A row with an empty `text` or empty fields is `unknown`: it is kept as unknown and the stage keeps its own reading.
+
+A row that fails comes back with its problems; return the complete corrected reply (all rows). Every problem is hard. When a problem says leave the field empty, do so: an empty answer is always accepted.</code></pre><div class="note">The payload is the whole paper (the same blocks as for <code>latex_digest</code>) followed by the lists below. Real excerpt of the payload that <code>digest_style.py</code> builds for the <code>1406.2661v1_alg</code> probe (built at $0 from the scratch outputs of the phase 5 work; 49,873 characters in all), with the long <code>\bibitem</code> line shortened:
+<pre><code>REFERENCE-LIST HEADING MACRO (code, from the class file): refname; article.cls prints \refname as the heading of the reference list
+
+CITATION STYLE TO ANSWER (cite_style: one row):
+  code&#x27;s own reading: mode=numeric open=&#x27;[&#x27; close=&#x27;]&#x27; sep=&#x27;, &#x27; aysep=&#x27;, &#x27;; evidence: main_flat.tex: natbib loaded; main_flat.tex: \usepackage[numbers,sort&amp;compress]{natbib}  [a setting of the paper itself]
+  \bibitem optional labels (first): Bastien {\em et~al.}(2012)Bastien, Lamblin, ... | Bengio(2009)Bengio | ...
+  the arXiv PDF&#x27;s reference list reads as: numeric (31/31 numbered reference lines in PDF)
+
+REFERENCE NAMES TO ANSWER (ref_names: one row per counter, no other counter; a field only for a form the paper uses):
+(none)
+
+PRINTED TEXT TO ANSWER (printed_text: one row per name, no other name; `name` exactly as listed, without backslash):
+- algorithmicrequire  (the paper redefines it; 2 time(s))  [algorithm keyword]; English default: &#x27;Require:&#x27;
+    definitions code found (verbatim, in order): \renewcommand{\algorithmicrequire}{\textbf{Input:}}
+    code reads it as: &#x27;Input:&#x27;
+- figurename  (the paper redefines it; 4 time(s)); English default: &#x27;Figure&#x27;
+    definitions code found (verbatim, in order): \renewcommand{\figurename}{Fig.}
+    code reads it as: &#x27;Fig.&#x27;
+- proofname  (the document prints it for what it uses; 3 time(s)); English default: &#x27;Proof&#x27;
+- refname  (the paper redefines it; 2 time(s)); English default: &#x27;References&#x27;
+    definitions code found (verbatim, in order): \renewcommand{\refname}{Literature}
+    code reads it as: &#x27;Literature&#x27;</code></pre>
+Three of the nine <code>printed_text</code> entries are left out. The reply is the JSON of <a href="#st-style">the example in stage 03d</a>.</div></figure>
 
 <h4 id="m-structure">structure</h4>
 <p><b>When.</b> Once per paper. <b>Schema.</b> one <code>HeadingDecision</code> per heading. <b>Guards.</b> See <a href="#st-structure">stage 04</a>. <b>Value.</b> Correct roles (ack, appendix, drop) and printed labels, which drive section numbering, the back matter and fidelity's heading count. <b>Observed cost.</b> Fresh run of 1 Dec 2026, one call each: $0.0037 (2610.35037v1), $0.0069 (1406.2661v1_authorheads), $0.0077 (1406.2661v1), $0.0106 (2610.35187v1), $0.0114 (1801.00862v3), $0.0162 (1409.0473v7) and $0.0212 (2106.09685v2). Earlier: $0.0065 (1406.2661v1, 23 Nov 2026), $0.0151 (1409.0473v7), $0.0150 (1801.00862v3), $0.0194 (2106.09685v2), $0.0038 (2610.35037v1) and $0.0093 (2610.35187v1), one call each.</p>
@@ -5141,13 +5316,13 @@ XML:
 <tr><td><code>--from STAGE</code> / <code>--to STAGE</code></td><td>run a contiguous range (inclusive). Typical: <code>--from body</code> to resume after a fix.</td></tr>
 <tr><td><code>--only STAGE &hellip;</code></td><td>run exactly these stages, in pipeline order (overrides <code>--from</code>/<code>--to</code>)</td></tr>
 <tr><td><code>--skip STAGE &hellip;</code></td><td>leave these out</td></tr>
-<tr><td><code>--update</code></td><td>forwarded to stages that accept it (latex_digest, facts, counters, structure, front, references, body, links): ask the model again even when output exists. Pays again, and first moves those stages' old call logs to <code>00_api_call_logs_archive/&lt;UTC time&gt;_&lt;stage&gt;/</code> (never deleted; no reader counts or replays them). <code>formulas</code>, <code>validate</code> and <code>fidelity</code> ignore it.</td></tr>
+<tr><td><code>--update</code></td><td>forwarded to stages that accept it (latex_digest, facts, counters, style, structure, front, references, body, links): ask the model again even when output exists. Pays again, and first moves those stages' old call logs to <code>00_api_call_logs_archive/&lt;UTC time&gt;_&lt;stage&gt;/</code> (never deleted; no reader counts or replays them). <code>formulas</code>, <code>validate</code> and <code>fidelity</code> ignore it.</td></tr>
 <tr><td><code>--no-model</code></td><td>sets <code>LATEX_JATS_NO_MODEL=1</code> for every child, and forwards <code>--no-model</code> to formulas, body, links and validate</td></tr>
 <tr><td><code>--model MODEL</code></td><td>forwarded to every model stage (overrides <code>config.json</code> <code>model</code>)</td></tr>
 <tr><td><code>--thinking-level L</code></td><td>forwarded to every model stage (overrides <code>thinking.per_call</code>)</td></tr>
 <tr><td><code>--max-usd X</code></td><td>accepted and <b>ignored</b>: the tool has no spending cap (removed 20 Dec 2026). It prints one note (<code>--max-usd is ignored: the tool has no spending cap</code>) so that old command lines still run. The value must still be a finite number &ge; 0.</td></tr>
 <tr><td><code>--unsure-pages-only</code></td><td>forwarded to <code>fidelity</code>: send only the PDF pages code is unsure about to the <code>pdf_heading_recall</code> model step (default: every page). <code>pipeline.py --update</code> does not re-ask <code>fidelity</code>.</td></tr>
-<tr><td><code>--list</code></td><td>print the 19 stages and the two sub-steps <code>facts</code> and <code>counters</code> (21 lines), which use the model, and their scripts</td></tr>
+<tr><td><code>--list</code></td><td>print the 19 stages and the four sub-steps <code>facts</code>, <code>drawings</code>, <code>counters</code> and <code>style</code> (23 lines, in pipeline order), marking those that use the model, and their scripts</td></tr>
 <tr><td><code>--dry-run</code></td><td>print each stage's command line without running anything (no SOURCE_ERROR guard, no log clearing)</td></tr>
 </table></div>
 <p>Behaviour worth knowing: before a run that is not <code>--no-model</code>, a paper whose current source failed the source check is refused (exit 4) unless the run includes <code>inventory</code>. <code>front</code> and <code>references</code> run in parallel. A non-zero exit stops the run except from <code>fidelity</code>, <code>pmc_style</code>, <code>package</code> and <code>status</code>; a stop calls <code>status.py --stopped &lt;stage&gt;</code>. Every run, stopped or killed, ends with one line in <code>run_history.jsonl</code>.</p>
@@ -5155,7 +5330,9 @@ XML:
 inventory          scripts/inventory.py
 latex_digest model  scripts/latex_digest.py
 facts       model  scripts/digest_facts.py
+drawings           scripts/digest_drawings.py
 counters    model  scripts/digest_counters.py
+style       model  scripts/digest_style.py
 structure   model  scripts/structure.py
 front       model  scripts/front.py
 references  model  scripts/references.py
@@ -5174,6 +5351,7 @@ preview            scripts/preview.py
 overview           scripts/overview.py
 
 
+
 === sources ===
 python3 -B scripts/sources.py 1409.0473v7
 
@@ -5186,8 +5364,14 @@ python3 -B scripts/latex_digest.py 1409.0473v7
 === facts ===
 python3 -B scripts/digest_facts.py 1409.0473v7 --no-model
 
+=== drawings ===
+python3 -B scripts/digest_drawings.py 1409.0473v7
+
 === counters ===
 python3 -B scripts/digest_counters.py 1409.0473v7 --no-model
+
+=== style ===
+python3 -B scripts/digest_style.py 1409.0473v7 --no-model
 
 === structure ===
 python3 -B scripts/structure.py 1409.0473v7
@@ -5246,7 +5430,9 @@ DONE in 0s</code></pre></figure>
 <tr><td><code>inventory.py</code></td><td>none</td></tr>
 <tr><td><code>latex_digest.py</code></td><td><code>--update</code>, <code>--model MODEL</code>, <code>--thinking-level L</code></td></tr>
 <tr><td><code>digest_facts.py</code></td><td><code>--update</code>, <code>--model</code>, <code>--thinking-level</code>, <code>--no-model</code> (reuse a valid <code>facts.json</code>, else skip), <code>--estimate</code> (names, tokens and projected cost; no call)</td></tr>
+<tr><td><code>digest_drawings.py</code></td><td><code>--force</code> (render again even when the stored result is current); no model, so no <code>--update</code> or <code>--no-model</code></td></tr>
 <tr><td><code>digest_counters.py</code></td><td>the same flags as <code>digest_facts.py</code>; <code>--estimate</code> prints candidates, tokens and projected cost</td></tr>
+<tr><td><code>digest_style.py</code></td><td>the same flags as <code>digest_facts.py</code>; <code>--estimate</code> prints candidates, tokens, the output ceiling and projected cost</td></tr>
 <tr><td><code>structure.py</code></td><td><code>--update</code>, <code>--model</code>, <code>--thinking-level</code></td></tr>
 <tr><td><code>front.py</code></td><td><code>--update</code>, <code>--model</code>, <code>--thinking-level</code></td></tr>
 <tr><td><code>references.py</code></td><td><code>--update</code>, <code>--model</code>, <code>--thinking-level</code>, <code>--batch N</code> (default 20), <code>--workers N</code> (default <code>concurrency.stages.references</code>)</td></tr>
@@ -5419,6 +5605,46 @@ options:
   --thinking-level {minimal,low,medium,high}
   --no-model            never call the model: reuse counters.json or skip
   --estimate            print candidates, tokens and projected cost; no call
+##### scripts/digest_drawings.py -h
+usage: digest_drawings.py [-h] [--force] paper_id
+
+Second drawings pass: render the drawings the model&#x27;s verified `drawing` rows name (sub-step `drawings`).
+
+    python3 -B scripts/digest_drawings.py 1406.2661v1 [--force]
+
+`sources` (stage 1) renders the drawings of its static table (tikzpicture, circuitikz, tikzcd, chemfig) BEFORE the digest
+and the facts exist. A package or class environment / command the table does not know (`\begin{myplot}`, a
+pstricks-like `\drawgraph{..}{..}`) can only be named once `facts` has run, so this pass runs right after it
+(pipeline order: latex_digest, facts, drawings, counters, structure, ...), with the same compile
+(src/drawings.py `render_drawings`, Docker, pdflatex then lualatex) and the same failure path: a drawing that does
+not compile stays as LaTeX, with one line in the log. No model call, no network.
+
+What the model decides and what code decides (the principle: the model says what a name means, code verifies):
+
+  * the model&#x27;s row says `myplot` is a drawing (role `drawing`); only package / class / kernel names are read
+    (`facts.drawing_candidates`: a name the archive defines is read from its definition by code);
+  * code finds the calls in the body: an environment by its balanced \begin / \end; a command only when every call of it
+    has the same number k &gt;= 1 of braced arguments (the call is the command, its optional groups and those k
+    groups; a command whose calls differ is not used: where its arguments end would be a guess);
+  * code compiles the call in a `standalone` document with the paper&#x27;s preamble, and measures the result
+    (`src/drawings.py drawing_witness`): it must draw a line, shape or image, and its own text must stay short. A model
+    row alone never turns words into an image: a block that only typesets prose compiles fine and is refused here.
+
+The replacement is written to 01_sources/main_flat.tex. The text the facts were asked about is kept beside it as
+01_sources/main_flat_pre_drawings.tex, which `digest_facts` reads (so a rerun finds the same names and the same
+rows, and `--from sources` starts clean: `sources` removes the copy). 01_sources/sources.json gets the new files,
+assets and converted PNGs, and the drawings records tagged `&quot;pass&quot;: 2`, all removed again before the next pass; the
+inventory is rebuilt ($0) so every later stage counts the text as it now stands.
+
+Exit 5: Docker is down (docker_pending.json in 01_sources; rerun with `--from drawings` once it is up). A paper
+without a verified drawing name never needs Docker here.
+
+positional arguments:
+  paper_id
+
+options:
+  -h, --help  show this help message and exit
+  --force     render again even when the stored result is current
 ##### scripts/digest_facts.py -h
 usage: digest_facts.py [-h] [--update] [--model MODEL]
                        [--thinking-level {minimal,low,medium,high}]
@@ -5471,6 +5697,70 @@ options:
   --thinking-level {minimal,low,medium,high}
   --no-model            never call the model: reuse facts.json or skip
   --estimate            print names, tokens and projected cost; no call
+##### scripts/digest_style.py -h
+usage: digest_style.py [-h] [--update] [--model MODEL]
+                       [--thinking-level {minimal,low,medium,high}]
+                       [--no-model] [--estimate]
+                       paper_id
+
+03_latex_digest/style.json: the model decides how the paper&#x27;s CITATIONS print and which WORDS LaTeX prints (the
+names `\autoref` / `\cref` put before a number, `\figurename`, `\abstractname`, `\refname`, the algorithmic
+keywords `\algorithmicrequire` ...); code builds the candidate list and verifies every answer
+(DIGEST_V5_DESIGN.md, Phase 5).
+
+    python3 -B scripts/digest_style.py 1406.2661v1            # ask (paid) unless style.json is valid
+    python3 -B scripts/digest_style.py 1406.2661v1 --update   # ask again
+    python3 -B scripts/digest_style.py 1406.2661v1 --estimate # candidates, tokens and projected cost; no call
+    python3 -B scripts/digest_style.py 1406.2661v1 --no-model # reuse style.json, else skip (LATEX_JATS_NO_MODEL=1 too)
+    python3 -B scripts/pipeline.py 1406.2661v1 --only style   # the same, as a pipeline stage
+
+Runs right after latex_digest, facts and counters (pipeline stage `style`, same output folder). One model call per 80
+candidates (`item = &quot;style&quot;`), through the same `llm.ask` as latex_digest: thinking level from config.json
+(`thinking.per_call.style`), cost ledger, replay of an identical earlier request at $0, fix rounds (a rejected
+reply goes back with its problems, at most 3 attempts).
+
+CODE decides what is asked (completeness):
+
+  cite_style   one row when the paper cites (a \cite-like command or a bibliography).
+  ref_names    when the paper uses \autoref / \cref: one row per counter the paper has (figure, table, equation,
+               the heading levels it uses, appendix, footnote, algorithm, the theorem names of the digest).
+  printed_text every name the paper (re)defines with \renewcommand / \def / \algrenewcommand / \captionsetup
+               name=, plus the names the document prints for what it uses (figurename for a figure, abstractname
+               for an abstract, refname / bibname for a bibliography, proofname, contentsname, ...) and the
+               algorithmic keywords of the commands its algorithms call.
+
+and CHECKS every row against the paper. A witness is always a thing code can see:
+
+  * `source` lines are verbatim in main_flat.tex, a local file or another archive .tex file;
+  * where the paper&#x27;s own text defines the word (\renewcommand\figurename{Fig.}, \def\figureautorefname{..},
+    \crefname{figure}{..}{..}, \algrenewcommand\algorithmicrequire{..}, \captionsetup{name=..}) the row must say
+    the same; a setting inside a group or a definition (babel&#x27;s \addto\captionsngerman) is not read by code: the
+    row then needs a verbatim source line AND the word in the arXiv PDF text;
+  * a word the paper does not define: equal to the kernel/package default it passes; a different word needs the
+    arXiv PDF text to hold it (and origin package / class-knowledge with a reason, the package loaded), since a
+    babel language or a class changes the words and only the PDF shows what was printed;
+  * cite_style: where code reads the paper&#x27;s own settings (natbib options, \bibpunct, \setcitestyle, biblatex)
+    the row must say the same; where code only has a default, a bibitem rule or a .bst name, the row needs a
+    verbatim source line or a loaded package, and the PDF&#x27;s reference list (numbered / author-year) must not
+    contradict it.
+
+An empty field or text means `unknown`: the consumer defers to its static reading. A row that fails goes back in a
+fix round; a row still failing after the rounds is DROPPED from use (listed under `dropped`), never used.
+
+Output: 03_latex_digest/style.json {schema_version 1, digest_sha256, main_flat_sha256, cite_style, ref_names,
+printed_text, dropped, ...}. A changed latex_digest.json (its decisions) or main_flat.tex invalidates the file.
+Consumers read it only through src/style.py; a paper without a valid style.json behaves exactly as before.
+
+positional arguments:
+  paper_id
+
+options:
+  -h, --help            show this help message and exit
+  --update              ask again even if style.json is valid
+  --model MODEL
+  --thinking-level {minimal,low,medium,high}
+  --no-model            never call the model: reuse style.json or skip
+  --estimate            print candidates, tokens and projected cost; no call
 ##### scripts/fidelity.py -h
 usage: fidelity.py [-h] [--model MODEL]
                    [--thinking-level {minimal,low,medium,high}] [--no-model]
@@ -5722,10 +6012,10 @@ options:
   -h, --help  show this help message and exit
 ##### scripts/pipeline.py -h
 usage: pipeline.py [-h] [--tar TAR]
-                   [--from {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}]
-                   [--to {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}]
-                   [--only {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]]
-                   [--skip {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]]
+                   [--from {sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}]
+                   [--to {sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}]
+                   [--only {sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]]
+                   [--skip {sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]]
                    [--update] [--no-model] [--model MODEL]
                    [--thinking-level {minimal,low,medium,high}]
                    [--max-usd MAX_USD] [--unsure-pages-only] [--list]
@@ -5749,12 +6039,16 @@ stops the run; at `preview` (after `status`) the verdict stands, `overview` stil
 and the run ends with exit 5.
 (`python3 -B scripts/preview.py &lt;id&gt; --no-pdf` skips the PDF.)
 
-`facts` and `counters` are sub-steps of latex_digest: they run right after it (in that order), write
+`facts`, `drawings`, `counters` and `style` are sub-steps of latex_digest: they run right after it (in that order), write
 03_latex_digest/facts.json (the model&#x27;s verified role of every command and environment name the body uses:
-citation, reference, front, float, ...) and 03_latex_digest/counters.json (how each counter prints and what
-each conditional is at \begin{document}), and are addressed like stages (`--only facts`, `--skip counters`,
-`--from counters`). Every consumer reads them through src/facts.py / src/counters.py and falls back to its old
-reading when the file is missing or stale, so a paper without them behaves as before. With --no-model a
+citation, reference, front, float, ...), 03_latex_digest/counters.json (how each counter prints and what
+each conditional is at \begin{document}) and 03_latex_digest/style.json (how citations print, the words
+\autoref / \cref print, the words LaTeX prints for names and algorithm keywords), and are addressed like stages
+(`--only facts`, `--skip counters`, `--from style`). Every consumer reads them through src/facts.py /
+src/counters.py / src/style.py and falls back to its old
+reading when the file is missing or stale, so a paper without them behaves as before. `drawings` (digest_drawings.py, no
+model, Docker only when there is something to compile) renders the drawings the verified facts name and the static table
+lacks (`\begin{myplot}`), as `sources` does for tikzpicture; exit 5 when Docker is down (resume with `--from drawings`). With --no-model a
 sub-step reuses its file when it is valid and is skipped (one log line, no error) when it is not.
 
 Model stages fall into three groups. latex_digest, facts, structure, front and references skip
@@ -5776,10 +6070,10 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --tar TAR             local arXiv source archive (for `sources`)
-  --from {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}
-  --to {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}
-  --only {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]
-  --skip {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]
+  --from {sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}
+  --to {sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}
+  --only {sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]
+  --skip {sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,drawings,counters,style,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]
   --update              latex_digest facts structure front references body
                         links: ask the model again even if their output
                         exists; formulas, validate and fidelity ignore it
@@ -6051,6 +6345,7 @@ options:
       &quot;latex_digest&quot;: &quot;medium&quot;,
       &quot;facts&quot;: &quot;medium&quot;,
       &quot;counters&quot;: &quot;medium&quot;,
+      &quot;style&quot;: &quot;medium&quot;,
       &quot;structure&quot;: &quot;medium&quot;,
       &quot;front&quot;: &quot;medium&quot;,
       &quot;references&quot;: &quot;medium&quot;,
@@ -6110,7 +6405,7 @@ options:
   },
   &quot;integrity_shadow&quot;: false,
   &quot;_integrity_shadow_comment&quot;: &quot;CP3b: CHK-01 words_extras promoted to error (residual 0 on all 13 acceptance papers after root-cause fixes). 1910/2203 N-07 hidden words remain OOS Paid FIX-14d for status; CHK-01 bag residual is 0.&quot;
-}</code></pre><div class="note">thinking.per_call sets each step's level (latex_digest, facts and counters: medium); escalate_after_rejections and escalate_to raise any step to high after 2 rejected replies. There is no <code>budget</code> block: the tool has no spending cap (it had one until 20 Dec 2026). The only cost-related key left is <code>body_raw_regate_paid</code>, the on/off switch of the paid re-ask of raw body nodes.</div></figure>
+}</code></pre><div class="note">thinking.per_call sets each step's level (latex_digest, facts, counters and style: medium); escalate_after_rejections and escalate_to raise any step to high after 2 rejected replies. There is no <code>budget</code> block: the tool has no spending cap (it had one until 20 Dec 2026). The only cost-related key left is <code>body_raw_regate_paid</code>, the on/off switch of the paid re-ask of raw body nodes.</div></figure>
 <p><code>scripts/prices.json</code> holds effective-dated rates per model, with a <code>billing_rule</code> (thinking billed at the output rate) and a self-describing <code>schema</code>. <code>cost.py</code> refuses to run when the billing rule is not <code>output</code>, when currencies would be mixed, or when a <code>tier</code> appears, rather than guess.</p>
 </section>
 
@@ -6576,8 +6871,8 @@ except ModelFailed as error:
 <dt id="g-callid">call_id</dt><dd>A 12-hex-digit id for one <code>ask()</code>, shared by all its attempts. <code>status</code> follows each call's chain by it.</dd>
 <dt id="g-calllog">call log</dt><dd>The folder <code>00_api_call_logs/&lt;ts&gt;_&lt;item&gt;_&lt;call_id&gt;-a&lt;n&gt;_&lt;step&gt;/</code> written for every attempt. See <a href="#m-log">Anatomy of a call log</a>.</dd>
 <dt id="g-chk">CHK-nn</dt><dd>Numbered integrity checks inside <code>fidelity</code> (for example CHK-01 words_extras, CHK-02 order, CHK-11 sec_membership, CHK-14 funding_ack), implemented in <code>src/integrity.py</code>.</dd>
-<dt id="g-conditional">conditional</dt><dd>A TeX test whose branch is typeset or dropped: <code>\ifanon</code> of a <code>\newif</code>, a class-option switch, an etoolbox toggle, a comment environment, <code>\ifdefined</code>. The <a class="gl" href="#g-counters">counters</a> step records its value at <code>\begin{document}</code> (<code>true</code>, <code>false</code> or <code>unknown</code>); <a class="gl" href="#g-livetext">live text</a> keeps only the typeset branch. See <a href="#st-counters">stage 03b</a>.</dd>
-<dt id="g-counters">counters (step)</dt><dd>The sub-step of <code>latex_digest</code> that writes <code>03_latex_digest/counters.json</code>: how every counter prints (<code>\theequation</code> = <code>S\arabic{equation}</code>), what resets it, and the value of each <a class="gl" href="#g-conditional">conditional</a>. See <a href="#st-counters">stage 03b</a>.</dd>
+<dt id="g-conditional">conditional</dt><dd>A TeX test whose branch is typeset or dropped: <code>\ifanon</code> of a <code>\newif</code>, a class-option switch, an etoolbox toggle, a comment environment, <code>\ifdefined</code>. The <a class="gl" href="#g-counters">counters</a> step records its value at <code>\begin{document}</code> (<code>true</code>, <code>false</code> or <code>unknown</code>); <a class="gl" href="#g-livetext">live text</a> keeps only the typeset branch. See <a href="#st-counters">stage 03c</a>.</dd>
+<dt id="g-counters">counters (step)</dt><dd>The sub-step of <code>latex_digest</code> that writes <code>03_latex_digest/counters.json</code>: how every counter prints (<code>\theequation</code> = <code>S\arabic{equation}</code>), what resets it, and the value of each <a class="gl" href="#g-conditional">conditional</a>. See <a href="#st-counters">stage 03c</a>.</dd>
 <dt id="g-crossref">Crossref</dt><dd>The DOI registration agency whose public API the <code>doi</code> stage queried until it was removed on 14 Dec 2026.</dd>
 <dt id="g-dtd">DTD</dt><dd>Document Type Definition: the classic grammar of an XML format. <code>validate</code> checks the article against the official JATS 1.4 DTD.</dd>
 <dt id="g-doi">DOI</dt><dd>Digital Object Identifier, such as <code>10.1109/72.279181</code>: a permanent id for a publication. arXiv papers have <code>10.48550/arXiv.&lt;id&gt;</code>.</dd>
@@ -6617,6 +6912,8 @@ except ModelFailed as error:
 <dt id="g-runid">run id</dt><dd><code>LATEX_JATS_RUN_ID</code>: a name for a batch of runs that turns on the spend report (<code>data/spend/&lt;run id&gt;/</code>). It used to switch on the run caps too; there are none now, so it only reports.</dd>
 <dt id="g-schema">schema</dt><dd>Either the XML grammar (DTD/XSD) the article must satisfy, or the JSON shape (pydantic) a model reply must have.</dd>
 <dt id="g-sha">SHA-256</dt><dd>A cryptographic hash. It ties results to the exact XML they checked, ties source checks to the exact flat source, identifies payloads, and verifies the package.</dd>
+<dt id="g-style">style (step)</dt><dd>The sub-step of <code>latex_digest</code> that writes <code>03_latex_digest/style.json</code>: how citations print (<code>[1]</code>, <code>(Smith, 2020)</code>), the word <code>\autoref</code> / <code>\cref</code> put before a number, and the words LaTeX prints for names and keywords (<code>Fig.</code>, <code>Abbildung</code>, <code>Input:</code>, <code>Literature</code>, <code>Beweis</code>). The model says, code checks against the source and the arXiv PDF text. See <a href="#st-style">stage 03d</a>.</dd>
+<dt id="g-drawings">drawings (step)</dt><dd>The sub-step of <code>latex_digest</code> (<code>digest_drawings.py</code>, no model) that renders the drawings the verified facts name and the static table of <code>sources</code> lacks, such as a package&rsquo;s <code>\begin{myplot}</code>. See <a href="#st-drawings">stage 03b</a>.</dd>
 <dt id="g-sim">simulation paper</dt><dd>An existing arXiv archive with one probe construct injected by <code>scripts/sim_build.py</code> and compiled to its own PDF (for example <code>1406.2661v1_simnum</code>). It is stored in <code>data/input/</code> like any paper. See <a href="#t-sims">Simulation papers</a>.</dd>
 <dt id="g-sourceerror">SOURCE_ERROR</dt><dd>The verdict for a paper whose LaTeX source is itself broken. No model stage runs and nothing is spent.</dd>
 <dt id="g-stage">stage</dt><dd>One step of the pipeline: one script and one numbered output folder.</dd>
