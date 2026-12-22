@@ -198,7 +198,7 @@ def main() -> int:
     parser.add_argument("--model", help="model for every model stage")
     parser.add_argument("--thinking-level", choices=("minimal", "low", "medium", "high"))
     parser.add_argument("--max-usd", type=_usd,
-                        help="per-paper budget cap for this run (default: config.json budget.max_usd_per_paper, 2.00)")
+                        help="removed: the tool has no spending cap; accepted and ignored so old commands still run")
     parser.add_argument("--unsure-pages-only", action="store_true",
                         help="fidelity: send only pages code is unsure about (default: every page)")
     parser.add_argument("--list", action="store_true")
@@ -230,7 +230,7 @@ def main() -> int:
     # cached output keep their logs, so cost still shows what that output cost;
     # a note says so. The per-paper money truth is cost_ledger.jsonl.
     if args.max_usd is not None:
-        os.environ["LATEX_JATS_MAX_USD_PER_PAPER"] = str(args.max_usd)
+        print("note: --max-usd is ignored: the tool has no spending cap (cost is recorded in cost_ledger.jsonl)", flush=True)
     if not args.no_model and not args.dry_run and "inventory" not in names:
         blocked = source_error(args.paper_id)
         if blocked:
@@ -343,7 +343,7 @@ def main() -> int:
         if code != 0 and not skip_stop:
             stopped = name
             if code == 3:
-                stopped = f"{name} (budget cap or no-model guard)"
+                stopped = f"{name} (no-model guard or unpriced model)"
             elif code == 4:
                 stopped = f"{name} (SOURCE_ERROR)"
             if parallel_refs is not None:  # references ran beside the failed stage: show what it said

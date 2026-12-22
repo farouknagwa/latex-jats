@@ -1,13 +1,6 @@
 {
   "_comment": "One place for run settings. Edit here; command-line flags override. Thinking levels: minimal, low, medium, high.",
   "model": "gemini-3.8-flash",
-  "budget": {
-    "_comment": "Hard cap on model spend per paper, all runs together (data/output/<id>/cost_ledger.jsonl, never reset by the tool; delete that file yourself to start a paper from zero). Override per run: pipeline.py --max-usd 3.0",
-    "max_usd_per_paper": 2.0,
-    "max_usd_per_paper_run": 1.0,
-    "max_usd_run": 50.0,
-    "_run_cap_comment": "Two more caps, only when LATEX_JATS_RUN_ID is set (paid batch runs): max_usd_per_paper_run (spent in this run per paper) and max_usd_run (spent in this run, all papers); both check spent (calls still in flight counted at their projected cost) plus the next call's projected cost. Every cap must be a finite number >= 0, else every model call is refused. Override: LATEX_JATS_MAX_USD_PER_PAPER_RUN / LATEX_JATS_MAX_USD_RUN. The lifetime max_usd_per_paper is raised only via --max-usd."
-  },
   "thinking": {
     "default": "medium",
     "per_call": {
@@ -64,7 +57,7 @@
     }
   },
   "body_raw_regate_paid": true,
-  "_body_raw_regate_paid_comment": "Paid FIX-14d: raw body nodes the rules cannot decide are sent to the model (open by default, bounded by budget.max_usd_per_paper_run + max_usd_run + max_usd_per_paper). Close it: set false here, or run with --no-model. --approve-paid-regate is no longer needed and does nothing.",
+  "_body_raw_regate_paid_comment": "Paid FIX-14d: raw body nodes the rules cannot decide are sent to the model (open by default; there is no spending cap). Close it: set false here, or run with --no-model. --approve-paid-regate is no longer needed and does nothing.",
   "tex": {
     "_comment": "Every TeX compile (TikZ drawings, preview article.pdf) runs in Docker. Host engines are never used. Image latex-jats-tex:<first 12 hex of the Dockerfile sha256> is built on first compile from scripts/docker/texlive.Dockerfile (TeX Live + pandoc), and again whenever that file changes; a docker_image with a tag (name:tag) is used as it is and never rebuilt. If Docker is down the stage stops with exit 5 and docker_pending.json; it does not compile on the host.",
     "docker_image": "latex-jats-tex",

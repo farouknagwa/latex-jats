@@ -537,7 +537,7 @@ class DigestNoModelHint(TempPaper):
 
 
 class DigestBudgetStop(TempPaper):
-    """R8 (review 2026-12-14): a budget-cap refusal stays BUDGET STOP, not MODEL BLOCKED + paid --update."""
+    """R8 (review 2026-12-14): an unpriced-model refusal stays its own stop, not MODEL BLOCKED + paid --update."""
 
     def test_budget_stop_is_not_reported_as_model_blocked(self):
         import io
@@ -549,20 +549,20 @@ class DigestBudgetStop(TempPaper):
             r"\documentclass{article}\newcommand{\foo}{x}\begin{document}Hi \foo.\end{document}", encoding="utf-8")
 
         def refuse(*_a, item="", **_k):
-            raise BudgetStop(f"{item}: budget cap $2.00 reached")
+            raise BudgetStop(f"{item}: no price for model 'm'")
 
         with mock.patch("src.llm.ask", refuse):
             with self.assertRaises(BudgetStop) as ctx:
                 d.run_digest(self.pid, "m", "medium", True)
         msg = str(ctx.exception)
-        self.assertIn("budget cap", msg)
+        self.assertIn("cannot be priced", msg)
         self.assertNotIn("--update", msg)
         self.assertNotIn("no stub digest", msg)
         err = io.StringIO()
         with redirect_stderr(err), self.assertRaises(SystemExit) as code:
             _blocked_exit(type(ctx.exception), ctx.exception, None)
-        self.assertEqual(code.exception.code, 3)  # pipeline.py: "budget cap or no-model guard"
-        self.assertTrue(err.getvalue().startswith("BUDGET STOP: "), err.getvalue())
+        self.assertEqual(code.exception.code, 3)  # pipeline.py: "no-model guard or unpriced model"
+        self.assertTrue(err.getvalue().startswith("UNPRICED MODEL: "), err.getvalue())
 
 
 if __name__ == "__main__":

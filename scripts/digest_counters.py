@@ -11,7 +11,7 @@ are at \\begin{document}; code measures the same things from the source and veri
 
 Runs right after latex_digest and facts (pipeline stage `counters`, same output folder). One model call per 80
 candidates (`item = "counters"`), through the same `llm.ask` as latex_digest: thinking level from config.json
-(`thinking.per_call.counters`), cost ledger and budget caps, replay of an identical earlier request at $0,
+(`thinking.per_call.counters`), cost ledger (no cap), replay of an identical earlier request at $0,
 fix rounds (a rejected reply goes back with its problems, at most 3 attempts).
 
 CODE decides what is asked (completeness):

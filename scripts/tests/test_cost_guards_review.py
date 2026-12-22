@@ -135,42 +135,42 @@ def run_parallel(fn, n):
 
 
 # ---------------------------------------------------------------- 3.1
-class ParallelCallsRespectTheCaps(Paper):
+class NoSpendingCap(Paper):
+    """Owner decision 2026-12-17: the tool has no spending cap at any level. Cost is recorded, never a reason to refuse."""
     MAX_OUT = 8192
 
-    def projection(self):
-        return ledger.project_call_usd(MODEL, 1000, self.MAX_OUT)
+    def test_old_cap_settings_are_ignored(self):
+        os.environ.update({"LATEX_JATS_MAX_USD_PER_PAPER": "0.001", "LATEX_JATS_RUN_ID": "run-a",
+                           "LATEX_JATS_MAX_USD_PER_PAPER_RUN": "0.001", "LATEX_JATS_MAX_USD_RUN": "0.001"})
+        with stub(sleep=0.1, o=self.MAX_OUT // 2):
+            refused = run_parallel(lambda i: self.ask(i, max_output_tokens=self.MAX_OUT), 12)
+        self.assertEqual(refused, [])
+        self.assertEqual(ledger.summary(self.pid)["calls"], 12)
+        self.assertGreater(ledger.summary(self.pid)["usd"], 0.001)
 
-    def test_lifetime_cap_overshoots_by_at_most_one_projection(self):
-        os.environ["LATEX_JATS_MAX_USD_PER_PAPER"] = "0.10"
-        with stub(sleep=0.3, o=self.MAX_OUT):  # each reply uses its whole output budget
-            refused = run_parallel(lambda i: self.ask(i, max_output_tokens=self.MAX_OUT), 15)
-        s = ledger.summary(self.pid)
-        self.assertTrue(refused)
-        self.assertLess(s["calls"], 15)
-        self.assertLessEqual(s["usd"], 0.10 + self.projection() + 1e-6, s)
+    def test_a_paper_far_over_two_dollars_still_sends(self):
+        ledger.append(self.pid, {"event": "done", "call_id": "a", "attempt": 1, "step": "x", "usd": 500.0})
+        with stub(o=100):
+            self.ask(1)
+        self.assertGreater(ledger.summary(self.pid)["usd"], 500.0)
 
-    def test_run_caps_count_calls_in_flight(self):
-        os.environ.update({"LATEX_JATS_RUN_ID": "run-a", "LATEX_JATS_MAX_USD_PER_PAPER_RUN": "0.10",
-                           "LATEX_JATS_MAX_USD_RUN": "100"})
-        with stub(sleep=0.3, o=self.MAX_OUT // 2):
-            refused = run_parallel(lambda i: self.ask(i, max_output_tokens=self.MAX_OUT), 15)
-        self.assertTrue(refused)
-        self.assertLessEqual(ledger.run_spend_from_ledger(self.pid, "run-a"), 0.10 + 1e-9)
-
-    def test_run_wide_cap_over_two_papers(self):
-        os.environ.update({"LATEX_JATS_RUN_ID": "run-b", "LATEX_JATS_MAX_USD_PER_PAPER_RUN": "100",
-                           "LATEX_JATS_MAX_USD_RUN": "0.10"})
+    def test_every_reservation_ends_with_its_done_line_over_two_papers(self):
+        os.environ["LATEX_JATS_RUN_ID"] = "run-b"
         other = "9999.10002v1"
         (self.tmp / other).mkdir()
-        with stub(sleep=0.3, o=self.MAX_OUT // 2):
+        with stub(sleep=0.1, o=self.MAX_OUT // 2):
             refused = run_parallel(lambda i: self.ask(i, pid=(self.pid if i % 2 else other),
                                                       max_output_tokens=self.MAX_OUT), 16)
-        self.assertTrue(refused)
-        self.assertLessEqual(ledger.run_total_usd("run-b"), 0.10 + 1e-9)
+        self.assertEqual(refused, [])
         done = [r for r in ledger._spend_rows() if r.get("event") == "done"]
         starts = [r for r in ledger._spend_rows() if r.get("event") == "start"]
-        self.assertEqual(len(done), len(starts))  # every reservation ends with its done line
+        self.assertEqual((len(done), len(starts)), (16, 16))
+
+    def test_the_cap_api_is_gone(self):
+        for name in ("cap_usd", "run_cap_usd", "paper_run_cap_usd", "check_budget", "_check_budget", "_finite_cap", "DEFAULT_CAP"):
+            self.assertFalse(hasattr(ledger, name), name)
+        self.assertNotIn("budget", json.loads((SCRIPTS / "config.json").read_text()))
+        self.assertNotIn("cap_usd", ledger.summary(self.pid))
 
     def test_lock_is_shared_with_other_processes(self):
         child = subprocess.Popen(
@@ -182,7 +182,7 @@ class ParallelCallsRespectTheCaps(Paper):
         try:
             self.assertEqual(child.stdout.readline().strip(), "locked")
             t0 = time.time()
-            ledger.check_budget(self.pid, projected=0.01)
+            ledger.reserve(self.pid, {"call_id": "c", "attempt": 1, "step": "x"}, 0.01)
             self.assertGreater(time.time() - t0, 0.8)  # waited for the other process
         finally:
             child.wait(timeout=20)
@@ -237,8 +237,6 @@ class RunCapAcrossMidnight(Paper):
             with mock.patch.object(dt, "date", Day2):
                 self.assertEqual(ledger.spend_report_path(), before)
                 self.assertAlmostEqual(ledger.run_total_usd(), 4.99)
-                with self.assertRaises(ledger.BudgetExceeded):
-                    ledger.check_budget(self.pid, projected=0.10)
         self.assertEqual(before.parent.name, "batch-1")
 
 
@@ -250,7 +248,7 @@ class LedgerReset(Paper):
                 self.ask(n)
         self.assertGreater(ledger.total_usd(self.pid), 0)
         ledger.ledger_path(self.pid).unlink()
-        ledger.check_budget(self.pid, projected=0.0)
+        ledger.seed_if_missing(self.pid)
         self.assertEqual(ledger.total_usd(self.pid), 0.0)
         self.assertEqual(ledger.entries(self.pid), [])
 
@@ -454,14 +452,7 @@ class ReplayKey(Paper):
 
 
 # ---------------------------------------------------------------- 3.8
-class InvalidCaps(Paper):
-    def test_nan_inf_negative_caps_refuse(self):
-        for var in ("LATEX_JATS_MAX_USD_PER_PAPER", "LATEX_JATS_MAX_USD_PER_PAPER_RUN", "LATEX_JATS_MAX_USD_RUN"):
-            for bad in ("nan", "inf", "-1", "lots"):
-                with self.subTest(var=var, bad=bad), mock.patch.dict(os.environ, {var: bad, "LATEX_JATS_RUN_ID": "r"}):
-                    with self.assertRaises(ledger.BudgetExceeded):
-                        ledger.check_budget(self.pid, projected=0.01)
-
+class MaxUsdFlag(Paper):
     def test_max_usd_flag(self):
         import argparse
         import pipeline
@@ -482,10 +473,8 @@ class BackoffAndLeftovers(Paper):
         self.assertEqual(sleep.call_count, 2)
 
     def test_unused_names_are_gone(self):
-        import inspect
         self.assertFalse(hasattr(ledger, "DEFAULT_PAPER_RUN_CAP"))
         self.assertFalse(hasattr(ledger, "DEFAULT_RUN_CAP"))
-        self.assertNotIn("model", inspect.signature(ledger.check_budget).parameters)
 
     def test_prices_schema_matches_the_code(self):
         schema = json.loads((SCRIPTS / "prices.json").read_text())["schema"]
