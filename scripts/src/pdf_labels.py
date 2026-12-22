@@ -52,6 +52,33 @@ CAPTION_RE = {
 }
 WORD_RE = {k: re.compile(r"(?<![A-Za-z])(?:" + "|".join(re.escape(w) for w in v) + r")(?![A-Za-z])", re.I)
            for k, v in WORDS.items()}
+STYLE_KIND = {"table": "table", "fig": "figure"}   # this module's kinds -> src/style.py's
+
+
+def _extra_words(kind: str) -> list[str]:
+    """The words the paper's own \\figurename / \\tablename print (03_latex_digest/style.json: "Abb.", "Fig."), none without
+    a verified row."""
+    from src import style  # noqa: PLC0415
+    return style.label_words(STYLE_KIND[kind])
+
+
+def caption_re(kind: str):
+    """CAPTION_RE[kind] that also starts with the paper's own caption word."""
+    extra = _extra_words(kind)
+    if not extra:
+        return CAPTION_RE[kind]
+    words = "|".join(re.escape(w) for w in sorted(extra, key=len, reverse=True))
+    return re.compile(CAPTION_RE[kind].pattern.replace("^(?:", "^(?:" + words + "|", 1))
+
+
+def word_re(kind: str):
+    """WORD_RE[kind] that also holds the paper's own caption word."""
+    extra = _extra_words(kind)
+    if not extra:
+        return WORD_RE[kind]
+    return re.compile(WORD_RE[kind].pattern.replace("(?:", "(?:" + "|".join(re.escape(w) for w in extra) + "|", 1), re.I)
+
+
 ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
 MIN_TEXT = 2000  # characters: less is a scanned / image PDF, nothing to compare
 WINDOW = 60      # characters after "Table(s)" searched for a printed number (ranges, lists)
@@ -133,8 +160,8 @@ def pdf_captions(text: str) -> dict[str, Counter]:
     caps = {k: Counter() for k in TYPES}
     for line in normalize_text(text).splitlines():
         s = line.strip()
-        for k, rx in CAPTION_RE.items():
-            m = rx.match(s)
+        for k in CAPTION_RE:
+            m = caption_re(k).match(s)
             if m:
                 caps[k][m.group(1).rstrip(".")] += 1
     return caps
@@ -153,8 +180,8 @@ def pdf_caption_heads(text: str) -> dict[str, dict[str, list[str]]]:
     out = {k: {} for k in TYPES}
     lines = [ln.strip() for ln in normalize_text(text).splitlines()]
     for i, s in enumerate(lines):
-        for k, rx in CAPTION_RE.items():
-            m = rx.match(s)
+        for k in CAPTION_RE:
+            m = caption_re(k).match(s)
             if m:
                 rest = " ".join([s[m.end():]] + lines[i + 1:i + 3])
                 out[k].setdefault(m.group(1).rstrip("."), []).append(" ".join(_words(rest)[:SHIFT_WORDS]))
@@ -189,7 +216,7 @@ def shifted_labels(kind: str, key: str, xml_floats_of_kind: list[tuple[str, str]
 def printed(text_flat: str, kind: str, num: str) -> bool:
     """`num` appears within WINDOW characters after a word of this type (Table 3.13, Tables 3.11-3.13)."""
     pat = re.compile(r"(?<![\w.])" + re.escape(num) + r"(?![\w]|\.\d)")
-    for m in WORD_RE[kind].finditer(text_flat):
+    for m in word_re(kind).finditer(text_flat):
         if pat.search(text_flat, m.end(), m.end() + WINDOW):
             return True
     return False

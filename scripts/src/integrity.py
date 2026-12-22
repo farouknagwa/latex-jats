@@ -582,6 +582,23 @@ ALGORITHMIC_KEYWORDS = frozenset(
     "downto and or not true false break continue goto assert".split()
 )
 
+def generated_headings() -> set:
+    """GENERATED_HEADINGS plus the headings the paper's class / babel language prints for what it generates
+    (03_latex_digest/style.json: \\abstractname, \\refname / \\bibname, \\contentsname, \\appendixname)."""
+    from src import style  # noqa: PLC0415
+    extra = {style.printed(n) for n in ("abstractname", "refname", "bibname", "contentsname", "appendixname") if style.has_printed(n)}
+    return GENERATED_HEADINGS | extra if extra else GENERATED_HEADINGS
+
+
+def algorithmic_keywords() -> frozenset:
+    """The built-in keyword set plus the words of the algorithmic keywords the paper prints
+    (03_latex_digest/style.json `printed_text`: "Input:" for \\algorithmicrequire, a language's "falls"/"dann"), so a
+    redefined keyword is excused like a default one. Without style rows: ALGORITHMIC_KEYWORDS itself."""
+    from src import style  # noqa: PLC0415
+    extra = {normalize_word(w) for w in style.keyword_words()}
+    return ALGORITHMIC_KEYWORDS | extra if extra else ALGORITHMIC_KEYWORDS
+
+
 # FIX-14c meta-name closed vocabulary (subset; front also enforces)
 META_NAME_VOCAB = frozenset({
     "msc", "pacs", "running-title", "running-head", "editor", "version",
@@ -602,8 +619,10 @@ def custom_float_label_re():
     """Label words of the document's own float environments ("Supplementary Figure 1"): the printed name
     comes from the digest (src/digest_forms.float_envs, registered by the stage), so it is a label word
     here exactly as "Figure" is. None when the digest declares none."""
+    from src import style  # the words the paper's \\figurename / \\tablename print (style.json), a label word too
     from src.digest_forms import registered_float_envs
-    labels = sorted({v["label"] for v in registered_float_envs().values() if v.get("label")}, key=len, reverse=True)
+    labels = sorted({v["label"] for v in registered_float_envs().values() if v.get("label")}
+                    | set(style.label_words("figure")) | set(style.label_words("table")), key=len, reverse=True)
     if not labels:
         return None
     return re.compile(r"^(?:" + "|".join(re.escape(x) for x in labels) + r")\s*[\[(]?[a-z]?\d*(?:\.\d+)*[a-z]?[\])]?[.:]?$", re.I)
@@ -1170,8 +1189,8 @@ def allowlist(
     ):
         words = word_list("".join(title.itertext()))
         joined = " ".join(words)
-        if joined in {normalize_word(h) for h in GENERATED_HEADINGS} or all(
-            w in {normalize_word(h) for h in GENERATED_HEADINGS} for w in words
+        if joined in {normalize_word(h) for h in generated_headings()} or all(
+            w in {normalize_word(h) for h in generated_headings()} for w in words
         ):
             parent = _local(title.getparent())
             excuses.append(Excuse("assemble", ExcuseReason.GENERATED_HEADING, f"title@{parent}", words))
@@ -1180,7 +1199,7 @@ def allowlist(
     for title in root.xpath("//*[local-name()='title']"):
         words = word_list("".join(title.itertext()))
         joined = " ".join(words)
-        if len(words) <= 3 and joined in {normalize_word(h) for h in GENERATED_HEADINGS}:
+        if len(words) <= 3 and joined in {normalize_word(h) for h in generated_headings()}:
             parent = _local(title.getparent()) if title.getparent() is not None else "?"
             zone = f"title@{parent}"
             if not any(e.zone == zone and e.reason == ExcuseReason.GENERATED_HEADING for e in excuses):
@@ -1192,7 +1211,7 @@ def allowlist(
     # Denied \acks / generated section names printed as a lone paragraph (1910)
     for p_el in root.xpath("//*[local-name()='p']"):
         words = word_list("".join(p_el.itertext()))
-        if len(words) <= 2 and " ".join(words) in {normalize_word(h) for h in GENERATED_HEADINGS}:
+        if len(words) <= 2 and " ".join(words) in {normalize_word(h) for h in generated_headings()}:
             excuses.append(Excuse("assemble", ExcuseReason.GENERATED_HEADING, "body", words))
 
     # label-word
@@ -1322,7 +1341,7 @@ def allowlist(
                     # Heuristic: statement with bold keywords from closed list
                     pass
         words = word_list("".join(bold.itertext()))
-        if words and all(w in ALGORITHMIC_KEYWORDS for w in words):
+        if words and all(w in algorithmic_keywords() for w in words):
             excuses.append(Excuse("body", ExcuseReason.ALGORITHMIC_KEYWORD, "algorithm/bold", words))
 
     # meta-name
@@ -2958,7 +2977,8 @@ def _algo_words(words: list[str]) -> list[str]:
     """Words compared inside an algorithm: keywords (for, do, then, ...) and line numbers are
     printed by the converter, not written by the author, so they are left out on both sides; only
     "end" stays (every \\EndFor / \\ENDIF closes a block: the steps around it keep their place)."""
-    return [w for w in words if w == "end" or (w not in ALGORITHMIC_KEYWORDS and not w.isdigit())]
+    kw = algorithmic_keywords()
+    return [w for w in words if w == "end" or (w not in kw and not w.isdigit())]
 
 
 _ALGO_END_RE = re.compile(r"\\(?:END|End)(?:FOR|For|IF|If|WHILE|While|LOOP|Loop|FUNCTION|Function|PROCEDURE|Procedure|ALL|All)(?![A-Za-z])")
@@ -3123,6 +3143,60 @@ def check_xref_numbers(root) -> dict:
             "detail": f"{n} numeric link(s) compared with their target's label; {len(bad)} differ"
                       + (f": {'; '.join(bad[:4])}" if bad else ""),
             "data": {"level": "error" if bad else "info", "bad": bad[:30]}}
+
+
+def check_style_words(root) -> dict:
+    """The words LaTeX prints (the verified `printed_text` rows of 03_latex_digest/style.json) must be the words the
+    XML carries.
+
+    Without a style.json every number is zero and the check passes. With one, a row that differs from the English
+    default is a fact checked against the source or the arXiv PDF text, so the XML must not still show the
+    default: the label of a figure / table must not start with "Figure" / "Table" when the paper prints "Fig." /
+    "Tabelle"; the reference-list title must be the printed `\\refname` / `\\bibname`; a bold algorithm keyword
+    must not still be the default ("Require:", "end if") when the paper prints another. Before this check nothing
+    compared these words with the PDF, so an XML saying "Require:" under a PDF saying "Input:" passed."""
+    from src import style as style_registry  # noqa: PLC0415
+    rows = style_registry.printed_rows()
+    static = style_registry.STATIC_PRINTED
+    bad: list[str] = []
+    n = 0
+
+    def norm(text: str) -> str:
+        return " ".join(style_registry.norm_text(text or "").split())
+
+    for tags, name in ((("fig", "fig-group"), "figurename"), (("table-wrap",), "tablename")):
+        want, default = rows.get(name), static[name]
+        if not want or norm(want) == norm(default):
+            continue
+        for el in (e for tag in tags for e in root.iter(tag)):   # a figure of panels carries its label on <fig-group>
+            lab = el.find("label")
+            text = norm("".join(lab.itertext())) if lab is not None else ""
+            if re.match(r"\d", text.split(" ", 1)[-1] if " " in text else ""):
+                n += 1
+                if text.casefold().startswith(default.casefold() + " "):
+                    bad.append(f"{name}: label {text!r} still starts with the default {default!r}; the paper prints {want!r}")
+    for name in ("refname", "bibname"):
+        want = rows.get(name)
+        if not want:
+            continue
+        for title in root.iterfind(".//ref-list/title"):
+            n += 1
+            if norm("".join(title.itertext())) != norm(want):
+                bad.append(f"{name}: reference-list title {norm(''.join(title.itertext()))!r}; the paper prints {want!r}")
+    defaults = {}
+    for name, want in rows.items():
+        if name.startswith("algorithmic") and norm(want) != norm(static.get(name, want)):
+            defaults.setdefault(norm(static[name]).casefold(), []).append((name, want))
+    if defaults:
+        for b in root.iter("bold"):
+            text = norm("".join(b.itertext())).casefold()
+            for name, want in defaults.get(text, ()):
+                n += 1
+                bad.append(f"{name}: bold keyword {text!r} is still the default; the paper prints {want!r}")
+    return {"check": "style_words", "ok": not bad,
+            "detail": f"{len(rows)} verified printed word(s); {n} place(s) compared with the XML; {len(bad)} still show the default"
+                      + (f": {'; '.join(bad[:4])}" if bad else ""),
+            "data": {"level": "error" if bad else "info", "bad": bad[:30], "rows": len(rows)}}
 
 
 def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = None,

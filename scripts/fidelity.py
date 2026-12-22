@@ -815,12 +815,21 @@ def check_algorithm(flat_tex: str, root, drops_data: dict | None = None) -> dict
                   "source": src_algos, "xml": xml_algos})
 
 
+def _label_words(kind: str) -> list[str]:
+    """The words the paper's own \\figurename / \\tablename print (03_latex_digest/style.json), blanks removed like the
+    PDF text the printed check compares with; none without a verified row."""
+    from src import style  # noqa: PLC0415
+    return [re.sub(r"\s+", "", w) for w in style.label_words(kind)]
+
+
 def _pdf_cite_mode(pdf_text: str | None, n_refs: int) -> tuple[str, str]:
     """Detect ('numeric' | 'authoryear' | 'unknown', reason) from the PDF text."""
     if not pdf_text or len(pdf_text.strip()) < 200 or n_refs <= 0:
         return "unknown", "no PDF text"
-    matches = list(re.finditer(r"^[ \t]*(?:[0-9IVXLC]+\.?\s+)?(?:References|REFERENCES|Bibliography|BIBLIOGRAPHY)\s*$",
-                               pdf_text, re.M))
+    from src import style  # noqa: PLC0415  (the heading the paper's \\refname / \\bibname prints, e.g. "Literatur")
+    own = style.reference_heading("")
+    heading = "References|REFERENCES|Bibliography|BIBLIOGRAPHY" + (f"|{re.escape(own)}|{re.escape(own.upper())}" if own else "")
+    matches = list(re.finditer(r"^[ \t]*(?:[0-9IVXLC]+\.?\s+)?(?:" + heading + r")\s*$", pdf_text, re.M))
     ref_sec = pdf_text[matches[-1].end():] if matches else pdf_text[int(len(pdf_text) * 0.65):]
     lines = [ln.strip() for ln in ref_sec.splitlines() if ln.strip()]
     found_nums = 0
@@ -1424,6 +1433,7 @@ def main() -> int:
     _xref_check = integrity_mod.check_xref_targets(root, flat_tex, refs, walk.get("labels") or {})
     results.append(_xref_check)
     results.append(integrity_mod.check_xref_numbers(root))  # a typed "Fig. 2.1" link shows its target's number
+    results.append(integrity_mod.check_style_words(root))  # the words LaTeX prints (style.json) are the words the XML carries
 
     # ---- references (CHK-05 / FIX-14h / CHK-13 / N-14)
     ref_els = root.findall(".//ref-list/ref")
@@ -1628,7 +1638,7 @@ def main() -> int:
         ]
         for lab in fig_labels:
             num = lab.split()[-1]
-            if not any(f"{w}{num}" in compact for w in ("Figure", "Fig.", "FIG.", "Fig", "Рис.")):
+            if not any(f"{w}{num}" in compact for w in ("Figure", "Fig.", "FIG.", "Fig", "Рис.", *_label_words("figure"))):
                 not_found.append(lab)
         tab_labels = [
             l.text for l in root.iter("label") if l.getparent().tag in ("table-wrap", "table-wrap-group") and l.text
@@ -1637,7 +1647,7 @@ def main() -> int:
         ]
         for lab in tab_labels:
             num = lab.split()[-1]
-            if not any(f"{w}{num}" in compact for w in ("Table", "TABLE", "Tab.", "TAB.", "Tab", "Таблица")):
+            if not any(f"{w}{num}" in compact for w in ("Table", "TABLE", "Tab.", "TAB.", "Tab", "Таблица", *_label_words("table"))):
                 not_found.append(lab)
         st_labels = ["".join(l.itertext()) for l in root.iter("label") if l.getparent().tag == "statement"]
         for lab in st_labels:

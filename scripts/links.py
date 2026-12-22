@@ -36,6 +36,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
 from src import digest_forms  # noqa: E402
+from src import style as style_registry  # noqa: E402  (the words the paper prints: \figurename, \tablename)
 
 from src.config import thinking_for  # noqa: E402
 from src.float_counters import (Counters, align_custom_captions, custom_float_plan, match_caption, source_counters,  # noqa: E402
@@ -1107,7 +1108,7 @@ def main() -> int:
         num = fig_numbers.get(f.get("id"))
         if num and f.find("label") is None:
             lab = etree.Element("label")
-            lab.text = f"Figure {num}"
+            lab.text = f"{style_registry.label_word('figure', 'Figure')} {num}"   # \figurename as the paper prints it (style.json)
             f.insert(0, lab)
             if local(f) == "table-wrap":  # a figure caption on a tabular inside a figure
                 strip_kind_prefix(f)
@@ -1129,7 +1130,7 @@ def main() -> int:
             if t.find("caption") is None:
                 continue
             lab = etree.Element("label")
-            lab.text = f"Table {num}"
+            lab.text = f"{style_registry.label_word('table', 'Table')} {num}"
             t.insert(0, lab)
 
     # xrefs to figures and tables made by \ref get the number now; an \autoref keeps its name ("Table ?")

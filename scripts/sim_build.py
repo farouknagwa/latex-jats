@@ -118,6 +118,20 @@ def v_simfacts(t: str) -> str:
     return t
 
 
+def v_simalg(t: str) -> str:
+    """Printed words the model should read: algorithm keyword, caption word and reference heading renamed, cite options changed."""
+    t = rep(t, "\\usepackage[numbers]{natbib}", "\\usepackage[numbers,sort&compress]{natbib}")
+    t = rep(t, "\\usepackage{algorithmic}\n",
+            "\\usepackage{algorithmic}\n"
+            "% ---- latex-jats sim: printed-word probes ----\n"
+            "\\renewcommand{\\algorithmicrequire}{\\textbf{Input:}}\n"
+            "\\renewcommand{\\figurename}{Fig.}\n"
+            "\\renewcommand{\\refname}{Literature}\n"
+            "% ---------------------------------------------\n")
+    t = rep(t, "\\label{alg:AGF}\n", "\\label{alg:AGF}\n\\REQUIRE{the number of discriminator steps $k$}\n")
+    return t
+
+
 def v_simrefs_tex(t: str) -> str:
     """Reference probes: math and Cyrillic in .bib titles, ADS-bibcode and plus-sign keys, arXiv venue with eprint."""
     t = rep(t, "\\documentclass[12pt,a4paper]{article}\n",
@@ -444,6 +458,7 @@ VARIANTS = {
     "1406.2661v1_simauth": ("1406.2661v1", "adversarial.tex", v_simauth, {}),
     "1406.2661v1_simgraph": ("1406.2661v1", "adversarial.tex", v_simgraph, {}),
     "1406.2661v1_simfloat": ("1406.2661v1", "adversarial.tex", v_simfloat, {}),
+    "1406.2661v1_alg": ("1406.2661v1", "adversarial.tex", v_simalg, {}),
     "1406.2661v1_simcont": ("1406.2661v1", "adversarial.tex", v_simcont, {}),
     "1406.2661v1_envs": ("1406.2661v1", "adversarial.tex", v_envs, {}),
     "1406.2661v1_subfig": ("1406.2661v1", "adversarial.tex", v_subfig, {}),

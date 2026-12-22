@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import digest_counters  # noqa: E402
 import digest_facts  # noqa: E402
+import digest_style  # noqa: E402
 
 
 def _enums(node, path=""):
@@ -22,7 +23,7 @@ def _enums(node, path=""):
 
 def _models():
     out = []
-    for mod in (digest_counters, digest_facts):
+    for mod in (digest_counters, digest_facts, digest_style):
         for name in dir(mod):
             obj = getattr(mod, name)
             if isinstance(obj, type) and hasattr(obj, "model_json_schema") and obj.__module__ == mod.__name__:

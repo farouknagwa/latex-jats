@@ -417,6 +417,8 @@ def register_for_paper(paper_id: str) -> dict | None:
     set_extra_verbatim_envs(extra_verbatim_envs() + facts.verbatim_envs())
     from src import counters  # the model's verified counter formats and conditional values; cleared without a valid counters.json
     counters.register_for_paper(paper_id, digest)
+    from src import style  # the model's verified cite style, reference names and printed words; cleared without a valid style.json
+    style.register_for_paper(paper_id, digest)
     from src import typeset  # the digest's macro rules: which macros / environments the source readers expand
     typeset.register_digest(digest)
     return digest

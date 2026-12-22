@@ -63,6 +63,13 @@ def _parse_every(opt: str | int | None) -> int | None:
     return int(m.group(1)) if m and int(m.group(1)) > 0 else None
 
 
+def _printed_words(cmd: str, tpl: str) -> str:
+    """The template with the keywords the paper prints (\\algrenewcommand\\algorithmicrequire{\\textbf{Input:}} -> "Input:"),
+    from the verified `printed_text` rows of 03_latex_digest/style.json; unchanged without them (src/style.py)."""
+    from src import style  # noqa: PLC0415
+    return style.algorithm_template(cmd, tpl)
+
+
 def _parse_algorithmic(inner: str, every: int | None = None) -> dict:
     every = _parse_every(every)
     matches = list(_CMD.finditer(inner))
@@ -77,6 +84,7 @@ def _parse_algorithmic(inner: str, every: int | None = None) -> dict:
     for k, m in enumerate(matches):
         cmd = m.group(1).lower()
         tpl, nargs, before, after = _ALG[cmd]
+        tpl = _printed_words(cmd, tpl)
         i = m.end()
         args = []
         for _ in range(nargs):
