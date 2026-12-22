@@ -57,11 +57,13 @@ def float_source(flat: str) -> str:
     are expanded at their call sites by src/typeset.py, the code the inventory and normalize read through, so a float
     the PDF prints and the XML holds is counted and numbered here too; a definition written in the body is not a
     float. Comments and dead code are out first. The very same string a reader took before when the body calls no
-    such macro; the static reading (the written source) when the expansion cannot be made, said once on stderr."""
+    such macro; the static reading (the written source) when the expansion cannot be made, said once on stderr.
+    The arguments of the preamble's \\title / \\author / \\date are expanded too (typeset.printed_title_block): a footnote
+    or \\thanks that a macro prints there is a title note the plan numbers."""
     clean = drop_dead_code(strip_comments(flat or ""))
     try:
         from src import typeset  # noqa: PLC0415
-        return typeset.printed_flat(clean, counters=True)
+        return typeset.printed_flat(clean, counters=True, title_block=True)
     except Exception as exc:  # noqa: BLE001  (static fallback: the written source)
         line = f"floats: typeset view not available ({type(exc).__name__}: {str(exc)[:120]}); the written source is read"
         if line not in _LOGGED_VIEW:
@@ -871,16 +873,23 @@ def documentclass_of(src: str) -> tuple[str, list[str]]:
 
 
 def title_scope_positions(src: str, mt_pos: int) -> list[int]:
-    """Offsets of the notes that belong to \\maketitle: a \\footnote / \\footnotetext inside the argument of \\title or
-    \\author before `mt_pos`, and every \\thanks before it (the command is the note). `src` has its comments and
+    """Offsets of the notes that belong to \\maketitle: a \\footnote / \\footnotetext inside the argument of \\title,
+    \\author or \\date before `mt_pos`, and every \\thanks before it (the command is the note). `src` has its comments and
     dead code dropped. footnote_label_plan numbers them, digest_counters asks the model about their marks."""
     title_positions: list[int] = []
-    for m in re.finditer(r"\\(title|author)(?![A-Za-z])", src):
+    for m in re.finditer(r"\\(title|author|date)(?![A-Za-z])", src):
         if m.start() >= mt_pos:
             continue
         title_positions.extend(_arg_footnotes(src, m.start()))
     thanks_positions = [m.start() for m in re.finditer(r"\\thanks(?![A-Za-z])", src) if m.start() < mt_pos]
-    return sorted(set(title_positions + thanks_positions))
+    # a note inside a DEFINITION (`\newcommand{\mytitle}{T\footnote{..}}`) is not a note at that place: the call site is
+    # (the typeset view puts its expansion where the macro is used). Without definitions in the text: unchanged.
+    found = sorted(set(title_positions + thanks_positions))
+    if found:
+        from src import typeset  # noqa: PLC0415
+        spans = typeset.definition_spans(src)
+        found = [p for p in found if not any(x <= p < y for x, y in spans)]
+    return found
 
 
 def footnote_label_plan(flat: str) -> FootnotePlan:

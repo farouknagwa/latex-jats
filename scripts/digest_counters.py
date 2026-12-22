@@ -459,7 +459,13 @@ def find_counter_candidates(paper: Paper) -> None:
             cands[counter] = {"uses": n}
     # a \thanks / \footnote in \title, \author, \date before \maketitle is a title note: its mark is the class's, so
     # the footnote counter is asked even when the body has no footnote (the same positions footnote_label_plan numbers)
-    paper.title_notes = len(title_scope_positions(text, paper.title_pos)) if paper.title_pos is not None else 0
+    # (read through the typeset view of the title block: a footnote a paper macro prints inside \title{\mytitle} is one)
+    if paper.title_pos is not None:
+        from src import typeset  # noqa: PLC0415
+        view = typeset.printed_title_block(text)
+        paper.title_notes = len(title_scope_positions(view, paper.title_pos + len(view) - len(text)))
+    else:
+        paper.title_notes = 0
     if paper.title_notes:
         cands.setdefault("footnote", {"uses": 0})
     for counter, rx in SUB_USE.items():

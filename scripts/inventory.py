@@ -369,6 +369,13 @@ def build(paper_id: str) -> dict:
         _, i = read_arg(preamble, m.end(), optional=True)
         arg, _ = read_arg(preamble, i)
         preamble_math += len(scan_math(arg or ""))
+    # the notes a title prints, read from the typeset view of the title block: `\title{\mytitle}` with
+    # `\newcommand{\mytitle}{T\footnote{..}}` prints a note the written argument does not show (src/typeset.py; the
+    # same text as written when the title calls no printing macro)
+    title_pre = split_document(typeset.printed_title_block(flat, macros=printing_macros, envs=printing_envs))[0]
+    for m in re.finditer(r"\\(?:title|subtitle)(?![A-Za-z])", title_pre):
+        _, i = read_arg(title_pre, m.end(), optional=True)
+        arg, _ = read_arg(title_pre, i)
         title_fn_texts.extend(footnote_texts(arg or ""))
     # a .bbl's set-up lines before the first \bibitem (\providecommand, \ifx\csname urlstyle...) print nothing
     # ... but their fallback definitions (\def\burlalt#1#2{\href{#2}{#1}}, read above before the
