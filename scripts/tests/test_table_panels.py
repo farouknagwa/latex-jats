@@ -355,6 +355,56 @@ class Readers(Cleared):
         self.assertEqual(["".join(p.itertext()) for p in tw[0].find("caption")], ["Outer words", "(a) One", "(b) Two"])
         self.assertEqual(len(tw[0].findall("table")), 2)
 
+    def test_the_pdf_preview_keeps_the_panel_anchors_before_the_folded_float(self):
+        """b10: a reference to a panel (`Table 1a`) must find its anchor in the preview PDF: one `LJHT:<id>` paragraph per
+        panel id, in front of the folded table-wrap and never in its caption."""
+        from src import pdf_prepare
+        root = etree.fromstring(self.XML)
+        pdf_prepare._flatten_table_groups(root)
+        body = root.find("body")
+        self.assertEqual([c.tag for c in body], ["p", "p", "table-wrap"])
+        self.assertEqual([c.text for c in body.findall("p")], ["LJHT:tab1-a", "LJHT:tab1-b"])
+        self.assertNotIn("LJHT", "".join(body.find("table-wrap/caption").itertext()))
+
+    def test_a_panel_with_pictures_and_words_keeps_both_in_the_preview(self):
+        from src import pdf_prepare
+        xml = ("<article xmlns:xlink='http://www.w3.org/1999/xlink'><body><sec><table-wrap-group id='tab1'><label>Table 1</label>"
+               "<caption><p>Outer</p></caption><table-wrap id='tab1-a'><label>(a)</label><caption><p>Pic</p></caption>"
+               "<graphic xlink:href='a.png'/></table-wrap><table-wrap id='tab1-b'><label>(b)</label><caption><p>Txt</p></caption>"
+               "<table-wrap-foot><p>footer words</p></table-wrap-foot></table-wrap></table-wrap-group></sec></article>")
+        xml = xml.replace("</article>", "</body></article>")
+        root = etree.fromstring(xml)
+        pdf_prepare._flatten_table_groups(root)
+        sec = root.find(".//sec")
+        self.assertEqual([c.tag for c in sec], ["p", "p", "p", "table-wrap"])
+        self.assertEqual(sec[2].find("inline-graphic").get("{http://www.w3.org/1999/xlink}href"), "a.png")
+        caps = ["".join(p.itertext()) for p in sec.find("table-wrap/caption")]
+        self.assertEqual(caps, ["Outer", "(a) Pic", "(b) Txt footer words"])
+
+    @unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+    def test_pandoc_turns_the_panel_anchors_into_link_targets(self):
+        """The filter of the preview PDF writes a \\ljdest target for each marker, so a link to `tab1-b` has somewhere to land."""
+        from src import pdf_prepare
+        root = etree.fromstring(self.XML)
+        pdf_prepare._flatten_table_groups(root)
+        tex = subprocess.run(["pandoc", "-f", "jats", "-t", "latex", "--lua-filter", str(Path(pdf_prepare.__file__).parent / "pdf_filter.lua")],
+                             input=etree.tostring(root, encoding="unicode"), capture_output=True, text=True).stdout
+        self.assertIn("\\ljdest{tab1-a}", tex)
+        self.assertIn("\\ljdest{tab1-b}", tex)
+        self.assertEqual(tex.count("\\ljdest{tab1}"), 1)    # the group's own id, as before
+
+    def test_a_figure_group_keeps_its_panel_anchors_too(self):
+        from src import pdf_prepare
+        root = etree.fromstring(
+            "<article xmlns:xlink='http://www.w3.org/1999/xlink'><body><fig-group id='fig1'><label>Figure 1</label>"
+            "<caption><p>Outer</p></caption><fig id='fig1-a'><label>(a)</label><graphic xlink:href='a.png'/></fig>"
+            "<fig id='fig1-b'><label>(b)</label><graphic xlink:href='b.png'/></fig></fig-group></body></article>")
+        pdf_prepare._flatten_fig_groups(root)
+        body = root.find("body")
+        self.assertEqual([(c.tag, c.text) for c in body][:2], [("p", "LJHT:fig1-a"), ("p", "LJHT:fig1-b")])
+        self.assertEqual(body[-1].tag, "fig")
+        self.assertEqual(body[-1].get("id"), "fig1")
+
 
 class Notes(Cleared):
     def test_a_continued_table_float_is_noted_as_followed(self):
