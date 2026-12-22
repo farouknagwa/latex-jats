@@ -119,7 +119,7 @@ def xml_label_kind(text: str, parent: str) -> tuple[str | None, str | None]:
     word, num = m.group(1).casefold(), m.group(2).rstrip(".:")
     kind = next((k for k, v in WORDS.items() if word in v), None)
     if kind is None and word not in ("algorithm", "listing", "box", "scheme", "chart", "plate", "exhibit"):
-        kind = "table" if parent == "table-wrap" else "fig"
+        kind = "table" if parent in ("table-wrap", "table-wrap-group") else "fig"
     return kind, num
 
 
@@ -142,10 +142,10 @@ def xml_floats(root) -> dict[str, list[tuple[str, str]]]:
     out: dict[str, list[tuple[str, str]]] = {k: [] for k in TYPES}
     for lab in root.iter("label"):
         p = lab.getparent()
-        if p is None or p.tag not in ("table-wrap", "fig", "fig-group"):
+        if p is None or p.tag not in ("table-wrap", "table-wrap-group", "fig", "fig-group"):
             continue
-        if p.tag == "fig" and p.getparent() is not None and p.getparent().tag == "fig-group":
-            continue  # a sub-figure (a), (b): not a numbered float
+        if p.getparent() is not None and (p.tag, p.getparent().tag) in (("fig", "fig-group"), ("table-wrap", "table-wrap-group")):
+            continue  # a sub-figure / sub-table (a), (b): not a numbered float
         kind, num = xml_label_kind("".join(lab.itertext()), p.tag)
         if kind in out and num:
             out[kind].append((num, caption_key(_caption_text(p))))

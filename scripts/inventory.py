@@ -23,7 +23,7 @@ from src.latexfix import algorithms, includesvg, mhchem  # noqa: E402
 from src import typeset  # noqa: E402
 from src.stymacros import apply_sty_macros, sty_macros as load_sty_macros  # noqa: E402
 from src.texutil import (  # noqa: E402
-    CITE_COMMANDS, HEADING_COMMANDS, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, expand_delim_macros, find_env, norm_tex, read_arg, scan_math,
+    CITE_COMMANDS, HEADING_COMMANDS, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, expand_delim_macros, find_bibliography, find_env, norm_tex, read_arg, scan_math,
     split_document, tex_words, render_logos,
 )
 
@@ -76,7 +76,7 @@ BBL_SETUP = re.compile(r"(\\begin\s*\{thebibliography\}\s*\{[^{}]*\})(.*?)(?=\\b
 
 
 def bibitems(body: str) -> list[dict]:
-    env = find_env(body, "thebibliography")
+    env = find_bibliography(body)
     if not env:
         return []
     content = body[env[1]:env[2]]
@@ -319,7 +319,7 @@ def build(paper_id: str) -> dict:
     body = drop_gobbled(drop_dead_code(body), gobble)
     # \newcommand{\topicx}[3]{\section{#2}\label{#3}}: #1 is never printed; normalize's expansion drops it
     body = drop_unprinted_args(body, gobble, keys=False, defs_text=flat)
-    bib = find_env(body, "thebibliography")
+    bib = find_bibliography(body)
     cut, bib_end = (bib[0], bib[3]) if bib else (len(body), len(body))
     delim = gobble
     # the paper's own macros and environments that PRINT content (\myfig -> \includegraphics, an environment's

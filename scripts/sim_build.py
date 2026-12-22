@@ -1,7 +1,8 @@
 """Build simulation variants of existing papers: inject constructs, tar, compile PDF in Docker.
 
-Usage: python3 -I build.py <variant> [--compile]
-Writes <out>/<variant>.tar.gz and <out>/<variant>.pdf under sim/out/.
+Usage: python3 -I scripts/sim_build.py <variant> [--compile]   (variants: the keys of VARIANTS below)
+Writes <out>/<variant>.tar.gz and <out>/<variant>.pdf, where <out> is $LATEX_JATS_SIM_OUT (default /tmp/latex-jats-sim);
+copy the pair into data/input/ to use it.
 """
 import os
 import shutil
@@ -332,6 +333,121 @@ def v_simcont(t: str) -> str:
     return t
 
 
+def v_envs(t: str) -> str:
+    """Package environments and commands no real paper has: IEEEproof, IEEEeqnarray, empheq, tasks, a list of floats, a bibliography wrapper."""
+    with tarfile.open(INPUT / "1406.2661v1.tar.gz") as tf:
+        bbl = tf.extractfile("adversarial.bbl").read().decode("utf-8")
+    bbl = rep(rep(bbl, "\\begin{thebibliography}", "\\begin{simrefs}"), "\\end{thebibliography}", "\\end{simrefs}")
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: environment probes ----\n"
+            "\\usepackage{IEEEtrantools}\n\\usepackage{mathtools}\n\\usepackage{empheq}\n\\usepackage{tasks}\n"
+            "\\usepackage{hologo}\n\\usepackage{nomencl}\n\\makenomenclature\n"
+            "\\usepackage{newfloat}\n"
+            "\\DeclareFloatingEnvironment[name={Supplementary Figure},listname={List of Supplementary Figures}]{suppfigure}\n"
+            "\\usepackage{listings}\n"
+            "\\lstnewenvironment{python}{\\lstset{language=Python,basicstyle=\\ttfamily\\small}}{}\n"
+            "\\newlist{checklist}{enumerate}{1}\n\\setlist[checklist]{label=(\\roman*)}\n"
+            "\\newenvironment{fundingnote}{\\par\\noindent\\textbf{Funding.}\\ }{\\par}\n"
+            "\\newenvironment{simrefs}[1]{\\begin{thebibliography}{#1}}{\\end{thebibliography}}\n"
+            "% --------------------------------------------\n")
+    t = rep(t, "\\maketitle\n",
+            "\\maketitle\n\n\\listoffigures\n\\listof{suppfigure}{List of Supplementary Figures}\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "\\subsection{Environment probes}\n"
+            "Typeset with \\hologo{XeLaTeX} and set apart by a package proof environment.\n"
+            "\\nomenclature{$D$}{discriminator network}\n"
+            "\\begin{IEEEeqnarray}{rCl}\n a &=& b + c \\label{eq:sim-ieee-a}\\\\\n d &=& e \\label{eq:sim-ieee-d}\n\\end{IEEEeqnarray}\n"
+            "\\begin{empheq}[box=\\fbox]{align}\n x &= y + 1 \\label{eq:sim-emp-x}\\\\\n z &= 2 x\n\\end{empheq}\n"
+            "Equations~\\eqref{eq:sim-ieee-a} and~\\eqref{eq:sim-emp-x} are numbered by their package environments.\n"
+            "\\begin{IEEEproof}\nBoth sides agree term by term, so the claim holds.\n\\end{IEEEproof}\n"
+            "\\begin{tasks}(2)\n\\task First task\n\\task Second task\n\\end{tasks}\n"
+            "\\begin{checklist}\n\\item Sample noise.\n\\item Update the discriminator.\n\\end{checklist}\n"
+            "\\begin{python}\ndef step(x):  # 50% of {the} time\n    return {\"d\": x}\n\\end{python}\n"
+            "\\begin{suppfigure}[h]\n\\centering\n\\includegraphics[width=4cm]{trans.png}\n"
+            "\\caption{Supplementary probe figure.}\\label{sfig:envs}\n\\end{suppfigure}\n\n"
+            "\\section{Advantages and disadvantages}")
+    t = rep(t, "Learning. Finally, we would like to thank Les Trois Brasseurs for stimulating our creativity.\n",
+            "Learning. Finally, we would like to thank Les Trois Brasseurs for stimulating our creativity.\n"
+            "\\begin{fundingnote}\nThis probe work was funded by a grant that does not exist.\n\\end{fundingnote}\n")
+    t = rep(t, "{\\small\n\\bibliography{strings,strings-shorter,ml,aigaion-shorter}\n\\bibliographystyle{natbib}}",
+            "{\\small\n" + bbl + "}")
+    return t
+
+
+def v_subfig(t: str) -> str:
+    """Sub-panels: simple-letter sub captions, an uncaptioned first panel, \\subcaption inside minipages."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: sub-panel probes ----\n"
+            "\\usepackage{caption}\n\\usepackage{subcaption}\n"
+            "\\captionsetup[sub]{labelformat=simple}\n"
+            "% ------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe panels: Figure~\\ref{fig:sim-sf1} has an uncaptioned first panel, Figure~\\ref{fig:sim-sf2}"
+            " puts \\texttt{\\textbackslash subcaption} inside minipages.\n\n"
+            "\\begin{figure}[h]\n\\centering\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{mnist_samples.png}\\end{subfigure}\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{tfd_samples.png}"
+            "\\caption{TFD panel}\\label{fig:sim-sf1-b}\\end{subfigure}\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{cifar_full_samples.png}"
+            "\\caption{CIFAR panel}\\label{fig:sim-sf1-c}\\end{subfigure}\n"
+            "\\caption{Probe panels: the first has no caption, the others print simple letters.}\\label{fig:sim-sf1}\n\\end{figure}\n"
+            "\\begin{figure}[h]\n\\centering\n"
+            "\\begin{minipage}{.45\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{mnist_samples.png}"
+            "\\subcaption{Left panel}\\label{fig:sim-sf2-a}\\end{minipage}\n"
+            "\\begin{minipage}{.45\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{tfd_samples.png}"
+            "\\subcaption{Right panel}\\label{fig:sim-sf2-b}\\end{minipage}\n"
+            "\\caption{Probe minipage panels.}\\label{fig:sim-sf2}\n\\end{figure}\n"
+            "Panels~\\ref{fig:sim-sf2-a} and~\\ref{fig:sim-sf2-b} are the two minipage panels.\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
+def v_simmyfig(t: str) -> str:
+    """Floats the paper defines itself: a `myfig` environment and a `\\figbox` macro (called twice) that open a figure."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: paper-defined floats ----\n"
+            "\\newenvironment{myfig}{\\begin{figure}[h]\\centering}{\\end{figure}}\n"
+            "\\newcommand{\\figbox}[3]{\\begin{figure}[h]\\centering\\includegraphics[width=4cm]{#1}\\caption{#2}\\label{#3}\\end{figure}}\n"
+            "% ----------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe floats: Figure~\\ref{fig:sim-mf1} is an environment float, Figures~\\ref{fig:sim-mf2} and "
+            "\\ref{fig:sim-mf3} come from one macro called twice.\n\n"
+            "\\begin{myfig}\n\\includegraphics[width=4cm]{trans.png}\n"
+            "\\caption{Probe figure from the myfig environment.}\\label{fig:sim-mf1}\n\\end{myfig}\n"
+            "\\figbox{mnist_samples.png}{Probe figure from the figbox macro, first call.}{fig:sim-mf2}\n"
+            "\\figbox{tfd_samples.png}{Probe figure from the figbox macro, second call.}{fig:sim-mf3}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
+def v_simsubtab(t: str) -> str:
+    """Sub-tables: a table float with panels (a), (b), a `\\ContinuedFloat` float with (c), (d), and a new float."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: table panels, continued float ----\n"
+            "\\usepackage{caption}\n\\usepackage{subcaption}\n"
+            "% ------------------------------------------------------\n")
+    panel = ("\\begin{subtable}{.45\\linewidth}\\centering\\begin{tabular}{cc}%s\\end{tabular}"
+             "\\caption{%s}\\label{tab:sim-st-%s}\\end{subtable}\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe table panels: Table~\\ref{tab:sim-s1} has two panels, Table~\\ref{tab:sim-s2} continues it with two more"
+            " (Table~\\ref{tab:sim-st-d} is the last) and Table~\\ref{tab:sim-s3} starts again.\n\n"
+            "\\begin{table}[h]\n\\centering\n"
+            + panel % ("0.1 & 0.2 \\\\ 0.3 & 0.4", "Panel on error", "a") + panel % ("1.1 & 1.2 \\\\ 1.3 & 1.4", "Panel on loss", "b")
+            + "\\caption{Probe first table.}\\label{tab:sim-s1}\n\\end{table}\n"
+            "\\begin{table}[h]\n\\ContinuedFloat\n\\centering\n"
+            + panel % ("2.1 & 2.2 \\\\ 2.3 & 2.4", "Panel on margin", "c") + panel % ("3.1 & 3.2 \\\\ 3.3 & 3.4", "Panel on rank", "d")
+            + "\\caption{Probe first table, continued.}\\label{tab:sim-s2}\n\\end{table}\n"
+            "\\begin{table}[h]\n\\centering\n"
+            + panel % ("4.1 & 4.2 \\\\ 4.3 & 4.4", "Again one", "e") + panel % ("5.1 & 5.2 \\\\ 5.3 & 5.4", "Again two", "f")
+            + "\\caption{Probe second table.}\\label{tab:sim-s3}\n\\end{table}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
 VARIANTS = {
     "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
     "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
@@ -344,6 +460,10 @@ VARIANTS = {
     "1406.2661v1_simfloat": ("1406.2661v1", "adversarial.tex", v_simfloat, {}),
     "1406.2661v1_alg": ("1406.2661v1", "adversarial.tex", v_simalg, {}),
     "1406.2661v1_simcont": ("1406.2661v1", "adversarial.tex", v_simcont, {}),
+    "1406.2661v1_envs": ("1406.2661v1", "adversarial.tex", v_envs, {}),
+    "1406.2661v1_subfig": ("1406.2661v1", "adversarial.tex", v_subfig, {}),
+    "1406.2661v1_simmyfig": ("1406.2661v1", "adversarial.tex", v_simmyfig, {}),
+    "1406.2661v1_simsubtab": ("1406.2661v1", "adversarial.tex", v_simsubtab, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 
@@ -390,4 +510,9 @@ def build(name: str, do_compile: bool) -> None:
 
 
 if __name__ == "__main__":
-    build(sys.argv[1], "--compile" in sys.argv)
+    names = [a for a in sys.argv[1:] if not a.startswith("-")]
+    if not names or "-h" in sys.argv or "--help" in sys.argv or names[0] not in VARIANTS:
+        print(__doc__)
+        print("variants:\n  " + "\n  ".join(sorted(VARIANTS)))
+        sys.exit(0 if ("-h" in sys.argv or "--help" in sys.argv) else 2)
+    build(names[0], "--compile" in sys.argv)

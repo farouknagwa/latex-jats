@@ -26,6 +26,20 @@ INLINE_ENVS = ("math",)
 # mean something inside them.
 SINGLE_FORMULA_ENVS = ("equation", "equation*", "displaymath", "dmath", "dmath*", "math")
 
+
+def math_display_numbering() -> dict[str, str]:
+    """{env: whole | rows | none} of the verified model `math_display` environments the static MATH_ENVS table
+    does not list (src/facts.py: only names the archive does not define). Empty without facts."""
+    from src import facts
+    return facts.display_math_envs()
+
+
+def math_envs() -> tuple[str, ...]:
+    """MATH_ENVS plus the model's verified display-math environments (IEEEeqnarray, empheq, ...): a static
+    name stays, a model row only adds. With no facts this is MATH_ENVS itself."""
+    extra = math_display_numbering()
+    return MATH_ENVS + tuple(n for n in extra if n not in MATH_ENVS) if extra else MATH_ENVS
+
 CITE_COMMANDS = (
     "cite", "citep", "citet", "citealp", "citealt", "citeauthor", "citeyear",
     "parencite", "textcite", "autocite", "footcite", "Cite", "Citep", "Citet",
@@ -648,6 +662,30 @@ def split_document(text: str) -> tuple[str, str, int]:
     return text[:m.start()], text[m.end():body_end], m.end()
 
 
+def bibliography_env_names() -> tuple[str, ...]:
+    """`thebibliography` plus the environments the model verified as the printed bibliography (a wrapper around it
+    made with \\newenvironment, which no name table knows). With no facts: ("thebibliography",)."""
+    from src import facts
+    extra = [n for n in facts.bibliography_envs() if n != "thebibliography"]
+    return ("thebibliography", *extra) if extra else ("thebibliography",)
+
+
+def find_bibliography(text: str, start: int = 0):
+    """find_env for the printed bibliography: `thebibliography` first (as every stage read it), else the first
+    verified bibliography environment: (begin_start, content_start, content_end, end_end) or None."""
+    for env in bibliography_env_names():
+        span = find_env(text, env, start)
+        if span and (env == "thebibliography" or verified_bibliography_span(text, span)):
+            return span
+    return None
+
+
+def verified_bibliography_span(text: str, span) -> bool:
+    r"""A model-named bibliography environment is a bibliography only when code finds `\bibitem` entries inside it:
+    a mislabelled environment must never make its text disappear into the references stage."""
+    return bool(re.search(r"\\bibitem(?![A-Za-z@])", text[span[1]:span[2]]))
+
+
 def find_env(text: str, env: str, start: int = 0):
     """(begin_start, content_start, content_end, end_end) of the first env at/after start."""
     b = re.compile(r"\\begin\s*\{" + re.escape(env) + r"\}").search(text, start)
@@ -697,7 +735,7 @@ def scan_math(text: str) -> list[MathSpan]:
                 i = end + 2
                 continue
             m = re.match(r"\\begin\s*\{([A-Za-z]+\*?)\}", text[i:])
-            if m and m.group(1) in MATH_ENVS:
+            if m and m.group(1) in math_envs():
                 env = m.group(1)
                 e = re.compile(r"\\end\s*\{" + re.escape(env) + r"\}").search(text, i + m.end())
                 if e:
@@ -811,10 +849,13 @@ def _math(text, start, end, display, env, inner) -> MathSpan:
             span.tag_starred.append(False)
         span.labels = LABEL_RE.findall(inner)
         base = env.rstrip("*")
-        if base in WHOLE_ENVS or base in ROW_ENVS:
+        kind = "whole" if base in WHOLE_ENVS else "rows" if base in ROW_ENVS else None
+        if kind is None and env not in MATH_ENVS:
+            kind = {"whole": "whole", "rows": "rows"}.get(math_display_numbering().get(env, ""))  # the model's numbering
+        if kind:
             # one number per row of align/gather (one for equation/multline): its own \tag, else
             # LaTeX's next number unless the row has \nonumber (a starred environment numbers none)
-            for row in ([inner] if base in WHOLE_ENVS else top_rows(inner)):
+            for row in ([inner] if kind == "whole" else top_rows(inner)):
                 tagged = find_tags(row)
                 eqno = EQNO_RE.search(row)
                 if tagged:
@@ -1036,6 +1077,36 @@ def _prints_arg(before: str) -> bool:
 LOGOS = {"XeLaTeX": "XeLaTeX", "BibTeX": "BibTeX", "LaTeX": "LaTeX", "TeX": "TeX"}
 
 
+def printed_names() -> dict[str, str]:
+    """LOGOS plus the model's verified `fixed_text` commands (src/facts.py: package/class commands whose words the
+    paper's PDF prints), longest name first. With no such row this is LOGOS itself."""
+    from src import facts
+    extra = facts.fixed_texts()
+    if not extra:
+        return LOGOS
+    merged = {**LOGOS, **{n: t for n, t in extra.items() if n not in LOGOS}}
+    return dict(sorted(merged.items(), key=lambda kv: -len(kv[0])))
+
+
+def render_fixed_text(text: str) -> str:
+    """Only the model's PDF-proven `fixed_text` commands (not the TeX logos) written as the words they print:
+    for a reader of a raw node (body.py), where today's reading of the TeX logos stays as it was. Identity without them."""
+    extra = {n: t for n, t in printed_names().items() if n not in LOGOS}
+    return _render_names(text, extra, glue=False) if extra else text
+
+
+def _render_names(text: str, table: dict[str, str], glue: bool) -> str:
+    for name, printed in table.items():
+        lit = printed if glue else printed + " "  # a model command is never glued to the word after it
+        sub = lambda m, p=lit: p  # noqa: E731  (a literal, never a regex template: the text may hold a backslash)
+        text = re.sub(r"\{\\" + name + r"\}", sub, text)
+        text = re.sub(r"\\" + name + r"\{\}", sub, text)
+        text = re.sub(r"\\" + name + r"\\[ \t]?", lambda m, p=printed + " ": p, text)
+        text = re.sub(r"\\" + name + r"(?![A-Za-z])[ \t]+(?=[A-Za-z])", sub, text)
+        text = re.sub(r"\\" + name + r"(?![A-Za-z])", sub, text)
+    return text
+
+
 def render_logos(text: str) -> str:
     """Rewrite TeX logo commands to the letters they print, glued as pandoc 3.12.1 does.
 
@@ -1044,14 +1115,9 @@ def render_logos(text: str) -> str:
     -> a TeXbook b TeXbook c TeXbook d LaTeX x e LaTeX.
     (pandoc writes a nbsp after \\LaTeX\\ ; we use a normal space, which tokenizes the same.)
     Do not touch \\TeXt / \\TeXmacro (the name is not TeX).
+    The model's PDF-proven `fixed_text` commands (src/facts.py) are written as their words too, never glued to what follows.
     """
-    for name, printed in LOGOS.items():
-        text = re.sub(r"\{\\" + name + r"\}", printed, text)
-        text = re.sub(r"\\" + name + r"\{\}", printed, text)
-        text = re.sub(r"\\" + name + r"\\[ \t]?", printed + " ", text)
-        text = re.sub(r"\\" + name + r"(?![A-Za-z])[ \t]+(?=[A-Za-z])", printed, text)
-        text = re.sub(r"\\" + name + r"(?![A-Za-z])", printed, text)
-    return text
+    return render_fixed_text(_render_names(text, LOGOS, glue=True))
 
 
 def tex_text(latex: str, keep_urls: bool = False) -> str:
@@ -1122,6 +1188,7 @@ def tex_text(latex: str, keep_urls: bool = False) -> str:
     text = re.sub(r"\\urlstyle\s*\{[^{}]*\}", " ", text)
     from src import facts as _facts  # the model's verified citation / reference commands join the static tables
     cite_names, ref_names = _facts.cite_set(), _facts.ref_set()
+    unprinted_names = _facts.unprinted_arg_commands()  # model no_print commands whose argument the PDF proves unprinted
     out = []
     i = 0
     n = len(text)
@@ -1203,7 +1270,7 @@ def tex_text(latex: str, keep_urls: bool = False) -> str:
                     i = j
                     out.append(" " + arg + " ")
                 continue
-            if name in NON_TEXT_ARG_COMMANDS or name in ref_names:
+            if name in NON_TEXT_ARG_COMMANDS or name in ref_names or name in unprinted_names:
                 # drop its optional and mandatory (braced) non-text arguments
                 for _ in range(NON_TEXT_ARG_COUNT.get(name, 1)):
                     while True:
@@ -1255,8 +1322,15 @@ DISPLAY_ENVS = re.compile(r"\\begin\s*\{(equation|align|alignat|flalign|gather|m
 
 def is_display_env(tex: str) -> bool:
     """True when the formula is itself a display-math environment (align, gather, ...). An inner
-    environment such as cases, aligned, array or pmatrix is NOT: it needs math delimiters."""
-    return bool(DISPLAY_ENVS.match(tex.lstrip()))
+    environment such as cases, aligned, array or pmatrix is NOT: it needs math delimiters. A display
+    environment the model verified (IEEEeqnarray, empheq) counts too."""
+    if DISPLAY_ENVS.match(tex.lstrip()):
+        return True
+    extra = math_display_numbering()
+    if extra:
+        m = re.match(r"\\begin\s*\{([A-Za-z]+\*?)\}", tex.lstrip())
+        return bool(m and m.group(1) in extra)
+    return False
 
 
 def tex_delims(tex: str, display: bool) -> str:
@@ -1309,7 +1383,9 @@ def drop_gobbled(body: str, macros: dict, drops: list | None = None) -> str:
 
 # commands whose argument is a KEY (a name), never printed words: a parameter that only ever sits inside one
 # of these in a macro body prints nothing of the argument it is given. \cite is not here: its argument is
-# a real citation that the XML must carry.
+# a real citation that the XML must carry, so a reader of CITATIONS keeps it. A reader of printed WORDS
+# (`drop_unprinted_args(keys=True)`) also takes the braced key of a cite command as a key (CITE_COMMANDS and the
+# model's verified cite roles): `\newcommand{\see}[1]{(see~\cite{#1})}` never prints the argument `smith2020`.
 KEY_COMMANDS = ("label", "ref", "eqref", "autoref", "pageref", "nameref", "vref", "Vref", "cref", "Cref",
                 "cpageref", "Cpageref")
 _KEY_CALL_RE = re.compile(r"\\(?:" + "|".join(KEY_COMMANDS) + r")\*?\s*\{")
@@ -1319,14 +1395,46 @@ _REDEF_RE = re.compile(
     r"|\\(?:g|e|x)?def\s*\\([A-Za-z@]+)|\\let\s*\\([A-Za-z@]+)")
 
 
-def unprinted_params(macro: Macro) -> tuple[frozenset[int], frozenset[int]]:
+@functools.lru_cache(maxsize=16)
+def _key_call_re(names: tuple[str, ...]):
+    return re.compile(r"\\(?:" + "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True)) + r")\*?(?![A-Za-z@])")
+
+
+def _cite_key_spans(body: str) -> list[tuple[int, int]]:
+    r"""Spans of the braced KEY argument of every cite command in `body`: `\cite[pre][post]{#1}` -> the `#1`
+    (the optional notes are printed text, so a parameter in them is not a key). CITE_COMMANDS plus the model's
+    verified cite and reference roles (src/facts.py; the static names alone when no registry is loaded)."""
+    names = set(CITE_COMMANDS)
+    try:
+        from src import facts  # noqa: PLC0415  (facts imports this module: lazy)
+        names |= set(facts.cite_commands()) | set(facts.ref_commands())
+    except Exception:  # noqa: BLE001
+        pass
+    spans = []
+    for m in _key_call_re(tuple(sorted(names))).finditer(body):
+        i = m.end()
+        for _ in range(2):  # \cite[pre][post]{key}
+            opt, j = read_arg(body, i, optional=True)
+            if opt is None:
+                break
+            i = j
+        j = skip_ws(body, i)
+        if j < len(body) and body[j] == "{":
+            end = match_brace(body, j)
+            if end > 0:
+                spans.append((j + 1, end))
+    return spans
+
+
+def unprinted_params(macro: Macro, cites: bool = False) -> tuple[frozenset[int], frozenset[int]]:
     r"""(unused, key_only): the parameters of a user macro whose argument never reaches the page.
 
     unused: #n does not occur in the body at all (\newcommand{\topicx}[3]{\section{#2}..}: #1).
     key_only: every #n sits inside the braces of \label / \ref-like commands (\label{#3}): the argument
-    is a name, not words. Any other occurrence (an \ifx test, a nested macro call, \cite, a bare #n)
-    makes the parameter used, so the argument counts as source content. A body with ## (a nested
-    definition) is not analysed."""
+    is a name, not words. With `cites` (a reader of printed words, not of citations) the braced key of a cite
+    command is a name too (\newcommand{\see}[1]{(see~\cite{#1})}: #1). Any other occurrence (an \ifx test, a
+    nested macro call, a bare #n, a cite's optional note) makes the parameter used, so the argument counts as
+    source content. A body with ## (a nested definition) is not analysed."""
     body = macro.body
     if macro.nargs < 1 or "##" in body:
         return frozenset(), frozenset()
@@ -1335,6 +1443,8 @@ def unprinted_params(macro: Macro) -> tuple[frozenset[int], frozenset[int]]:
         end = match_brace(body, m.end() - 1)
         if end > 0:
             key_spans.append((m.end(), end))
+    if cites:
+        key_spans.extend(_cite_key_spans(body))
     plain, in_key = set(), set()
     for m in PARAM_RE.finditer(body):
         if m.start() and body[m.start() - 1] == "\\" and not _escaped_backslash(body, m.start() - 1):
@@ -1367,7 +1477,8 @@ def drop_unprinted_args(body: str, macros: dict, drops: list | None = None, *, k
     call site (the call itself stays, so its other arguments read as before) and recorded in `drops`.
 
     keys=False drops only the parameters the body never mentions; keys=True also those that are only a
-    \label / \ref key. Conservative on purpose: a macro redefined anywhere in defs_text, a call whose
+    \label / \ref key or a cite key (keys=True is for readers of printed words: a citation reader passes False
+    and sees the call as written). Conservative on purpose: a macro redefined anywhere in defs_text, a call whose
     arguments are not all braced, an optional first argument, a body with ##, and any parameter that is
     used in any other way (a test, another macro, \cite) leave the call as written."""
     skip = redefined_names(defs_text) if defs_text else set()
@@ -1375,7 +1486,7 @@ def drop_unprinted_args(body: str, macros: dict, drops: list | None = None, *, k
     for name, mac in macros.items():
         if name in skip or mac.nargs < 1:
             continue
-        unused, key_only = unprinted_params(mac)
+        unused, key_only = unprinted_params(mac, cites=keys)
         gone = unused | key_only if keys else unused
         if gone and mac.body.strip() not in GOBBLE_BODIES:  # those are drop_gobbled's, call and all
             todo[name] = (mac, gone)
@@ -1419,7 +1530,7 @@ def drop_unprinted_args(body: str, macros: dict, drops: list | None = None, *, k
             if drops is not None:
                 drops.append({"what": "unprinted-arg", "text": tex_text(arg),
                               "reason": f"argument {n} of \\{m.group(1)}: its definition never prints it "
-                                        "(not used, or only a \\label / \\ref key)",
+                                        "(not used, or only a \\label / \\ref / \\cite key)",
                               "excuse": False})  # the inventory no longer counts it: nothing to excuse
         for a, b, rep in pieces:
             out.append(body[last:a])

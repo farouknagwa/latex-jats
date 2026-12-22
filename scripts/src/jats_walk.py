@@ -140,6 +140,9 @@ class Context:
     # True when the source's \ContinuedFloat floats are read (float_counters.subfloat_continues): a float that holds
     # \ContinuedFloat starts its panel letters where the previous float's panels stopped
     subfig_continue: bool = False
+    # the same two for the panels of a table float (subtable): float_counters.subfloat_style / subfloat_continues(.., "table")
+    subtab_style: str = "alph"
+    subtab_continue: bool = False
 
 
 _CONTINUED_FLOAT_RE = re.compile(r"\\ContinuedFloat(?![A-Za-z@*])")   # the caption package's plain form
@@ -148,6 +151,13 @@ TABLE_SCOPE_RE = re.compile(
     r"\\(begin|end)\s*\{([^{}]+)\}|\\captionof\*?\s*\{(\w+)\}|\\label\s*\{([^{}]*)\}|(XJATSLABEL\d{4}X)"
 )
 _MATH_BASES = {e.rstrip("*") for e in MATH_ENVS} | {"subequations"}
+
+
+def _math_bases() -> set[str]:
+    """_MATH_BASES plus the model's verified display-math environments (src/facts.py; none without facts)."""
+    from src.texutil import math_display_numbering
+    extra = math_display_numbering()
+    return _MATH_BASES | {e.rstrip("*") for e in extra} if extra else _MATH_BASES
 
 
 def _scope_kind(stack: list[list], thm_set: set[str]) -> str | None:
@@ -167,7 +177,7 @@ def _scope_kind(stack: list[list], thm_set: set[str]) -> str | None:
             return "table"
         if "figure" in low and not not_a_float:
             return "fig"
-        if base in _MATH_BASES:
+        if base in _math_bases():
             return "disp-formula"
         if env in thm_set or base in thm_set or base == "algorithm":
             return "statement"
@@ -267,6 +277,7 @@ class Walker:
         self.container: list[dict] = []   # stack of {"type", "id", "pending_labels"}
         self.thm_count = 0                 # statement ids
         self.panel_run = 0                 # captioned panels the sub-figure counter has stepped since a float reset it
+        self.panel_run_tab = 0             # the same for the sub-table counter (a table float's panels)
         self.counters: dict = {}           # theorem counter -> value
         self.top_label = ""                # printed label of the current level-1 section (for [section] numbering)
         self.sec_labels: dict[int, str] = {}  # heading level -> printed label of the section open at that level
@@ -1154,6 +1165,8 @@ class Walker:
 
     def _figure(self, c) -> str:
         attrs, (short, cap_blocks), content = c
+        if self._is_table_group(attrs):
+            return self._table_group(c)
         self.fig_count += 1
         fig_id = f"{self.prefix}fig{self.fig_count}"
         self.container.append({"type": "fig", "id": fig_id, "labels": []})
@@ -1291,15 +1304,22 @@ class Walker:
                     lines.append(" ".join(parts))
         return "<break/>".join(lines)
 
-    def _table(self, c, more: list | None = None, foot_blocks: list | None = None) -> str:
+    def _table(self, c, more: list | None = None, foot_blocks: list | None = None, *, panel: dict | None = None) -> str:
+        """One <table-wrap>. `panel` (a sub-table of a table float, `_table_group`): {"id", "label", "caption" (the
+        sub-environment's caption blocks), "rest" (its other blocks: labels, text)}: the panel's id and printed letter,
+        the caption and \\label of the sub-environment rather than the (empty) ones of the table inside it."""
         if len(c) != 6:
             self.r.problems.append("table in an old pandoc AST layout; upgrade pandoc to 3.x")
             return self._raw("block", "pandoc-table", str(c))
         attrs, (short, cap_blocks), colspecs, head, bodies, foot = c
-        self.tab_count += 1
-        tab_id = f"{self.prefix}tab{self.tab_count}"
+        if panel:
+            tab_id, cap_blocks = panel["id"], panel["caption"]
+        else:
+            self.tab_count += 1
+            tab_id = f"{self.prefix}tab{self.tab_count}"
         self.container.append({"type": "table-wrap", "id": tab_id, "labels": []})
         cap = " ".join(self.inlines(b["c"]) for b in cap_blocks if b.get("t") in ("Para", "Plain"))
+        rest_xml = self.blocks(panel["rest"]) if panel and panel.get("rest") else ""   # \label paragraphs register here
 
         def cell_empty(cell) -> bool:
             from src.pandoc_ast import stringify
@@ -1372,6 +1392,7 @@ class Walker:
         for key in frame["labels"] + ids:
             self._register(key, "table", tab_id, "", title=cap)
         cap_xml = f"<caption><p>{cap}</p></caption>" if cap.strip() else ""
+        lab_xml = f"<label>{esc(panel['label'])}</label>" if panel and (panel.get("label") or "").strip() else ""
         foot_xml = ""
         if foot_blocks:
             # Div.jatstablefoot children -> <table-wrap-foot><p>…</p>…
@@ -1385,7 +1406,75 @@ class Walker:
                 # Prefer leaving already-wrapped <p> as-is
                 if "<p>" in inner:
                     foot_xml = f"<table-wrap-foot>{inner}</table-wrap-foot>"
-        return f"<table-wrap id={attr(tab_id)}>{cap_xml}{table}{foot_xml}</table-wrap>"
+        if rest_xml.strip():   # text of a sub-table beside its tabular: kept, as the table's note
+            foot_xml = foot_xml.replace("</table-wrap-foot>", self._wrap_p(rest_xml) + "</table-wrap-foot>") if foot_xml \
+                else f"<table-wrap-foot>{self._wrap_p(rest_xml)}</table-wrap-foot>"
+        return f"<table-wrap id={attr(tab_id)}>{lab_xml}{cap_xml}{table}{foot_xml}</table-wrap>"
+
+    # ----------------------------------------------------- table floats with panels
+    @staticmethod
+    def _is_table_group(attrs) -> bool:
+        """pandoc's Figure of a table float that holds subtables: latexfix.table_panels wrote it as
+        \\begin{figure}[jatstable], which pandoc keeps as the Figure's latex-placement."""
+        return any(k == "latex-placement" and v == "jatstable" for k, v in (attrs[2] if len(attrs) > 2 else []))
+
+    def _table_group(self, c) -> str:
+        """A table float whose panels are `subtable` environments: <table-wrap-group> (label?, caption?, table-wrap+),
+        every captioned panel a nested <table-wrap> with the letter the caption package prints in front of its caption
+        (`(a)`, from the verified style: ctx.subtab_style; a style code does not know leaves the letter out). The panel
+        counter of tables restarts with each float, and goes on across a \\ContinuedFloat float when the continuation is
+        read (ctx.subtab_continue), as the sub-figure counter does for figures (`_figure`)."""
+        attrs, (_short, cap_blocks), content = c
+        self.tab_count += 1
+        group_id = f"{self.prefix}tab{self.tab_count}"
+        self.container.append({"type": "table-wrap", "id": group_id, "labels": []})
+        cap = " ".join(self.inlines(b["c"]) for b in cap_blocks if b.get("t") in ("Para", "Plain"))
+        flat = []
+        for b in content:   # a centering Div around the panels is layout
+            if b.get("t") == "Div" and not any(k in ("minipage", "subfigure") for k in b["c"][0][1]) \
+                    and sum(1 for x in b["c"][1] if x.get("t") in ("Figure", "Div")) >= 2:
+                flat.extend(b["c"][1])
+            else:
+                flat.append(b)
+        if not (self.ctx.subtab_continue and self._holds_continued_float(content)):
+            self.panel_run_tab = 0
+        subs, extra = [], []
+        k = 0
+        for b in flat:
+            if b.get("t") != "Figure":
+                xml = self.block(b)     # the float's own \label paragraph registers on the group's frame
+                if xml.strip():
+                    extra.append(xml if xml.startswith("<p>") else f"<p>{xml}</p>")
+                continue
+            s_attrs, (_s, s_cap), s_content = b["c"]
+            sub_id = f"{group_id}-{chr(97 + k)}" if k < 26 else f"{group_id}-{k + 1}"
+            k += 1
+            tabs = self._find_tables(s_content)
+            label = ""
+            if self._captioned_subfigure(b):
+                self.panel_run_tab += 1
+                label = format_panel_letter(self.panel_run_tab, self.ctx.subtab_style or "unknown")
+            rest = [x for x in s_content if x not in tabs and not (x.get("t") == "Div" and self._find_tables([x]))]
+            if not tabs:   # a subtable without a tabular (an image, text): the panel is its words
+                self.container.append({"type": "table-wrap", "id": sub_id, "labels": []})
+                s_xml = " ".join(self.inlines(x["c"]) for x in s_cap if x.get("t") in ("Para", "Plain"))
+                body = self.blocks(rest)
+                frame = self.container.pop()
+                for key in frame["labels"] + ([s_attrs[0]] if s_attrs[0] else []):
+                    self._register(key, "table", sub_id, "", title=s_xml)
+                lab = f"<label>{esc(label)}</label>" if label else ""
+                capx = f"<caption><p>{s_xml}</p></caption>" if s_xml.strip() else ""
+                subs.append(f"<table-wrap id={attr(sub_id)}>{lab}{capx}<table-wrap-foot>{self._wrap_p(body)}</table-wrap-foot></table-wrap>"
+                            if body.strip() else f"<table-wrap id={attr(sub_id)}>{lab}{capx}</table-wrap>")
+                continue
+            first = tabs[0]   # a panel with several tabulars is one <table-wrap> with several <table>s (shared caption)
+            subs.append(self._table(first["c"], (first.get("_more") or []) + tabs[1:], first.get("_foot"),
+                                    panel={"id": sub_id, "label": label, "caption": s_cap, "rest": rest}))
+        frame = self.container.pop()
+        for key in frame["labels"] + ([attrs[0]] if attrs[0] else []):
+            self._register(key, "table", group_id, "", title=cap)
+        cap_xml = f"<caption>{f'<p>{cap}</p>' if cap.strip() else ''}{''.join(extra)}</caption>" if cap.strip() or extra else ""
+        return f"<table-wrap-group id={attr(group_id)}>{cap_xml}{''.join(subs)}</table-wrap-group>"
 
     # ----------------------------------------------------------------- inlines
     def inlines(self, nodes: list) -> str:

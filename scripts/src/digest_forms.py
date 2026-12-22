@@ -408,9 +408,13 @@ def register_for_paper(paper_id: str) -> dict | None:
     digest = digest if isinstance(digest, dict) else None
     register_digest_verbatim(digest)
     set_registered_float_envs(float_envs(digest or {}))
-    set_generated_list_commands(generated_list_commands(digest or {}))
     from src import facts  # the model's verified roles (cite/ref/front/float names); cleared without a valid facts.json
     facts.register_for_paper(paper_id, digest)
+    # generated lists: the digest's verified rows plus the model's `generated_list` commands from packages/classes
+    set_generated_list_commands(generated_list_commands(digest or {}) + tuple(facts.generated_list_commands()))
+    # verbatim environments: the digest's definitions plus the model's `verbatim` environments from packages/classes
+    from src.texutil import extra_verbatim_envs, set_extra_verbatim_envs
+    set_extra_verbatim_envs(extra_verbatim_envs() + facts.verbatim_envs())
     from src import counters  # the model's verified counter formats and conditional values; cleared without a valid counters.json
     counters.register_for_paper(paper_id, digest)
     from src import style  # the model's verified cite style, reference names and printed words; cleared without a valid style.json

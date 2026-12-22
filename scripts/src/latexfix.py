@@ -995,6 +995,29 @@ def custom_list_envs(text: str, custom: dict[str, str]) -> str:
     return pat.sub(lambda m: m.group(1) + custom[m.group(2)] + "}", text)
 
 
+def verified_model_lists(text: str, candidates: dict[str, str]) -> dict[str, str]:
+    r"""The model's `list` environments (src/facts.list_envs: package/class names with a base list) that code finds
+    to be plain lists in this text: every \begin{name} is followed, past an optional [..] and a \label, by an \item.
+    A list that takes other arguments (tasks: \begin{tasks}(2)) is not renamed: its argument would print."""
+    ok: dict[str, str] = {}
+    for name, base in candidates.items():
+        begins = re.findall(r"\\begin\s*\{" + re.escape(name) + r"\}", text)
+        plain = re.findall(r"\\begin\s*\{" + re.escape(name) + r"\}\s*(?:\[[^\]]*\]\s*)?(?:\\label\s*\{[^}]*\}\s*)?\\item(?![A-Za-z@])", text)
+        if begins and len(begins) == len(plain):
+            ok[name] = base
+    return ok
+
+
+def rename_model_proofs(text: str, names) -> str:
+    r"""\begin{IEEEproof}..\end{IEEEproof} for the model's verified `proof` environments (a package's, not the paper's
+    own): written as the amsthm `proof` pandoc reads (head "Proof." and the optional title included)."""
+    names = [n for n in names if n and n.rstrip("*") != "proof"]
+    if not names:
+        return text
+    pat = re.compile(r"(\\(?:begin|end)\s*\{)(" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")\}")
+    return pat.sub(lambda m: m.group(1) + "proof}", text)
+
+
 def item_labels(text: str, custom_lists: dict[str, str] | None = None) -> str:
     """\\item[ii)] in itemize/enumerate: pandoc drops the optional label (the words are lost), so it is
     written as \\jatsitemlabel{ii)}, which the walker turns into the item's <label>. Description
@@ -1057,3 +1080,56 @@ def after_expansion(text: str) -> str:
     # name (\SXJATSREF0001X); an empty group keeps them apart
     text = re.sub(r"(\\[A-Za-z]+?)(?=XJATS[A-Z]+\d+X)", r"\1{}", text)
     return caption_paragraphs(TEX_REGISTER_RE.sub("", text))
+
+
+TABLE_PANELS_MARK = "jatstable"   # the placement option the walker reads (pandoc keeps it as the Figure's latex-placement)
+
+
+def _outer_caption(inside: str) -> bool:
+    """True when the float holds a \\caption outside its subfigure panels."""
+    depth, i = 0, 0
+    for m in re.finditer(r"\\(begin|end)\s*\{subfigure\}|\\caption(?![A-Za-z@])", inside):
+        if m.group(1):
+            depth += 1 if m.group(1) == "begin" else -1
+        elif depth == 0:
+            return True
+    return False
+
+
+def table_panels(text: str) -> str:
+    r"""A table float that holds `subtable` environments, in a shape pandoc can read.
+
+    pandoc has no `subtable`: it keeps each as a raw block and drops the outer `\caption` and `\label` (a `table`
+    with no tabular of its own), so the float's caption, its label and every panel's table were lost to the walker.
+    pandoc does read `figure` / `subfigure` as a Figure with nested Figures, and a `tabular` inside one as a Table. The
+    float is therefore written for pandoc only, as
+
+        \begin{figure}[jatstable] ... \begin{subfigure}{w} \begin{tabular} .. \caption{..} \end{subfigure} ... \end{figure}
+
+    and the walker (jats_walk `_table_group`) reads the marker option and writes a <table-wrap-group> whose nested
+    <table-wrap> panels carry the caption package's letters, as a <fig-group> does for figures. A `table` without a
+    `subtable` is not touched: the same string comes back."""
+    if "subtable" not in text:
+        return text
+    out, pos = [], 0
+    for m in re.finditer(r"\\begin\s*\{(table\*?)\}(?:\s*\[[^\]]*\])?", text):
+        if m.start() < pos:
+            continue
+        env, depth, end = m.group(1), 1, None
+        for e in re.finditer(r"\\(begin|end)\s*\{" + re.escape(env) + r"\}", text[m.end():]):
+            depth += 1 if e.group(1) == "begin" else -1
+            if depth == 0:
+                end = (m.end() + e.start(), m.end() + e.end())
+                break
+        if end is None:
+            continue
+        inside = text[m.end():end[0]]
+        if not re.search(r"\\begin\s*\{subtable\}", inside):
+            continue
+        inside = re.sub(r"\\(begin|end)(\s*)\{subtable\}", r"\\\1\2{subfigure}", inside)
+        if not _outer_caption(inside):   # pandoc lends a lone panel's caption to a float that has none: say it is empty
+            inside += "\\caption{}"
+        out.append(text[pos:m.start()] + "\\begin{figure}[" + TABLE_PANELS_MARK + "]" + inside + "\\end{figure}")
+        pos = end[1]
+    out.append(text[pos:])
+    return "".join(out)

@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage{graphicx,amsmath}
+\begin{document}
+\section{Introduction}
+Intro text. Figure 1 and Table 1 are in the body, Figure A1 and Table A1 in the appendix, see Eq. (A.1).
+\begin{figure}\centering\includegraphics{body_one.png}\caption{Body figure with a caption of its own.}\label{fig:body}\end{figure}
+\begin{table}\caption{Body table with a caption of its own.}\label{tab:body}\begin{tabular}{c}x\end{tabular}\end{table}
+\begin{equation}\label{eq:body}a=b\end{equation}
+\section{Conclusion}
+Closing words.
+\appendix
+\renewcommand{\thefigure}{A\arabic{figure}}
+\renewcommand{\thetable}{A\arabic{table}}
+\renewcommand{\theequation}{A.\arabic{equation}}
+\setcounter{figure}{0}\setcounter{table}{0}\setcounter{equation}{0}
+\section{Extra experiments}
+Appendix opening text.
+\begin{figure}\centering\includegraphics{app_one.png}\caption{Appendix figure directly under the appendix.}\label{fig:app1}\end{figure}
+\begin{equation}\label{eq:app}c=d\end{equation}
+\subsection{Details}
+\begin{table}\caption{Appendix table inside a subsection.}\label{tab:app1}\begin{tabular}{c}y\end{tabular}\end{table}
+\begin{figure}\centering\includegraphics{app_two.png}\caption{Second appendix figure inside a subsection.}\label{fig:app2}\end{figure}
+\section{More results}
+\begin{table}\caption{Appendix table in the second appendix.}\label{tab:app2}\begin{tabular}{c}z\end{tabular}\end{table}
+\end{document}

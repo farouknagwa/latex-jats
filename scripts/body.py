@@ -10,7 +10,7 @@
    dropped deterministically and listed; a node that is readable LaTeX wrapped in
    spacing or a bare brace group (\\quad {text}) is read by pandoc without it. Every other raw node is a
    body_raw model decision. The paid re-ask is open by default (`paid_regate_allowed()`: config
-   `body_raw_regate_paid` true and the run caps set); close it with `"body_raw_regate_paid": false` in
+   `body_raw_regate_paid` true); close it with `"body_raw_regate_paid": false` in
    config.json, or run with --no-model. With it closed the nodes are quarantined
    (`paid_lock_quarantine.json`); body exits 1 only when it is closed **and** --no-model is not set. With --no-model the node stays an
    `unconverted-latex` marker that fidelity fails (`:804-806`), and body exits 0. When the lock is open the
@@ -41,13 +41,14 @@ from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
-from src import digest_forms  # noqa: E402
+from src import digest_forms, facts  # noqa: E402
 from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan, subfloat_continues, subfloat_style  # noqa: E402
 from src.layout import LAYOUT, LAYOUT_ARGS, REGISTER_RE, SPACING_SYMBOL_RE, layout_only, strip_layout_args  # noqa: E402
+from src.latexfix import table_panels  # noqa: E402
 from src.pandoc_ast import parse_latex  # noqa: E402
-from src.texutil import read_arg, tex_text, tex_words, words  # noqa: E402
+from src.texutil import read_arg, render_fixed_text, tex_text, tex_words, words  # noqa: E402
 
 from src.config import thinking_for, batch_size  # noqa: E402
 from src.xmlpretty import pretty_fragment  # noqa: E402
@@ -313,7 +314,7 @@ def printed_words(text: str):
     t = _TABULAR_OPTS_RE.sub(r"\\begin{tabular}", t)
     t = _RESIZEBOX_DIMS_RE.sub(r"\\resizebox", t)
     # bare wrapfigure placement letter left as a single-letter arg: drop lone "r"/"l" after begin
-    return tex_words(t)
+    return tex_words(render_fixed_text(t))  # a package command that prints fixed words (the model's, PDF-proven): its words count
 
 
 def _order_seq(text: str) -> list[str]:
@@ -559,7 +560,7 @@ def walk_all(pid: str, ctx: Context) -> tuple[dict, WalkResult, list[str]]:
         else:
             pieces[name] = " ".join(sub.inlines(b["c"]) for b in ast["blocks"] if b.get("t") in ("Para", "Plain")).strip()
     walker = Walker(ctx, result)
-    ast = parse_latex(source)
+    ast = parse_latex(table_panels(source))   # a table float with subtables, written so pandoc reads the panels
     warnings += ast["_warnings"]
     pieces["body"] = walker.body(ast["blocks"])
     return pieces, result, warnings
@@ -581,7 +582,7 @@ def check_fragment(value: str, block: bool) -> list[str]:
 
 
 _LONE_MARK = re.compile(r'<p>\s*((?:<xref ref-type="fn" rid="[^"]*">[^<]*</xref>\s*)+)</p>')
-_SCAN = re.compile(r"<(/?)(caption|fn|table-wrap|fig|fig-group|boxed-text|list|abstract|app|ref-list)\b[^>]*?(/?)>|<p(?=[\s>])[^>]*>")
+_SCAN = re.compile(r"<(/?)(caption|fn|table-wrap|table-wrap-group|fig|fig-group|boxed-text|list|abstract|app|ref-list)\b[^>]*?(/?)>|<p(?=[\s>])[^>]*>")
 
 
 def attach_lone_footnote_marks(xml: str) -> str:
@@ -684,6 +685,7 @@ def decide_raw(pid: str, raw: list[dict], ctx: Context, model: str, thinking: st
         payload = "Raw LaTeX nodes pandoc could not read (key, block/inline, LaTeX, surrounding text):\n\n" + "\n\n".join(
             f"[{r['key']}] {r['kind']}\nLATEX: {r['text']}\n"
             + macro_note_lines(r["text"], getattr(ctx, "macro_notes", None))
+            + facts.role_hint_lines(r["text"])
             + f"BEFORE: …{r.get('before', '')}\nAFTER: {r.get('after', '')}…"
             for r in batch
         )
@@ -822,7 +824,9 @@ def main() -> int:
                   autoref_names=autoref_names(_flat_source(pid)),
                   cref_names=cleveref_names(_flat_source(pid)),
                   subfig_style=subfloat_style(_flat_source(pid)),
-                  subfig_continue=subfloat_continues(_flat_source(pid)))
+                  subfig_continue=subfloat_continues(_flat_source(pid)),
+                  subtab_style=subfloat_style(_flat_source(pid), "table"),
+                  subtab_continue=subfloat_continues(_flat_source(pid), "table"))
 
     fn_title_master, fn_main_master = list(fn_title), list(fn_main)
     ctx.fn_title_labels = list(fn_title_master)
@@ -852,7 +856,7 @@ def main() -> int:
     if undecided and args.no_model:
         print(f"  {len(undecided)} raw node(s) left undecided (--no-model)")
     elif undecided:
-        # Paid re-ask (FIX-14d): open by default; closed by config or missing run caps: no call.
+        # Paid re-ask (FIX-14d): open by default; closed by config: no call.
         if not paid_regate_allowed():
             print(f"  {len(undecided)} raw node(s) quarantined (paid re-ask closed: "
                   f"set body_raw_regate_paid to true)")

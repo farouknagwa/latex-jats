@@ -6,7 +6,7 @@ sends every page to the model as an image (8 pages per call by default;
 --unsure-pages-only sends only the pages code is unsure about). pipeline.py
 --update does not re-ask fidelity: an identical request is replayed; a new
 PDF, prompt or mode asks again. --recall-only exits 0 (pass), 1 (hard miss)
-or 3 (budget stop).
+or 3 (a model call was refused).
 
 Every check counts something in the LaTeX source and finds it again in the
 article XML. Content dropped on purpose (a printed table of contents, layout
@@ -1640,7 +1640,11 @@ def main() -> int:
             num = lab.split()[-1]
             if not any(f"{w}{num}" in compact for w in ("Figure", "Fig.", "FIG.", "Fig", "Рис.", *_label_words("figure"))):
                 not_found.append(lab)
-        tab_labels = [l.text for l in root.iter("label") if l.getparent().tag == "table-wrap" and l.text]
+        tab_labels = [
+            l.text for l in root.iter("label") if l.getparent().tag in ("table-wrap", "table-wrap-group") and l.text
+            and not (l.getparent().tag == "table-wrap" and l.getparent().getparent() is not None
+                     and l.getparent().getparent().tag == "table-wrap-group")   # a sub-table (a), (b): not a numbered float
+        ]
         for lab in tab_labels:
             num = lab.split()[-1]
             if not any(f"{w}{num}" in compact for w in ("Table", "TABLE", "Tab.", "TAB.", "Tab", "Таблица", *_label_words("table"))):
@@ -1679,9 +1683,11 @@ def main() -> int:
     results.append(check("pdf_outline", True, oc["detail"], {"level": "info", **{k: v for k, v in oc.items() if k != "detail"}}))
 
     # ---- PDF words missing from the XML: advisory, never fails (src/pdf_words.py; REVIEW_2026-12-14 F1)
-    wc = pdf_words.compare(root, pdf)
+    from src.layout import generated_list_calls  # noqa: PLC0415  (the PDF prints these lists; the source only calls them)
+    wc = pdf_words.compare(root, pdf, generated=generated_list_calls(flat_tex))
     results.append(check("pdf_words", True, wc["detail"],
-                         {"level": "warn" if wc["clusters"] else "info", "missing": wc["missing"], "clusters": wc["clusters"][:20]}))
+                         {"level": "warn" if wc["clusters"] else "info", "missing": wc["missing"], "clusters": wc["clusters"][:20],
+                          **{k: wc[k] for k in ("generated_list_copies", "generated_lists") if k in wc}}))
 
     # ---- pdf_heading_recall (model: page images). BudgetStop before ModelBlocked.
     from src import heading_pages, llm  # noqa: PLC0415
@@ -1695,7 +1701,7 @@ def main() -> int:
     except llm.BudgetStop as err:
         k, n = getattr(err, "recall_at", (1, 1))
         results.append(check("pdf_heading_recall", False,
-                             f"not compared: stopped by budget cap at call {k} of {n}"))
+                             f"not compared: stopped at call {k} of {n} (call refused)"))
         budget_stop = True
     except llm.ModelBlocked:
         n_pages = 0

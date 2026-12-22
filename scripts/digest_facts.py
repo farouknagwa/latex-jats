@@ -684,7 +684,7 @@ def estimate(pid: str, thinking: str) -> dict:
     return {"paper_id": pid, "names": len(asked), "commands": sum(1 for w, _ in asked if w == "command"),
             "environments": sum(1 for w, _ in asked if w == "environment"), "calls": len(sl),
             "est_input_tokens": total_in, "output_tokens_cap": total_out,
-            "est_answer_tokens": TOKENS_PER_ROW * len(asked), "projected_usd_cap": round(usd, 4)}
+            "est_answer_tokens": TOKENS_PER_ROW * len(asked), "projected_usd": round(usd, 4)}
 
 
 def run(pid: str, model: str, thinking: str, update: bool) -> int:

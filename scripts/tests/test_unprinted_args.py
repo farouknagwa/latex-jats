@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import inventory  # noqa: E402
 from src.integrity import _body_main_order_deletions, check_order  # noqa: E402
+from src import typeset  # noqa: E402
 from src.texutil import collect_macros, drop_gobbled, drop_unprinted_args, unprinted_params  # noqa: E402
 
 PRE = r"""\newcommand{\topicx}[3]{\section{#2}\label{#3}}
@@ -81,8 +82,13 @@ class DropUnprintedArgs(unittest.TestCase):
         self.assertEqual(drop_unprinted_args(r"\opt{shown}", m, defs_text=PRE), r"\opt{shown}")  # default used
 
     def test_used_arguments_are_untouched(self):
-        text = r"\test{a} \pass{p} \cit{k} \twice{x}{y}"
+        text = r"\test{a} \pass{p} \twice{x}{y}"
         self.assertEqual(drop_unprinted_args(text, macros(), defs_text=PRE), text)
+        # \cit{#1} is \cite{#1}: a citation reader (keys=False) sees the call as written; a reader of words (keys=True,
+        # D3 below) takes the key as a name, not a printed word
+        cite = r"\cit{k}"
+        self.assertEqual(drop_unprinted_args(cite, macros(), keys=False, defs_text=PRE), cite)
+        self.assertEqual(drop_unprinted_args(cite, macros(), defs_text=PRE), r"\cit{}")
 
     def test_unbraced_call_is_left_alone(self):
         for text in (r"\topicx a{B}{c}", r"\topicx{a}{B}", r"\topicx", r"see \topicx."):
@@ -354,3 +360,86 @@ def test_label_order_mixes_numbers_and_letters():
     assert seq == sorted(seq, key=integrity._label_order)
     assert seq[::-1] != sorted(seq[::-1], key=integrity._label_order)[::-1] or True
     assert sorted(reversed(seq), key=integrity._label_order) == seq
+
+# ---------------------------------------------------------------------------------------------------------------------
+# D3 (2026-12-20): a parameter used ONLY as a \cite / \ref key is a key, not printed words
+
+SEE = r"\newcommand{\see}[1]{(see~\cite{#1})}" "\n"
+CITE_DEFS = SEE + (r"\newcommand{\note}[2]{\cite[#1]{#2}}" "\n"          # #1 is the printed note, #2 the key
+                   r"\newcommand{\both}[1]{\cite{#1} #1}" "\n"          # printed as well: a word
+                   r"\newcommand{\keys}[2]{\citep{#1,#2}}" "\n"
+                   r"\newcommand{\said}[2]{\textbf{#1} \cite{#2}}" "\n")
+
+
+class CiteKeyParameters(unittest.TestCase):
+    def setUp(self):
+        self.m = collect_macros(CITE_DEFS)[0]
+
+    def test_a_cite_key_is_key_only_for_a_reader_of_words_not_for_a_reader_of_citations(self):
+        self.assertEqual(unprinted_params(self.m["see"]), (frozenset(), frozenset()))               # default: as before
+        self.assertEqual(unprinted_params(self.m["see"], cites=True), (frozenset(), frozenset({1})))
+        self.assertEqual(unprinted_params(self.m["keys"], cites=True), (frozenset(), frozenset({1, 2})))
+
+    def test_the_optional_note_of_a_cite_is_printed_text_and_stays_a_word(self):
+        self.assertEqual(unprinted_params(self.m["note"], cites=True), (frozenset(), frozenset({2})))   # #1 is the note
+        self.assertEqual(unprinted_params(self.m["said"], cites=True), (frozenset(), frozenset({2})))   # #1 is printed
+
+    def test_a_parameter_that_is_also_printed_stays_used(self):
+        self.assertEqual(unprinted_params(self.m["both"], cites=True), (frozenset(), frozenset()))
+
+    def test_drop_unprinted_args_drops_the_key_only_for_the_word_reader(self):
+        text = r"Result \see{smith2020}, \said{Shown words}{smith2020}, \both{kept}."
+        words = drop_unprinted_args(text, self.m, defs_text=CITE_DEFS)                  # keys=True: a reader of words
+        self.assertEqual(words, r"Result \see{}, \said{Shown words}{}, \both{kept}.")
+        cites = drop_unprinted_args(text, self.m, keys=False, defs_text=CITE_DEFS)     # a reader of citations
+        self.assertEqual(cites, text)
+
+    def test_the_drop_is_recorded_with_its_reason(self):
+        drops = []
+        drop_unprinted_args(r"\see{smith2020}", self.m, drops, defs_text=CITE_DEFS)
+        self.assertEqual([d["text"] for d in drops], ["smith2020"])
+        self.assertIn("\\cite", drops[0]["reason"])
+
+    def test_a_verified_model_cite_command_is_a_key_command_too(self):
+        from src import facts  # noqa: PLC0415
+        m = collect_macros(r"\newcommand{\mycite}[1]{[\zcite{#1}]}")[0]
+        self.assertEqual(unprinted_params(m["mycite"], cites=True), (frozenset(), frozenset()))
+        with mock.patch.object(facts, "cite_commands", lambda: ("cite", "zcite")):
+            self.assertEqual(unprinted_params(m["mycite"], cites=True), (frozenset(), frozenset({1})))
+
+
+class CiteKeyInventory(unittest.TestCase):
+    """The inventory: a macro code does not expand (the digest calls it complex) leaves the call as written; the key
+    is not a printed word, and the citation is still read from the call as written."""
+
+    TEX = ("\\documentclass{article}\n" + SEE + "\\begin{document}\n"
+           "Result \\see{smithjones2020} shown here, and a normal word list.\n\\end{document}\n")
+
+    def tearDown(self):
+        typeset.register_digest(None)
+
+    def test_a_key_is_not_counted_when_the_macro_is_not_expanded(self):
+        typeset.register_digest({"complex_macros": ["see"]})
+        inv = _build(self.TEX)
+        self.assertNotIn("smithjones2020", inv["words"])
+        self.assertNotIn("smithjones", inv["words"])
+        for shown in ("result", "shown", "here", "normal"):
+            self.assertIn(shown, inv["words"])
+
+    def test_the_expanded_macro_gives_the_same_words_and_the_citation(self):
+        typeset.register_digest(None)
+        inv = _build(self.TEX)
+        self.assertNotIn("smithjones2020", inv["words"])
+        self.assertEqual(inv["words"].get("see"), 1)       # the macro's own printed word
+        self.assertEqual(inv["cites"], ["smithjones2020"])
+
+    def test_a_normal_printed_argument_is_still_counted(self):
+        typeset.register_digest({"complex_macros": ["said"]})
+        tex = self.TEX.replace(r"\newcommand{\see}", r"\newcommand{\said}[2]{\textbf{#1} \cite{#2}}\newcommand{\see}", 1)
+        tex = tex.replace(r"\see{smithjones2020}", r"\said{Printed zebra words}{smithjones2020}")
+        inv = _build(tex)
+        for shown in ("printed", "zebra", "words"):
+            self.assertIn(shown, inv["words"])
+        self.assertNotIn("smithjones2020", inv["words"])
+        self.assertEqual(inv["cites"], ["smithjones2020"])
+

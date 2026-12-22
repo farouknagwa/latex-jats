@@ -58,7 +58,9 @@ def other_markers(digest: dict | None):
     """OTHER_MARKERS plus the document's own generated-list commands (digest non_heading_commands, reason
     generated_list, verified in src/digest_forms): \\listofalgorithms, \\printnomenclature, ... are shown to the
     structure model as markers the same way \\tableofcontents is. Without such rows it is OTHER_MARKERS itself."""
-    names = digest_forms.generated_list_commands(digest or {})
+    from src import facts  # the model's verified `generated_list` commands from packages/classes (none without facts.json)
+    names = tuple(dict.fromkeys(digest_forms.generated_list_commands(digest or {}) + facts.generated_list_commands()))
+    names = tuple(n for n in names if not OTHER_MARKERS.fullmatch("\\" + n))  # \tableofcontents is already a marker
     if not names:
         return OTHER_MARKERS
     extra = "|".join(re.escape(n) + r"(?![A-Za-z@])" for n in names)

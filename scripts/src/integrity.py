@@ -773,12 +773,15 @@ _LOGO_MAP = tuple(
 
 
 def s3_tex_logos(flat: str) -> Counter:
-    """S-3: \\LaTeX / \\TeX logos print as words."""
+    """S-3: \\LaTeX / \\TeX logos print as words (and the model's PDF-proven fixed_text commands, src/facts.py)."""
+    from src.texutil import printed_names  # noqa: PLC0415
+    extra = tuple((re.compile(r"\\" + re.escape(n) + r"(?![A-Za-z])"), t) for n, t in printed_names().items() if n not in LOGOS)
     bag: Counter = Counter()
-    for rx, word in _LOGO_MAP:
+    for rx, word in _LOGO_MAP + extra:
         n = len(rx.findall(flat or ""))
         if n:
-            bag += Counter({normalize_word(word): n})
+            for w in word.split():  # "et al." is two words
+                bag += Counter({normalize_word(w): n})
     return bag
 
 
@@ -1219,7 +1222,7 @@ def allowlist(
             continue
         cont = "?"
         for a in lab.iterancestors():
-            if _local(a) in ("fig", "table-wrap", "disp-formula", "sec", "app", "fn", "aff", "statement", "ref", "list-item", "fig-group"):
+            if _local(a) in ("fig", "table-wrap", "disp-formula", "sec", "app", "fn", "aff", "statement", "ref", "list-item", "fig-group", "table-wrap-group"):
                 cont = _local(a)
                 break
         ok = bool(LABEL_WORD_RE.match(text.strip()) or LABEL_SYMBOL_RE.match(text.strip()))
@@ -2004,6 +2007,7 @@ def _float_env_re_for(extra: tuple[str, ...]):
     alt = "|".join(re.escape(e) + r"\*?" for e in extra)
     return re.compile(r"\\begin\{((?:wrap|sideways)?(?:figure|table)\*?|algorithm\*?|" + alt + r")\}")
 _FIGURE_PANEL_ENV_RE = re.compile(r"^(?:wrap|sideways)?figure\*?$")
+_TABLE_PANEL_ENV_RE = re.compile(r"^(?:wrap|sideways)?table\*?$")
 _LAYOUT_CELL_RE = re.compile(r"^[lcrp|@{}!\s\[\]0-9.]*$", re.I)
 
 
@@ -2152,6 +2156,11 @@ def _source_panel_labels(unit_body: str, env: str = "", style: str | dict = "alp
     """
     from src.layout import canonical_panel, is_panel_marker, panel_plain
 
+    if _TABLE_PANEL_ENV_RE.fullmatch(env or ""):   # a table float: only the caption package's letters of its subtables
+        styles = style if isinstance(style, dict) else {"figure": style, "table": style}
+        if "subtable" not in unit_body:
+            return []
+        return _source_subfloat_labels(unit_body, styles, start)
     if not _FIGURE_PANEL_ENV_RE.fullmatch(env or ""):
         return []
     cands = _minipage_bodies(unit_body) + _parbox_bodies(unit_body)
@@ -2289,6 +2298,10 @@ def _skip_figure_panel_tabular(text: str, start: int, inner: str) -> bool:
     return _pos_in_figure(text, start) and _is_panel_grid_inner(inner)
 
 
+# a panel group and the element its panels are: figures (<fig-group>/<fig>) and tables (<table-wrap-group>/<table-wrap>)
+_PANEL_GROUPS = {"fig-group": "fig", "table-wrap-group": "table-wrap"}
+
+
 def _xml_panel_labels(el) -> list[str]:
     """fig-group panel sequence: one document-order walk of children.
 
@@ -2297,8 +2310,9 @@ def _xml_panel_labels(el) -> list[str]:
     """
     from src.layout import canonical_panel, is_panel_marker
 
-    if el is None or _local(el.tag) != "fig-group":
+    if el is None or _local(el.tag) not in _PANEL_GROUPS:
         return []
+    panel_tag = _PANEL_GROUPS[_local(el.tag)]
     labels = []
     for child in list(el):
         tag = _local(child.tag)
@@ -2309,7 +2323,7 @@ def _xml_panel_labels(el) -> list[str]:
                 mark = canonical_panel("".join(p.itertext()).strip())
                 if is_panel_marker(mark):
                     labels.append(mark)
-        elif tag == "fig":
+        elif tag == panel_tag:
             lab = child.find("{*}label")
             if lab is None:
                 continue
@@ -2362,8 +2376,8 @@ def _split_multi_caption_float(body: str) -> list[str]:
 
     caps = [m for m in re.finditer(r"\\caption(?![A-Za-z])", body)]
     subenv = [
-        (m.start(), _find_env_end(body, "subfigure", m.start()))
-        for m in re.finditer(r"\\begin\s*\{subfigure\}", body)
+        (m.start(), _find_env_end(body, m.group(1), m.start()))
+        for m in re.finditer(r"\\begin\s*\{(sub(?:figure|table))\}", body)
     ]
     caps = [m for m in caps if not any(a <= m.start() < b for a, b in subenv)]
     if len(caps) < 2:
@@ -2470,17 +2484,17 @@ def _source_float_units(flat_tex: str) -> list[dict]:
 
 
 def _xml_float_units(root) -> list[dict]:
-    """XML float units: fig-group as one (children skipped); statement algorithms."""
+    """XML float units: fig-group and table-wrap-group as one (children skipped); statement algorithms."""
     out: list[dict] = []
     if root is None:
         return out
     for el in root.xpath(
         "//*[local-name()='fig' or local-name()='fig-group' or "
-        "local-name()='table-wrap' or local-name()='statement']"
+        "local-name()='table-wrap' or local-name()='table-wrap-group' or local-name()='statement']"
     ):
         tag = _local(el.tag)
         parent = _local(el.getparent().tag) if el.getparent() is not None else ""
-        if tag == "fig" and parent == "fig-group":
+        if (tag == "fig" and parent == "fig-group") or (tag == "table-wrap" and parent == "table-wrap-group"):
             continue
         if tag == "statement":
             ct = (el.get("content-type") or "algorithm").lower()
@@ -2497,9 +2511,9 @@ def _xml_float_units(root) -> list[dict]:
             caps.extend(w)
             if w:
                 segs.append(("outer", w))
-        if tag == "fig-group":
+        if tag in _PANEL_GROUPS:
             for child in el.xpath(
-                "./*[local-name()='fig']/*[local-name()='caption']"
+                f"./*[local-name()='{_PANEL_GROUPS[tag]}']/*[local-name()='caption']"
             ):
                 w = _prose_words_xml(child)
                 caps.extend(w)
@@ -2520,7 +2534,7 @@ def _caption_order_deletions(s: dict, x: dict) -> int:
     caption, a word moved from one caption to another, or two panels' captions swapped all still count.
     Every other float, and a fig-group whose captions do not line up one to one, is one sequence."""
     sseg, xseg = s.get("cap_segments") or [], x.get("cap_segments") or []
-    if x.get("tag") == "fig-group" and sseg and xseg:
+    if x.get("tag") in _PANEL_GROUPS and sseg and xseg:
         pick = lambda segs, kind: [w for k, w in segs if k == kind]  # noqa: E731
         so, xo, sp, xp = pick(sseg, "outer"), pick(xseg, "outer"), pick(sseg, "panel"), pick(xseg, "panel")
         if sp and xp and len(so) == len(xo) and len(sp) == len(xp):
@@ -2841,11 +2855,11 @@ def _cut_ack_spans(text: str, structure: dict | None = None, heading_commands: l
                     end = min(end, nxt["start"])
                     break
             spans.append((h["start"], h["end"], end))
-    for m in _front.ACK_ENV_RE.finditer(text):
+    for m in _front.ack_env_re().finditer(text):
         end = _front._ack_end(text, m.end(), 2)
         spans.append((m.start(), m.end(), end))
     if not spans:
-        for m in _front.ACK_RUNIN_RE.finditer(text):
+        for m in _front.ack_runin_re().finditer(text):
             end = _front._ack_end(text, m.end(), 2, run_in=True)
             spans.append((m.start(), m.end(), end))
     if not spans:
@@ -3024,12 +3038,12 @@ def source_xref_target_counts(flat_tex: str, xref_ids: dict) -> Counter:
     """How many times the source links each target: \\cite keys and \\ref labels of the document
     body outside math and outside thebibliography (those stay TeX or belong to the references)."""
     import bisect  # noqa: PLC0415
-    from src.texutil import drop_dead_code, find_env, scan_math, split_document, strip_comments  # noqa: PLC0415
+    from src.texutil import drop_dead_code, find_bibliography, scan_math, split_document, strip_comments  # noqa: PLC0415
     text = printed_flat(flat_tex or "")
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
     text = drop_dead_code(strip_comments(text))
-    bib = find_env(text, "thebibliography")
+    bib = find_bibliography(text)
     if bib:
         text = text[:bib[0]] + " " * (bib[3] - bib[0]) + text[bib[3]:]
     spans = [(s.start, s.end) for s in scan_math(text)]
@@ -3210,10 +3224,12 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
     # an argument the macro never prints is not in the XML, so it is not in the source stream either
     text = drop_unprinted_args(text, user_macros if user_macros is not None else collect_macros(flat_tex or "")[0],
                                keys=True, defs_text=flat_tex or "")
-    text = re.sub(
-        r"\\begin\{thebibliography\}.*?\\end\{thebibliography\}",
-        " ", text, flags=re.S,
-    )
+    from src.texutil import bibliography_env_names  # noqa: PLC0415
+    for _bib_env in bibliography_env_names():   # thebibliography, and the model's verified bibliography wrappers
+        text = re.sub(
+            r"\\begin\{" + re.escape(_bib_env) + r"\}.*?\\end\{" + re.escape(_bib_env) + r"\}",
+            " ", text, flags=re.S,
+        )
     text = re.sub(r"\\bibliography\s*\{[^}]*\}", " ", text)
 
     # Cut acknowledgements out of main (FP root cause: XML walk skips <ack>).
@@ -3337,7 +3353,7 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
 
     def is_float(el) -> bool:
         t = _local(el.tag)
-        return t in ("fig", "table-wrap", "fig-group") or (
+        return t in ("fig", "table-wrap", "fig-group", "table-wrap-group") or (
             t == "statement" and el.get("content-type") == "algorithm"
         )
 
@@ -3762,8 +3778,9 @@ def _xml_panel_markers(el) -> list[dict]:
     marker (a one-letter caption is a caption)."""
     from src.layout import canonical_panel, is_panel_marker
 
-    if el is None or _local(el.tag) != "fig-group":
+    if el is None or _local(el.tag) not in _PANEL_GROUPS:
         return []
+    panel_tag = _PANEL_GROUPS[_local(el.tag)]
     out, panel = [], -1
     for child in list(el):
         tag = _local(child.tag)
@@ -3773,7 +3790,7 @@ def _xml_panel_markers(el) -> list[dict]:
                     mark = canonical_panel("".join(p.itertext()).strip())
                     if is_panel_marker(mark):
                         out.append({"panel": None, "text": mark, "where": "group-caption"})
-        elif tag == "fig":
+        elif tag == panel_tag:
             panel += 1
             lab = child.find("{*}label")
             if lab is not None:
@@ -3847,13 +3864,14 @@ def check_panel_markers(root, flat_tex: str, *, labels: dict | None = None, pdf_
     problems, groups, n_markers = [], 0, 0
     for j, x in enumerate(xml_units):
         el = x.get("el")
-        if x.get("tag") != "fig-group" or el is None:
+        if x.get("tag") not in _PANEL_GROUPS or el is None:
             continue
         groups += 1
+        kind = "table" if x.get("tag") == "table-wrap-group" else "figure"
         marks = _xml_panel_markers(el)
         n_markers += len(marks)
         texts = [m["text"] for m in marks]
-        panels = el.findall("{*}fig")
+        panels = el.findall("{*}" + _PANEL_GROUPS[x["tag"]])
         i = pairs.get(j)
         why = []
         per_panel = Counter(m["panel"] for m in marks if m["panel"] is not None)
@@ -3868,7 +3886,7 @@ def check_panel_markers(root, flat_tex: str, *, labels: dict | None = None, pdf_
             if texts != expected:
                 why.append(f"the source float's markers are {expected}, the XML's are {texts}")
         elif texts:
-            first = starts[i].get("figure", 0) if i is not None else 0
+            first = starts[i].get(kind, 0) if i is not None else 0
             if len(set(texts)) != len(texts):
                 why.append("a marker is repeated")
             elif _canonical_marker_run(texts, first) is None:
@@ -4526,13 +4544,13 @@ def check_urls(root, flat_tex: str, front_commands: list[str] | None = None) -> 
     source's \\url/\\href targets as a multiset, both ways (a link removed, re-pointed or invented).
     Bibliography: each target of a reference is kept in the reference list, as an ext-link / uri,
     or as the pub-id holding the same DOI / arXiv id."""
-    from src.texutil import drop_dead_code, find_env, split_document, strip_comments  # noqa: PLC0415
+    from src.texutil import drop_dead_code, find_bibliography, split_document, strip_comments  # noqa: PLC0415
     XL = "{http://www.w3.org/1999/xlink}href"
     text = flat_tex or ""
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
     text = drop_dead_code(strip_comments(text))
-    bib = find_env(text, "thebibliography")
+    bib = find_bibliography(text)
     bib_text = text[bib[0]:bib[3]] if bib else ""
     if bib:
         text = text[:bib[0]] + " " + text[bib[3]:]

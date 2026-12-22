@@ -517,7 +517,7 @@ class StageRun(Fixture):
             est = DF.estimate(self.pid, "medium")
         self.assertEqual(est["names"], len(self.paper().names))
         self.assertGreater(est["est_input_tokens"], 0)
-        self.assertGreater(est["projected_usd_cap"], 0)
+        self.assertGreater(est["projected_usd"], 0)
 
 
 class Consumers(unittest.TestCase):

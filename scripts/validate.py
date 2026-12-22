@@ -160,7 +160,7 @@ class FixReply(BaseModel):
 GENERATED_ID = re.compile(r'(?<=")(?:tab|fig|vfix)\d+(?=\\?")|(?<=\[)(?:tab|fig|vfix)\d+(?=\])')
 
 
-FLOATS = ("fig", "fig-group", "table-wrap")
+FLOATS = ("fig", "fig-group", "table-wrap", "table-wrap-group")
 BLOCK_RE = re.compile(r"^\[([^\]\n]+)\] errors:\n.*?\nXML:\n(.*?)(?=\n\n\[[^\]\n]+\] errors:\n|\Z)", re.S | re.M)
 
 

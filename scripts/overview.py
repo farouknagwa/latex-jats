@@ -78,7 +78,7 @@ def row(pid: str, prices: dict) -> dict:
             "valid": val.get("valid"), "pmc": pmc,
             "fidelity_failed": [c.get("check") for c in checks if not c.get("ok", True)],
             "math": n_math, "mathml": n_mml, "figs": xml.count("<fig ") + xml.count("<fig>"),
-            "groups": xml.count("<fig-group"), "tables": xml.count("<table-wrap"),
+            "groups": xml.count("<fig-group"), "tables": xml.count("<table-wrap>") + xml.count("<table-wrap "),
             "refs": refs, "dois": dois, "usd": usd, "usd_source": usd_source, "cost_skipped": skipped,
             "preview": f"{BASE}/{pid}/{STAGE_DIRS['preview']}/index.html" if (d / STAGE_DIRS["preview"] / "index.html").exists() else None,
             "built": (datetime.datetime.fromtimestamp((d / STAGE_DIRS["preview"] / "index.html").stat().st_mtime).strftime("%Y-%m-%d %H:%M")

@@ -61,6 +61,7 @@ figure.subfig figcaption{font-size:.9em;text-align:center}
 img.inline-graphic{max-width:100%}
 figcaption{font-size:13.5px;font-family:system-ui,sans-serif}
 .table-wrap{margin:1rem 0;position:relative}.tcap{font-size:13.5px;font-family:system-ui,sans-serif;margin-bottom:.3rem}
+.table-group .tpanels{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}.table-group .tpanels .table-wrap{margin:.3rem 0}
 .tscroll{overflow-x:auto}.table-wrap table{border-collapse:collapse;font-size:13px;font-family:system-ui,sans-serif}
 .table-wrap td,.table-wrap th{border:1px solid #ccc;padding:.2rem .45rem;vertical-align:top}
 .ref-list ol.refs{padding-left:1.5rem;font-size:13.5px}.ref .label{display:none}

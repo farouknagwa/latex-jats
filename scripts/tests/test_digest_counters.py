@@ -755,10 +755,10 @@ class StatusProof(StageFixture):
 
     def test_notes_say_when_a_region_format_cannot_be_linked(self):
         C.set_rows([{"counter": "figure", "region": "body", "format": r"\arabic{figure}"},
-                    {"counter": "figure", "region": "appendix", "format": r"S\arabic{figure}"}], [])
-        text = "\n".join(C.notes())
+                    {"counter": "figure", "region": "appendix", "format": r"\Roman{figure}"}], [])
+        text = "\n".join(C.notes())   # a literal prefix (S1) is a plan code links (2026-12-22); a roman numeral is not
         self.assertIn("figure numbers print differently in the appendix", text)
-        self.assertIn("appendix: S\\arabic{figure}", text)
+        self.assertIn("appendix: \\Roman{figure}", text)
         self.assertIn("links model decides", text)
 
 
