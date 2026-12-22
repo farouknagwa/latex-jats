@@ -136,8 +136,32 @@ prompt `prompts/latex_digest/facts/core.md` (a sub-folder, so call A's prompt te
   `stymacros` (deny names with a model role), `texutil.tex_text` (cite keys/ref labels are not words),
   `jats_walk._scope_kind` (float kind). Only `key_arg == 1` / `label_arg == 1` commands are merged into the regexes;
   other positions are stored and verified, not yet read.
-- Not switched (stored only): back_block, math, verbatim, list, graphic, drawing, bibliography, generated_list,
-  fixed_text, proof, math_display, caption, subfloat, formatting, no_print, text, other.
+- Roles consumed (2026-12-22, code done, $0, no schema change). Rule for every row below: a verified role only ADDS or
+  REFINES; the static table is the fallback and stays first; a disagreement is one `facts: ...` line and code wins when
+  it counts MORE content; `unknown` defers. A row is read only for a name the archive does NOT define (origin package,
+  class or latex-kernel, minus `digest_forms.CORE_ENVS`): a name the archive defines is read from its definition by
+  code (typeset, normalize, digest_forms), so a mislabelled row can never make text vanish. Dropping source words
+  (`no_print`, `fixed_text`) additionally needs proof from the paper's own PDF (`pdftotext -raw`, the words in order).
+
+| Role | Consumer (accessor in `src/facts.py`) | Notes |
+|---|---|---|
+| `math_display` | `texutil.math_envs` / `is_display_env` / `_math` (numbering whole / rows / none from the row), `jats_walk._scope_kind` (label kind `disp-formula`) via `display_math_envs()` | IEEEeqnarray, empheq; a row without `numbering` invents no number |
+| `back_block` | `front.ack_env_re` / `ack_runin_re` / `ack_end_re`, `integrity._cut_ack_spans` via `back_block_names()` | parts `ack` and `funding` (funding extraction, order cut). Package/class names only: a block the archive defines (simgraph `thanksblock`) would change the text `front` asks the model about, so reading it needs one paid `front` re-ask (open item). Other parts: no downstream decision (data/COI statements stay body text). Open: a heading-less env becoming JATS `<ack>` needs a walker hook |
+| `generated_list` | `layout.generated_list_calls`, `digest_forms.register_for_paper`, `structure.other_markers`, `pdf_words.split_generated` via `generated_list_commands()` | a stretch of PDF words that only repeats XML words is set aside as `generated_list_copies` only when the source calls a generated list |
+| `fixed_text` | `texutil.render_fixed_text` / `render_logos`, `body.printed_words`, `integrity.s3_tex_logos` via `fixed_texts()` | package commands only; accepted only when the words are in the PDF in order, else one `facts: ... not used` line |
+| `verbatim` | `texutil` extra-verbatim registry via `verbatim_envs()` (`digest_forms.register_for_paper`) | content is code, kept as typed |
+| `bibliography` | `texutil.find_bibliography` / `bibliography_env_names`, `normalize.bibliography_span`, `references`, `inventory`, `typeset`, `front` (ends an ack block) via `bibliography_envs()` | a model env must contain `\bibitem` (`verified_bibliography_span`): a mislabelled `center` is never cut. Closes the wrapper gap (`bib_entries == []`) |
+| `list` | `latexfix.verified_model_lists` -> `item_labels` via `list_envs()` | every `\begin{env}` must be followed by optional `[..]`, optional `\label`, then `\item`; an env with its own arguments (`tasks`) is declined |
+| `proof` | `latexfix.rename_model_proofs` via `proof_envs()` | renamed to `proof` (IEEEproof) |
+| `no_print` | `texutil.tex_text` via `unprinted_arg_commands()` | package commands only; first argument dropped from the word bag only when no call's argument words appear in the PDF |
+| `caption`, `drawing`, `subfloat`, other `back_block` parts | raw-node hint: `facts.role_hint_lines` in the `body_raw` payload (`body.decide_raw`) | only for package/class names no static table knows, so papers without such names get no extra line. `caption`: no rename, because `float_counters` / `links` read the written `\caption`. `subfloat`: counters are already consumed in phase 4. `drawing`: `sources` runs before `facts` (flat hash binding), so `drawings.py` keeps its static `ENV_RE`; consuming it there needs a pipeline re-order (open item) |
+| `float`, `citation`, `reference`, `front`, `graphic`, `theorem` | phase 3 / phase 4 consumers listed above | unchanged |
+| `math` | none | inline vs display is ambiguous per call; commands are covered by `ensuremath` and typeset expansion, environments by `math_display` |
+| `formatting`, `text`, `other` | none | no decision: typeset already reads the definition (`model=formatting but its definition prints content`: code wins) |
+
+  Tests: `tests/test_facts_math_display.py`, `tests/test_facts_roles.py` (stubbed rows, offline, one group per
+  consumer: no row = static object returned unchanged; a mislabelled row changes nothing). Simulation papers for the
+  cases no real paper has: `1406.2661v1_envs`, `1406.2661v1_subfig` (section 6; the paid digest is the owner's call).
 
 ## 3. Phase 4 — counters and conditionals
 
@@ -260,8 +284,7 @@ XML hold the image, "Proof sketch.", "Thanks." and the formula; the source-side 
 
 Tests: `scripts/tests/test_typeset.py` (offline); mutations `environment-printed word removed`, `macro-only graphic removed`
 in `scripts/tests/test_mutations.py` (apply to a paper whose source defines such a macro: simgraph).
-Not switched: `fixed_text` rows of package commands (the words a package command prints are not added to the source
-bag); custom floats / float counters (`links.py`, `float_counters.py`: another agent's) still read the written source.
+`fixed_text` rows of package commands are read in `texutil.render_fixed_text` (PDF-proven, section 2); the typeset source view does not add them; custom floats / float counters (`links.py`, `float_counters.py`: another agent's) still read the written source.
 
 ## 4. Phase 5 — style and words
 
@@ -289,9 +312,9 @@ image, and is stored like `1406.2661v1_authorheads` (`data/input/<id>_<tag>.tar.
 | `_cites` | `\onlinecite`, `\citeauthoryear`-style class cite, `\Textcite` | citation role, keys kept |
 | `_front` | `\emailAdd`, preamble `\abstract{..}`, `\altaffiliation` | front roles, abstract not lost |
 | `_numbers` | `S\arabic{equation}`, `\thesection.\arabic{figure}` without reset, appendix `\thefigure` | counters |
-| `_subfig` | `\captionsetup[sub]{labelformat=simple}`, uncaptioned first panel, `\ContinuedFloat` | subfloat counters |
+| `_subfig` | `\captionsetup[sub]{labelformat=simple}`, uncaptioned first panel, `\subcaption` in minipages (built 2026-12-22; `\ContinuedFloat` is `_simcont`) | subfloat counters, subfloat role |
 | `_cond` | IEEEtran-style `\ifCLASSOPTIONcompsoc..\else..\fi`, `\newif\ifanon` | conditionals |
-| `_envs` | `\DeclareFloatingEnvironment{suppfigure}`, `\lstnewenvironment{python}`, enumitem `\newlist`, `IEEEproof` | env roles |
+| `_envs` | `IEEEproof`, `IEEEeqnarray`, `empheq`, `tasks`, `\hologo`, `\nomenclature`, `\listof{suppfigure}`, `\DeclareFloatingEnvironment{suppfigure}`, `\lstnewenvironment{python}`, enumitem `\newlist`, a local funding env, a `thebibliography` wrapper (built 2026-12-22) | env roles |
 | `_alg` | `\algrenewcommand\algorithmicrequire{\textbf{Input:}}` | printed_text |
 | `_marks` | `$^{12}$`, `$^{1,2}$`, `${}^{13}$C`, `CO$_2$` in a title | script marks (N6–N8) |
 | `_refs` | bib titles with `$\alpha$`, Cyrillic title, ADS-bibcode keys | R1, R9, R11 |
