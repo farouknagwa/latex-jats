@@ -244,6 +244,16 @@ def _tabular_grid_in_figure(fig_body: str) -> tuple[int, int]:
     return n_tabs, n_imgs
 
 
+_TABLE_FLOAT_RE = re.compile(r"\\begin\s*\{(table\*?)\}.*?\\end\s*\{\1\}", re.S)
+
+
+def package_subfigures(body: str) -> int:
+    """Package sub-figure commands (subfigure, \\subfloat, \\subcaptionbox) of the body, outside table floats: inside a
+    `table` they are table panels (latexfix.table_panels: <table-wrap> of a <table-wrap-group>), not sub-figures; counted
+    here, `figures` expected sub-figures the XML correctly does not have (found by the first paid simsubfl run)."""
+    return len(_PKG_SUBFIG_RE.findall(_TABLE_FLOAT_RE.sub(" ", body)))
+
+
 def walker_style_panels(body: str) -> tuple[int, int]:
     """Extra sub-figures the walker builds (minipage/parbox or tabular image grids), plus
     how many tabulars those grids used (so they are not counted as data tables).
@@ -269,7 +279,7 @@ def walker_style_panels(body: str) -> tuple[int, int]:
 def count_subfigures(body: str) -> int:
     """Inventory subfigures: package commands plus walker-style minipage/tabular panels."""
     extra, _grid = walker_style_panels(body)
-    return len(_PKG_SUBFIG_RE.findall(body)) + extra
+    return package_subfigures(body) + extra
 
 
 def register_facts(paper_id: str) -> None:
@@ -417,7 +427,7 @@ def build(paper_id: str) -> dict:
         # captions printed inside figure floats only (tables excluded), sub-figure captions included
         "figure_captions": sum(count_captions(m.group(0)) + len(re.findall(r"\\subcaptionbox\s*\{|\\subfloat\s*\[\s*[^\]\s]", m.group(0)))
                                for m in re.finditer(r"\\begin\s*\{((?:wrap)?figure\*?)\}.*?\\end\s*\{\1\}", body, re.S)),
-        "subfigures": len(_PKG_SUBFIG_RE.findall(body)) + extra_subs,
+        "subfigures": package_subfigures(body) + extra_subs,
         "tables": len(re.findall(r"\\begin\s*\{table\*?\}", body)),
         "tabulars": n_tab - grid_tabs,
         "footnotes": len(re.findall(r"\\footnote(?:text)?(?![A-Za-z])", body)) + len(title_fn_texts),

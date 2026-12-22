@@ -58,7 +58,7 @@ from src import digest_forms  # noqa: E402
 from src.jats_walk import fold_dotless, label_kinds  # noqa: E402
 from src.bibtex import ARXIV_IN_TEXT  # noqa: E402
 from src.texutil import (  # noqa: E402
-    appendices_end, collect_macros, norm_tex, read_arg, scan_math, split_document, strip_comments, unwrap_tex, words,
+    appendices_end, appendices_last, collect_macros, norm_tex, read_arg, scan_math, split_document, strip_comments, unwrap_tex, words,
 )
 from src.config import SCHEMA, thinking_for  # noqa: E402
 from src import pdf_labels  # noqa: E402
@@ -1406,8 +1406,9 @@ def main() -> int:
     if not (isinstance(_structure, dict) and isinstance(_structure.get("headings"), list)):
         _structure = None
     _sty_m, _tex_m = inventory.paper_macros(pid, flat_tex)
+    flat_order = appendices_last(flat_tex)   # the XML holds a closed \\begin{appendices} after the body: the source is read in that order
     results.append(integrity_mod.check_order(
-        root, flat_tex, macros=_macros, shadow=_shadow, labels=_labels, as_error=True,
+        root, flat_order, macros=_macros, shadow=_shadow, labels=_labels, as_error=True,
         structure=_structure or {}, heading_commands=heading_commands, refs=refs,
         user_macros={**_sty_m, **_tex_m},
     ))
@@ -1572,7 +1573,7 @@ def main() -> int:
                          f"{inv.get('subfigures', 0)} sub-figures; "
                          f"JATS: {len(figs)} figures ({len(groups)} fig-group with {len(subs)} sub-figures), {len(graphics)} graphics, "
                          f"{len(captions)} captions; {sum(1 for f in figs if f.find('label') is not None)} numbered"))
-    results.append(integrity_mod.check_graphics(root, flat_tex))
+    results.append(integrity_mod.check_graphics(root, flat_order))
     tables = root.findall(".//table")
     results.append(check("tables", len(tables) >= inv["tabulars"], f"source: {inv['tabulars']} tabular, JATS: {len(tables)} <table>"))
     # CHK-08 (+N-11): identity of footnote texts; labels vs N-10 plan; PDF marks warn

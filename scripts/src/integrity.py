@@ -4930,8 +4930,31 @@ def _src_heading_n(flat_tex: str, heading_commands: list | None = None) -> int:
     return sum(1 for r in rows if "command" in r)
 
 
-def _expected_headings(structure: dict) -> tuple[list[dict], int]:
-    """Walker-simulated expected list: stream, kind, depth, words. Untitled counted separately."""
+def body_again_titles(flat_tex: str) -> set[str]:
+    r"""Title words (`" ".join(_title_words_tex(title))`) of the headings that stand in the source only AFTER the
+    `\end{appendices}` of a closed `\begin{appendices}`: the appendix region ended there, so what follows is body text
+    again (the walker keeps those sections in the body, texutil.appendices_end). Empty for a paper with a plain
+    `\appendix` (no end) or no closed environment."""
+    from src.texutil import HEADING_COMMANDS, appendices_end, drop_dead_code, read_arg  # noqa: PLC0415
+    text = drop_dead_code(flat_tex or "")
+    beg = re.search(r"\\begin\s*\{appendices\}", text)
+    end = appendices_end(text, beg.start()) if beg else None
+    if end is None:
+        return set()
+    before: set[str] = set()
+    after: set[str] = set()
+    for m in re.finditer(r"\\(?:" + "|".join(re.escape(n) for n in HEADING_COMMANDS) + r")\*?(?![A-Za-z@])", text):
+        _opt, i = read_arg(text, m.end(), optional=True)
+        arg, _ = read_arg(text, i)
+        words = " ".join(_title_words_tex(arg or ""))
+        if words:
+            (after if m.start() > end else before).add(words)
+    return after - before
+
+
+def _expected_headings(structure: dict, body_again: set[str] | frozenset[str] = frozenset()) -> tuple[list[dict], int]:
+    """Walker-simulated expected list: stream, kind, depth, words. Untitled counted separately. `body_again`
+    (body_again_titles): a top-level section whose title stands only after `\\end{appendices}` is a body section again."""
     out: list[dict] = []
     untitled = 0
     stack: list[tuple[int, str, str]] = []
@@ -4954,6 +4977,9 @@ def _expected_headings(structure: dict) -> tuple[list[dict], int]:
         if role == "appendix":
             seen_app = True
         top = not stack
+        if top and seen_app and role == "section" and body_again and \
+                " ".join(_title_words_tex(h.get("title_latex") or h.get("title") or "")) in body_again:
+            seen_app = False   # \end{appendices} has passed: the body goes on
         if top:
             if role == "ack":
                 stream, kind = "back-ack", "ack"
@@ -5088,7 +5114,7 @@ def check_sec_membership(flat_tex: str, root, *, structure=None, shadow: bool = 
 
     dropped = [h.get("title") or h.get("id") or "" for h in (structure.get("headings") or [])
                if h.get("role") == "drop"]
-    expected, untitled_e = _expected_headings(structure)
+    expected, untitled_e = _expected_headings(structure, body_again_titles(flat_tex))
     xml, untitled_x = _xml_headings(root)
     untitled = untitled_e + untitled_x
     _pair_headings(expected, xml)

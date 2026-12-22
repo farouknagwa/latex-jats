@@ -630,6 +630,27 @@ def appendices_end(text: str, at: int | None) -> int | None:
     return None
 
 
+def appendices_last(flat: str) -> str:
+    r"""`flat` with a closed `\begin{appendices}..\end{appendices}` that has body text after it moved to the end of the
+    document text (before the bibliography, else before `\end{document}`): the order the XML holds it, since the walker puts
+    the appendix in `<back>` after the body and the acknowledgements. The readers that compare the source's order of text and
+    images with the XML's (fidelity order, graphics) read this. The same string for a paper with no such environment, an
+    unclosed one, or one with nothing after it."""
+    m = re.search(r"\\begin\s*\{appendices\}", flat or "")
+    end = appendices_end(flat, m.start()) if m else None
+    if end is None:
+        return flat
+    stop = end + len("\\end{appendices}")
+    tail_start = stop
+    doc_end = flat.rfind("\\end{document}")
+    rest_limit = doc_end if doc_end >= 0 else len(flat)
+    bib = find_bibliography(flat, stop)
+    insert_at = bib[0] if bib else rest_limit
+    if not flat[stop:insert_at].strip():
+        return flat   # nothing after the appendices but the bibliography: already last
+    return flat[:m.start()] + flat[tail_start:insert_at] + flat[m.start():stop] + "\n" + flat[insert_at:]
+
+
 PARAM_RE = re.compile(r"#([1-9])")
 CONTROL_WORD_END = re.compile(r"\\[A-Za-z@]+$")
 

@@ -460,3 +460,32 @@ class AppendicesEndDockerProof(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AppendicesEnvironmentOrder(unittest.TestCase):
+    """Found on the first paid simappend run: fidelity read the source in file order, but the XML holds the appendix
+    (`\\begin{appendices}`) in <back>, after the body: order, graphics and sec_membership failed on a paper that is right."""
+
+    FLAT = ("\\documentclass{article}\\begin{document}\n\\section{One}\nWords one.\n"
+            "\\begin{appendices}\n\\section{Extra}\nAppendix words.\\includegraphics{app}\n\\end{appendices}\n"
+            "\\section{Two}\nWords two.\\includegraphics{two}\n\\begin{thebibliography}{1}\\bibitem{a} A.\\end{thebibliography}\n"
+            "\\end{document}")
+
+    def test_appendices_last(self):
+        from src.texutil import appendices_last
+        out = appendices_last(self.FLAT)
+        self.assertLess(out.index("Words two."), out.index("Appendix words."))
+        self.assertLess(out.index("Appendix words."), out.index("\\begin{thebibliography}"))
+        self.assertEqual(sorted(out.split()), sorted((self.FLAT + "\n").split()))   # nothing lost or duplicated
+        plain = "\\begin{document}\\section{One}\\begin{appendices}\\section{Extra}\\end{appendices}\\end{document}"
+        self.assertEqual(appendices_last(plain), plain)          # nothing after it: already last
+        self.assertEqual(appendices_last("\\begin{document}x\\end{document}"), "\\begin{document}x\\end{document}")
+
+    def test_titles_after_the_end_are_body_again(self):
+        from src import integrity
+        self.assertEqual(integrity.body_again_titles(self.FLAT), {"two"})
+        structure = {"headings": [{"title": "One", "level": 1, "role": "section"}, {"title": "Extra", "level": 1, "role": "appendix"},
+                                  {"title": "Two", "level": 1, "role": "section"}]}
+        streams = [e["stream"] for e in integrity._expected_headings(structure, {"two"})[0]]
+        self.assertEqual(streams, ["body", "back-app", "body"])
+        self.assertEqual([e["stream"] for e in integrity._expected_headings(structure)[0]], ["body", "back-app", "back-sec"])

@@ -761,3 +761,14 @@ class PanelLinkNumbers(unittest.TestCase):
         self.assertTrue(res["ok"], res["detail"])
         bad = integrity.check_xref_numbers(etree.fromstring(self.XML.replace(">3d<", ">3b<")))
         self.assertFalse(bad["ok"])
+
+
+class SubfloatsOfATableAreNotSubfigures(unittest.TestCase):
+    """Found on the first paid simsubfl run: the inventory counted a table's `\\subfloat` panels as sub-figures and fidelity
+    `figures` expected sub-figures the XML (rightly) does not have."""
+
+    def test_count(self):
+        import inventory
+        body = (r"\begin{figure}\subfloat[a]{\includegraphics{x}}\subfloat[b]{\includegraphics{y}}\caption{c}\end{figure}"
+                r"\begin{table}\subfloat[p]{\begin{tabular}{c}1\end{tabular}}\subfloat{\begin{tabular}{c}2\end{tabular}}\caption{t}\end{table}")
+        self.assertEqual(inventory.package_subfigures(body), 2)
