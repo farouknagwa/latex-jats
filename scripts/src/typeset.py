@@ -808,6 +808,41 @@ def _table_cached(_sha: str, _digest_key: str, flat: str) -> tuple[dict[str, Mac
     return macros, environments_of(flat)
 
 
+_FLOATISH_DEF = re.compile(r"\\(?:begin|end)\s*\{[A-Za-z@]*(?:figure|table|float|wrap|sideways|algorithm)[A-Za-z@*]*\}", re.I)
+
+
+_DEF_NAME = re.compile(
+    r"\\(?:(?:newcommand|renewcommand|providecommand|DeclareRobustCommand|NewDocumentCommand|DeclareDocumentCommand|ProvideDocumentCommand|NewExpandableDocumentCommand)\*?\s*\{?\\([A-Za-z@]+)"
+    r"|(?:newenvironment|NewDocumentEnvironment|DeclareDocumentEnvironment|ProvideDocumentEnvironment)\*?\s*\{([A-Za-z@*]+)\}"
+    r"|def\s*\\([A-Za-z@]+))")
+
+
+def _blank_float_definitions(flat: str, off: int, macros: dict | None = None, envs: list | None = None) -> str:
+    """`flat` with the definitions in its PREAMBLE that hold a float environment (\\newenvironment{myfig}{\\begin{figure}}{..},
+    \\newcommand{\\figbox}[3]{\\begin{figure}..}, the xparse forms) blanked to spaces (newlines kept, so every offset is the
+    same), but only definitions the view EXPANDS (a macro or environment it cannot expand stays: its call is then the
+    only place the float is, and the definition stands for it). A definition is never content: the call sites carry the float (printed_body expands them), and the readers that
+    scan the whole flat file for float environments (fidelity float units, order) must not count the definition's own
+    \\begin{figure}..\\caption{#2}\\label{#3} as one more float. The same string when the preamble defines no such macro."""
+    pre = flat[:off]
+    if "\\begin" not in pre or not _FLOATISH_DEF.search(pre):
+        return flat
+    table, cenvs = content_tables(macros or {}, envs or [])
+    expanded = set(table) | {e["name"] for e in cenvs}
+    spans = [(a, b) for a, b in collect_macros(pre)[2]] + [(a, b) for _r, a, b in scan_environments(pre)]
+    spans += xparse_definitions(pre)[2]
+    chars = list(pre)
+    hit = False
+    for a, b in _merge_spans(spans):
+        m = _DEF_NAME.match(pre, a)
+        if m and next(g for g in m.groups() if g) in expanded and _FLOATISH_DEF.search(pre[a:b]):
+            hit = True
+            for i in range(a, b):
+                if chars[i] != "\n":
+                    chars[i] = " "
+    return "".join(chars) + flat[off:] if hit else flat
+
+
 def printed_flat(flat: str, *, counters: bool = False, ack_blocks: bool = False) -> str:
     """The flat file with its body as printed_body returns it (the preamble is not text): what a reader that
     takes the whole flat file (the order and graphics checks) should scan. The same string when the body calls
@@ -830,6 +865,7 @@ def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str, co
     if ack_blocks:
         from src import ackblocks  # noqa: PLC0415
         body = ackblocks.wrap(orig)
+    flat = _blank_float_definitions(flat, off, macros, envs)  # a float written inside a definition is not a float of the paper
     if not macros and not envs and not facts.names_with("graphic", "command"):
         return flat if body == orig else flat[:off] + body + flat[off + len(orig):]
     # the printed bibliography is the references stage's (its own \providecommand set-up, \doi): not read here,

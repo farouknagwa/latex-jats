@@ -222,3 +222,31 @@ class LinksNumbering(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FloatDefinitionsAreNotFloats(unittest.TestCase):
+    """Found on the first paid run of simmyfig: the preamble definitions `\\newenvironment{myfig}{\\begin{figure}}{\\end{figure}}` and
+    `\\newcommand{\\figbox}[3]{\\begin{figure}..\\caption{#2}\\label{#3}..}` were read as two extra floats by the
+    whole-flat readers (fidelity float_units / order failed on a caption `#3`)."""
+
+    FLAT = (r"\documentclass{article}\usepackage{graphicx}" "\n"
+            r"\newenvironment{myfig}{\begin{figure}[h]\centering}{\end{figure}}" "\n"
+            r"\newcommand{\figbox}[3]{\begin{figure}[h]\includegraphics{#1}\caption{#2}\label{#3}\end{figure}}" "\n"
+            r"\begin{document}" "\n"
+            r"\figbox{a.png}{Words of caption one}{fig:one}" "\n"
+            r"\begin{myfig}\includegraphics{b.png}\caption{Second caption}\label{fig:two}\end{myfig}" "\n"
+            r"\end{document}")
+
+    def test_definitions_are_not_float_units(self):
+        from src import integrity
+        units = integrity._source_float_units(self.FLAT)
+        self.assertEqual([u["labels"] for u in units], [["fig:one"], ["fig:two"]])
+
+    def test_offsets_and_a_paper_without_such_definitions_are_unchanged(self):
+        macros, envs = typeset.paper_table(self.FLAT)
+        out = typeset._blank_float_definitions(self.FLAT, self.FLAT.index(r"\begin{document}"), macros, envs)
+        self.assertEqual(len(out), len(self.FLAT))
+        self.assertEqual(out.count("\n"), self.FLAT.count("\n"))
+        plain = r"\documentclass{article}\newcommand{\foo}{x}\begin{document}\begin{figure}\caption{c}\end{figure}\end{document}"
+        m2, e2 = typeset.paper_table(plain)
+        self.assertIs(typeset._blank_float_definitions(plain, plain.index(r"\begin{document}"), m2, e2), plain)
