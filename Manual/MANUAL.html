@@ -321,7 +321,7 @@ custom macros, restyled counters, hand-typed equation numbers, unusual document 
   <div class="card"><h4>The model decides; code writes</h4><p>The model labels, classifies and picks between candidates. It never writes article text. All XML is written by code from source text or from a recorded decision.</p></div>
   <div class="card"><h4>Every reply is checked</h4><p>Each model reply must pass the step's own checks: words kept, formulas unchanged, ids kept, segments rejoining to the exact source. A failing reply is asked again with the problems listed.</p></div>
   <div class="card"><h4>Proof at the end</h4><p><code>fidelity</code> counts everything in the source again (words, formulas, citations, references, figures, tables, footnotes, headings) and finds it in the XML. Anything dropped on purpose is listed with its reason.</p></div>
-  <div class="card"><h4>Money is guarded</h4><p>Each paper has a hard spending cap, checked before every call. An append-only ledger records every request. A <a class="gl" href="#g-kill">kill switch</a> blocks all calls, and cached replies are reused for $0.</p></div>
+  <div class="card"><h4>Cost is recorded, never capped</h4><p>There is no spending cap at any level: the tool never stops a run because of cost. An append-only ledger records every request and the cost report shows the total. A <a class="gl" href="#g-kill">kill switch</a> blocks all calls, and cached replies are reused for $0.</p></div>
 </div>
 
 <h3 id="ov-pipeline">The pipeline at a glance</h3>
@@ -514,7 +514,7 @@ OK: 154 words, 1 display + 4 inline formulas, 2 citations, 3 references, 1 figur
 MODEL BLOCKED: paper: model calls are switched off (LATEX_JATS_NO_MODEL=1 / --no-model)
 --- macros: exit 3 (1s)
 QUARANTINED: manualdemo_a
-  - pipeline stopped at `macros (budget cap or no-model guard)`
+  - pipeline stopped at `macros (no-model guard or unpriced model)`
   - no fidelity result
   - no schema validation result
   - no PMC style result
@@ -524,12 +524,12 @@ WARNING: manualdemo_a is not an arXiv paper: pub-date set to the run date 2026-1
 
 STOPPED at `macros`. Fix it, then resume with --from macros
 run cost $0.0000 (this run&#x27;s calls only) -&gt; run_history.jsonl
-exit 3</code></pre><div class="note">Exit code 3 = <a class="gl" href="#g-budget">budget cap</a> or no-model guard. The run is still recorded in run_history.jsonl. The archive was made with macOS <code>tar</code>, so it also holds two <a class="gl" href="#g-appledouble">AppleDouble</a> <code>._</code> files; <code>sources</code> skips them. manualdemo_a is not an arXiv paper, so it gets a placeholder pub-date (the run date) and a <code>WARNING</code> line from <code>sources</code> and again from <code>status</code>; warnings never change the verdict (see stage 01, sources).</div></figure>
+exit 3</code></pre><div class="note">Exit code 3 = the no-model guard (or an <a class="gl" href="#g-unpriced">unpriced model</a>, the only other refusal; there is no spending cap). The run is still recorded in run_history.jsonl. The status line &ldquo;pipeline stopped at &hellip;&rdquo; read <code>(budget cap or no-model guard)</code> in the capture of 11 Nov 2026, when a cap still existed; it is shown here as today&rsquo;s code prints it (the history line of this run, quoted under <a href="#st-cost">stage 17</a>, keeps the old wording). The archive was made with macOS <code>tar</code>, so it also holds two <a class="gl" href="#g-appledouble">AppleDouble</a> <code>._</code> files; <code>sources</code> skips them. manualdemo_a is not an arXiv paper, so it gets a placeholder pub-date (the run date) and a <code>WARNING</code> line from <code>sources</code> and again from <code>status</code>; warnings never change the verdict (see stage 01, sources).</div></figure>
 
 <h3 id="inst-paid">First real run</h3>
 <div class="cmd"><figure class="ex"><figcaption><span class="t">Convert a paper (arXiv id, local archive)</span><span class="lang">bash</span></figcaption><pre><code class="language-bash">python3 -B scripts/pipeline.py 1409.0473v7 --tar ~/Downloads/arXiv-1409.0473v7.tar.gz
 python3 -B scripts/pipeline.py 1409.0473v7                  # or: download the source and PDF from arXiv
-python3 -B scripts/pipeline.py manualdemo_a --tar data/input/manualdemo_a.tar.gz --max-usd 0.50   # any name works with --tar</code></pre></figure></div>
+python3 -B scripts/pipeline.py manualdemo_a --tar data/input/manualdemo_a.tar.gz   # any name works with --tar</code></pre></figure></div>
 <p>This manual's main hands-on example is <b>manualdemo_a</b>, a one-page paper written for this manual. It exercises every model step: an author macro that defines a theorem (<code>macros</code>), an unnumbered acknowledgement and an appendix (<code>structure</code>), a corresponding-author footnote and funding (<code>front</code>), three references including a book (<code>references</code>), a restyled figure counter "S1" and a hand-typed "(1)" that belongs to a cited paper (<code>links</code>).</p>
 <figure class="ex"><figcaption><span class="t">manualdemo_a: main.tex</span><span class="p">demo paper manualdemo_a, complete source file</span><span class="lang">latex</span></figcaption><pre><code class="language-latex">\documentclass{article}
 \usepackage{amsmath,amssymb,amsthm,graphicx}
@@ -602,7 +602,7 @@ Reading, MA, 1984.
 <img width="680" height="880" src="assets/manualdemo-a-source-pdf.png" alt="Page 1 of the manualdemo_a PDF compiled with pdflatex: title, two authors, abstract, section 1 with equation (1) and Figure S1, and section 2 with Lemma 2.1." loading="lazy">
 <figcaption><b>Figure 3.</b> The PDF of manualdemo_a as LaTeX prints it (page 1). It plays the role of the arXiv PDF: <code>data/input/manualdemo_a.pdf</code>.</figcaption>
 </figure>
-<p>A paid run of manualdemo_a with <code>--max-usd 0.50</code> took 655 s and cost $0.3297 (the ledger&rsquo;s figure; the console&rsquo;s run-cost line rounds it to $0.3296). Replaying the same paper costs nothing, because every model answer is reused, and ends ACCEPTED:</p>
+<p>The paid run of manualdemo_a (11 Nov 2026, made with <code>--max-usd 0.50</code>, a flag the tool now accepts and ignores) took 655 s and cost $0.3297 (the ledger&rsquo;s figure; the console&rsquo;s run-cost line rounds it to $0.3296). Replaying the same paper costs nothing, because every model answer is reused, and ends ACCEPTED:</p>
 <figure class="ex tall"><figcaption><span class="t">Console output: manualdemo_a, $0 replay with the current tool (ACCEPTED)</span><span class="p">console capture, 11 Nov 2026 (demo paper manualdemo_a; pipeline.py manualdemo_a --from sources --no-model under the kill switch); the sec_membership line and the preview and overview blocks were replaced on 19 Nov 2026 by the current tool&rsquo;s output on the same paper, and the final time is the original 7 s plus the 9 s the preview stage takes now</span><span class="lang">text</span></figcaption><pre><code class="language-text">
 === sources ===
 note: skipped 2 macOS metadata file(s) (._*, .DS_Store, __MACOSX)
@@ -708,7 +708,7 @@ WARNING: manualdemo_a is not an arXiv paper: pub-date set to the run date 2026-1
 --- status: ok (0s)
 
 === cost ===
-manualdemo_a: $0.3297 in the surviving call logs; $0.3297 cumulative (cost_ledger.jsonl, cap $1.00)
+manualdemo_a: $0.3297 in the surviving call logs; $0.3297 cumulative (cost_ledger.jsonl)
   macros           2 calls (1 rejected)  in     1878  think   78641  out     217  $0.2971  581s
   structure        1 calls (0 rejected)  in     1450  think     384  out     294  $0.0036  7s
   front            1 calls (0 rejected)  in     1306  think       0  out     442  $0.0026  5s
@@ -759,7 +759,7 @@ DONE in 16s</code></pre><div class="note">Complete output. All 33 fidelity check
     output/&lt;id&gt;/                    everything the pipeline writes for one paper
     output/run_history.jsonl        one line per run, all papers
     19_overview/index.html          the overview page
-    spend/&lt;date&gt;/                   spend report of paid calls made under a run id
+    spend/&lt;run id&gt;/                 spend report (report only) of calls made under LATEX_JATS_RUN_ID
 (backups and scratch copies are kept in a separate folder OUTSIDE the tool folder, never inside it)</code></pre></figure>
 <p>One paper's output folder after a complete run (manualdemo_a):</p>
 <figure class="ex tall"><figcaption><span class="t">data/output/manualdemo_a/ after a complete run</span><span class="p">listing made with a small Python walk after the paid run of 11 Nov 2026 (file sizes from that run, except 13_fidelity, 16_status and 18_preview, which were regenerated for $0 with the current tool on 19 Nov 2026)</span><span class="lang">text</span></figcaption><pre><code class="language-text">data/output/manualdemo_a/
@@ -902,12 +902,13 @@ What the model may decide is narrow by design:</p>
 </ol>
 <p>Because the cost report sums the <a class="gl" href="#g-calllog">call logs</a>, <code>pipeline.py</code> moves the old logs of a model stage that is about to be asked again (with <code>--update</code>, or when its output folder is empty) out of <code>00_api_call_logs/</code> into <code>00_api_call_logs_archive/&lt;UTC time&gt;_&lt;stage&gt;/</code> in the paper folder, and prints <code>archived N old `stage` call logs to &hellip;: cost shows this run only (nothing deleted)</code>. No reader looks in the archive, so archived calls are neither counted nor replayed, but nothing is lost. The ledger is never touched. (Before 1 Dec 2026 those logs were deleted.)</p>
 
-<h3 id="c-money">Money: cap, ledger, kill switch</h3>
+<h3 id="c-money">Money: ledger, kill switch, no cap</h3>
 <ul>
-<li><b>Per-paper cap.</b> Before every attempt, <code>ledger.check_budget()</code> compares the paper's lifetime spend in <code>cost_ledger.jsonl</code> (everything it ever spent, over all runs; never reset by the tool) with the cap: <code>budget.max_usd_per_paper</code> (2.00), overridden by <code>LATEX_JATS_MAX_USD_PER_PAPER</code> or <code>pipeline.py --max-usd</code>. Once the total has reached the cap, nothing is sent: <code>BUDGET STOP</code>, exit 3. Because the test is made before a call ("spent &ge; cap"), the last call can take the total slightly above the cap, by at most that one call. Calls in flight count at their projected cost (the check and the <code>start</code> line are written under one lock, so parallel calls overshoot by at most one call's projection too). A model or date with no price in <code>prices.json</code> refuses the call (<code>BUDGET STOP</code> naming the missing price), and so does a cap that is not a finite number &ge; 0. <code>--max-usd 3.00</code> raises the lifetime cap to $3.00 for that invocation only; it is not a fresh $3.00 for the run: a paper that has already spent $0.40 can spend about $2.60 more.</li>
-<li><b>Run caps.</b> When <code>LATEX_JATS_RUN_ID</code> is set (paid batch runs), two more caps apply to spend-in-this-run <em>plus</em> the projected cost of the next call, so they stop <em>before</em> crossing: per paper per run (<code>max_usd_per_paper_run</code>, 1.00 in the shipped <code>config.json</code>) and across the whole run (<code>max_usd_run</code>, 50.00). The comment line next to them in <code>config.json</code> still names the older values ($0.80 and $5.00); the numbers win. Both values must be set for the stage-09 paid re-ask to be allowed (see <a href="#st-body">stage 09</a>). Each paid call is also appended to <code>data/spend/&lt;run id&gt;/spend_report.jsonl</code> (<code>&lt;date&gt;</code> without a run id) and <code>.md</code>.</li>
-<li><b>Projected cost.</b> The worst case of one call: estimated input tokens at the input rate plus 65,536 output tokens at the output rate, about $0.246 per call with gemini-3.8-flash.</li>
-<li><b>Ledger.</b> <code>data/output/&lt;id&gt;/cost_ledger.jsonl</code>: a <code>start</code> line before every request and a <code>done</code> line after it, rejected attempts included. A <code>start</code> without <code>done</code> (killed run) is charged its projection (input estimate + <code>max_output_tokens</code>), also while the call is still in flight. The tool never deletes or rewrites this file; to reset a paper's count, rename it by hand (calls made before 2026-11-01 21:11 UTC, when the ledger was introduced, are seeded again; later ones are not).</li>
+<li><b>There is no spending cap, at any level.</b> The tool never refuses or stops a model call because of how much has been spent. The owner decided this on 17 Dec 2026 and it was done on 20 Dec 2026: there is no per-paper lifetime cap, no run cap (not under <code>LATEX_JATS_RUN_ID</code> either), no projected worst-case check, and no <code>budget</code> block in <code>scripts/config.json</code>. <code>ledger.check_budget()</code>, <code>cap_usd()</code> and <code>run_cap_usd()</code> no longer exist, <code>status</code> adds no &ldquo;budget cap reached&rdquo; reason, and <code>cost</code> prints no cap. <code>pipeline.py --max-usd</code> is still accepted so old command lines run, prints one note and is ignored; the variables <code>LATEX_JATS_MAX_USD_PER_PAPER</code>, <code>LATEX_JATS_MAX_USD_PER_PAPER_RUN</code> and <code>LATEX_JATS_MAX_USD_RUN</code> do nothing. Cost is recorded and reported only. To control spend, use <code>--no-model</code>, <code>LATEX_JATS_NO_MODEL=1</code> or, for the two digest sub-steps, <code>--estimate</code> (names or candidates, estimated tokens and projected cost, no call).</li>
+<li><b>Ledger.</b> <code>data/output/&lt;id&gt;/cost_ledger.jsonl</code>: a <code>start</code> line before every request and a <code>done</code> line after it, rejected attempts included. The <code>start</code> line is written under one lock (a thread lock plus <code>flock</code> on a lock file in the system temp folder), so parallel threads and processes see each other. A <code>start</code> without <code>done</code> (a killed or crashed run, or a call still in flight) is charged its projection: the input estimate plus the call&rsquo;s <code>max_output_tokens</code> at the output rate. The tool never deletes or rewrites this file; to reset a paper&rsquo;s count, rename it by hand (calls made before 2026-11-01 21:11 UTC, when the ledger was introduced, are seeded again; later ones are not).</li>
+<li><b>Projected cost.</b> The <code>start</code> line records <code>projected_usd</code>. Its only use is the charge for a call that never got a <code>done</code> line; it gates nothing. The ceiling is per call: the thinking allowance of the level (8,000 / 12,000 / 24,000 tokens for minimal / low / medium, 65,536 for high) plus room for the answer (three times the input, at least 4,096), at most 65,536 tokens. The ledger of 11 Nov 2026 quoted under <a href="#st-cost">stage 17</a> shows $0.246 per call, which is the flat 65,536-token ceiling of that date.</li>
+<li><b>Run id and spend report.</b> When <code>LATEX_JATS_RUN_ID</code> is set (paid batch runs), each call also appends a <code>start</code> and a <code>done</code> line to <code>data/spend/&lt;run id&gt;/spend_report.jsonl</code>, and <code>spend_report.md</code> lists the paid calls. It is a report; it limits nothing. <code>LATEX_JATS_SPEND_DIR</code> moves it and <code>LATEX_JATS_PAID_REASON</code> sets the reason written on each line.</li>
+<li><b>Unpriced model.</b> A model or date that <code>prices.json</code> has no rate for is refused before anything is sent (<code>UNPRICED MODEL</code>, exit 3, exception <code>llm.BudgetStop</code>), because the call would be paid and recorded as $0. This is bookkeeping, not a cap, and the only cost-related refusal the tool has. The exception class keeps its old name; it now means only this.</li>
 <li><b>Kill switch.</b> <code>LATEX_JATS_NO_MODEL=1</code> makes every call raise <code>MODEL BLOCKED</code> before anything is built, logged or sent (exit 3). Tests lift it only through the <code>model_calls_allowed</code> fixture.</li>
 <li><b>Prices.</b> <code>scripts/prices.json</code>, effective-dated. gemini-3.8-flash costs $0.75 per million input tokens and $3.75 per million output tokens until 2026-12-31, then $1.50 and $7.50. <b>Thinking tokens are billed at the output rate.</b> Batch rates apply only to calls logged with <code>"batch_api": true</code>; the tool sends none today.</li>
 </ul>
@@ -923,7 +924,7 @@ What the model may decide is narrow by design:</p>
 <tr><th>Exit code</th><th>From</th><th>Meaning</th></tr>
 <tr><td><code>0</code></td><td>any script</td><td>success (<code>status.py</code>: ACCEPTED)</td></tr>
 <tr><td><code>1</code></td><td>stages, <code>status.py</code></td><td>done with issues / failed check / QUARANTINED. <code>pipeline.py</code> carries on after exit 1 from <code>fidelity</code>, <code>pmc_style</code>, <code>package</code> and <code>status</code>, and stops after any other stage.</td></tr>
-<tr><td><code>3</code></td><td>model stages</td><td><code>BUDGET STOP</code> or <code>MODEL BLOCKED</code></td></tr>
+<tr><td><code>3</code></td><td>model stages</td><td><code>MODEL BLOCKED</code> or <code>UNPRICED MODEL</code></td></tr>
 <tr><td><code>4</code></td><td><code>inventory</code>, <code>pipeline.py</code></td><td>SOURCE_ERROR</td></tr>
 <tr><td><code>130</code></td><td><code>pipeline.py</code></td><td>killed by SIGINT/SIGTERM. The run is still recorded in <code>run_history.jsonl</code>.</td></tr>
 </table></div>
@@ -1378,7 +1379,7 @@ run cost $0.0000 (this run&#x27;s calls only) -&gt; run_history.jsonl</code></pr
   &quot;non_heading_commands&quot;: [],
   &quot;heading_coverage_info&quot;: []
 }</code></pre><div class="note">The test paper's digest has eight heading rows: <code>mysection</code>, <code>mysubsec</code>, <code>topic</code>, <code>chain</code>, <code>heading</code>, <code>finalsec</code>, <code>ssec</code> and <code>acksec</code>. Backslashes are doubled because this is JSON. <code>\topic</code> has an optional first argument (<code>[2][]</code>); the finder consumes <code>[nets]</code> so the title is Adversarial nets, and CHK-02 / <code>words</code> drop that optional the same way they drop a real short title.</div></figure>
-<p><b>Failure modes.</b> Loud stop after the retry limit, a degenerate reply, a truncation that cannot re-split, or a budget stop (exit 3). Under <code>--no-model</code> with no reusable accepted reply: <code>MODEL BLOCKED</code> (exit 3).</p>
+<p><b>Failure modes.</b> Loud stop after the retry limit, a degenerate reply, a truncation that cannot re-split, or an unpriced model (<code>UNPRICED MODEL</code>, exit 3). Under <code>--no-model</code> with no reusable accepted reply: <code>MODEL BLOCKED</code> (exit 3).</p>
 <!-- ======================= 04 structure ======================= -->
 <h3 id="st-structure">04 &middot; structure <span class="pill model">model: structure</span></h3>
 <div class="tw"><table class="glance">
@@ -2219,7 +2220,7 @@ word and every formula, such as XJATSINL0021X.
 <li><b>Lone footnote marks</b> (<code>attach_lone_footnote_marks</code>). A <code>\footnotetext</code> with no <code>\footnotemark</code> leaves a note whose mark is printed nowhere, and the walker wrote a paragraph holding only the mark (2106.09685v2, after the abstract: the PDF showed a lone &ldquo;1&rdquo; above &ldquo;1 Introduction&rdquo;). The note and its <code>&lt;xref&gt;</code> stay, but the mark moves to the start of the next ordinary paragraph (not one inside a caption, a note, a list or a table), so no <code>&lt;p&gt;</code> is empty. With no such paragraph it stays where it is.</li>
 </ol>
 <div class="callout note"><b>The <a class="gl" href="#g-paidlock">paid re-ask</a> is open by default (since 19 Nov 2026)</b>
-<p><code>paid_regate_allowed()</code> lets the body_raw model call happen when <code>config.json</code> <code>body_raw_regate_paid</code> is <code>true</code> (the shipped value and the default) <b>and</b> both run caps are set (<code>max_usd_per_paper_run</code> 1.00 and <code>max_usd_run</code> 50.00 in the shipped <code>config.json</code>). The old second key, the CLI flag <code>--approve-paid-regate</code> (or env <code>LATEX_JATS_APPROVE_PAID_REGATE</code>), is still accepted but <b>ignored</b>, so <code>pipeline.py</code> and <code>body.py</code> both reach the model with no flag. Spend stays bounded by the two run caps and by <code>max_usd_per_paper</code>. To close it, set <code>"body_raw_regate_paid": false</code>, remove a run cap, or pass <code>--no-model</code>.</p></div>
+<p><code>paid_regate_allowed()</code> lets the body_raw model call happen when <code>config.json</code> <code>body_raw_regate_paid</code> is <code>true</code> (the shipped value and the default). That key is the only condition: there is no spending cap to check. The old second key, the CLI flag <code>--approve-paid-regate</code> (or env <code>LATEX_JATS_APPROVE_PAID_REGATE</code>), is still accepted but <b>ignored</b>, so <code>pipeline.py</code> and <code>body.py</code> both reach the model with no flag. Its spend is recorded in the ledger like any other call and bounded by nothing but the number of raw nodes. To close it, set <code>"body_raw_regate_paid": false</code> or pass <code>--no-model</code>.</p></div>
 <p>manualdemo_b is built around one microtype command, <code>\textls[200]{SPACED WORDS}</code>. A rule decides it today, with no model call: the words are kept, the letter-spacing is dropped, and the paper is ACCEPTED (fidelity <code>raw</code> and <code>words_extras</code> pass).</p>
 <figure class="ex short"><figcaption><span class="t">manualdemo_b: main.tex</span><span class="p">demo paper manualdemo_b, complete source file (the archive holds only this file)</span><span class="lang">latex</span></figcaption><pre><code class="language-latex">\documentclass{article}
 \usepackage{microtype}
@@ -2264,7 +2265,7 @@ The text continues after it with a citation~\cite{doe2021}.
   &quot;pandoc_warnings&quot;: []
 }</code></pre></figure></div>
 </div>
-<p><b>How the call behaves.</b> For a raw node that no rule decides there are three cases. <b>Open</b> (the default): the console prints <code>N raw node(s) need a decision: asking the model</code>, the model is asked per node and each reply is checked by <code>decision_problems</code>, with rejected replies retried and escalated like any other step. <b>Closed by configuration</b> (<code>body_raw_regate_paid</code> false, or a run cap removed): the node is written to <code>paid_lock_quarantine.json</code>, body prints <code>N raw node(s) quarantined (paid re-ask closed: &hellip;)</code>, exits 1 and the pipeline stops at body. <b>Closed with <code>--no-model</code></b>: the node ships as a schema-valid <code>&lt;named-content content-type="unconverted-latex"&gt;</code> marker, fidelity fails <code>raw</code> and the verdict is QUARANTINED, so it never ships unseen. Opening the call for manualdemo_b, before <code>\textls</code> had its rule, cost $0.2680 for four attempts (11 Nov 2026, when the call still had to be opened by hand); that call is now listed under <code>resolved_calls</code> (see stage 16).</p>
+<p><b>How the call behaves.</b> For a raw node that no rule decides there are three cases. <b>Open</b> (the default): the console prints <code>N raw node(s) need a decision: asking the model</code>, the model is asked per node and each reply is checked by <code>decision_problems</code>, with rejected replies retried and escalated like any other step. <b>Closed by configuration</b> (<code>body_raw_regate_paid</code> false): the node is written to <code>paid_lock_quarantine.json</code>, body prints <code>N raw node(s) quarantined (paid re-ask closed: &hellip;)</code>, exits 1 and the pipeline stops at body. <b>Closed with <code>--no-model</code></b>: the node ships as a schema-valid <code>&lt;named-content content-type="unconverted-latex"&gt;</code> marker, fidelity fails <code>raw</code> and the verdict is QUARANTINED, so it never ships unseen. Opening the call for manualdemo_b, before <code>\textls</code> had its rule, cost $0.2680 for four attempts (11 Nov 2026, when the call still had to be opened by hand); that call is now listed under <code>resolved_calls</code> (see stage 16).</p>
 <p>On manualdemo_a, by contrast, all three raw nodes were layout and were dropped by rule:</p>
 <div class="two">
 <div><figure class="ex short"><figcaption><span class="t">raw_decisions.json (manualdemo_a)</span><span class="p">data/output/manualdemo_a/09_body/raw_decisions.json · from demo paper manualdemo_a</span><span class="lang">json</span></figcaption><pre><code class="language-json">{
@@ -2766,9 +2767,9 @@ OK: 0 equation links (no ambiguous mentions), 3/3 figures and 2/2 tables numbere
 </table></div>
 <p><b><code>heading_commands</code> and <code>pdf_heading_recall</code>.</b> A missing digest is a loud failure, not a regex fallback. <code>heading_commands</code> reports unlocated calls and used names missing from the table. <code>pdf_heading_recall</code> is the independent witness that headings printed in the PDF are in the XML:</p>
 <ul>
-<li><b>Default: every page.</b> Each PDF page is sent as an image plus its text layer, 8 pages per call, no code-side page choice and no page cap other than the budget (lifetime default $2.00). Before the page-call step, <code>13_fidelity/heading_pages_plan.json</code> is written. A budget stop is a failing row, then exit 3; <code>status --stopped</code> is QUARANTINED.</li>
+<li><b>Default: every page.</b> Each PDF page is sent as an image plus its text layer, 8 pages per call, no code-side page choice and no page limit (there is no spending cap). Before the page-call step, <code>13_fidelity/heading_pages_plan.json</code> is written. An unpriced model (<code>UNPRICED MODEL</code>) is a failing row, then exit 3; <code>status --stopped</code> is QUARANTINED. The row&rsquo;s detail still reads &ldquo;stopped by budget cap&rdquo;, an old wording in <code>fidelity.py</code> for what is now only the unpriced-model refusal.</li>
 <li><b>What the model is asked.</b> List every heading printed on those pages. Kinds: section, abstract, appendix-group, run-in, keywords. Code verifies every listed heading against the page text and compares it with the XML. Match is by title, or by a unique normalised label, or by the heading plus its first child. The title match is exact on letters and digits (so <code>CB</code> matches only <code>CB</code>). A run-in heading missing from the XML is info. Two hard failure messages: a listed heading not on its page, and a listed heading printed on the page but missing from the XML.</li>
-<li><b>Replay at $0.</b> An identical request (same prompt, same images) is reused. <code>pipeline.py --update</code> does not re-ask fidelity; a new PDF, prompt or mode asks again. <code>--recall-only</code> (optional <code>--xml</code>) exits 0 on pass, 1 on a hard miss, 3 on a budget stop.</li>
+<li><b>Replay at $0.</b> An identical request (same prompt, same images) is reused. <code>pipeline.py --update</code> does not re-ask fidelity; a new PDF, prompt or mode asks again. <code>--recall-only</code> (optional <code>--xml</code>) exits 0 on pass, 1 on a hard miss, 3 when a call is refused (unpriced model).</li>
 <li><b>Option <code>--unsure-pages-only</code>.</b> Sends only the pages code is unsure about (no outline, outline/source mismatch, and the other triggers). Limited to 24 pages. Cheaper; 3 of the 7 sample PDFs have no outline. Not used in the 6-sample rerun commands.</li>
 <li><b>Status.</b> <code>pdf_outline</code> still never fails; "not compared" is a warning. Image-token estimate used for projection is 1,120 per image (<code>IMAGE_TOKENS</code>). On the 9-page test paper the two calls used 19,184 input tokens in total (about 22% below a 24,500 estimate that assumed two full 8-page batches), 1,205 thinking tokens (below the 2,000&ndash;5,000 band) and 610 output tokens (below &asymp;200 per page).</li>
 </ul>
@@ -3481,7 +3482,7 @@ c97ab03a1b5d78003790d5e072ab8ddf6b2e91a5ae707d6a8729875e801d1d59  figures_374.pn
     &quot;record&quot;: &quot;cost_ledger.jsonl&quot;
   },
   &quot;reasons&quot;: [
-    &quot;pipeline stopped at `macros (budget cap or no-model guard)`&quot;,
+    &quot;pipeline stopped at `macros (no-model guard or unpriced model)`&quot;,
     &quot;no fidelity result&quot;,
     &quot;no schema validation result&quot;,
     &quot;no PMC style result&quot;,
@@ -3589,7 +3590,7 @@ c97ab03a1b5d78003790d5e072ab8ddf6b2e91a5ae707d6a8729875e801d1d59  figures_374.pn
 <tr><th>Reads</th><td><code>00_api_call_logs/*/call.json</code>, <code>cost_ledger.jsonl</code>, <code>scripts/prices.json</code></td></tr>
 <tr><th>Writes</th><td><code>17_cost/cost_report.html</code>; appends missing correction lines to the ledger and run histories</td></tr>
 </table></div>
-<p>Prices each call by its timestamp: uncached input &times; input rate + cached input &times; cached rate + (output + thinking) &times; output rate. Rejected attempts are paid too and are shown. The console line shows the cost of the surviving call logs next to the cumulative ledger total and the cap.</p>
+<p>Prices each call by its timestamp: uncached input &times; input rate + cached input &times; cached rate + (output + thinking) &times; output rate. Rejected attempts are paid too and are shown. The console line shows the cost of the surviving call logs next to the cumulative ledger total (it names interrupted calls, estimated at their projection, when there are any). It prints no cap: there is none.</p>
 <div class="shots2">
 <figure class="shot"><img width="1300" height="800" src="assets/cost-report-manualdemo-a.png" alt="Cost report for manualdemo_a: a per-step table of calls, rejected attempts, input, thinking and output tokens, dollars and seconds." loading="lazy"><figcaption><b>Figure 7a.</b> manualdemo_a: macros dominates ($0.2971 of $0.3297).</figcaption></figure>
 <figure class="shot"><img width="1300" height="800" src="assets/cost-report-1409.png" alt="Cost report for 1409.0473v7 with structure, front and two references calls." loading="lazy"><figcaption><b>Figure 7b.</b> 1409.0473v7: $0.0942 in total, references $0.0709 of it.</figcaption></figure>
@@ -3609,7 +3610,7 @@ c97ab03a1b5d78003790d5e072ab8ddf6b2e91a5ae707d6a8729875e801d1d59  figures_374.pn
 <figure class="ex wrap"><figcaption><span class="t">run_history.jsonl (manualdemo_a), complete</span><span class="p">data/output/manualdemo_a/run_history.jsonl · from demo paper manualdemo_a</span><span class="lang">json</span></figcaption><pre><code class="language-json">{&quot;paper_id&quot;: &quot;manualdemo_a&quot;, &quot;started&quot;: &quot;2026-11-11T08:24:26+00:00&quot;, &quot;seconds&quot;: 2, &quot;stages&quot;: [&quot;sources&quot;, &quot;inventory&quot;, &quot;macros&quot;, &quot;structure&quot;, &quot;front&quot;, &quot;references&quot;, &quot;doi&quot;, &quot;normalize&quot;, &quot;formulas&quot;, &quot;body&quot;, &quot;links&quot;, &quot;assemble&quot;, &quot;validate&quot;, &quot;fidelity&quot;, &quot;pmc_style&quot;, &quot;package&quot;, &quot;status&quot;, &quot;cost&quot;, &quot;preview&quot;, &quot;overview&quot;], &quot;stopped_at&quot;: &quot;macros (budget cap or no-model guard)&quot;, &quot;status&quot;: &quot;QUARANTINED&quot;, &quot;args&quot;: [&quot;manualdemo_a&quot;, &quot;--tar&quot;, &quot;data/input/manualdemo_a.tar.gz&quot;, &quot;--no-model&quot;], &quot;steps&quot;: {}, &quot;usd&quot;: 0, &quot;paper_total_usd&quot;: 0.0}
 {&quot;paper_id&quot;: &quot;manualdemo_a&quot;, &quot;started&quot;: &quot;2026-11-11T08:24:37+00:00&quot;, &quot;seconds&quot;: 655, &quot;stages&quot;: [&quot;sources&quot;, &quot;inventory&quot;, &quot;macros&quot;, &quot;structure&quot;, &quot;front&quot;, &quot;references&quot;, &quot;doi&quot;, &quot;normalize&quot;, &quot;formulas&quot;, &quot;body&quot;, &quot;links&quot;, &quot;assemble&quot;, &quot;validate&quot;, &quot;fidelity&quot;, &quot;pmc_style&quot;, &quot;package&quot;, &quot;status&quot;, &quot;cost&quot;, &quot;preview&quot;, &quot;overview&quot;], &quot;stopped_at&quot;: null, &quot;status&quot;: &quot;QUARANTINED&quot;, &quot;args&quot;: [&quot;manualdemo_a&quot;, &quot;--tar&quot;, &quot;data/input/manualdemo_a.tar.gz&quot;, &quot;--max-usd&quot;, &quot;0.50&quot;], &quot;steps&quot;: {&quot;macros&quot;: {&quot;calls&quot;: 2, &quot;rejected&quot;: 1, &quot;usd&quot;: 0.2971}, &quot;structure&quot;: {&quot;calls&quot;: 1, &quot;rejected&quot;: 0, &quot;usd&quot;: 0.0036}, &quot;front&quot;: {&quot;calls&quot;: 1, &quot;rejected&quot;: 0, &quot;usd&quot;: 0.0026}, &quot;references&quot;: {&quot;calls&quot;: 1, &quot;rejected&quot;: 0, &quot;usd&quot;: 0.0238}, &quot;links&quot;: {&quot;calls&quot;: 1, &quot;rejected&quot;: 0, &quot;usd&quot;: 0.0025}}, &quot;usd&quot;: 0.3296, &quot;paper_total_usd&quot;: 0.3297}
 {&quot;paper_id&quot;: &quot;manualdemo_a&quot;, &quot;started&quot;: &quot;2026-11-11T08:35:50+00:00&quot;, &quot;seconds&quot;: 7, &quot;stages&quot;: [&quot;sources&quot;, &quot;inventory&quot;, &quot;macros&quot;, &quot;structure&quot;, &quot;front&quot;, &quot;references&quot;, &quot;doi&quot;, &quot;normalize&quot;, &quot;formulas&quot;, &quot;body&quot;, &quot;links&quot;, &quot;assemble&quot;, &quot;validate&quot;, &quot;fidelity&quot;, &quot;pmc_style&quot;, &quot;package&quot;, &quot;status&quot;, &quot;cost&quot;, &quot;preview&quot;, &quot;overview&quot;], &quot;stopped_at&quot;: null, &quot;status&quot;: &quot;QUARANTINED&quot;, &quot;args&quot;: [&quot;manualdemo_a&quot;, &quot;--no-model&quot;], &quot;steps&quot;: {}, &quot;usd&quot;: 0, &quot;paper_total_usd&quot;: 0.3297}
-{&quot;paper_id&quot;: &quot;manualdemo_a&quot;, &quot;started&quot;: &quot;2026-11-11T11:42:46+00:00&quot;, &quot;seconds&quot;: 7, &quot;stages&quot;: [&quot;sources&quot;, &quot;inventory&quot;, &quot;macros&quot;, &quot;structure&quot;, &quot;front&quot;, &quot;references&quot;, &quot;doi&quot;, &quot;normalize&quot;, &quot;formulas&quot;, &quot;body&quot;, &quot;links&quot;, &quot;assemble&quot;, &quot;validate&quot;, &quot;fidelity&quot;, &quot;pmc_style&quot;, &quot;package&quot;, &quot;status&quot;, &quot;cost&quot;, &quot;preview&quot;, &quot;overview&quot;], &quot;stopped_at&quot;: null, &quot;status&quot;: &quot;ACCEPTED&quot;, &quot;args&quot;: [&quot;manualdemo_a&quot;, &quot;--from&quot;, &quot;sources&quot;, &quot;--no-model&quot;], &quot;steps&quot;: {}, &quot;usd&quot;: 0, &quot;paper_total_usd&quot;: 0.3297}</code></pre><div class="note">Four runs: kill switch (stopped at macros, $0), paid ($0.3296), replay ($0), and the $0 replay with the current tool. usd = this run's calls only; paper_total_usd = the ledger.</div></figure>
+{&quot;paper_id&quot;: &quot;manualdemo_a&quot;, &quot;started&quot;: &quot;2026-11-11T11:42:46+00:00&quot;, &quot;seconds&quot;: 7, &quot;stages&quot;: [&quot;sources&quot;, &quot;inventory&quot;, &quot;macros&quot;, &quot;structure&quot;, &quot;front&quot;, &quot;references&quot;, &quot;doi&quot;, &quot;normalize&quot;, &quot;formulas&quot;, &quot;body&quot;, &quot;links&quot;, &quot;assemble&quot;, &quot;validate&quot;, &quot;fidelity&quot;, &quot;pmc_style&quot;, &quot;package&quot;, &quot;status&quot;, &quot;cost&quot;, &quot;preview&quot;, &quot;overview&quot;], &quot;stopped_at&quot;: null, &quot;status&quot;: &quot;ACCEPTED&quot;, &quot;args&quot;: [&quot;manualdemo_a&quot;, &quot;--from&quot;, &quot;sources&quot;, &quot;--no-model&quot;], &quot;steps&quot;: {}, &quot;usd&quot;: 0, &quot;paper_total_usd&quot;: 0.3297}</code></pre><div class="note">Four runs: kill switch (stopped at macros, $0), paid ($0.3296), replay ($0), and the $0 replay with the current tool. usd = this run's calls only; paper_total_usd = the ledger. These are the files of 11 Nov 2026, quoted as made: the second run was started with <code>--max-usd 0.50</code> (accepted and ignored today), and the first line&rsquo;s <code>stopped_at</code> reads <code>macros (budget cap or no-model guard)</code>, which today reads <code>macros (no-model guard or unpriced model)</code>. In the ledger above, <code>projected_usd</code> $0.246 is the flat 65,536-token ceiling of that date (see <a href="#c-money">Money</a>).</div></figure>
 
 <!-- ======================= 18 preview ======================= -->
 <h3 id="st-preview">18 &middot; preview <span class="pill det">deterministic</span> <span class="pill">deliverable</span></h3>
@@ -3645,12 +3646,12 @@ c97ab03a1b5d78003790d5e072ab8ddf6b2e91a5ae707d6a8729875e801d1d59  figures_374.pn
 <figure class="diagram">
 <svg viewBox="0 0 990 330" role="img" aria-labelledby="askT askD" xmlns="http://www.w3.org/2000/svg">
 <title id="askT">The life of one model call</title>
-<desc id="askD">ask() first tries the replay cache, then the kill switch and the budget, writes a ledger start line, calls Gemini with a JSON schema, parses and checks the reply, writes the call log and ledger done line, and either returns the reply or sends the problems back for another attempt.</desc>
+<desc id="askD">ask() first tries the replay cache, then the kill switch and the unpriced-model check, writes a ledger start line, calls Gemini with a JSON schema, parses and checks the reply, writes the call log and ledger done line, and either returns the reply or sends the problems back for another attempt.</desc>
 <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--ink-3)"/></marker></defs>
 <g><rect class="d-box" x="20" y="60" width="160" height="62" rx="10" stroke-width="1.3"/><text class="d-num" x="32" y="79">1</text><text class="d-name" x="32" y="98" style="font-size:13.5px">payload + prompt</text><text class="d-sub" x="32" y="114">sha256[:16] of payload</text></g>
 <g><rect class="d-gate" x="210" y="60" width="160" height="62" rx="10" stroke-width="1.3"/><text class="d-num" x="222" y="79">2</text><text class="d-name" x="222" y="98" style="font-size:13.5px">replay cache</text><text class="d-sub" x="222" y="114">same step, prompt, payload</text></g>
 <g><rect class="d-gate" x="400" y="60" width="160" height="62" rx="10" stroke-width="1.3"/><text class="d-num" x="412" y="79">3</text><text class="d-name" x="412" y="98" style="font-size:13.5px">kill switch</text><text class="d-sub" x="412" y="114">LATEX_JATS_NO_MODEL</text></g>
-<g><rect class="d-gate" x="590" y="60" width="160" height="62" rx="10" stroke-width="1.3"/><text class="d-num" x="602" y="79">4</text><text class="d-name" x="602" y="98" style="font-size:13.5px">budget check</text><text class="d-sub" x="602" y="114">ledger total vs caps</text></g>
+<g><rect class="d-gate" x="590" y="60" width="160" height="62" rx="10" stroke-width="1.3"/><text class="d-num" x="602" y="79">4</text><text class="d-name" x="602" y="98" style="font-size:13.5px">priced?</text><text class="d-sub" x="602" y="114">model + date in prices.json</text></g>
 <g><rect class="d-box" x="780" y="60" width="160" height="62" rx="10" stroke-width="1.3"/><text class="d-num" x="792" y="79">5</text><text class="d-name" x="792" y="98" style="font-size:13.5px">ledger: start</text><text class="d-sub" x="792" y="114">before anything is sent</text></g>
 <g><rect class="d-model" x="780" y="210" width="160" height="62" rx="10" stroke-width="1.3"/><text class="d-num" x="792" y="229">6</text><text class="d-name" x="792" y="248" style="font-size:13.5px">Gemini</text><text class="d-sub" x="792" y="264">JSON schema, thinking level</text></g>
 <g><rect class="d-box" x="590" y="210" width="160" height="62" rx="10" stroke-width="1.3"/><text class="d-num" x="602" y="229">7</text><text class="d-name" x="602" y="248" style="font-size:13.5px">parse</text><text class="d-sub" x="602" y="264">pydantic model_validate_json</text></g>
@@ -3668,20 +3669,20 @@ c97ab03a1b5d78003790d5e072ab8ddf6b2e91a5ae707d6a8729875e801d1d59  figures_374.pn
 <path class="d-arrow" d="M208 241.0 H183" marker-end="url(#arr2)"/>
 <text class="d-sub" x="218" y="46" style="fill:var(--good)!important;font-weight:600">hit &#8594; reuse, $0</text>
 <text class="d-sub" x="408" y="46" style="fill:var(--bad)!important;font-weight:600">MODEL BLOCKED, exit 3</text>
-<text class="d-sub" x="598" y="46" style="fill:var(--bad)!important;font-weight:600">BUDGET STOP, exit 3</text>
+<text class="d-sub" x="598" y="46" style="fill:var(--bad)!important;font-weight:600">UNPRICED MODEL, exit 3</text>
 <path class="d-arrow" d="M480.0 208 V166.0 H670.0 V125" marker-end="url(#arr2)" style="stroke:var(--warn);stroke-dasharray:5 4"/>
 <text class="d-sub" x="200" y="160.0" style="fill:var(--warn)!important;font-weight:600">rejected &#8594; problems sent back</text>
 <text class="d-sub" x="28" y="302">Up to 4 attempts (LATEX_JATS_MAX_ATTEMPTS can lower it). After 2 rejections thinking rises to high; a reply cut at MAX_TOKENS lowers thinking instead.</text>
 <text class="d-sub" x="28" y="322">Every attempt, rejected or not, is logged and paid. After the last failed attempt ask() raises ModelFailed.</text>
 </svg>
-<figcaption><b>Figure 10.</b> <code>ask()</code> step by step (<code>src/llm.py</code>). The kill switch and the budget are checked <em>before</em> anything is sent; the ledger <code>start</code> line is written before the request and the <code>done</code> line after it.</figcaption>
+<figcaption><b>Figure 10.</b> <code>ask()</code> step by step (<code>src/llm.py</code>). The kill switch and the unpriced-model check are made <em>before</em> anything is sent (there is no spending cap); the ledger <code>start</code> line is written before the request and the <code>done</code> line after it.</figcaption>
 </figure>
 <ol class="steps">
 <li><b>Prompt.</b> <code>src/prompting.py</code> joins every <code>.md</code> file of <code>prompts/&lt;step&gt;/</code> in file-name order (<code>core.md</code> first by convention; later parts are named <code>10_*.md</code>, <code>20_*.md</code>&hellip;). Today every step has exactly one file, <code>core.md</code>.</li>
 <li><b>Replay.</b> <code>replay()</code> reuses an earlier accepted reply with the same step, prompt text and payload hash when today's check still passes it. The console says "<code>reused the accepted reply of an identical earlier request (step, $0)</code>".</li>
 <li><b>Kill switch.</b> <code>model_blocked_reason()</code>: with <code>LATEX_JATS_NO_MODEL=1</code>, <code>ModelBlocked</code> is raised and the stage exits 3.</li>
-<li><b>Budget.</b> <code>ledger.check_budget()</code> with the projected worst-case cost; <code>BudgetStop</code> (exit 3) when a cap is reached.</li>
-<li><b>Request.</b> Contents are <code>[prompt, payload]</code>, plus a feedback part on a retry. There is no system instruction. Config: <code>response_mime_type="application/json"</code>, <code>response_schema</code> = the step's pydantic class, <code>thinking_level</code> from <code>config.json</code> (or <code>--thinking-level</code>), <code>max_output_tokens=65536</code>, automatic function calling disabled. <code>generate()</code> runs under a shared limiter (15 calls in flight per process; halved on HTTP 429 and recovered after successes) with jittered backoff (<code>rate_limit_retries</code> 6, base 2 s, max 60 s).</li>
+<li><b>Priced?</b> <code>ledger.project_call_usd()</code> looks up the rate for the model and today&rsquo;s date; a model or date that <code>prices.json</code> does not price raises <code>llm.BudgetStop</code> (printed <code>UNPRICED MODEL</code>, exit 3). Nothing else is checked: there is no spending cap. The same step writes the ledger <code>start</code> line.</li>
+<li><b>Request.</b> Contents are <code>[prompt, payload]</code>, plus a feedback part on a retry. There is no system instruction. Config: <code>response_mime_type="application/json"</code>, <code>response_schema</code> = the step's pydantic class, <code>thinking_level</code> from <code>config.json</code> (or <code>--thinking-level</code>), <code>max_output_tokens</code> = the call&rsquo;s ceiling (thinking allowance of the level plus room for the answer, at most 65,536), automatic function calling disabled. <code>generate()</code> runs under a shared limiter (15 calls in flight per process; halved on HTTP 429 and recovered after successes) with jittered backoff (<code>rate_limit_retries</code> 6, base 2 s, max 60 s).</li>
 <li><b>Parse and check.</b> <code>schema.model_validate_json()</code>, then the stage's <code>check()</code>. A transport, parse or rule failure all count as problems.</li>
 <li><b>Accept or retry.</b> No problems: accepted. Problems: the next attempt carries <code>cumulative_feedback()</code>, the problems of this attempt plus every earlier one, once each. Problems that start with <code>advice:</code> are raised once; if the model keeps its answer after seeing them, it is accepted. After 2 rejections (<code>escalate_after_rejections</code>) thinking rises to <code>high</code>. A reply cut at <code>MAX_TOKENS</code> lowers thinking instead. Transport errors back off 2<sup>n</sup> s without feedback.</li>
 <li><b>Record.</b> Every attempt gets its call-log folder and a ledger <code>done</code> line with its usage and dollars. When <code>LATEX_JATS_RUN_ID</code> is set, it also gets a spend-report line.</li>
@@ -4792,7 +4793,7 @@ XML:
 <h3 id="cli-pipeline">pipeline.py</h3>
 <figure class="ex wrap"><figcaption><span class="t">usage</span><span class="lang">text</span></figcaption><pre><code class="language-text">pipeline.py [-h] [--tar TAR] [--from STAGE] [--to STAGE] [--only STAGE [STAGE ...]] [--skip STAGE [STAGE ...]]
             [--update] [--no-model] [--model MODEL] [--thinking-level {minimal,low,medium,high}]
-            [--max-usd MAX_USD] [--list] [--dry-run] [paper_id]</code></pre></figure>
+            [--max-usd MAX_USD] [--unsure-pages-only] [--list] [--dry-run] [paper_id]</code></pre></figure>
 <div class="tw"><table>
 <tr><th>Flag</th><th>Meaning</th></tr>
 <tr><td><code>paper_id</code></td><td>arXiv id with version, or any name with <code>--tar</code>. Required except with <code>--list</code>.</td></tr>
@@ -4804,14 +4805,17 @@ XML:
 <tr><td><code>--no-model</code></td><td>sets <code>LATEX_JATS_NO_MODEL=1</code> for every child, and forwards <code>--no-model</code> to formulas, body, links and validate</td></tr>
 <tr><td><code>--model MODEL</code></td><td>forwarded to every model stage (overrides <code>config.json</code> <code>model</code>)</td></tr>
 <tr><td><code>--thinking-level L</code></td><td>forwarded to every model stage (overrides <code>thinking.per_call</code>)</td></tr>
-<tr><td><code>--max-usd X</code></td><td>raises the per-paper <em>lifetime</em> cap to X for this invocation (sets <code>LATEX_JATS_MAX_USD_PER_PAPER</code>; default 2.00). It is not a fresh budget for the run: a paper that has already spent $0.40 can spend about $2.60 more under <code>--max-usd 3.00</code>. <code>pipeline.py --update</code> does not re-ask <code>fidelity</code>.</td></tr>
+<tr><td><code>--max-usd X</code></td><td>accepted and <b>ignored</b>: the tool has no spending cap (removed 20 Dec 2026). It prints one note (<code>--max-usd is ignored: the tool has no spending cap</code>) so that old command lines still run. The value must still be a finite number &ge; 0.</td></tr>
+<tr><td><code>--unsure-pages-only</code></td><td>forwarded to <code>fidelity</code>: send only the PDF pages code is unsure about to the <code>pdf_heading_recall</code> model step (default: every page). <code>pipeline.py --update</code> does not re-ask <code>fidelity</code>.</td></tr>
 <tr><td><code>--list</code></td><td>print the 19 stages, which use the model, and their scripts</td></tr>
 <tr><td><code>--dry-run</code></td><td>print each stage's command line without running anything (no SOURCE_ERROR guard, no log clearing)</td></tr>
 </table></div>
 <p>Behaviour worth knowing: before a run that is not <code>--no-model</code>, a paper whose current source failed the source check is refused (exit 4) unless the run includes <code>inventory</code>. <code>front</code> and <code>references</code> run in parallel. A non-zero exit stops the run except from <code>fidelity</code>, <code>pmc_style</code>, <code>package</code> and <code>status</code>; a stop calls <code>status.py --stopped &lt;stage&gt;</code>. Every run, stopped or killed, ends with one line in <code>run_history.jsonl</code>.</p>
-<figure class="ex tall"><figcaption><span class="t">pipeline.py --list, then --dry-run (1409.0473v7 --no-model)</span><span class="p">console capture, 11 Nov 2026, working copy of the tool</span><span class="lang">text</span></figcaption><pre><code class="language-text">sources            scripts/sources.py
+<figure class="ex tall"><figcaption><span class="t">pipeline.py --list, then --dry-run (1409.0473v7 --no-model)</span><span class="p">console capture, 22 Dec 2026, code of the current branch (the folder of the tool is shortened away; <code>python3</code> stands for the interpreter&rsquo;s full path)</span><span class="lang">text</span></figcaption><pre><code class="language-text">sources            scripts/sources.py
 inventory          scripts/inventory.py
 latex_digest model  scripts/latex_digest.py
+facts       model  scripts/digest_facts.py
+counters    model  scripts/digest_counters.py
 structure   model  scripts/structure.py
 front       model  scripts/front.py
 references  model  scripts/references.py
@@ -4838,6 +4842,12 @@ python3 -B scripts/inventory.py 1409.0473v7
 
 === latex_digest ===
 python3 -B scripts/latex_digest.py 1409.0473v7
+
+=== facts ===
+python3 -B scripts/digest_facts.py 1409.0473v7 --no-model
+
+=== counters ===
+python3 -B scripts/digest_counters.py 1409.0473v7 --no-model
 
 === structure ===
 python3 -B scripts/structure.py 1409.0473v7
@@ -4867,7 +4877,7 @@ python3 -B scripts/assemble.py 1409.0473v7
 python3 -B scripts/validate.py 1409.0473v7 --no-model
 
 === fidelity ===
-python3 -B scripts/fidelity.py 1409.0473v7
+python3 -B scripts/fidelity.py 1409.0473v7 --no-model
 
 === pmc_style ===
 python3 -B scripts/pmc_style.py 1409.0473v7
@@ -4894,7 +4904,9 @@ DONE in 0s</code></pre></figure>
 <tr><th>Script</th><th>Flags (besides <code>-h</code> and <code>paper_id</code>)</th></tr>
 <tr><td><code>sources.py</code></td><td><code>--tar TAR</code></td></tr>
 <tr><td><code>inventory.py</code></td><td>none</td></tr>
-<tr><td><code>macros.py</code></td><td><code>--update</code>, <code>--model MODEL</code>, <code>--thinking-level L</code></td></tr>
+<tr><td><code>latex_digest.py</code></td><td><code>--update</code>, <code>--model MODEL</code>, <code>--thinking-level L</code></td></tr>
+<tr><td><code>digest_facts.py</code></td><td><code>--update</code>, <code>--model</code>, <code>--thinking-level</code>, <code>--no-model</code> (reuse a valid <code>facts.json</code>, else skip), <code>--estimate</code> (names, tokens and projected cost; no call)</td></tr>
+<tr><td><code>digest_counters.py</code></td><td>the same flags as <code>digest_facts.py</code>; <code>--estimate</code> prints candidates, tokens and projected cost</td></tr>
 <tr><td><code>structure.py</code></td><td><code>--update</code>, <code>--model</code>, <code>--thinking-level</code></td></tr>
 <tr><td><code>front.py</code></td><td><code>--update</code>, <code>--model</code>, <code>--thinking-level</code></td></tr>
 <tr><td><code>references.py</code></td><td><code>--update</code>, <code>--model</code>, <code>--thinking-level</code>, <code>--batch N</code> (default 20), <code>--workers N</code> (default <code>concurrency.stages.references</code>)</td></tr>
@@ -4904,7 +4916,7 @@ DONE in 0s</code></pre></figure>
 <tr><td><code>links.py</code></td><td><code>--update</code>, <code>--no-model</code>, <code>--model</code>, <code>--thinking-level</code></td></tr>
 <tr><td><code>assemble.py</code></td><td>none</td></tr>
 <tr><td><code>validate.py</code></td><td><code>--no-model</code>, <code>--rounds N</code> (3), <code>--recheck</code>, <code>--model</code>, <code>--thinking-level</code></td></tr>
-<tr><td><code>fidelity.py</code></td><td>none</td></tr>
+<tr><td><code>fidelity.py</code></td><td><code>--model</code>, <code>--thinking-level</code>, <code>--no-model</code>, <code>--recall-only</code>, <code>--xml XML</code> (with <code>--recall-only</code>), <code>--unsure-pages-only</code></td></tr>
 <tr><td><code>pmc_style.py</code></td><td><code>--style {article,manuscript,book}</code> (article)</td></tr>
 <tr><td><code>package.py</code></td><td>none</td></tr>
 <tr><td><code>status.py</code></td><td><code>--stopped STAGE</code></td></tr>
@@ -4914,7 +4926,7 @@ DONE in 0s</code></pre></figure>
 <tr><td><code>setup.py</code></td><td><code>--check</code> (report only), <code>-h</code> / <code>--help</code> (print the help and exit 0, running nothing). No argparse: any other argument prints <code>usage: python3 -B scripts/setup.py [--check | -h]</code> and the help, and exits 2.</td></tr>
 <tr><td><code>src/prompting.py</code></td><td>none: prints every step's prompt size</td></tr>
 </table></div>
-<figure class="ex tall"><figcaption><span class="t">-h of every script, verbatim</span><span class="p">console capture, 19 Nov 2026, run from the tool folder (python3 -B scripts/&lt;name&gt;.py -h, in the order shown)</span><span class="lang">text</span></figcaption><pre><code class="language-text">##### scripts/assemble.py -h
+<figure class="ex tall"><figcaption><span class="t">-h of every script, verbatim</span><span class="p">console capture, 22 Dec 2026, run from the tool folder (python3 -B scripts/&lt;name&gt;.py -h, in the order shown; <code>overview.py</code> has no argparse, so its entry is the line it printed on 1 Dec 2026)</span><span class="lang">text</span></figcaption><pre><code class="language-text">##### scripts/assemble.py -h
 usage: assemble.py [-h] paper_id
 
 Put the pieces together into one JATS 1.4 article (Publishing by default, see config.json).
@@ -4992,6 +5004,9 @@ Batch-API rates (prices.json &quot;batch_periods&quot;) apply only to a call who
 &quot;batch_api&quot;: true, i.e. a real Batch-API request. The tool sends none today. The old
 &quot;batch&quot; field of references logs is the chunk number (now &quot;refs_chunk&quot;), never a flag.
 
+A call log that cannot be read (cut by a kill) or priced (a model or date prices.json does not
+cover) is skipped, counted and named in the report; it never stops the report.
+
 Output: data/output/&lt;paper_id&gt;/17_cost/cost_report.html
 
 positional arguments:
@@ -5000,6 +5015,122 @@ positional arguments:
 options:
   -h, --help  show this help message and exit
   --all       every paper under data/output
+##### scripts/digest_counters.py -h
+usage: digest_counters.py [-h] [--update] [--model MODEL]
+                          [--thinking-level {minimal,low,medium,high}]
+                          [--no-model] [--estimate]
+                          paper_id
+
+03_latex_digest/counters.json: the model decides how the paper&#x27;s COUNTERS print and what its CONDITIONALS
+are at \begin{document}; code measures the same things from the source and verifies every answer
+(DIGEST_V5_DESIGN.md, Phase 4).
+
+    python3 -B scripts/digest_counters.py 1406.2661v1            # ask (paid) unless counters.json is valid
+    python3 -B scripts/digest_counters.py 1406.2661v1 --update   # ask again
+    python3 -B scripts/digest_counters.py 1406.2661v1 --estimate # candidates, tokens and projected cost; no call
+    python3 -B scripts/digest_counters.py 1406.2661v1 --no-model # reuse counters.json, else skip (LATEX_JATS_NO_MODEL=1 too)
+    python3 -B scripts/pipeline.py 1406.2661v1 --only counters   # the same, as a pipeline stage
+
+Runs right after latex_digest and facts (pipeline stage `counters`, same output folder). One model call per 80
+candidates (`item = &quot;counters&quot;`), through the same `llm.ask` as latex_digest: thinking level from config.json
+(`thinking.per_call.counters`), cost ledger (no cap), replay of an identical earlier request at $0,
+fix rounds (a rejected reply goes back with its problems, at most 3 attempts).
+
+CODE decides what is asked (completeness):
+
+  counters      equation, figure, table, footnote (when the paper uses them), subfigure / subtable (when it has
+                sub-floats), every theorem counter of the digest, every custom float counter, and every counter a
+                \newcounter, \renewcommand{\the&lt;c&gt;}, \numberwithin, \counterwithin, \counterwithout,
+                \@addtoreset or \newtheorem[..] mentions. Each gets a `body` row; an `appendix` row only when the
+                paper has \appendix and prints it differently; a `title` row only for footnotes.
+  conditionals  every \newif / class-option switch / `\ifX` that is not a TeX or LaTeX primitive, every
+                `\iftoggle{X}`, every comment environment (\excludecomment, \includecomment, \specialcomment) and
+                every `\ifdefined\X` the paper uses; each exactly once.
+
+and CHECKS every row against the paper:
+
+  * every candidate once, no other name, no duplicate (counter, region);
+  * `source` lines are verbatim in main_flat.tex, a local file or another archive .tex file;
+  * a counter `format` is probe-expanded with sample values (\arabic \roman \Roman \alph \Alph \fnsymbol
+    \the&lt;counter&gt;, literal text) and must give a well-formed label that changes when the counter steps;
+    where the paper&#x27;s own \renewcommand / \numberwithin / \newtheorem settles the format, the row must say the
+    same; where it does not, a different format needs origin class-knowledge or package (+ reason) or a
+    verbatim source in a local file; `reset_by` names existing counters and includes every reset the source
+    makes;
+  * a conditional&#x27;s `value` must agree with code&#x27;s own reading (last \Xtrue / \Xfalse before \begin{document},
+    `\newif` default false, the option really in the \documentclass line, \excludecomment, a macro defined
+    in the paper); where code cannot read it a true/false needs a verbatim source site, else it must be
+    `unknown`; a switch changed after \begin{document} must be `unknown` (per-site values are not read yet).
+
+A row that fails goes back in a fix round. A row still failing after the rounds is DROPPED from use (listed under
+`dropped`); its consumer keeps its own reading and status.json carries a note.
+
+Output: 03_latex_digest/counters.json {schema_version 1, digest_sha256, main_flat_sha256, counters, conditionals,
+dropped, ...}. A changed latex_digest.json (its decisions, not its timestamp) or main_flat.tex invalidates the
+file. Consumers read it only through src/counters.py; a paper without a valid counters.json behaves exactly as before.
+
+positional arguments:
+  paper_id
+
+options:
+  -h, --help            show this help message and exit
+  --update              ask again even if counters.json is valid
+  --model MODEL
+  --thinking-level {minimal,low,medium,high}
+  --no-model            never call the model: reuse counters.json or skip
+  --estimate            print candidates, tokens and projected cost; no call
+##### scripts/digest_facts.py -h
+usage: digest_facts.py [-h] [--update] [--model MODEL]
+                       [--thinking-level {minimal,low,medium,high}]
+                       [--no-model] [--estimate]
+                       paper_id
+
+03_latex_digest/facts.json: the model decides the ROLE of every command/environment name the body uses,
+code verifies each answer against the paper (DIGEST_V5_DESIGN.md, Phase 3).
+
+    python3 -B scripts/digest_facts.py 1406.2661v1            # ask (paid) unless facts.json is valid
+    python3 -B scripts/digest_facts.py 1406.2661v1 --update   # ask again
+    python3 -B scripts/digest_facts.py 1406.2661v1 --estimate # names, tokens and projected cost; no call
+    python3 -B scripts/digest_facts.py 1406.2661v1 --no-model # reuse facts.json, else skip (LATEX_JATS_NO_MODEL=1 too)
+    python3 -B scripts/pipeline.py 1406.2661v1 --only facts   # the same, as a pipeline stage
+
+Runs right after latex_digest (pipeline stage `facts`, same output folder). One model call per 120 names
+(`item = &quot;facts&quot;`), through the same `llm.ask` as latex_digest: thinking level from config.json
+(`thinking.per_call.facts`), cost ledger (no cap), replay of an identical earlier request at $0,
+fix rounds (a rejected reply goes back with its problems, at most 3 attempts).
+
+What is asked: every command and environment the paper calls (the body after \begin{document} and the
+top-level calls of the preamble, where front matter is written; outside verbatim; math spans left out for
+commands; the insides of definitions left out) except names the digest already decided (heading_commands,
+non_heading_commands, theorems). What comes back is a row per name with a role (`citation`, `reference`,
+`front`, `float`, ... see src/facts.py) and its role fields. Code checks each row:
+
+  * every asked name exactly once, no other name;
+  * origin: `local` names are defined in the archive, `package`/`class` names name a loaded package or class;
+  * citation: the key_arg group holds bibliography keys (.bib/.bbl/thebibliography) in &gt;= 1 call;
+    conversely a command whose argument is a bibliography key in every call but is not `citation` is advised;
+  * reference: the label_arg group holds \label keys in &gt;= 1 call;
+  * front / caption / graphic: content_arg / file_arg exists in the calls (and a graphic file resolves);
+  * float, proof, verbatim, list: environments only;
+  * fixed_text: for a local name, the words occur in its definition.
+
+A row that fails goes back in a fix round. A row still failing after the rounds is DROPPED from use (listed
+under `dropped`); the consumer then falls back to today&#x27;s tables for that name, never to a guessed default.
+
+Output: 03_latex_digest/facts.json {schema_version 1, digest_sha256, main_flat_sha256, roles, dropped, ...}.
+A changed latex_digest.json (its decisions, not its timestamp) invalidates the file. Consumers read it only
+through src/facts.py; a paper without a valid facts.json behaves exactly as before.
+
+positional arguments:
+  paper_id
+
+options:
+  -h, --help            show this help message and exit
+  --update              ask again even if facts.json is valid
+  --model MODEL
+  --thinking-level {minimal,low,medium,high}
+  --no-model            never call the model: reuse facts.json or skip
+  --estimate            print names, tokens and projected cost; no call
 ##### scripts/fidelity.py -h
 usage: fidelity.py [-h] [--model MODEL]
                    [--thinking-level {minimal,low,medium,high}] [--no-model]
@@ -5016,9 +5147,9 @@ PDF, prompt or mode asks again. --recall-only exits 0 (pass), 1 (hard miss)
 or 3 (budget stop).
 
 Every check counts something in the LaTeX source and finds it again in the
-article XML. Content dropped on purpose (a printed table of
-contents, layout commands, front-matter text that is not metadata) is listed
-with the stage and reason that dropped it, and only that is excused.
+article XML. Content dropped on purpose (a printed table of contents, layout
+commands, front-matter text that is not metadata) is listed with the stage
+and reason that dropped it, and only that is excused.
 
 Checks:
     words       every word of the source text appears in the JATS as often
@@ -5034,6 +5165,7 @@ Checks:
     front_dupes custom-meta is in the front-matter source and not a duplicate of a held field
     xref_form  disp-formula xref parentheses vs the PDF (confirmed mismatches only)
     pdf_outline heading levels vs the PDF&#x27;s outline (informational, never fails)
+    pdf_words   stretches of PDF words missing from the XML (advisory, never fails)
     raw         no unconverted LaTeX left
     schema      valid against JATS 1.4 DTD and XSD
 
@@ -5069,7 +5201,13 @@ stage adds MathML for &lt;alternatives&gt;, trying in order:
 
 A formula no engine converts keeps tex-math alone — valid JATS, nothing lost.
 
+Formulas inside reference titles (`$\alpha$-stable` in a .bib/.bbl title) are converted here too,
+with steps 1-2 only (the model is never asked for a bibliography formula): a TeX already
+converted as a body formula reuses that MathML, the rest go through pandoc / LaTeXML once per
+distinct TeX. `assemble` places them next to their tex-math.
+
 Output: 08_formulas/formulas.json  {token: {mathml, engine, tex_for_mathml?}}
+        08_formulas/ref_formulas.json  {tex: {mathml, engine}}  (reference-title formulas)
 
 positional arguments:
   paper_id
@@ -5124,6 +5262,27 @@ positional arguments:
 
 options:
   -h, --help  show this help message and exit
+##### scripts/latex_digest.py -h
+usage: latex_digest.py [-h] [--update] [--model MODEL]
+                       [--thinking-level {minimal,low,medium,high}]
+                       paper_id
+
+03_latex_digest: the model reads the whole paper and code verifies the table.
+
+Every call sends the whole paper. Splitting is of the answer list only. Code never
+guesses meaning: it checks verbatim source, nargs, one-level expansion of easy
+macros, chain consistency and coverage, and fails loudly after the retry limit.
+
+Output: 03_latex_digest/latex_digest.json
+
+positional arguments:
+  paper_id
+
+options:
+  -h, --help            show this help message and exit
+  --update
+  --model MODEL
+  --thinking-level {minimal,low,medium,high}
 ##### scripts/links.py -h
 usage: links.py [-h] [--update] [--no-model] [--model MODEL]
                 [--thinking-level {minimal,low,medium,high}]
@@ -5155,27 +5314,6 @@ options:
   -h, --help            show this help message and exit
   --update              ask the model again
   --no-model
-  --model MODEL
-  --thinking-level {minimal,low,medium,high}
-##### scripts/latex_digest.py -h
-usage: latex_digest.py [-h] [--update] [--model MODEL]
-                       [--thinking-level {minimal,low,medium,high}]
-                       paper_id
-
-03_latex_digest: the model reads the whole paper and code verifies the table.
-
-Every call sends the whole paper. Splitting is of the answer list only. Code never
-guesses meaning: it checks verbatim source, nargs, one-level expansion of easy
-macros, chain consistency and coverage, and fails loudly after the retry limit.
-
-Output: 03_latex_digest/latex_digest.json
-
-positional arguments:
-  paper_id
-
-options:
-  -h, --help            show this help message and exit
-  --update
   --model MODEL
   --thinking-level {minimal,low,medium,high}
 ##### scripts/normalize.py -h
@@ -5244,13 +5382,14 @@ options:
   -h, --help  show this help message and exit
 ##### scripts/pipeline.py -h
 usage: pipeline.py [-h] [--tar TAR]
-                   [--from {sources,inventory,macros,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}]
-                   [--to {sources,inventory,macros,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}]
-                   [--only {sources,inventory,macros,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,macros,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]]
-                   [--skip {sources,inventory,macros,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,macros,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]]
+                   [--from {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}]
+                   [--to {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}]
+                   [--only {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]]
+                   [--skip {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]]
                    [--update] [--no-model] [--model MODEL]
                    [--thinking-level {minimal,low,medium,high}]
-                   [--max-usd MAX_USD] [--list] [--dry-run]
+                   [--max-usd MAX_USD] [--unsure-pages-only] [--list]
+                   [--dry-run]
                    [paper_id]
 
 Run the whole LaTeX -&gt; JATS pipeline for one arXiv paper, stage by stage.
@@ -5263,15 +5402,27 @@ Run the whole LaTeX -&gt; JATS pipeline for one arXiv paper, stage by stage.
 
 The last stages, `preview` (18_preview/index.html and article.pdf, the pandoc re-typeset
 of the XML) and `overview`, cost nothing. article.pdf is built by default through
-scripts/preview.py; if pandoc or lualatex is missing or fails, the stage prints a
-`warning:` line, still writes the HTML preview and does not fail.
+scripts/preview.py inside Docker (LuaLaTeX). A LaTeX error still prints a `warning:`
+line, writes the HTML preview and does not fail. If Docker is down, the stage stops
+(exit 5) with docker_pending.json; it does not compile on the host. At `sources` that
+stops the run; at `preview` (after `status`) the verdict stands, `overview` still runs,
+and the run ends with exit 5.
 (`python3 -B scripts/preview.py &lt;id&gt; --no-pdf` skips the PDF.)
 
-Model stages fall into three groups. macros, structure, front and references skip
+`facts` and `counters` are sub-steps of latex_digest: they run right after it (in that order), write
+03_latex_digest/facts.json (the model&#x27;s verified role of every command and environment name the body uses:
+citation, reference, front, float, ...) and 03_latex_digest/counters.json (how each counter prints and what
+each conditional is at \begin{document}), and are addressed like stages (`--only facts`, `--skip counters`,
+`--from counters`). Every consumer reads them through src/facts.py / src/counters.py and falls back to its old
+reading when the file is missing or stale, so a paper without them behaves as before. With --no-model a
+sub-step reuses its file when it is valid and is skipped (one log line, no error) when it is not.
+
+Model stages fall into three groups. latex_digest, facts, structure, front and references skip
 work already on disk unless --update is given, which asks (and pays) again. body
 and links always run; --update discards their cached model decisions and asks
-again. formulas and validate take no --update: they recompute on every run and
-reuse the earlier accepted answer per formula / block. Every model call first
+again. formulas, validate and fidelity take no --update: formulas and validate
+recompute on every run and reuse the earlier accepted answer per formula / block;
+fidelity replays an identical request. Every model call first
 looks for an identical earlier request (replay) and pays only when there is none;
 replay finds nothing when that stage&#x27;s old call logs are cleared, which happens
 for a model stage in the run list when --update is given and the stage accepts
@@ -5285,18 +5436,20 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --tar TAR             local arXiv source archive (for `sources`)
-  --from {sources,inventory,latex_digest,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}
-  --to {sources,inventory,latex_digest,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}
-  --only {sources,inventory,latex_digest,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]
-  --skip {sources,inventory,latex_digest,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]
-  --update              latex_digest structure front references body links: ask the
-                        model again even if their output exists; formulas,
-                        validate and fidelity ignore it
+  --from {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}
+  --to {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview}
+  --only {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]
+  --skip {sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} [{sources,inventory,latex_digest,facts,counters,structure,front,references,normalize,formulas,body,links,assemble,validate,fidelity,pmc_style,package,status,cost,preview,overview} ...]
+  --update              latex_digest facts structure front references body
+                        links: ask the model again even if their output
+                        exists; formulas, validate and fidelity ignore it
   --no-model            never call the model (stages that can do without)
   --model MODEL         model for every model stage
   --thinking-level {minimal,low,medium,high}
-  --max-usd MAX_USD     per-paper budget cap for this run (default:
-                        config.json budget.max_usd_per_paper, 2.00)
+  --max-usd MAX_USD     removed: the tool has no spending cap; accepted and
+                        ignored so old commands still run
+  --unsure-pages-only   fidelity: send only pages code is unsure about
+                        (default: every page)
   --list
   --dry-run
 ##### scripts/pmc_style.py -h
@@ -5334,13 +5487,16 @@ The top bar shows fidelity / schema / PMC / cost; &quot;Review&quot; overlays ma
 needs a human look.
 
 Everything works from file:// with no network: data comes in as &lt;script&gt;
-files (no fetch, no modules, no web fonts).
+files (no fetch, no module loads from disk, no web fonts). pdf.js 6 is ESM only and
+Chrome refuses module loads from file://, so its two module files are shipped as
+text in classic scripts (assets/vendor/pdfjs-*.js) and started from blob:/data: URLs.
 
-The article is also re-typeset from the XML with pandoc + LuaLaTeX
+The article is also re-typeset from the XML with pandoc + LuaLaTeX inside Docker
 (18_preview/article.pdf, the &quot;pandoc PDF&quot; button), a cold-reader test of the JATS.
-This is the default, in the pipeline&#x27;s `preview` stage too. If it cannot be built
-(pandoc or lualatex missing, a LaTeX error) a `warning:` line says why, the HTML
-preview is still written without the button, and the exit code stays 0.
+This is the default, in the pipeline&#x27;s `preview` stage too. A LaTeX error prints a
+`warning:` line, the HTML preview is still written without the button, and the
+exit code stays 0. If Docker is down, the stage stops (exit 5) and writes
+docker_pending.json; it does not compile on the host.
 --no-pdf skips it. --pdf is accepted for old command lines and does nothing.
 
 Output: data/output/&lt;paper_id&gt;/18_preview/index.html (+ assets/),
@@ -5521,19 +5677,17 @@ options:
   --recheck             only re-validate the existing final &lt;id&gt;.xml (keeps
                         earlier model fixes, no model)
   --model MODEL
-  --thinking-level {minimal,low,medium,high}</code></pre></figure>
+  --thinking-level {minimal,low,medium,high}</code></pre><div class="note">Two help texts still use the word &ldquo;budget&rdquo; or &ldquo;run caps&rdquo; in their own docstrings (<code>body.py</code>: &ldquo;the run caps set&rdquo;; <code>fidelity.py</code>: &ldquo;3 (budget stop)&rdquo;). They are quoted as the code prints them. In the code, the paid re-ask needs only <code>body_raw_regate_paid</code>, and exit 3 of <code>fidelity</code> now means a refused call (an unpriced model). The help of <code>pipeline.py</code> says <code>--max-usd</code> is &ldquo;removed&rdquo; and ignored.</div></figure>
 
 <h3 id="cli-env">Environment variables</h3>
 <div class="tw"><table>
 <tr><th>Variable</th><th>Effect</th></tr>
 <tr><td><code>GOOGLE_API_KEY</code> / <code>GEMINI_API_KEY</code></td><td>the API key (environment only)</td></tr>
-<tr><td><code>LATEX_JATS_NO_MODEL=1</code></td><td>kill switch: every model call raises <code>MODEL BLOCKED</code> before anything is sent</td></tr>
-<tr><td><code>LATEX_JATS_MAX_USD_PER_PAPER</code></td><td>per-paper lifetime cap (what <code>--max-usd</code> sets)</td></tr>
-<tr><td><code>LATEX_JATS_RUN_ID</code></td><td>names a run: enables the run caps and the spend report</td></tr>
-<tr><td><code>LATEX_JATS_MAX_USD_PER_PAPER_RUN</code></td><td>per-paper cap within one <a class="gl" href="#g-runid">run id</a> (default <code>budget.max_usd_per_paper_run</code>, 1.00)</td></tr>
-<tr><td><code>LATEX_JATS_MAX_USD_RUN</code></td><td>cap across all papers of one run id (default <code>budget.max_usd_run</code>, 50.00)</td></tr>
-<tr><td><code>LATEX_JATS_SPEND_DIR</code></td><td>where the spend report goes (default <code>data/spend/&lt;date&gt;/</code>)</td></tr>
+<tr><td><code>LATEX_JATS_NO_MODEL=1</code></td><td>kill switch: every model call raises <code>MODEL BLOCKED</code> before anything is sent (<code>pipeline.py --no-model</code> sets it for every stage)</td></tr>
+<tr><td><code>LATEX_JATS_RUN_ID</code></td><td>names a run (<a class="gl" href="#g-runid">run id</a>): turns on the spend report, <code>data/spend/&lt;run id&gt;/spend_report.jsonl</code>. It limits nothing</td></tr>
+<tr><td><code>LATEX_JATS_SPEND_DIR</code></td><td>where the spend report goes (default <code>data/spend/&lt;run id&gt;/</code>)</td></tr>
 <tr><td><code>LATEX_JATS_PAID_REASON</code></td><td>reason written to spend-report lines: <code>fix-14d-regate</code> (default) or <code>changed-payload-no-replay</code></td></tr>
+<tr><td><code>LATEX_JATS_MAX_USD_PER_PAPER</code>, <code>LATEX_JATS_MAX_USD_PER_PAPER_RUN</code>, <code>LATEX_JATS_MAX_USD_RUN</code></td><td>ignored. They were the per-paper, per-paper-per-run and per-run spending caps, removed on 20 Dec 2026; nothing reads them any more</td></tr>
 <tr><td><code>LATEX_JATS_APPROVE_PAID_REGATE=1</code></td><td>ignored. It was the second key of the body_raw paid lock; the lock is now open by default (<code>body_raw_regate_paid: true</code>), so the variable does nothing</td></tr>
 <tr><td><code>LATEX_JATS_MAX_ATTEMPTS=n</code></td><td>fewer attempts per call (1&ndash;4); <code>1</code> = exactly one paid call, no retry</td></tr>
 <tr><td><code>LATEX_JATS_OUTPUT</code> / <code>LATEX_JATS_INPUT</code></td><td>other output / input roots (scratch copies, tests)</td></tr>
@@ -5547,17 +5701,12 @@ options:
 <figure class="ex tall"><figcaption><span class="t">scripts/config.json</span><span class="p">scripts/config.json</span><span class="lang">json</span></figcaption><pre><code class="language-json">{
   &quot;_comment&quot;: &quot;One place for run settings. Edit here; command-line flags override. Thinking levels: minimal, low, medium, high.&quot;,
   &quot;model&quot;: &quot;gemini-3.8-flash&quot;,
-  &quot;budget&quot;: {
-    &quot;_comment&quot;: &quot;Hard cap on model spend per paper, all runs together (data/output/&lt;id&gt;/cost_ledger.jsonl, never reset by the tool; delete that file yourself to start a paper from zero). Override per run: pipeline.py --max-usd 3.0&quot;,
-    &quot;max_usd_per_paper&quot;: 2.0,
-    &quot;max_usd_per_paper_run&quot;: 1.0,
-    &quot;max_usd_run&quot;: 50.0,
-    &quot;_run_cap_comment&quot;: &quot;Per-paper run cap ($0.80) and run-wide cap ($5.00) for Paid FIX-14d. LifetimeID via LATEX_JATS_RUN_ID. Override: LATEX_JATS_MAX_USD_PER_PAPER_RUN / LATEX_JATS_MAX_USD_RUN. Lifetimetime max_usd_per_paper raised only via --max-usd.&quot;
-  },
   &quot;thinking&quot;: {
     &quot;default&quot;: &quot;medium&quot;,
     &quot;per_call&quot;: {
       &quot;latex_digest&quot;: &quot;medium&quot;,
+      &quot;facts&quot;: &quot;medium&quot;,
+      &quot;counters&quot;: &quot;medium&quot;,
       &quot;structure&quot;: &quot;medium&quot;,
       &quot;front&quot;: &quot;medium&quot;,
       &quot;references&quot;: &quot;medium&quot;,
@@ -5607,10 +5756,17 @@ options:
     }
   },
   &quot;body_raw_regate_paid&quot;: true,
-  &quot;_body_raw_regate_paid_comment&quot;: &quot;Paid FIX-14d: raw body nodes the rules cannot decide are sent to the model (open by default, bounded by budget.max_usd_per_paper_run + max_usd_run + max_usd_per_paper). Close it: set false here, or run with --no-model. --approve-paid-regate is no longer needed and does nothing.&quot;,
+  &quot;_body_raw_regate_paid_comment&quot;: &quot;Paid FIX-14d: raw body nodes the rules cannot decide are sent to the model (open by default; there is no spending cap). Close it: set false here, or run with --no-model. --approve-paid-regate is no longer needed and does nothing.&quot;,
+  &quot;tex&quot;: {
+    &quot;_comment&quot;: &quot;Every TeX compile (TikZ drawings, preview article.pdf) runs in Docker. Host engines are never used. Image latex-jats-tex:&lt;first 12 hex of the Dockerfile sha256&gt; is built on first compile from scripts/docker/texlive.Dockerfile (TeX Live + pandoc), and again whenever that file changes; a docker_image with a tag (name:tag) is used as it is and never rebuilt. If Docker is down the stage stops with exit 5 and docker_pending.json; it does not compile on the host.&quot;,
+    &quot;docker_image&quot;: &quot;latex-jats-tex&quot;,
+    &quot;cpus&quot;: &quot;2&quot;,
+    &quot;memory&quot;: &quot;2g&quot;,
+    &quot;pids&quot;: 256
+  },
   &quot;integrity_shadow&quot;: false,
   &quot;_integrity_shadow_comment&quot;: &quot;CP3b: CHK-01 words_extras promoted to error (residual 0 on all 13 acceptance papers after root-cause fixes). 1910/2203 N-07 hidden words remain OOS Paid FIX-14d for status; CHK-01 bag residual is 0.&quot;
-}</code></pre><div class="note">thinking.per_call sets each step's level (latex_digest: medium); escalate_after_rejections and escalate_to raise any step to high after 2 rejected replies.</div></figure>
+}</code></pre><div class="note">thinking.per_call sets each step's level (latex_digest, facts and counters: medium); escalate_after_rejections and escalate_to raise any step to high after 2 rejected replies. There is no <code>budget</code> block: the tool has no spending cap (it had one until 20 Dec 2026). The only cost-related key left is <code>body_raw_regate_paid</code>, the on/off switch of the paid re-ask of raw body nodes.</div></figure>
 <p><code>scripts/prices.json</code> holds effective-dated rates per model, with a <code>billing_rule</code> (thinking billed at the output rate) and a self-describing <code>schema</code>. <code>cost.py</code> refuses to run when the billing rule is not <code>output</code>, when currencies would be mixed, or when a <code>tier</code> appears, rather than guess.</p>
 </section>
 
@@ -5657,8 +5813,8 @@ filterwarnings =
 <p>Three groups of tests need a tool or a folder that not every machine has. They show as skipped unless their variable is set, and the full run with all three set has no skips:</p>
 <div class="tw"><table>
 <tr><th>Variable</th><th>What it switches on</th><th>Skipped without it</th></tr>
-<tr><td><code>LATEX_JATS_PDF_TESTS=1</code></td><td>the tests that run pandoc and LuaLaTeX to build <code>article.pdf</code> (<code>test_preview_pdf_links.py</code> 9, <code>test_preview_pdf_default.py</code> 2, <code>test_pdf_figure_fit.py</code> 1, <code>test_preview_pdf_packages.py</code> 1)</td><td>13</td></tr>
-<tr><td><code>LATEX_JATS_FIND_TESTS=1</code></td><td>the Chrome checks of the preview find bar (<code>test_preview_find_bar.py</code>); they use Google Chrome (<code>/Applications/Google Chrome.app</code> on macOS) in headless mode</td><td>3</td></tr>
+<tr><td><code>LATEX_JATS_PDF_TESTS=1</code></td><td>the tests that run pandoc and LuaLaTeX to build <code>article.pdf</code> (<code>test_preview_pdf_links.py</code> 9, <code>test_preview_pdf_default.py</code> 3, <code>test_pdf_figure_fit.py</code> 1, <code>test_preview_pdf_packages.py</code> 1; plus the Docker-compiled proofs of <code>test_table_panels.py</code> and <code>test_continued_panels.py</code>, which also need <code>LATEX_JATS_DOCKER_TESTS=1</code>)</td><td>14 in the five files named (counted on 22 Dec 2026)</td></tr>
+<tr><td><code>LATEX_JATS_FIND_TESTS=1</code></td><td>the Chrome checks of the preview find bar (<code>test_preview_find_bar.py</code>); they use Google Chrome (<code>/Applications/Google Chrome.app</code> on macOS) in headless mode</td><td>4</td></tr>
 <tr><td><code>LATEX_JATS_CHK11_CORPUS=&lt;folder&gt;</code></td><td>CHK-11 over a folder of earlier outputs: every sub-folder that holds <code>&lt;name&gt;.xml</code>, <code>04_structure/structure.json</code> and <code>01_sources/main_flat.tex</code> is checked (<code>test_chk11_corpus.py</code>)</td><td>1</td></tr>
 </table></div>
 <p>The tests added with CHK-11, the new preview and the PDF re-typeset, and (the last eight rows) the tests added or extended on 19 Nov 2026 for the paid re-ask, the 1801 and 2106 fixes and the new preview behaviour, and (the last row) the tests added on 23 Nov 2026 for affiliation parts:</p>
@@ -5669,20 +5825,20 @@ filterwarnings =
 <tr><td><code>test_preview_funding.py</code></td><td>6</td><td>the Funding block of the preview</td></tr>
 <tr><td><code>test_pdf_text_index.py</code></td><td>5</td><td>the PDF text index of the find bar</td></tr>
 <tr><td><code>test_preview_search.py</code></td><td>8</td><td>the search logic of the find bar, checked in Node.js against the Python cases (skipped with <code>node not installed</code> when Node.js is missing)</td></tr>
-<tr><td><code>test_preview_find_bar.py</code></td><td>3</td><td>the find bar in Chrome (opt-in)</td></tr>
+<tr><td><code>test_preview_find_bar.py</code></td><td>4</td><td>the find bar in Chrome (opt-in)</td></tr>
 <tr><td><code>test_pdf_sizes.py</code></td><td>12</td><td>reading <code>\includegraphics</code> options for the image sizes of <code>article.pdf</code></td></tr>
 <tr><td><code>test_preview_pdf_prepare.py</code></td><td>22</td><td>the XML copy prepared for pandoc; the real XML is never changed</td></tr>
 <tr><td><code>test_preview_pdf_links.py</code></td><td>9</td><td>links, authors, references and page geometry of <code>article.pdf</code> (opt-in)</td></tr>
-<tr><td><code>test_preview_pdf_default.py</code></td><td>14</td><td><code>article.pdf</code> is built by default, <code>--no-pdf</code> skips it, a failed PDF only warns (one test is opt-in)</td></tr>
+<tr><td><code>test_preview_pdf_default.py</code></td><td>18</td><td><code>article.pdf</code> is built by default, <code>--no-pdf</code> skips it, a failed PDF only warns (one test is opt-in)</td></tr>
 <tr><td><code>test_pipeline_help.py</code></td><td>1</td><td><code>pipeline.py -h</code> and the README describe the three <code>--update</code> groups</td></tr>
-<tr><td><code>test_preview_pdf_packages.py</code></td><td>31</td><td>the packages taken from the paper&rsquo;s own preamble for <code>article.pdf</code>: extraction, filtering with reasons, fallback and isolation order (one LuaLaTeX test is opt-in)</td></tr>
+<tr><td><code>test_preview_pdf_packages.py</code></td><td>32</td><td>the packages taken from the paper&rsquo;s own preamble for <code>article.pdf</code>: extraction, filtering with reasons, fallback and isolation order (one LuaLaTeX test is opt-in)</td></tr>
 <tr><td><code>test_front_held_header.py</code></td><td>10</td><td>the pipeline&rsquo;s HELD NOTES header is not the paper&rsquo;s text (1801.00862v3)</td></tr>
 <tr><td><code>test_front_clean_parts.py</code></td><td>7</td><td>an unprinted affiliation part is blanked, a broken escape is repaired, an invented note is still rejected; fixtures are the logged payload and replies of 1406.2661v1</td></tr>
-<tr><td><code>test_step_fidelity_1801.py</code></td><td>13</td><td>the preprint excuse that needs a <code>published_doi</code>, URL-form DOIs, and the <code>ref_ids</code> tail check</td></tr>
+<tr><td><code>test_step_fidelity_1801.py</code></td><td>14</td><td>the preprint excuse that needs a <code>published_doi</code>, URL-form DOIs, and the <code>ref_ids</code> tail check</td></tr>
 <tr><td><code>test_body_lone_footnote.py</code></td><td>6</td><td>a paragraph holding only a footnote mark is merged into the next ordinary paragraph (2106.09685v2)</td></tr>
 <tr><td><code>test_pdf_figure_fit.py</code></td><td>3</td><td>PDF figures are placed whole, and scaled to one page when taller than a page (one test is opt-in)</td></tr>
 <tr><td><code>test_preview_article_version_isbn.py</code></td><td>4</td><td>the preview renders <code>&lt;article-version&gt;</code> and <code>&lt;isbn&gt;</code>, so the review shows no red</td></tr>
-<tr><td><code>test_cp3_integrity.py</code></td><td>36</td><td>among others: the paid re-ask is open by default, closes with <code>body_raw_regate_paid: false</code> or a missing run cap, and the old environment variable does not reopen it</td></tr>
+<tr><td><code>test_cp3_integrity.py</code></td><td>35</td><td>among others: the paid re-ask is open by default, closes with <code>body_raw_regate_paid: false</code> and with nothing else (there is no run cap to remove), and the old environment variable does not reopen it</td></tr>
 <tr><td><code>test_aff_parts.py</code></td><td>14</td><td>six classes: <code>Rules</code> (country names, the four reasons), <code>Assemble</code> (the 1406.2661v1 lines are not tagged and no word is lost; well-filed parts are kept), <code>Placement</code> (the city is its address occurrence, not the one in the institution&rsquo;s name; whole words only), <code>Front</code> (the logged 1406.2661v1 reply has its country blanked with a note), <code>Advice</code> (advice for the 1406.2661v1 and 1801.00862v3 affiliations, none for a fully placed one or for the current outputs of the other papers; a city inside an organisation&rsquo;s name counts for both) and <code>Schema</code> (the model must write every part while old replies still parse; organisation advice names institution). Fixtures: <code>tests/fixtures/aff_parts/front_affiliations_20261123.json</code> (the affiliations of 1406.2661v1, 1801.00862v3 and 1409.0473v7) and <code>tests/fixtures/front_clean/1406.2661v1/a5_response.json</code>. <code>test_tex_residue.py</code> (<code>AffCountry</code>) was changed with it: &ldquo;University of Cambridge&rdquo; filed as country is no longer moved to institution; it is not tagged as country and its words stay.</td></tr>
 </table></div>
 <p>No test pins a hash of <code>data/output</code>: a paid rerun changes the XML the model helped to produce, so such a pin would break. <code>test_preview_pdf_prepare.py</code> checks on the live 1406.2661v1 XML that preparing it twice gives identical results and leaves the XML unchanged, and pins a digest only on a fixture inside the test file. <code>test_preview.py</code> checks that the preview page contains the find bar and none of the controls that were removed (scroll synchronisation, the LaTeX source button, the button that jumped to a PDF position, the label for blocks without a PDF match, the hit list).</p>
@@ -5704,7 +5860,7 @@ filterwarnings =
 <h3 id="dev-arch">Architecture in one page</h3>
 <div class="two">
 <div class="card"><h4>Stages are processes</h4><p><code>pipeline.py</code> runs each stage as a separate <code>python3 -B scripts/&lt;stage&gt;.py &lt;id&gt;</code>. Stages share nothing in memory; they communicate only through JSON, TeX and XML files in numbered folders. Any stage can be rerun alone, inspected, or replaced.</p></div>
-<div class="card"><h4>One door to the model</h4><p><code>src/llm.py</code> <code>ask()</code> is the only code that sends a request. Kill switch, budget, ledger, retries, replay and logging are therefore guaranteed for every call, including the ones added tomorrow.</p></div>
+<div class="card"><h4>One door to the model</h4><p><code>src/llm.py</code> <code>ask()</code> is the only code that sends a request. The kill switch, the unpriced-model check, the ledger, retries, replay and logging are therefore guaranteed for every call, including the ones added tomorrow.</p></div>
 <div class="card"><h4>pandoc parses, we write</h4><p>pandoc is used as a LaTeX parser (JSON AST) and a MathML converter, never as a JATS writer. <code>src/jats_walk.py</code> writes every element, so the output is entirely under our control.</p></div>
 <div class="card"><h4>Measure twice</h4><p><code>inventory</code> counts before conversion; <code>fidelity</code> counts after. They are independent of the stages in between, so a bug anywhere shows up as a failed count, not as silently wrong output.</p></div>
 </div>
@@ -5743,7 +5899,7 @@ filterwarnings =
 <tr><td><code>preview.py</code> / <code>overview.py</code></td><td>436 / 140</td><td>preview page and <code>article.pdf</code> / overview page</td></tr>
 <tr><td><code>setup.py</code></td><td>256</td><td>vendor downloads, tool checks, <code>-h</code></td></tr>
 <tr><td><code>src/llm.py</code></td><td>491</td><td><code>ask()</code>, replay, limiter, kill switch, retries</td></tr>
-<tr><td><code>src/ledger.py</code></td><td>466</td><td>cost ledger, caps, spend report</td></tr>
+<tr><td><code>src/ledger.py</code></td><td>466</td><td>cost ledger (no cap), unpriced-model check, spend report</td></tr>
 <tr><td><code>src/api_logger.py</code></td><td>493</td><td>call-log folders (shared with other in-house tools)</td></tr>
 <tr><td><code>src/runlog.py</code></td><td>126</td><td>run_history.jsonl</td></tr>
 <tr><td><code>src/common.py</code> / <code>src/config.py</code></td><td>157 / 71</td><td>paths, STAGE_DIRS, <code>is_arxiv_id</code>, JSON helpers, pandoc runner / settings, thinking per step</td></tr>
@@ -5775,7 +5931,7 @@ filterwarnings =
 <li><b>The model labels and decides; code writes the XML and checks every reply.</b> Never let a model reply become article text without a check that ties it to the source.</li>
 <li><b>Text that leaves the pipeline is either source text or a recorded decision.</b></li>
 <li><b>Never edit generated output by hand as a fix.</b> Fix the stage or prompt, then rerun from that stage (<code>--from</code>).</li>
-<li><b>$0 replay first.</b> Every change is tried with <code>LATEX_JATS_NO_MODEL=1 &hellip; --no-model</code> before any paid run. A paid run must be deliberate, capped (<code>--max-usd</code>) and visible in the ledger.</li>
+<li><b>$0 replay first.</b> Every change is tried with <code>LATEX_JATS_NO_MODEL=1 &hellip; --no-model</code> before any paid run. A paid run must be deliberate (there is no spending cap to catch a mistake, so check <code>--estimate</code> and the kill switch first) and visible in the ledger.</li>
 <li><b>Ledgers are append-only.</b> <code>cost_ledger.jsonl</code> and <code>run_history.jsonl</code> are never rewritten by code. Corrections are new lines.</li>
 <li><b>Fail loud, never guess.</b> An unknown pandoc node, an <code>algorithm2e</code> block or an unconvertible figure is reported, not skipped. A doubtful PDF reading never stops a good paper, and a confirmed mismatch always does.</li>
 <li><b>Deterministic output.</b> <code>ordered_map</code> keeps thread results in input order; the same inputs and cached replies give a byte-identical XML.</li>
@@ -5821,7 +5977,7 @@ filterwarnings =
 <li><b>Prompt.</b> Write <code>prompts/&lt;step&gt;/core.md</code>: the task, the input format, the exact rules, and what <em>not</em> to do. Extra parts go in <code>10_*.md</code>, <code>20_*.md</code>. Any wording change changes the prompt hash, so cached replays stop matching and the next run pays.</li>
 <li><b>Schema.</b> A pydantic <code>BaseModel</code> with <code>Field(description=&hellip;)</code>; Gemini receives it as the response schema.</li>
 <li><b>Check.</b> A function <code>check(reply) -&gt; list[str]</code> that ties every part of the reply to the payload: words kept, ids known, counts complete, nothing invented. Write each problem so the model can act on it (it is sent back verbatim). Use an <code>advice:</code> prefix for soft problems.</li>
-<li><b>Call</b> <code>ask()</code>, then <b>cache</b> the accepted decision in the stage folder, and handle <code>ModelFailed</code> (degrade or fail) and <code>ModelBlocked</code>/<code>BudgetStop</code> (let them exit 3).</li>
+<li><b>Call</b> <code>ask()</code>, then <b>cache</b> the accepted decision in the stage folder, and handle <code>ModelFailed</code> (degrade or fail) and <code>ModelBlocked</code>/<code>BudgetStop</code> (no-model switch / unpriced model: let them exit 3).</li>
 <li><b>Config.</b> Add the step to <code>thinking.per_call</code> in <code>config.json</code>.</li>
 <li><b>Without the model.</b> Decide what <code>--no-model</code> does: a safe degraded output, or a stop.</li>
 </ol>
@@ -5938,12 +6094,12 @@ except ModelFailed as error:
 <div class="tw"><table>
 <tr><th>You see</th><th>Cause</th><th>Do</th></tr>
 <tr><td><code>MODEL BLOCKED: &hellip; model calls are switched off</code>, exit 3</td><td><code>LATEX_JATS_NO_MODEL=1</code> or <code>--no-model</code>, and this stage has no cached answer</td><td>Expected in a free run. For a real run, open a new shell without the variable.</td></tr>
-<tr><td><code>BUDGET STOP: &hellip; per-paper budget reached</code>, exit 3</td><td>the paper's lifetime ledger total reached the cap</td><td>Rerun with <code>--max-usd 3.00</code> (or more): that raises the lifetime cap, it does not add a fresh $3.00. Or rename <code>cost_ledger.jsonl</code> deliberately to reset the count.</td></tr>
-<tr><td><code>per-paper RUN budget would exceed</code> / <code>run-wide budget would exceed</code></td><td><code>LATEX_JATS_RUN_ID</code> is set, and spend + projected $0.246 exceeds a run cap</td><td>Raise <code>LATEX_JATS_MAX_USD_PER_PAPER_RUN</code> / <code>LATEX_JATS_MAX_USD_RUN</code>, or unset the run id.</td></tr>
+<tr><td><code>UNPRICED MODEL: &hellip;</code>, exit 3</td><td>the model (or today&rsquo;s date) has no rate in <code>scripts/prices.json</code>, so the call would be paid and recorded as $0. It is refused before anything is sent. This is the only cost-related refusal; there is no spending cap</td><td>Add the rate to <code>prices.json</code>, or choose a priced model with <code>--model</code>. A <code>fidelity</code> row for <code>pdf_heading_recall</code> may read &ldquo;stopped by budget cap&rdquo;: that is the old wording for this same refusal.</td></tr>
+<tr><td><code>--max-usd is ignored: the tool has no spending cap</code></td><td>an old command line still passes <code>--max-usd</code></td><td>Nothing to fix: the flag is accepted for old commands and does nothing. Drop it. To spend nothing, run with <code>--no-model</code> or <code>LATEX_JATS_NO_MODEL=1</code>.</td></tr>
 <tr><td><code>FAILED: stored latex_digest.json no longer verifies under current code (&hellip;); rerun with --update</code></td><td>the digest on disk was made by older code and fails today's checks (it is re-verified on every reuse)</td><td><code>latex_digest.py &lt;id&gt; --update</code> (pays for a new digest), then <code>pipeline.py &lt;id&gt; --from structure</code>.</td></tr>
 <tr><td><code>FAILED: \&lt;name&gt; was admitted for expansion but N use(s) remain after normalize</code></td><td>a macro the digest admitted is still in the text after expansion</td><td>A code or digest problem, never silently passed: check <code>03_latex_digest/latex_digest.json</code> for that name.</td></tr>
 <tr><td><code>SOURCE_ERROR: &hellip;</code>, exit 4</td><td>the LaTeX itself is broken (see <code>02_inventory/source_check.json</code>)</td><td>Fix the archive in <code>data/input/</code>, then rerun from <code>sources</code>.</td></tr>
-<tr><td><code>STOPPED at `body`</code> with "raw node(s) quarantined (paid re-ask closed: &hellip;)"</td><td>LaTeX pandoc cannot read, and the paid re-ask is closed (<code>body_raw_regate_paid</code> is false, or a run cap is missing)</td><td>Either accept a marker (<code>--from body --no-model</code>, the paper becomes QUARANTINED), fix the source, add a deterministic rule, or reopen the re-ask: set <code>"body_raw_regate_paid": true</code> and keep both run caps (the shipped <code>config.json</code> does).</td></tr>
+<tr><td><code>STOPPED at `body`</code> with "raw node(s) quarantined (paid re-ask closed: &hellip;)"</td><td>LaTeX pandoc cannot read, and the paid re-ask is closed (<code>body_raw_regate_paid</code> is false)</td><td>Either accept a marker (<code>--from body --no-model</code>, the paper becomes QUARANTINED), fix the source, add a deterministic rule, or reopen the re-ask: set <code>"body_raw_regate_paid": true</code> (the shipped <code>config.json</code> does).</td></tr>
 <tr><td><code>attempt 4/4 rejected &hellip; FAILED &hellip; no acceptable reply</code></td><td>the model could not satisfy the check</td><td>Read <code>problems.json</code> of each attempt. If the check is right, improve the prompt; if the check is wrong (it rejects a faithful answer), fix the check, or decide the case by a rule so the model is not needed. Do not retry blindly: each attempt is paid.</td></tr>
 <tr><td>QUARANTINED: <code>fidelity failed: sec_membership</code></td><td>a section title of the XML differs from the titles decided in <code>04_structure/structure.json</code> (missing, extra, misplaced or out of order), or <code>structure.json</code> cannot be read</td><td>Open <code>13_fidelity/fidelity.json</code> &rarr; the <code>sec_membership</code> entry: its <code>data</code> lists the titles concerned. Compare them with <code>04_structure/structure.json</code>.</td></tr>
 <tr><td>QUARANTINED: <code>fidelity failed: words</code></td><td>a source word is missing in the XML, or tokenized differently</td><td>Open <code>13_fidelity/fidelity.json</code> &rarr; <code>missing</code>, then search the word in the preview.</td></tr>
@@ -5963,7 +6119,7 @@ except ModelFailed as error:
 <h3 id="tr-faq">FAQ</h3>
 <h4 id="faq-cost">How much does a paper cost, and how do I know before paying?</h4>
 <p><b>Current figures (fresh run from scratch, 1 Dec 2026, every ledger starting at $0):</b> 2610.35187v1 $0.1529, 1406.2661v1 $0.1621, 2610.35037v1 $0.1833, 1406.2661v1_authorheads $0.2060, 1409.0473v7 $0.3717, 1801.00862v3 $0.3967 and 2106.09685v2 $1.3730: $2.8457 for the seven. With <code>latex_digest</code> and the page-image step of <code>fidelity</code> (both added after 23 Nov) a conversion costs more than the figures below; 2106.09685v2 is dearest because its digest has 466 macro rows ($0.8513 in 7 calls). The older figures follow for history.</p>
-<p>In the run of 19 Nov 2026 the six sample papers cost $0.0637 (2610.35037v1), $0.0762 (1406.2661v1), $0.0942 (1409.0473v7), $0.1151 (2610.35187v1), $0.2111 (1801.00862v3) and $0.3891 (2106.09685v2): $0.9494 in all. On 23 Nov 2026 1406.2661v1 was converted again from scratch and its front step was asked again while the affiliation rule was reworked (R8): its ledger now holds $0.1549, and the six papers $1.0281 at that point. Later that day the front step of 2106.09685v2 was asked again after the grouped e-mail fix (R9): its ledger now holds $0.5648 and the six papers $1.2038 (the overview page). The per-paper lifetime cap ($2.00 by default) is the hard ceiling, checked before every call; the run caps (<code>max_usd_per_paper_run</code> $1.00 and <code>max_usd_run</code> $50.00 in the shipped <code>config.json</code>) bound one run. To estimate: for a paper with a typed bibliography, references is the largest step ($0.0731 for the 31 references of 1406.2661v1 on 23 Nov, $0.1587 for the 57 of 1801.00862v3, $0.3233 for the 62 of 2106.09685v2; 2610.35187v1 has a <code>.bib</code> and makes no references call). Structure cost $0.0038&ndash;$0.0194 and front $0.0028&ndash;$0.0106 on the six papers, with two exceptions: front on 2610.35187v1 cost $0.0928 because the model spent 23,933 thinking tokens on one call, and front on 1406.2661v1 cost $0.0707 on 23 Nov over 7 attempts while the affiliation rule was reworked (the accepted call: $0.0104). The stage-09 paid re-ask is small: $0.0180 for 9 calls on 2106.09685v2 and $0.0290 for 3 on 1801.00862v3. Rejected replies are paid too and can multiply a stage's cost: in the run of 11 Nov 2026, front on 1406.2661v1 cost $0.1316 after 3 rejected replies. <code>latex_digest</code> thinks at <code>medium</code> and rises to <code>high</code> only after 2 rejected replies; at <code>high</code> the old macros step once spent $0.2971 on a two-line definition. On 30 Nov 2026 the test paper's digest + structure + front + references + heading_pages cost $0.2074 (lifetime $0.4671 including a 29 Nov truncated digest). A $0 replay never pays.</p>
+<p>In the run of 19 Nov 2026 the six sample papers cost $0.0637 (2610.35037v1), $0.0762 (1406.2661v1), $0.0942 (1409.0473v7), $0.1151 (2610.35187v1), $0.2111 (1801.00862v3) and $0.3891 (2106.09685v2): $0.9494 in all. On 23 Nov 2026 1406.2661v1 was converted again from scratch and its front step was asked again while the affiliation rule was reworked (R8): its ledger now holds $0.1549, and the six papers $1.0281 at that point. Later that day the front step of 2106.09685v2 was asked again after the grouped e-mail fix (R9): its ledger now holds $0.5648 and the six papers $1.2038 (the overview page). There is no spending cap (until 20 Dec 2026 a per-paper lifetime cap of $2.00 and two run caps bounded these figures): cost is only recorded, so the ledger and <code>17_cost/cost_report.html</code> are the figure to trust, and <code>digest_facts.py --estimate</code> / <code>digest_counters.py --estimate</code> project the cost of those two sub-steps before a call. To estimate: for a paper with a typed bibliography, references is the largest step ($0.0731 for the 31 references of 1406.2661v1 on 23 Nov, $0.1587 for the 57 of 1801.00862v3, $0.3233 for the 62 of 2106.09685v2; 2610.35187v1 has a <code>.bib</code> and makes no references call). Structure cost $0.0038&ndash;$0.0194 and front $0.0028&ndash;$0.0106 on the six papers, with two exceptions: front on 2610.35187v1 cost $0.0928 because the model spent 23,933 thinking tokens on one call, and front on 1406.2661v1 cost $0.0707 on 23 Nov over 7 attempts while the affiliation rule was reworked (the accepted call: $0.0104). The stage-09 paid re-ask is small: $0.0180 for 9 calls on 2106.09685v2 and $0.0290 for 3 on 1801.00862v3. Rejected replies are paid too and can multiply a stage's cost: in the run of 11 Nov 2026, front on 1406.2661v1 cost $0.1316 after 3 rejected replies. <code>latex_digest</code> thinks at <code>medium</code> and rises to <code>high</code> only after 2 rejected replies; at <code>high</code> the old macros step once spent $0.2971 on a two-line definition. On 30 Nov 2026 the test paper's digest + structure + front + references + heading_pages cost $0.2074 (lifetime $0.4671 including a 29 Nov truncated digest). A $0 replay never pays.</p>
 <h4 id="faq-rerun">I changed code. How do I re-run without paying?</h4>
 <p><code>LATEX_JATS_NO_MODEL=1 python3 -B scripts/pipeline.py &lt;id&gt; --from &lt;stage&gt; --no-model</code>. Cached outputs and identical earlier calls are reused. A stage whose request changed will stop with <code>MODEL BLOCKED</code> rather than pay, so you learn which requests changed.</p>
 <h4 id="faq-update">When should I use --update?</h4>
@@ -5992,7 +6148,8 @@ except ModelFailed as error:
 <dt id="g-ast">AST</dt><dd>Abstract Syntax Tree: the parsed structure of a document. pandoc's JSON AST (Para, Header, Math, RawInline&hellip;) is what <code>src/jats_walk.py</code> walks.</dd>
 <dt id="g-bbl">.bbl</dt><dd>The bibliography file BibTeX or biblatex compiles from a <code>.bib</code>. arXiv requires it; <code>sources</code> inlines it in place of <code>\bibliography{&hellip;}</code>.</dd>
 <dt id="g-bib">.bib / BibTeX</dt><dd>Structured bibliography database files. With no printed bibliography, <code>src/bibtex.py</code> reads them without the model.</dd>
-<dt id="g-budget">budget cap</dt><dd>The maximum model spend per paper (lifetime), per paper per run, and per run. Checked before every call. See <a href="#c-money">Money</a>.</dd>
+<dt id="g-budget">budget cap (removed)</dt><dd>There is none. Until 20 Dec 2026 the tool refused a call once a per-paper lifetime cap or a run cap was reached; the owner removed every cap (decision of 17 Dec 2026). Cost is recorded in the ledger and reported, never limited. See <a href="#c-money">Money</a> and <a class="gl" href="#g-unpriced">unpriced model</a>.</dd>
+<dt id="g-unpriced">unpriced model</dt><dd>A model or date that <code>scripts/prices.json</code> has no rate for. The call is refused before anything is sent (<code>UNPRICED MODEL</code>, exit 3, exception <code>llm.BudgetStop</code>) because it would be recorded as $0. Bookkeeping, not a spending cap.</dd>
 <dt id="g-callid">call_id</dt><dd>A 12-hex-digit id for one <code>ask()</code>, shared by all its attempts. <code>status</code> follows each call's chain by it.</dd>
 <dt id="g-calllog">call log</dt><dd>The folder <code>00_api_call_logs/&lt;ts&gt;_&lt;item&gt;_&lt;call_id&gt;-a&lt;n&gt;_&lt;step&gt;/</code> written for every attempt. See <a href="#m-log">Anatomy of a call log</a>.</dd>
 <dt id="g-chk">CHK-nn</dt><dd>Numbered integrity checks inside <code>fidelity</code> (for example CHK-01 words_extras, CHK-02 order, CHK-11 sec_membership, CHK-14 funding_ack), implemented in <code>src/integrity.py</code>.</dd>
@@ -6017,7 +6174,7 @@ except ModelFailed as error:
 <dt id="g-ntp">NTP</dt><dd>Network Time Protocol. Call-log timestamps come from network time (ntplib) when available.</dd>
 <dt id="g-oai">OAI-PMH</dt><dd>Open Archives Initiative Protocol for Metadata Harvesting. arXiv's OAI endpoint provides the paper's license. The request is retried on timeouts; if the license still cannot be fetched, the paper gets a warning, not a quarantine.</dd>
 <dt id="g-pandoc">pandoc</dt><dd>The universal document converter. Here it is a LaTeX parser (with <code>+raw_tex</code>), the texmath MathML converter, a plain-text converter for references, and the PDF re-typesetter of the <code>preview</code> stage.</dd>
-<dt id="g-paidlock">paid lock</dt><dd>The gate on the stage-09 (body_raw) model call that decides raw nodes no rule can decide, also called the paid re-ask. Until 19 Nov 2026 it was a three-key lock (<code>body_raw_regate_paid</code>, the CLI flag <code>--approve-paid-regate</code>, and the run caps) and closed by default. It is now <b>open by default</b>: it needs <code>body_raw_regate_paid: true</code> and both run caps, and the flag and its environment variable are ignored. Internally also called "Paid FIX-14d".</dd>
+<dt id="g-paidlock">paid lock</dt><dd>The gate on the stage-09 (body_raw) model call that decides raw nodes no rule can decide, also called the paid re-ask. Until 19 Nov 2026 it was a three-key lock (<code>body_raw_regate_paid</code>, the CLI flag <code>--approve-paid-regate</code>, and the run caps) and closed by default. It is now <b>open by default</b>: it needs only <code>body_raw_regate_paid: true</code> (the run caps it once also needed were removed with every other cap on 20 Dec 2026), and the flag and its environment variable are ignored. Internally also called "Paid FIX-14d".</dd>
 <dt id="g-payload">payload</dt><dd>The text a stage builds for one model call (part 2 of the request). Its SHA-256 prefix identifies the request for replay.</dd>
 <dt id="g-placeholder">placeholder pub-date</dt><dd>The pub-date a local (non-arXiv) paper gets: the date of its first run, written once to <code>arxiv_meta.json</code> (<code>published_source: placeholder-run-date</code>) and announced by a <code>WARNING</code>. The publishing system should set the real date; the policy lives in <code>scripts/src/pubdate.py</code> <code>local_publication_dates</code>.</dd>
 <dt id="g-pdftotext">poppler (pdftoppm, pdftotext)</dt><dd>PDF tools used to render PDF figures as PNG and to read the arXiv PDF's text and word boxes (evidence checks and the text index of the preview find bar).</dd>
@@ -6029,7 +6186,7 @@ except ModelFailed as error:
 <dt id="g-quarantined">QUARANTINED</dt><dd>The verdict for a paper that failed or lacks at least one gate. It needs a human before publication.</dd>
 <dt id="g-raw">raw node</dt><dd>A piece of LaTeX that pandoc could not interpret and kept verbatim (<code>RawInline</code>/<code>RawBlock</code>). Decided by rule (layout dropped; a box or letter-spacing wrapper such as <code>\textls</code> unwrapped to its content) or by the body_raw step; otherwise it ships as an <code>unconverted-latex</code> marker.</dd>
 <dt id="g-replay">replay</dt><dd>Reusing an earlier accepted reply to an identical request (same step, prompt and payload hash) for $0. See <a href="#c-cache">Caching</a>.</dd>
-<dt id="g-runid">run id</dt><dd><code>LATEX_JATS_RUN_ID</code>: a name for a batch of runs that turns on the run caps and the spend report.</dd>
+<dt id="g-runid">run id</dt><dd><code>LATEX_JATS_RUN_ID</code>: a name for a batch of runs that turns on the spend report (<code>data/spend/&lt;run id&gt;/</code>). It used to switch on the run caps too; there are none now, so it only reports.</dd>
 <dt id="g-schema">schema</dt><dd>Either the XML grammar (DTD/XSD) the article must satisfy, or the JSON shape (pydantic) a model reply must have.</dd>
 <dt id="g-sha">SHA-256</dt><dd>A cryptographic hash. It ties results to the exact XML they checked, ties source checks to the exact flat source, identifies payloads, and verifies the package.</dd>
 <dt id="g-sourceerror">SOURCE_ERROR</dt><dd>The verdict for a paper whose LaTeX source is itself broken. No model stage runs and nothing is spent.</dd>
@@ -6064,7 +6221,7 @@ except ModelFailed as error:
 <tr><td>R7</td><td>17:06&ndash;17:07 and 17:36 (19 Nov)</td><td>all six</td><td><code>preview.py &lt;id&gt;</code> (stage 18 only), with the final preview code</td><td>previews and <code>article.pdf</code> rebuilt; verdicts unchanged</td><td>$0.0000</td></tr>
 <tr><td>R8</td><td>08:49 (23 Nov); then 08:57&ndash;09:23</td><td>1406.2661v1</td><td><code>pipeline.py 1406.2661v1 --tar data/input/1406.2661v1.tar.gz</code>, from scratch (all its outputs deleted first), with fresh model calls; then <code>--from assemble --no-model</code> (08:57, after the city-placement fix); then, while the prompt, the advice and the schema of the affiliation parts were changed, <code>--only front</code> (09:07, its call interrupted), <code>--only front --update</code> four times (09:07, 09:08, 09:18, 09:22) and <code>--from normalize</code> after the last two (09:18, 09:22)</td><td>ACCEPTED; 180 s for the full run; the final affiliation is tagged as department, institution, city and postal code (see <a href="#st-front">stage 05</a>)</td><td>$0.1017 + $0.0129 + $0.0048 + $0.0086 + $0.0104 + $0.0165 (interrupted call, ledger estimate) = $0.1549</td></tr>
 <tr><td>R9</td><td>11:56&ndash;11:59 (23 Nov)</td><td>2106.09685v2</td><td><code>pipeline.py 2106.09685v2 --only front --update</code> after the grouped e-mail fix (two earlier starts stopped within seconds, 10 unanswered calls); then <code>--from references</code> and, after CHK-01 was taught the same rule, <code>--from fidelity</code></td><td>ACCEPTED; 22 s for the front step; all 8 authors carry their own e-mail</td><td>$0.0106 + about $0.165 (10 interrupted calls, ledger estimate): ledger $0.5648 (was $0.3891)</td></tr>
-<tr><td>R10</td><td>15:08:48&ndash;15:09:24 (1 Dec); the last finished at 15:39</td><td>all seven: 1406.2661v1, 1406.2661v1_authorheads, 1409.0473v7, 1801.00862v3, 2106.09685v2, 2610.35037v1, 2610.35187v1</td><td><code>pipeline.py &lt;id&gt; --tar data/input/&lt;id&gt;.tar.gz --max-usd 1.50</code> (<code>--max-usd 3.50</code> for 2106.09685v2), from scratch with fresh model calls, one terminal per paper, all at the same time; every earlier output had been moved to <code>latex-jats_backup/outputs_before_fresh_rerun_20261201_1353/</code> first, so each ledger started at $0 and nothing was replayed</td><td>all seven ACCEPTED on the first try, 35/35 fidelity; 446, 611, 654, 788, 1,833, 694 and 746 s in the order of the papers; 14 Crossref lookups refused with HTTP 429 after 6 attempts (see R11)</td><td>$0.1621 + $0.2060 + $0.3717 + $0.3967 + $1.3730 + $0.1833 + $0.1529 = $2.8457</td></tr>
+<tr><td>R10</td><td>15:08:48&ndash;15:09:24 (1 Dec); the last finished at 15:39</td><td>all seven: 1406.2661v1, 1406.2661v1_authorheads, 1409.0473v7, 1801.00862v3, 2106.09685v2, 2610.35037v1, 2610.35187v1</td><td><code>pipeline.py &lt;id&gt; --tar data/input/&lt;id&gt;.tar.gz --max-usd 1.50</code> (<code>--max-usd 3.50</code> for 2106.09685v2; these were lifetime caps then, and the flag is accepted and ignored today), from scratch with fresh model calls, one terminal per paper, all at the same time; every earlier output had been moved to <code>latex-jats_backup/outputs_before_fresh_rerun_20261201_1353/</code> first, so each ledger started at $0 and nothing was replayed</td><td>all seven ACCEPTED on the first try, 35/35 fidelity; 446, 611, 654, 788, 1,833, 694 and 746 s in the order of the papers; 14 Crossref lookups refused with HTTP 429 after 6 attempts (see R11)</td><td>$0.1621 + $0.2060 + $0.3717 + $0.3967 + $1.3730 + $0.1833 + $0.1529 = $2.8457</td></tr>
 <tr><td>R11</td><td>15:58&ndash;16:01 (1 Dec)</td><td>1406.2661v1_authorheads, 1801.00862v3, 2106.09685v2, 2610.35037v1, 2610.35187v1</td><td><code>pipeline.py &lt;id&gt; --from doi --no-model</code>, one paper after another (the outputs of R10 were copied to <code>latex-jats_backup/fresh_rerun_before_doi_recovery_20261201_1558/</code> first)</td><td>all 14 DOIs found, 0 Crossref errors left; all ACCEPTED; 39, 39, 46, 29 and 54 s</td><td>$0.0000</td></tr>
 </table></div>
 <p><b>Comparison after R10 and R11.</b> Compared with the outputs moved away before R10, no paper is worse: 2610.35187v1 is byte-identical, and the other five arXiv samples differ only in the wording of some reference fields (same reference count) and therefore in the XML checksum. DOI counts are equal or higher (1406.2661v1_authorheads gained one). The full test suite then ended <code>1196 passed, 17 skipped</code>, 0 failed.</p>
