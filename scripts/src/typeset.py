@@ -41,18 +41,21 @@ Verified model facts (03_latex_digest/facts.json, src/facts.py) ADD to this, nev
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import hashlib
 import re
 import sys
+from dataclasses import dataclass
 
 from src import facts
 from src.latexfix import TEX_REGISTER_RE
 from src.texutil import (
-    HEADING_COMMANDS, PARAM_RE, Macro, collect_environments, collect_macros, env_is_simple,
-    expand_delim_macros, expand_environments, expand_macros, mask_verbatim, read_arg, scan_environments,
-    find_bibliography, find_env, scan_math, skip_ws, split_document, tex_words,
+    HEADING_COMMANDS, LOCAL_DEFINING, NEWENV, PARAM_RE, Macro, collect_environments, collect_macros, env_is_simple,
+    expand_delim_macros, expand_environments, expand_macros, mask_verbatim, match_brace, read_arg, scan_environments,
+    find_bibliography, find_env, scan_math, skip_ws, split_document, substitute_args, tex_words, verbatim_span_re,
 )
+from src.texutil import _escaped_backslash  # noqa: E402  (the one escape rule expand_macros uses)
 
 # commands that put something the readers count into the text, whatever their arguments are: an image, a note,
 # a caption, a citation, a float or an equation. A \label / \ref key alone is NOT content (it prints no word and
@@ -131,6 +134,364 @@ def register_digest(digest: dict | None) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Definitions with arguments: xparse commands / environments and \newenvironment{x}[n][default]
+# ---------------------------------------------------------------------------
+# texutil.collect_macros reads \newcommand / \def (it expands the optional first argument and the mandatory ones);
+# texutil.collect_environments reads \newenvironment but only an environment WITHOUT arguments can be put in place of
+# \begin / \end (env_is_simple: normalize hands the others to pandoc, which expands them itself). The XML therefore holds
+# what such a definition prints, and the source readers must too (REVIEW_2026-12-14 section 13, b1 and b2):
+#
+#   \NewDocumentCommand{\hello}{m O{x}}{Hello #1 (#2)}          \NewDocumentEnvironment{xfig}{O{h} m}{\begin{figure}[#1]}{\caption{#2}\end{figure}}
+#   \newenvironment{myfig}[1][h]{\begin{figure}[#1]\centering}{\end{figure}}
+#
+# Argument specs read: m (mandatory), o / O{default} (optional [..]), s (star), t<c> (optional token), d<l><r> /
+# D<l><r>{default} (delimited optional), r<l><r> / R<l><r>{default} (delimited required); `+` and `!` prefixes are layout.
+# Anything else (e, E, g, G, u, v, b: embellishments, verbatim, until) is NOT read: the definition is left unexpanded and
+# one line on stderr names it (unknown defers, nothing is guessed). An absent optional argument without a default is
+# xparse's own `-NoValue-`; `\IfValueTF` / `\IfNoValueTF` / `\IfBooleanTF` (and the T / F forms) are decided from it after
+# the substitution. Identity: a paper without such definitions reads byte for byte as before.
+
+NO_VALUE = "-NoValue-"
+BOOL_TRUE, BOOL_FALSE = r"\BooleanTrue", r"\BooleanFalse"
+_XDEF = re.compile(r"\\(New|Declare|Provide)(?:Expandable)?Document(Command|Environment)(?![A-Za-z@])\s*")
+_XCOND = re.compile(r"\\(If(?:No)?Value|IfBoolean)(TF|T|F)(?![A-Za-z@])")
+
+
+@dataclass
+class XMacro(Macro):
+    """A command defined with an xparse argument spec: Macro's name / body / source, and the spec the arguments are
+    read by (`nargs` counts its parameters). expand_macros cannot read it: typeset expands it with `expand_xmacros`."""
+    spec: tuple = ()
+
+
+def parse_arg_spec(spec: str) -> tuple | None:
+    """xparse argument spec -> tuple of ("m",) | ("o", default|None) | ("s",) | ("t", char) | ("d", l, r, default|None) |
+    ("r", l, r, default|None); None when it holds anything this reader does not know."""
+    out: list[tuple] = []
+    i = 0
+    while i < len(spec):
+        c = spec[i]
+        i += 1
+        if c.isspace() or c in "+!":
+            continue
+        if c == "m":
+            out.append(("m",))
+        elif c == "o":
+            out.append(("o", None))
+        elif c == "s":
+            out.append(("s",))
+        elif c == "O":
+            default, j = read_arg(spec, i)
+            if default is None or spec[skip_ws(spec, i):skip_ws(spec, i) + 1] != "{":
+                return None
+            out.append(("o", default))
+            i = j
+        elif c == "t":
+            if i >= len(spec) or spec[i] in "\\{}" or spec[i].isspace():
+                return None
+            out.append(("t", spec[i]))
+            i += 1
+        elif c in "dDrR":
+            if i + 1 >= len(spec) or any(ch in "\\{}" or ch.isspace() for ch in spec[i:i + 2]):
+                return None
+            l, r = spec[i], spec[i + 1]
+            i += 2
+            default = None
+            if c in "DR":
+                default, j = read_arg(spec, i)
+                if default is None or spec[skip_ws(spec, i):skip_ws(spec, i) + 1] != "{":
+                    return None
+                i = j
+            out.append(("d" if c in "dD" else "r", l, r, default))
+        else:
+            return None
+    return tuple(out)
+
+
+def _read_delimited(text: str, i: int, left: str, right: str) -> tuple[str | None, int]:
+    """The text between `left` and `right` that start at/after i (brace groups skipped), (None, i) when there is none."""
+    j = skip_ws(text, i)
+    if text[j:j + 1] != left:
+        return None, i
+    depth, k = 0, j + 1
+    while k < len(text):
+        ch = text[k]
+        if ch == "\\":
+            k += 2
+            continue
+        if ch == "{":
+            end = match_brace(text, k)
+            if end < 0:
+                return None, i
+            k = end + 1
+            continue
+        if ch == right and depth == 0:
+            return text[j + 1:k], k + 1
+        if left != right and ch == left:
+            depth += 1
+        elif left != right and ch == right:
+            depth -= 1
+        k += 1
+    return None, i
+
+
+def read_spec_args(text: str, i: int, spec: tuple) -> tuple[list[str], int] | None:
+    """The arguments a spec takes from `text` at i: (values for #1.., end offset), None when a required one is missing."""
+    args: list[str] = []
+    for item in spec:
+        kind = item[0]
+        if kind == "m":
+            a, i2 = read_arg(text, i)
+            if a is None:
+                return None
+        elif kind == "o":
+            opt, i2 = read_arg(text, i, optional=True)
+            a = opt if opt is not None else (item[1] if item[1] is not None else NO_VALUE)
+        elif kind in ("s", "t"):
+            j = skip_ws(text, i)
+            tok = "*" if kind == "s" else item[1]
+            if text[j:j + 1] == tok:
+                a, i2 = BOOL_TRUE, j + 1
+            else:
+                a, i2 = BOOL_FALSE, i
+        else:   # d / r: delimited
+            got, i2 = _read_delimited(text, i, item[1], item[2])
+            if got is None:
+                if kind == "r" and item[3] is None:
+                    return None
+                a, i2 = (item[3] if item[3] is not None else NO_VALUE), i
+            else:
+                a = got
+        args.append(a)
+        i = i2
+    return args, i
+
+
+def default_args(spec: tuple) -> list[str]:
+    """What the arguments are when none were given (an `\\end{x}` whose `\\begin{x}` is not in the text)."""
+    out = []
+    for item in spec:
+        k = item[0]
+        if k == "m":
+            out.append("")
+        elif k in ("s", "t"):
+            out.append(BOOL_FALSE)
+        elif k == "o":
+            out.append(item[1] if item[1] is not None else NO_VALUE)
+        else:
+            out.append(item[3] if item[3] is not None else NO_VALUE)
+    return out
+
+
+def _xparse_conditions(text: str) -> str:
+    r"""`\IfValueTF{<arg>}{T}{F}`, `\IfNoValueTF`, `\IfBooleanTF` (and the T / F forms) of a body whose parameters are
+    already substituted: the branch is chosen from the argument. A test whose argument is not settled (still holds a
+    parameter, or is some other text) is left as written."""
+    if "\\If" not in text:
+        return text
+    for _ in range(8):
+        out, pos, changed = [], 0, False
+        for m in _XCOND.finditer(text):
+            if m.start() < pos:
+                continue
+            arg, i = read_arg(text, m.end())
+            if arg is None or "#" in arg:
+                continue
+            form = m.group(2)
+            branches = []
+            for _k in range(2 if form == "TF" else 1):
+                b, i = read_arg(text, i)
+                if b is None:
+                    break
+                branches.append(b)
+            if len(branches) != (2 if form == "TF" else 1):
+                continue
+            a = arg.strip()
+            if m.group(1) == "IfBoolean":
+                if a not in (BOOL_TRUE, BOOL_FALSE):
+                    continue
+                cond = a == BOOL_TRUE
+            else:
+                cond = (a == NO_VALUE) if "No" in m.group(1) else (a != NO_VALUE)
+            pick = (branches[0] if cond else (branches[1] if form == "TF" else "")) if form != "F" else ("" if cond else branches[0])
+            out.append(text[pos:m.start()])
+            out.append(pick)
+            pos, changed = i, True
+        out.append(text[pos:])
+        text = "".join(out)
+        if not changed:
+            break
+    return text
+
+
+def _filled(body: str, args: list[str]) -> str:
+    """A definition body with its parameters substituted and the xparse tests decided."""
+    return _xparse_conditions(substitute_args(body, args))
+
+
+def expand_xmacros(text: str, table: dict[str, XMacro], max_rounds: int = 12) -> str:
+    """The call sites of xparse commands replaced by their bodies (same fusing rules as texutil.expand_macros).
+    A call whose arguments cannot be read is left as written."""
+    if not table:
+        return text
+    names = sorted(table, key=len, reverse=True)
+    pattern = re.compile(r"\\(" + "|".join(re.escape(n) for n in names) + r")(?![A-Za-z@])")
+    for _ in range(max_rounds):
+        out, pos, changed = [], 0, False
+        for m in pattern.finditer(text):
+            if m.start() < pos:
+                continue
+            if m.start() > 0 and text[m.start() - 1] == "\\" and not _escaped_backslash(text, m.start() - 1):
+                continue
+            mac = table[m.group(1)]
+            got = read_spec_args(text, m.end(), mac.spec)
+            if got is None:
+                continue
+            args, i = got
+            body = _filled(mac.body, args)
+            if re.search(r"\\[A-Za-z]+$", body) and i < len(text) and text[i].isalpha():
+                body += " "
+            if body[:1].isalpha() and (cw := re.search(r"\\[A-Za-z]+$", text[:m.start()])) \
+                    and not _escaped_backslash(text, cw.start()):
+                body = " " + body
+            out.append(text[pos:m.start()])
+            out.append(body)
+            pos, changed = i, True
+        out.append(text[pos:])
+        text = "".join(out)
+        if not changed:
+            break
+    return text
+
+
+def expand_arg_environments(text: str, rows: list[dict]) -> str:
+    r"""`\begin{name}[opt]{arg}..\end{name}` of environments that take arguments -> `{begin code` .. `end code}` with the
+    arguments of the `\begin` substituted in both parts (xparse lets the end code use them; \newenvironment does not, and
+    substituting there is harmless). Nested environments of one name pair up as a stack. A `\begin` whose arguments cannot
+    be read is left as written together with its `\end`."""
+    for env in rows:
+        name, spec = env["name"], env["spec"]
+        pat = re.compile(r"\\(begin|end)\s*\{" + re.escape(name) + r"\}")
+        out, pos, stack = [], 0, []
+        for m in pat.finditer(text):
+            if m.start() < pos:
+                continue
+            if m.group(1) == "begin":
+                got = read_spec_args(text, m.end(), spec)
+                if got is None:
+                    stack.append(None)
+                    continue
+                args, i = got
+                out.append(text[pos:m.start()] + "{" + _filled(env.get("begin") or "", args))
+                pos = i
+                stack.append(args)
+            else:
+                args = stack.pop() if stack else default_args(spec)
+                if args is None:
+                    continue
+                out.append(text[pos:m.start()] + _filled(env.get("end") or "", args) + "}")
+                pos = m.end()
+        out.append(text[pos:])
+        text = "".join(out)
+    return text
+
+
+def _newenv_args(row: dict) -> tuple[int, str | None]:
+    """(nargs, default of the first optional argument) of a \\newenvironment row: the row stores nargs; the default
+    is in the definition as written (a digest row may carry it as a key)."""
+    nargs = int(row.get("nargs") or 0)
+    if "default" in row and row["default"] is not None:
+        return nargs, row["default"]
+    m = NEWENV.match((row.get("source") or "").lstrip())
+    if not m or not nargs:
+        return nargs, None
+    _name, i = read_arg(row["source"].lstrip(), m.end())
+    _n, i = read_arg(row["source"].lstrip(), i, optional=True)
+    default, _i = read_arg(row["source"].lstrip(), i, optional=True)
+    return nargs, default
+
+
+def _with_spec(row: dict) -> dict:
+    r"""A \newenvironment row as typeset reads it: the same dict when it has no arguments (the identity path, expanded by
+    texutil.expand_environments); otherwise a copy with its argument spec (`[n][d]` = O{d} then n-1 mandatory)."""
+    nargs, default = _newenv_args(row)
+    if not nargs:
+        return row
+    spec = tuple([("o", default)] + [("m",)] * (nargs - 1)) if default is not None else tuple([("m",)] * nargs)
+    code = (row.get("begin") or "") + (row.get("end") or "")
+    return {**row, "nargs": nargs, "spec": spec, "simple": not LOCAL_DEFINING.search(code)}
+
+
+def xparse_definitions(text: str) -> tuple[dict[str, XMacro], list[dict], list[tuple[int, int]]]:
+    r"""(commands, environments, definition spans) of the xparse definitions of `text`: \NewDocumentCommand,
+    \DeclareDocumentCommand, \ProvideDocumentCommand (and the Expandable forms), \NewDocumentEnvironment,
+    \DeclareDocumentEnvironment, \ProvideDocumentEnvironment. \Renew... restyles a LaTeX internal and is not read
+    (as \renewcommand is not). A \Provide... defines only a name nothing defined before it. A spec this reader does not
+    know leaves the definition unexpanded, one line on stderr; a definition in verbatim is not one."""
+    cmds: dict[str, XMacro] = {}
+    envs: list[dict] = []
+    spans: list[tuple[int, int]] = []
+    if "Document" not in text:
+        return cmds, envs, spans
+    verb = [m.span() for m in verbatim_span_re().finditer(text)]
+    seen_env: set[str] = set()
+    for m in _XDEF.finditer(text):
+        if any(a <= m.start() < b for a, b in verb):
+            continue
+        kind, what = m.group(1), m.group(2)
+        name, i = read_arg(text, m.end())
+        if not name:
+            continue
+        name = name.strip()
+        spec_txt, i = read_arg(text, i)
+        if spec_txt is None:
+            continue
+        begin, i = read_arg(text, i)
+        end_code = None
+        if what == "Environment":
+            if begin is None:
+                continue
+            end_code, i = read_arg(text, i)
+            if end_code is None:
+                continue
+        body = begin
+        if body is None:
+            continue
+        source = text[m.start():i]
+        spans.append((m.start(), i))
+        spec = parse_arg_spec(spec_txt)
+        if spec is None:
+            _log_once(f"typeset: {name}: xparse argument spec {{{spec_txt}}} is not read (left unexpanded)")
+            continue
+        if what == "Command":
+            if not name.startswith("\\"):
+                continue
+            key = name[1:]
+            if kind == "Provide" and key in cmds:
+                continue
+            cmds[key] = XMacro(key, len(spec), None, body, source, spec)
+        else:
+            if name in seen_env and kind == "Provide":
+                continue
+            seen_env.add(name)
+            envs = [e for e in envs if e["name"] != name]
+            envs.append({"name": name, "nargs": len(spec), "begin": body, "end": end_code, "source": source,
+                         "simple": not LOCAL_DEFINING.search(body + end_code), "by": "code", "spec": spec})
+    return cmds, envs, spans
+
+
+def _merge_spans(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Spans with the ones that overlap joined (a definition inside another definition is one cut)."""
+    out: list[tuple[int, int]] = []
+    for s, e in sorted(set(spans)):
+        if out and s < out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], e))
+        else:
+            out.append((s, e))
+    return out
+
+
+# ---------------------------------------------------------------------------
 # What a definition prints (code's measure)
 # ---------------------------------------------------------------------------
 
@@ -143,6 +504,12 @@ def prints_content(code: str) -> bool:
     if _COUNTED_CMD.search(clean) or _MATH_CODE.search(clean):
         return True
     return bool(tex_words(PARAM_RE.sub(" ", clean)))
+
+
+def _arg_env_ok(env: dict) -> bool:
+    """An environment with arguments (typeset's `spec`) that code can put in place of \\begin / \\end: its code is not
+    defining TeX (the same gate texutil.env_is_simple applies to the argument-less ones)."""
+    return env.get("spec") is not None and env.get("simple") is not False
 
 
 def _denied() -> frozenset[str]:
@@ -161,7 +528,7 @@ def content_tables(macros: dict[str, Macro], envs: list[dict]) -> tuple[dict[str
     deny = _denied()
     macro_ok = {n: m for n, m in macros.items()
                 if n not in deny and "@" not in n and not _HEADING_CALL.search(m.body or "")}
-    env_ok = [e for e in envs if env_is_simple(e)]
+    env_ok = [e for e in envs if env_is_simple(e) or _arg_env_ok(e)]
     printing_m = {n for n, m in macro_ok.items() if prints_content(m.body)}
     printing_e = {e["name"] for e in env_ok if prints_content((e.get("begin") or "") + " " + (e.get("end") or ""))}
 
@@ -186,8 +553,7 @@ def content_tables(macros: dict[str, Macro], envs: list[dict]) -> tuple[dict[str
             if names & printing_m or (env_names & printing_e) - {e["name"]}:
                 printing_e.add(e["name"])
                 changed = True
-    out_m = {n: Macro(m.name, m.nargs, m.default, _clean(m.body), m.source)
-             for n, m in macro_ok.items() if n in printing_m}
+    out_m = {n: dataclasses.replace(m, body=_clean(m.body)) for n, m in macro_ok.items() if n in printing_m}
     out_e = [{**e, "begin": _clean(e.get("begin") or ""), "end": _clean(e.get("end") or "")}
              for e in env_ok if e["name"] in printing_e]
     _log_roles(macros, envs, out_m, out_e)
@@ -211,12 +577,13 @@ def _log_roles(macros: dict[str, Macro], envs: list[dict], out_m: dict, out_e: l
 # Expansion
 # ---------------------------------------------------------------------------
 
-def _expand_outside_math(text: str, table: dict[str, Macro]) -> str:
-    """expand_macros on the text between formulas: a formula is shielded whole (its macros stay as written),
-    a call whose argument holds a formula still expands (the formula comes back where the body puts it)."""
+def _expand_outside_math(text: str, table: dict[str, Macro], expand=expand_macros) -> str:
+    """expand_macros (or `expand`, for the xparse table) on the text between formulas: a formula is shielded whole
+    (its macros stay as written), a call whose argument holds a formula still expands (the formula comes back where
+    the body puts it)."""
     spans = scan_math(text)
     if not spans:
-        return expand_macros(text, table)
+        return expand(text, table)
     saved: list[str] = []
     out, pos = [], 0
     for s in spans:
@@ -227,7 +594,7 @@ def _expand_outside_math(text: str, table: dict[str, Macro]) -> str:
         saved.append(text[s.start:s.end])
         pos = s.end
     out.append(text[pos:])
-    expanded = expand_macros("".join(out), table)
+    expanded = expand("".join(out), table)
     return re.sub(r"\x01(\d+)\x02", lambda m: saved[int(m.group(1))], expanded)
 
 
@@ -372,25 +739,33 @@ def printed_body(body: str, macros: dict[str, Macro], envs: list[dict], *, defs_
     if counters:  # `\thefigure` printers (the counter readers' own subject) are not expanded
         macros = {n: m for n, m in macros.items() if not (n.startswith("the") and _COUNTER_PRINTER.search(m.body or ""))}
     table, cenvs = content_tables(macros, envs)
+    xtable = {n: m for n, m in table.items() if isinstance(m, XMacro)}
+    table = {n: m for n, m in table.items() if n not in xtable}
+    aenvs = [e for e in cenvs if e.get("spec") is not None]    # environments with arguments (xparse, \newenvironment[n])
+    cenvs = [e for e in cenvs if e.get("spec") is None]
     text, unmask = mask_verbatim(body)
-    # a definition written in the body defines, prints nothing (collect_macros / scan_environments spans)
+    # a definition written in the body defines, prints nothing (collect_macros / scan_environments / xparse spans)
     spans = [(s, e) for s, e in collect_macros(text)[2]] + [(s, e) for _r, s, e in scan_environments(text)]
+    spans += xparse_definitions(text)[2]
     if counters:
         spans = [(s, e) for s, e in spans if not _COUNTER_DEF.match(text, s)]
-    for s, e in sorted(set(spans), reverse=True):
+    for s, e in reversed(_merge_spans(spans)):
         text = text[:s] + text[e:]
     live = _blank_math(text)  # a call inside a formula is not expanded: it does not make the text one that prints
-    used_m = {n for n in table if re.search(r"\\" + re.escape(n) + r"(?![A-Za-z@])", live)}
-    used_e = [e for e in cenvs if re.search(r"\\begin\s*\{" + re.escape(e["name"]) + r"\}", live)]
-    rows = _graphic_witness(macros, table, defs_text)
+    used_m = {n for n in {**table, **xtable} if re.search(r"\\" + re.escape(n) + r"(?![A-Za-z@])", live)}
+    used_e = [e for e in cenvs + aenvs if re.search(r"\\begin\s*\{" + re.escape(e["name"]) + r"\}", live)]
+    rows = _graphic_witness(macros, {**table, **xtable}, defs_text)
     used_g = {n: k for n, k in rows.items() if re.search(r"\\" + re.escape(n) + r"(?![A-Za-z@])", live)}
     if not used_m and not used_e and not used_g:
         return body
     for _ in range(max_rounds):
         before = text
         text = expand_environments(text, cenvs)
+        text = expand_arg_environments(text, aenvs)
         text = expand_delim_macros(text, table)  # macros with math delimiters: before the formulas are read
         text = _expand_outside_math(text, table)
+        if xtable:
+            text = _expand_outside_math(text, xtable, expand_xmacros)
         if text == before:
             break
     text = _call_args_images(text, used_g)
@@ -403,27 +778,37 @@ def printed_body(body: str, macros: dict[str, Macro], envs: list[dict], *, defs_
 
 def environments_of(flat: str) -> list[dict]:
     """The paper's own \\newenvironment rows (not \\renewenvironment: that restyles a class environment, as
-    collect_macros leaves \\renewcommand alone), plus the digest's rows made by a wrapper that code cannot
-    see as a definition."""
-    rows = [r for r in collect_environments(flat) if r["source"].lstrip().startswith("\\newenvironment")]
+    collect_macros leaves \\renewcommand alone), the xparse \\NewDocumentEnvironment ones, plus the digest's rows made by
+    a wrapper that code cannot see as a definition. A row with arguments carries its argument `spec` (`_with_spec`,
+    `xparse_definitions`): it is expanded by `expand_arg_environments`; the others by texutil.expand_environments."""
+    rows = [_with_spec(r) for r in collect_environments(flat) if r["source"].lstrip().startswith("\\newenvironment")]
     have = {r["name"] for r in rows}
+    for r in xparse_definitions(flat)[1]:
+        if r["name"] not in have:
+            rows.append(r)
+            have.add(r["name"])
     for r in (_DIGEST or {}).get("environments") or []:
         if isinstance(r, dict) and r.get("name") and r["name"] not in have \
                 and str(r.get("source") or "").lstrip().startswith("\\newenvironment") \
                 and r.get("simple") is not False and r.get("begin") is not None and r.get("end") is not None:
-            rows.append({"name": r["name"], "nargs": int(r.get("nargs") or 0), "begin": r["begin"], "end": r["end"],
-                         "source": r.get("source", ""), "simple": True, "by": "digest"})
+            rows.append(_with_spec({"name": r["name"], "nargs": int(r.get("nargs") or 0), "begin": r["begin"], "end": r["end"],
+                                    "source": r.get("source", ""), "simple": True, "by": "digest",
+                                    **({"default": r["default"]} if r.get("default") is not None else {})}))
     return rows
 
 
 def paper_table(flat: str) -> tuple[dict[str, Macro], list[dict]]:
-    """(the paper's macro table as normalize reads it, its environments). Cached per flat file and digest."""
+    """(the paper's macro table as normalize reads it, its environments). Cached per flat file and digest. The table
+    also holds the paper's xparse commands (`XMacro`) the digest does not set aside."""
     return _table_cached(hashlib.sha256(flat.encode("utf-8")).hexdigest(), _DIGEST_KEY, flat)
 
 
 @functools.lru_cache(maxsize=4)
 def _table_cached(_sha: str, _digest_key: str, flat: str) -> tuple[dict[str, Macro], list[dict]]:
-    macros = apply_digest_macros(dict(collect_macros(flat)[0]), _DIGEST)
+    macros = dict(collect_macros(flat)[0])
+    for name, xm in xparse_definitions(flat)[0].items():
+        macros.setdefault(name, xm)
+    macros = apply_digest_macros(macros, _DIGEST)
     return macros, environments_of(flat)
 
 

@@ -869,7 +869,10 @@ def footnote_label_plan(flat: str) -> FootnotePlan:
     preamble \\renewcommand\\thefootnote style).
     """
     plan = FootnotePlan()
-    src = drop_dead_code(strip_comments(flat))
+    # the source as a typesetter prints it (float_source): a footnote that a paper's own macro or environment holds
+    # (`\\newcommand{\\note}[1]{\\footnote{#1}}`, a float macro with a footnote in its caption) is a note the PDF
+    # numbers and the XML holds; the written call sites do not show it. Same string as before without such macros.
+    src = float_source(flat)
     cls, cls_options = documentclass_of(src)
     reading = class_maketitle_reading(cls, cls_options)
     uses = reading.value
