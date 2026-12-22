@@ -568,6 +568,12 @@ class TypedPanelMarkers(Cleared):
         self.assertEqual(len(root.findall(".//{*}table-wrap-group")), 0)
         self.assertEqual([p.text for p in root.findall("{*}body/{*}p")], ["(a)", "(b)"])
         self.assertEqual(["".join(c.itertext()) for c in root.iter("{*}td")], ["a", "b", "c", "d"])
+        # one float, one caption (pandoc copies the outer caption onto each minipage's tabular; found by the paid simsubbox
+        # run: two <table-wrap> with the caption twice and the \label fallen through to the section)
+        self.assertEqual(len(root.findall(".//{*}table-wrap")), 1)
+        self.assertEqual(len(root.findall(".//{*}table-wrap/{*}table")), 2)
+        labelled = walk(self.TYPED.replace("outer caption}", "outer caption}\\label{tab:typed}"))
+        self.assertEqual(labelled[1].problems, [])
         out = I.check_panel_markers(root, self.TYPED)
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["data"]["failed"], [])

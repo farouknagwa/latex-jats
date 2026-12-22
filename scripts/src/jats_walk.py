@@ -374,11 +374,29 @@ class Walker:
                 return []
             return marks
 
+        def marker_para(b):
+            """a typed panel marker alone in its paragraph: `(a)`, `b)`, `(2)` (+ layout): the paper's own words"""
+            if b.get("t") not in ("Para", "Plain"):
+                return False
+            words = [n for n in b["c"] if n.get("t") not in ("Space", "SoftBreak", "LineBreak")
+                     and not (n.get("t") == "RawInline" and layout_only(n["c"][1]))]
+            return len(words) == 1 and words[0].get("t") == "Str" and re.fullmatch(r"\(?[A-Za-z0-9]{1,2}\)[.:]?|\([A-Za-z0-9]{1,2}\)?[.:]?", words[0]["c"]) is not None
+
+        def table_in_marked(b):
+            """table_in, with typed panel markers beside the Table in its minipage seen through"""
+            if b.get("t") == "Table":
+                return b
+            if b.get("t") == "Div":
+                rest = [x for x in b["c"][1] if not is_layout_block(x) and not marker_para(x)]
+                if len(rest) == 1:
+                    return table_in_marked(rest[0])
+            return None
+
         out = list(blocks)
         for b in out:
             if b.get("t") == "Div":
                 b["c"][1] = Walker._attach_float_labels(b["c"][1], in_table)
-        out = Walker._merge_shared_captions(out, table_in)  # before labels: a \\label after the float names it all
+        out = Walker._merge_shared_captions(out, table_in_marked, marker_para)  # before labels: a \\label after the float names it all
         # Sibling-Div pass (1409.0473v7): a minipage holding only a table \label beside the minipage holding the Table
         i = 0
         while i < len(out):
@@ -415,7 +433,7 @@ class Walker:
         return out
 
     @staticmethod
-    def _merge_shared_captions(out: list, table_in) -> list:
+    def _merge_shared_captions(out: list, table_in, marker_para=None) -> list:
         """One table float holding several tabulars and ONE \\caption: pandoc copies that caption
         (and its formulas, citations and \\label) onto every tabular, so the JATS had the same
         caption, formula ids and label 2-5 times (1910.10683: "ID inl1146 already defined",
@@ -429,6 +447,7 @@ class Walker:
                 continue
             key = _json.dumps(first["c"][1][1], sort_keys=True)
             div_id = out[i]["c"][0][0] if out[i].get("t") == "Div" else None
+            hoisted: list = []
             j = i + 1
             while j < len(out):
                 k = j
@@ -440,8 +459,16 @@ class Walker:
                         or _json.dumps(nxt["c"][1][1], sort_keys=True) != key:
                     break
                 first.setdefault("_more", []).append(nxt)
+                if marker_para and out[k].get("t") == "Div":   # the typed "(b)" beside this tabular stays the paper's text
+                    hoisted += [x for x in out[k]["c"][1] if marker_para(x)]
                 out.pop(k)  # the layout RawBlocks between stay (dropped as layout)
                 j = k
+            if hoisted and marker_para and out[i].get("t") == "Div":
+                # all the typed markers, the first minipage's too, stand in order before the one float they belong to
+                own = [x for x in out[i]["c"][1] if marker_para(x)]
+                out[i]["c"][1] = [x for x in out[i]["c"][1] if not marker_para(x)]
+                out[i:i] = own + hoisted
+                i += len(own) + len(hoisted)
             i += 1
         return out
 
