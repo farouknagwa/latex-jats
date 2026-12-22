@@ -5,7 +5,7 @@
 One JSON line per event:
   {"event": "start", ...}   written BEFORE a request is sent (call_id, attempt, step, item,
                             model, est_input_tokens, max_output_tokens, projected_usd), in the
-                            same lock as the cap check (reserve()). A start with no matching
+                            same lock (reserve()). A start with no matching
                             "done" is a call still in flight, or one whose run was killed or
                             crashed mid-request: it is charged at an estimate (input estimate +
                             its max_output_tokens, which also bound thinking, at the output rate;
@@ -28,22 +28,18 @@ never the ledger). To start a paper's spending from zero, delete the file by han
 call seeds only call logs and runs older than the ledger itself (LEDGER_SINCE), which no ledger
 ever counted, so for a paper converted since then the count really starts again at $0.
 
-The per-paper budget cap (config.json budget.max_usd_per_paper, default 2.00; override with
-LATEX_JATS_MAX_USD_PER_PAPER or `pipeline.py --max-usd`) is checked before every attempt:
-when the ledger total (calls in flight counted at their projection) has reached it, the call
-is refused (BudgetExceeded) and nothing is sent. The check and the "start" line are written
-under one lock (a thread lock plus flock on a lock file for the paper's ledger, and one for the
-run's spend report when LATEX_JATS_RUN_ID is set; lock files live in the system temp folder,
-named by the guarded file's path, so nothing is added to data/), so parallel threads and
-processes overshoot a cap by at most one call's projection. A call whose model or date prices.json does not price
-is refused too (Unpriced), and so is every call while a cap is not a finite number >= 0.
+There is NO spending cap, at any level (owner decision 2026-12-17): the ledger records and reports cost, it never refuses a
+call because of how much has been spent. Every call writes a "start" line before it is sent (a run killed mid-call still shows an
+estimate of what it cost) under one lock (a thread lock plus flock on a lock file for the paper's ledger, and one for the run's
+spend report when LATEX_JATS_RUN_ID is set; lock files live in the system temp folder, named by the guarded file's path, so
+nothing is added to data/). The one refusal left is not a cap: a call whose model or date prices.json does not price
+is refused (Unpriced), because it would be paid and recorded as $0.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import math
 import os
 import re
 import tempfile
@@ -53,10 +49,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .common import PRICES_PATH, paper_dir, read_json
-from .config import CONFIG
 
 LEDGER_NAME = "cost_ledger.jsonl"
-DEFAULT_CAP = 2.00
 # seeds written under this rule are already right; older seeds (no "pricing") get a correction line
 PRICING_RULE = "batch_api flag only (2026-11-01)"
 ESTIMATED_LOST_OUTPUT = 4000  # output tokens charged for an old start line that does not record max_output_tokens
@@ -111,24 +105,6 @@ def _lock_file(guarded: Path) -> Path:
 
 def _paper_lock(pid: str) -> Path:
     return _lock_file(ledger_path(pid))
-
-
-def _finite_cap(raw, name: str) -> float:
-    """A budget cap: a finite number >= 0 (nan, inf or a negative value would switch a cap off)."""
-    try:
-        value = float(raw)
-    except (TypeError, ValueError):
-        raise ValueError(f"budget cap {name} = {raw!r} is not a number") from None
-    if not math.isfinite(value) or value < 0:
-        raise ValueError(f"budget cap {name} = {raw!r} must be a finite number >= 0")
-    return value
-
-
-def cap_usd() -> float:
-    env = os.environ.get("LATEX_JATS_MAX_USD_PER_PAPER", "").strip()
-    if env:
-        return _finite_cap(env, "LATEX_JATS_MAX_USD_PER_PAPER")
-    return _finite_cap((CONFIG.get("budget") or {}).get("max_usd_per_paper", DEFAULT_CAP), "budget.max_usd_per_paper")
 
 
 def _prices() -> dict:
@@ -227,17 +203,10 @@ def summary(pid: str) -> dict:
             lost_usd += u
             by_step[r.get("step", "?")] = by_step.get(r.get("step", "?"), 0.0) + u
     usd = total + seed + corr + lost_usd
-    try:
-        cap, cap_error = cap_usd(), None
-    except ValueError as error:
-        cap, cap_error = None, str(error)
     out = {"usd": round(usd, 4), "calls": calls, "lost_calls": lost, "lost_usd": round(lost_usd, 4),
            "seed_usd": round(seed, 4), "corrections_usd": round(corr, 4), "historical_usd": round(seed + corr, 4),
            "historical_source": "; ".join(sources) or None, "new_calls_usd": round(total + lost_usd, 4),
-           "by_step": {k: round(v, 4) for k, v in sorted(by_step.items())},
-           "cap_usd": cap}
-    if cap_error:
-        out["cap_error"] = cap_error
+           "by_step": {k: round(v, 4) for k, v in sorted(by_step.items())}}
     return out
 
 
@@ -363,44 +332,24 @@ def correct_seed_pricing(pid: str) -> list[dict]:
 
 
 class BudgetExceeded(RuntimeError):
-    pass
+    """A call refused before sending for a cost-bookkeeping reason (today only Unpriced). Never raised for a spending cap:
+    the tool has none."""
 
 
 class Unpriced(BudgetExceeded):
-    """The model (or today's date) has no rate in prices.json: the call could not be priced, so no
-    cap could stop it. It is refused before anything is sent."""
+    """The model (or today's date) has no rate in prices.json: the call could not be priced (it
+    would be recorded as $0). It is refused before anything is sent. This is the only refusal the
+    ledger makes; it is not a spending cap."""
 
 
 def run_id() -> str | None:
     return os.environ.get("LATEX_JATS_RUN_ID", "").strip() or None
 
 
-def paper_run_cap_usd() -> float | None:
-    """Per-paper cap for THIS run (None = unset / not enforcing the paid-regate key)."""
-    env = os.environ.get("LATEX_JATS_MAX_USD_PER_PAPER_RUN", "").strip()
-    if env:
-        return _finite_cap(env, "LATEX_JATS_MAX_USD_PER_PAPER_RUN")
-    bud = CONFIG.get("budget") or {}
-    if "max_usd_per_paper_run" in bud:
-        return _finite_cap(bud["max_usd_per_paper_run"], "budget.max_usd_per_paper_run")
-    return None
-
-
-def run_cap_usd() -> float | None:
-    """Run-wide cap across all papers (None = unset)."""
-    env = os.environ.get("LATEX_JATS_MAX_USD_RUN", "").strip()
-    if env:
-        return _finite_cap(env, "LATEX_JATS_MAX_USD_RUN")
-    bud = CONFIG.get("budget") or {}
-    if "max_usd_run" in bud:
-        return _finite_cap(bud["max_usd_run"], "budget.max_usd_run")
-    return None
-
-
 def spend_report_dir() -> Path:
     """data/spend/<run id>/ inside the project (data/spend/<date>/ when no run id is set), or
     LATEX_JATS_SPEND_DIR. Keyed by the run id, not by the date: a run that goes on past midnight
-    keeps one spend file, so its run-wide cap does not start again from $0."""
+    keeps one spend file, so its run-wide total does not start again from $0."""
     env = os.environ.get("LATEX_JATS_SPEND_DIR", "").strip()
     if env:
         return Path(env)
@@ -495,7 +444,7 @@ def append_spend_report(entry: dict) -> None:
 
 
 def write_spend_report_md() -> Path:
-    """Render spend_report.md from jsonl (written even on BudgetExceeded stop)."""
+    """Render spend_report.md from jsonl (written at the end of a run)."""
     from .common import write_text  # noqa: PLC0415
     path = spend_report_path()
     md = path.with_suffix(".md")
@@ -505,14 +454,10 @@ def write_spend_report_md() -> Path:
     rows = [r for r in _spend_rows() if r.get("event") != "start" and float(r.get("usd") or 0) > 0]
     rid = run_id() or "(no run_id)"
     total = sum(float(r.get("usd") or 0) for r in rows if (not run_id() or r.get("run_id") == run_id()))
-    try:
-        cap = run_cap_usd() or 0
-    except ValueError:
-        cap = float("nan")
     lines = [
         f"# Spend report — run `{rid}`",
         "",
-        f"Total USD (this run): **${total:.4f}** / cap ${cap:.2f}",
+        f"Total USD (this run): **${total:.4f}**",
         "",
         "| paper | stage | batch | attempt | reason | projected | usd | tokens |",
         "|---|---|---|---|---|---|---|---|",
@@ -533,7 +478,7 @@ def project_call_usd(model: str, est_input_tokens: int, max_output_tokens: int) 
     """Projected cost before a call: input × input rate + max_output × output rate.
 
     A model (or date) that prices.json does not price raises Unpriced: such a call would be paid
-    and recorded as $0, and then no cap could stop it."""
+    and recorded as $0."""
     prices = _prices()
     ts = datetime.now(timezone.utc).isoformat(timespec="seconds")
     cost = _cost_module()
@@ -541,69 +486,21 @@ def project_call_usd(model: str, est_input_tokens: int, max_output_tokens: int) 
         rate = cost.rate_for(prices, model, ts, False)
     except cost.PriceMissing as error:
         raise Unpriced(f"{error}: the call was refused before sending (a call that cannot be priced "
-                       f"cannot be capped); add its rate to scripts/prices.json") from None
+                       f"would be recorded as $0); add its rate to scripts/prices.json") from None
     return (est_input_tokens * rate["input_per_million"]
             + max_output_tokens * rate["output_per_million"]) / 1e6
 
 
 def reserve(pid: str, start: dict, projected: float) -> None:
-    """Check every cap and write the call's "start" line under one lock (atomic across threads and
-    processes). A call in flight counts at its projection in the next check, so parallel calls
-    overshoot a cap by at most one call's projection."""
+    """Write the call's "start" line under one lock (atomic across threads and processes), so a run killed
+    mid-call still shows an estimate of what it cost and calls in flight are visible to each other. Nothing
+    is checked against a cap: the tool has none."""
     rid = run_id()
     with _locked(_paper_lock(pid), *([_spend_lock()] if rid else [])):
-        _check_budget(pid, projected, rid)
+        seed_if_missing(pid)
         entry = {**start, "event": "start", "projected_usd": round(projected, 6)}
         append(pid, entry)
         if rid:
             _append_spend_line({"event": "start", "run_id": rid, "paper": pid, "call_id": entry.get("call_id"),
                                 "attempt": entry.get("attempt"), "stage": entry.get("step"),
                                 "batch": entry.get("item"), "projected_usd": entry["projected_usd"]})
-
-
-def check_budget(pid: str, projected: float | None = None) -> None:
-    """Refuse when lifetime, per-paper-run, or run-wide caps would be exceeded.
-
-    `projected` is the foresight cost of the next call (required for run caps).
-    Lifetime cap: spent >= cap. Run caps: spent so far + projected > cap. "Spent" counts the
-    calls in flight (start lines with no done line) at their projection. A cap that is not a
-    finite number >= 0 refuses every call."""
-    rid = run_id()
-    with _locked(_paper_lock(pid), *([_spend_lock()] if rid else [])):
-        _check_budget(pid, projected, rid)
-
-
-def _check_budget(pid: str, projected: float | None, rid: str | None) -> None:
-    try:
-        cap = cap_usd()
-        paper_run_cap = paper_run_cap_usd()
-        wide = run_cap_usd()
-    except ValueError as error:
-        raise BudgetExceeded(f"{pid}: {error}; every model call is refused until it is fixed") from None
-    seed_if_missing(pid)
-    spent = total_usd(pid)
-    if spent >= cap:
-        raise BudgetExceeded(
-            f"{pid}: per-paper budget reached: ${spent:.4f} spent of ${cap:.2f} "
-            f"(cost_ledger.jsonl). Raise budget.max_usd_per_paper / --max-usd to continue"
-        )
-    proj = float(projected or 0.0)
-    if rid and paper_run_cap is not None and proj > 0:
-        run_spent = run_spend_from_ledger(pid, rid)
-        if run_spent + proj > paper_run_cap + 1e-12:
-            raise BudgetExceeded(
-                f"{pid}: per-paper RUN budget would exceed: "
-                f"${run_spent:.4f} + projected ${proj:.4f} > ${paper_run_cap:.2f} "
-                f"(run_id={rid})."
-            )
-    if rid and wide is not None and proj > 0:
-        total = run_total_usd(rid)
-        if total + proj > wide + 1e-12:
-            try:
-                write_spend_report_md()
-            except Exception:  # noqa: BLE001
-                pass
-            raise BudgetExceeded(
-                f"run-wide budget would exceed: ${total:.4f} + projected ${proj:.4f} > ${wide:.2f} "
-                f"(run_id={rid}). Stopping."
-            )

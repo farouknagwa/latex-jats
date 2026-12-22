@@ -126,7 +126,7 @@ class StatusWarnings(unittest.TestCase):
             mock.patch.object(status, "failed_calls", lambda pid: ([], [])),
             mock.patch("src.ledger.seed_if_missing", lambda pid: None),
             mock.patch("src.ledger.summary", lambda pid: {
-                "usd": 0, "cap_usd": 1, "historical_usd": 0, "corrections_usd": 0,
+                "usd": 0, "historical_usd": 0, "corrections_usd": 0,
                 "historical_source": None, "new_calls_usd": 0, "calls": 0, "lost_calls": 0,
             }),
         ]

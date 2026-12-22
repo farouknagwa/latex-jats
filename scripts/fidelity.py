@@ -1243,7 +1243,7 @@ def _recall_only(pid: str, args) -> int:
         )
     except llm.BudgetStop as err:
         k, n = getattr(err, "recall_at", (1, 1))
-        print(f"FAIL   pdf_heading_recall  not compared: stopped by budget cap at call {k} of {n}")
+        print(f"FAIL   pdf_heading_recall  not compared: stopped at call {k} of {n} (call refused)")
         return 3
     except (llm.ModelFailed, llm.Degenerate) as err:
         print(f"FAIL   pdf_heading_recall  {err}")

@@ -230,19 +230,19 @@ def backoff_seconds(retry: int, base: float, cap: float) -> float:
 
 
 class ModelBlocked(RuntimeError):
-    """A model call was refused before anything was sent (no-model mode or budget cap)."""
+    """A model call was refused before anything was sent (no-model mode, or a model prices.json cannot price)."""
 
 
 class BudgetStop(ModelBlocked):
-    """The paper's cost ledger reached its budget cap: the call was refused, nothing sent."""
+    """The call was refused before sending because it cannot be priced (model or date missing in prices.json). Not a spending cap: the tool has none."""
 
 
 def _blocked_exit(exc_type, exc, tb, _default=__import__("sys").excepthook):
-    """A stage stopped by the no-model switch or the budget cap ends with one clear line and
+    """A stage stopped by the no-model switch or an unpriced model ends with one clear line and
     exit code 3 (pipeline.py reads it as "stopped by a guard", not a crash)."""
     import sys  # noqa: PLC0415
     if issubclass(exc_type, ModelBlocked):
-        kind = "BUDGET STOP" if issubclass(exc_type, BudgetStop) else "MODEL BLOCKED"
+        kind = "UNPRICED MODEL" if issubclass(exc_type, BudgetStop) else "MODEL BLOCKED"
         print(f"{kind}: {exc}", file=sys.stderr, flush=True)
         sys.exit(3)
     _default(exc_type, exc, tb)
@@ -533,8 +533,8 @@ def ask(
         result = None
         problems: list[str] = []
         error_message = None
-        # cost ledger: refuse past the budget cap (or an unpriced model); check the caps and
-        # record the request in one lock before it is sent, so parallel calls see each other and
+        # cost ledger: refuse an unpriced model (never a spending cap: there is none); record
+        # the request in one lock before it is sent, so parallel calls see each other and
         # a run killed mid-call still shows (an estimate of) what it cost
         from src import ledger  # noqa: PLC0415
         text_parts = [x for x in parts if isinstance(x, str)]

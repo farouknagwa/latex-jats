@@ -192,14 +192,11 @@ class PaidLock(unittest.TestCase):
         with mock.patch("src.config.CONFIG", cfg):
             self.assertTrue(paid_regate_allowed())
 
-    def test_a_missing_run_cap_closes_it(self):
+    def test_no_budget_key_matters_any_more(self):
         from src.config import CONFIG
-        for missing in ("max_usd_per_paper_run", "max_usd_run"):
-            bud = {k: v for k, v in CONFIG["budget"].items() if k != missing}
-            with mock.patch.dict(CONFIG, {"budget": bud}), mock.patch.dict(os.environ, {}, clear=False):
-                for var in ("LATEX_JATS_MAX_USD_PER_PAPER_RUN", "LATEX_JATS_MAX_USD_RUN"):
-                    os.environ.pop(var, None)
-                self.assertFalse(paid_regate_allowed(), missing)
+        self.assertNotIn("budget", CONFIG)
+        with mock.patch.dict(os.environ, {"LATEX_JATS_MAX_USD_RUN": "0", "LATEX_JATS_MAX_USD_PER_PAPER_RUN": "0"}, clear=False):
+            self.assertTrue(paid_regate_allowed())
 
     def test_old_env_key_is_ignored(self):
         with mock.patch.dict(os.environ, {"LATEX_JATS_APPROVE_PAID_REGATE": "0"}, clear=False):
@@ -223,49 +220,23 @@ class PaidLock(unittest.TestCase):
         from pathlib import Path
         src = (Path(__file__).resolve().parents[1] / "body.py").read_text(encoding="utf-8")
         self.assertIn("quarantined (paid re-ask closed: ", src)
-        self.assertIn("set body_raw_regate_paid to true and keep budget.max_usd_per_paper_run", src)
+        self.assertIn("set body_raw_regate_paid to true)", src)
         self.assertNotIn("need body_raw_regate_paid + --approve-paid-regate", src)
 
 
-class BudgetForesight(unittest.TestCase):
-    def test_projected_over_run_cap_refused(self):
-        rid = "test-run-cp3-budget"
-        with mock.patch.dict(os.environ, {
-            "LATEX_JATS_RUN_ID": rid,
-            "LATEX_JATS_MAX_USD_RUN": "0.01",
-            "LATEX_JATS_MAX_USD_PER_PAPER_RUN": "0.80",
-            "LATEX_JATS_MAX_USD_PER_PAPER": "100.0",
-        }, clear=False):
-            with tempfile.TemporaryDirectory() as td:
-                with mock.patch.object(ledger, "spend_report_dir", return_value=Path(td)):
-                    Path(td).mkdir(parents=True, exist_ok=True)
-                    (Path(td) / "spend_report.jsonl").write_text(
-                        json.dumps({"run_id": rid, "usd": 0.009, "paper": "x"}) + "\n",
-                        encoding="utf-8",
-                    )
-                    with mock.patch.object(ledger, "total_usd", return_value=0.0):
-                        with mock.patch.object(ledger, "seed_if_missing", return_value=None):
-                            with mock.patch.object(ledger, "run_spend_from_ledger", return_value=0.0):
-                                with self.assertRaises(ledger.BudgetExceeded):
-                                    ledger.check_budget("dummy-paper-cp3", projected=0.005)
+class NoBudgetForesight(unittest.TestCase):
+    """There is no spending cap: a huge projection is recorded, never refused."""
 
-    def test_lifetime_above_run_cap_still_allows_run_spend(self):
-        rid = "test-run-cp3-lifetime"
-        with mock.patch.dict(os.environ, {
-            "LATEX_JATS_RUN_ID": rid,
-            "LATEX_JATS_MAX_USD_PER_PAPER_RUN": "0.80",
-            "LATEX_JATS_MAX_USD_RUN": "5.00",
-            "LATEX_JATS_MAX_USD_PER_PAPER": "100.0",
-        }, clear=False):
+    def test_reserve_never_refuses(self):
+        rid = "test-run-cp3-budget"
+        with mock.patch.dict(os.environ, {"LATEX_JATS_RUN_ID": rid, "LATEX_JATS_MAX_USD_RUN": "0.01"}, clear=False):
             with tempfile.TemporaryDirectory() as td:
-                with mock.patch.object(ledger, "spend_report_dir", return_value=Path(td)):
-                    with mock.patch.object(ledger, "total_usd", return_value=26.0):
-                        with mock.patch.object(ledger, "seed_if_missing", return_value=None):
-                            with mock.patch.object(ledger, "run_spend_from_ledger", return_value=0.0):
-                                ledger.check_budget("1910.10683v4", projected=0.05)
-                                with self.assertRaises(ledger.BudgetExceeded):
-                                    with mock.patch.object(ledger, "run_spend_from_ledger", return_value=0.0):
-                                        ledger.check_budget("1910.10683v4", projected=0.81)
+                with mock.patch.object(ledger, "spend_report_dir", return_value=Path(td)), \
+                        mock.patch.object(ledger, "seed_if_missing", return_value=None), \
+                        mock.patch.object(ledger, "append") as append:
+                    Path(td).mkdir(parents=True, exist_ok=True)
+                    ledger.reserve("dummy-paper-cp3", {"call_id": "c", "attempt": 1, "step": "x"}, 1000.0)
+                    self.assertEqual(append.call_args[0][1]["projected_usd"], 1000.0)
 
 
 class Chk10Enumerator(unittest.TestCase):

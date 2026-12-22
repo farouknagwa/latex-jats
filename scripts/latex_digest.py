@@ -1969,13 +1969,13 @@ def digest_update_hint(pid: str) -> str:
 def _blocked_digest(pid: str, error: Exception):
     """Re-raise ModelBlocked from ask() with the paid-update command. Stubbed ask() is unchanged.
 
-    A BudgetStop (the paper's cost ledger reached its cap) stays a BudgetStop with its own advice:
-    the paid --update command would be refused by the same cap (review 2026-12-14 R8)."""
+    A BudgetStop (the model cannot be priced) stays a BudgetStop with its own advice:
+    the paid --update command would be refused for the same reason (review 2026-12-14 R8)."""
     from src.llm import BudgetStop, ModelBlocked  # noqa: PLC0415
     if isinstance(error, BudgetStop):
         raise BudgetStop(
-            f"{error}. latex_digest was refused by the paper's budget cap; nothing was sent. Raise the cap "
-            f"(pipeline.py --max-usd, LATEX_JATS_MAX_USD_PER_PAPER or config.json budget.max_usd_per_paper), "
+            f"{error}. latex_digest was refused because its model cannot be priced; nothing was sent. Add the "
+            f"model's rate to scripts/prices.json, "
             f"then resume with: python3 -B scripts/pipeline.py {pid} --from latex_digest"
         ) from error
     msg = str(error)
