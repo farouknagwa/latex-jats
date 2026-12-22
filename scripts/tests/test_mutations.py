@@ -1009,6 +1009,71 @@ def m_drop_panel_marker(root, rnd):
     return f"removed the {kind} marker {old!r} of panel {f.get('id')}"
 
 
+def _style_words() -> dict:
+    """The verified printed words of the paper the loop is on (03_latex_digest/style.json): name -> text, only the
+    ones that differ from the English default; {} for a paper without a style.json."""
+    from src import style as style_registry  # noqa: PLC0415
+    pid = _CURRENT["pid"]
+    path = _out() / pid / "03_latex_digest" / "style.json" if pid else None
+    if path is None or not path.is_file():
+        return {}
+    rows = json.loads(path.read_text(encoding="utf-8")).get("printed_text") or []
+    return {r["name"]: " ".join(r["text"].split()) for r in rows
+            if r.get("text") and " ".join(r["text"].split()) != style_registry.STATIC_PRINTED.get(r["name"])}
+
+
+def m_revert_algorithm_keyword(root, rnd):
+    """An algorithm keyword the paper renames ("Input:" for \\algorithmicrequire) shows the default word again."""
+    from src import style as style_registry  # noqa: PLC0415
+    words = {n: t for n, t in _style_words().items() if n.startswith("algorithmic")}
+    slots = []
+    for b in root.iter("bold"):
+        text = " ".join("".join(b.itertext()).split())
+        slots += [(b, n) for n, t in words.items() if text == t]
+    if not slots:
+        return False
+    b, name = rnd.choice(slots)
+    old = " ".join("".join(b.itertext()).split())
+    for child in list(b):
+        b.remove(child)
+    b.text = style_registry.STATIC_PRINTED[name]
+    return f"keyword {old!r} (\\\\{name}) became the default {b.text!r}"
+
+
+def m_revert_label_word(root, rnd):
+    """A caption word the paper renames ("Fig." for \\figurename) shows the default word again."""
+    from src import style as style_registry  # noqa: PLC0415
+    words = _style_words()
+    slots = []
+    for tag, name in (("fig", "figurename"), ("table-wrap", "tablename")):
+        if name not in words:
+            continue
+        for el in root.iter(tag):
+            lab = el.find("label")
+            if lab is not None and not len(lab) and (lab.text or "").startswith(words[name] + " "):
+                slots.append((lab, name))
+    if not slots:
+        return False
+    lab, name = rnd.choice(slots)
+    old = lab.text
+    lab.text = style_registry.STATIC_PRINTED[name] + lab.text[len(_style_words()[name]):]
+    return f"label {old!r} became {lab.text!r}"
+
+
+def m_revert_reference_heading(root, rnd):
+    """The reference-list title the paper renames (\\refname "Literature") shows "References" again."""
+    words = _style_words()
+    want = words.get("refname") or words.get("bibname")
+    titles = [t for t in root.iterfind(".//ref-list/title") if want and " ".join("".join(t.itertext()).split()) == want]
+    if not titles:
+        return False
+    t = rnd.choice(titles)
+    for child in list(t):
+        t.remove(child)
+    t.text = "References"
+    return f"reference-list title {want!r} became 'References'"
+
+
 def m_duplicate_panel_marker(root, rnd):
     """One panel prints the marker of another panel of the same figure."""
     slots = _panel_marker_slots(root)
@@ -1167,10 +1232,16 @@ EXPECTED_CATCHER = {
     "panel markers swapped": "panel_markers",
     "panel marker removed": "panel_markers",
     "panel marker duplicated": "panel_markers",
+    "algorithm keyword reverted to the default": "style_words",
+    "caption word reverted to the default": "style_words",
+    "reference heading reverted to the default": "style_words",
 }
 # mutations whose own check must be the one that fails (the others count when any check fails)
 REQUIRED_CATCHER = {"panel markers swapped": "panel_markers", "panel marker removed": "panel_markers",
-                    "panel marker duplicated": "panel_markers"}
+                    "panel marker duplicated": "panel_markers",
+                    "algorithm keyword reverted to the default": "style_words",
+                    "caption word reverted to the default": "style_words",
+                    "reference heading reverted to the default": "style_words"}
 
 MUTS = [
     ("swap two sentences", m_swap_sentences),
@@ -1231,6 +1302,9 @@ MUTS = [
     ("panel markers swapped", m_swap_panel_markers),
     ("panel marker removed", m_drop_panel_marker),
     ("panel marker duplicated", m_duplicate_panel_marker),
+    ("algorithm keyword reverted to the default", m_revert_algorithm_keyword),
+    ("caption word reverted to the default", m_revert_label_word),
+    ("reference heading reverted to the default", m_revert_reference_heading),
 ]
 # the review-2.10 kinds pick their target at random among the candidates: 2 seeds each
 SEEDS_FOR = {name: 2 for name, _ in MUTS[20:]}

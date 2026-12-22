@@ -962,8 +962,8 @@ def estimate(pid: str, thinking: str) -> dict:
             usd += project(DEFAULT_MODEL, est_in, ceiling)
     return {"paper_id": pid, "candidates": len(asked), "cite": int(paper.cite), "ref_names": len(paper.refs),
             "printed_text": len(paper.prints), "calls": len(sl), "est_input_tokens": total_in,
-            "output_tokens_cap": total_out, "est_answer_tokens": TOKENS_PER_ROW * len(asked),
-            "projected_usd_cap": round(usd, 4)}
+            "output_tokens_ceiling": total_out, "est_answer_tokens": TOKENS_PER_ROW * len(asked),
+            "projected_usd_worst_case": round(usd, 4)}
 
 
 def label_of(a: tuple) -> str:

@@ -3131,6 +3131,60 @@ def check_xref_numbers(root) -> dict:
             "data": {"level": "error" if bad else "info", "bad": bad[:30]}}
 
 
+def check_style_words(root) -> dict:
+    """The words LaTeX prints (the verified `printed_text` rows of 03_latex_digest/style.json) must be the words the
+    XML carries.
+
+    Without a style.json every number is zero and the check passes. With one, a row that differs from the English
+    default is a fact checked against the source or the arXiv PDF text, so the XML must not still show the
+    default: the label of a figure / table must not start with "Figure" / "Table" when the paper prints "Fig." /
+    "Tabelle"; the reference-list title must be the printed `\\refname` / `\\bibname`; a bold algorithm keyword
+    must not still be the default ("Require:", "end if") when the paper prints another. Before this check nothing
+    compared these words with the PDF, so an XML saying "Require:" under a PDF saying "Input:" passed."""
+    from src import style as style_registry  # noqa: PLC0415
+    rows = style_registry.printed_rows()
+    static = style_registry.STATIC_PRINTED
+    bad: list[str] = []
+    n = 0
+
+    def norm(text: str) -> str:
+        return " ".join(style_registry.norm_text(text or "").split())
+
+    for kind, tag, name in (("fig", "fig", "figurename"), ("table", "table-wrap", "tablename")):
+        want, default = rows.get(name), static[name]
+        if not want or norm(want) == norm(default):
+            continue
+        for el in root.iter(tag):
+            lab = el.find("label")
+            text = norm("".join(lab.itertext())) if lab is not None else ""
+            if re.match(r"\d", text.split(" ", 1)[-1] if " " in text else ""):
+                n += 1
+                if text.casefold().startswith(default.casefold() + " "):
+                    bad.append(f"{name}: label {text!r} still starts with the default {default!r}; the paper prints {want!r}")
+    for name in ("refname", "bibname"):
+        want = rows.get(name)
+        if not want:
+            continue
+        for title in root.iterfind(".//ref-list/title"):
+            n += 1
+            if norm("".join(title.itertext())) != norm(want):
+                bad.append(f"{name}: reference-list title {norm(''.join(title.itertext()))!r}; the paper prints {want!r}")
+    defaults = {}
+    for name, want in rows.items():
+        if name.startswith("algorithmic") and norm(want) != norm(static.get(name, want)):
+            defaults.setdefault(norm(static[name]).casefold(), []).append((name, want))
+    if defaults:
+        for b in root.iter("bold"):
+            text = norm("".join(b.itertext())).casefold()
+            for name, want in defaults.get(text, ()):
+                n += 1
+                bad.append(f"{name}: bold keyword {text!r} is still the default; the paper prints {want!r}")
+    return {"check": "style_words", "ok": not bad,
+            "detail": f"{len(rows)} verified printed word(s); {n} place(s) compared with the XML; {len(bad)} still show the default"
+                      + (f": {'; '.join(bad[:4])}" if bad else ""),
+            "data": {"level": "error" if bad else "info", "bad": bad[:30], "rows": len(rows)}}
+
+
 def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = None,
                               heading_commands: list | None = None,
                               xref_ids: dict | None = None, info: dict | None = None,

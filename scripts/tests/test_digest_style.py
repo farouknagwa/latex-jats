@@ -880,6 +880,119 @@ class FidelityAndLabelConsumers(unittest.TestCase):
         self.assertIn("5/5", fidelity._pdf_cite_mode(text, 5)[1])
 
 
+class StyleWordsCheck(unittest.TestCase):
+    """fidelity `style_words`: the verified printed words are the words the XML carries (nothing compared them with
+    the PDF before: an XML saying "Require:" under a PDF saying "Input:" passed every check)."""
+    XML = ("<article><body><fig id='f1'><label>Fig. 1</label></fig><table-wrap id='t1'><label>Tabelle 2</label></table-wrap>"
+           "<list><list-item><p><bold>Input:</bold> x</p></list-item><list-item><p><bold>falls</bold> y</p></list-item></list></body>"
+           "<back><ref-list><title>Literature</title></ref-list></back></article>")
+    ROWS = [{"name": "figurename", "text": "Fig."}, {"name": "tablename", "text": "Tabelle"}, {"name": "refname", "text": "Literature"},
+            {"name": "algorithmicrequire", "text": "Input:"}, {"name": "algorithmicif", "text": "falls"}]
+
+    def setUp(self):
+        S.clear()
+        S._LOGGED.clear()
+        from lxml import etree
+        self.etree = etree
+
+    def tearDown(self):
+        S.clear()
+
+    def run_check(self, xml=None):
+        from src import integrity
+        S.set_rows(None, [], self.ROWS)
+        return integrity.check_style_words(self.etree.fromstring(xml or self.XML))
+
+    def test_passes_without_rows(self):
+        from src import integrity
+        res = integrity.check_style_words(self.etree.fromstring(self.XML.replace("Fig. 1", "Figure 1")))
+        self.assertTrue(res["ok"])
+        self.assertIn("0 verified printed word(s)", res["detail"])
+
+    def test_passes_when_the_xml_carries_the_words(self):
+        res = self.run_check()
+        self.assertTrue(res["ok"], res["detail"])
+        self.assertIn("5 verified printed word(s)", res["detail"])
+
+    def test_caption_word_reverted(self):
+        res = self.run_check(self.XML.replace("Fig. 1", "Figure 1"))
+        self.assertFalse(res["ok"])
+        self.assertIn("still starts with the default 'Figure'", res["detail"])
+        res = self.run_check(self.XML.replace("Tabelle 2", "Table 2"))
+        self.assertIn("still starts with the default 'Table'", res["detail"])
+
+    def test_reference_heading_reverted(self):
+        res = self.run_check(self.XML.replace("Literature", "References"))
+        self.assertFalse(res["ok"])
+        self.assertIn("the paper prints 'Literature'", res["detail"])
+
+    def test_algorithm_keyword_reverted(self):
+        res = self.run_check(self.XML.replace("<bold>Input:</bold>", "<bold>Require:</bold>"))
+        self.assertFalse(res["ok"])
+        self.assertIn("bold keyword 'require:' is still the default", res["detail"])
+        res = self.run_check(self.XML.replace("<bold>falls</bold>", "<bold>if</bold>"))
+        self.assertFalse(res["ok"])
+
+    def test_a_row_equal_to_the_default_asks_nothing(self):
+        from src import integrity
+        S.set_rows(None, [], [{"name": "figurename", "text": "Figure"}, {"name": "refname", "text": "References"}])
+        res = integrity.check_style_words(self.etree.fromstring(self.XML.replace("Fig. 1", "Figure 1").replace("Literature", "References")))
+        self.assertTrue(res["ok"])
+
+    def test_a_supplementary_float_label_is_not_the_default_word(self):
+        res = self.run_check(self.XML.replace("Fig. 1", "Supplementary Figure 1"))
+        self.assertTrue(res["ok"], res["detail"])
+
+    def test_the_fidelity_run_lists_the_check(self):
+        import inspect
+        import fidelity
+        self.assertIn("check_style_words", inspect.getsource(fidelity))
+
+
+class StyleMutations(unittest.TestCase):
+    """The three mutations of tests/test_mutations.py that only a style.json makes applicable."""
+
+    def setUp(self):
+        import test_mutations as TM
+        from lxml import etree
+        self.TM, self.etree = TM, etree
+        self.tmp = Path(__import__("tempfile").mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+        (self.tmp / "p1" / "03_latex_digest").mkdir(parents=True)
+        (self.tmp / "p1" / "03_latex_digest" / "style.json").write_text(json.dumps({"printed_text": StyleWordsCheck.ROWS}), encoding="utf-8")
+        p = mock.patch.object(TM, "_out", lambda: self.tmp)
+        p.start()
+        self.addCleanup(p.stop)
+        TM._CURRENT["pid"] = "p1"
+        self.addCleanup(TM._CURRENT.update, {"pid": None})
+
+    def mutate(self, fn, xml=StyleWordsCheck.XML):
+        import random
+        root = self.etree.fromstring(xml)
+        return fn(root, random.Random(0)), root
+
+    def test_each_mutation_changes_the_xml_and_the_check_catches_it(self):
+        from src import integrity
+        for fn in (self.TM.m_revert_algorithm_keyword, self.TM.m_revert_label_word, self.TM.m_revert_reference_heading):
+            desc, root = self.mutate(fn)
+            self.assertTrue(desc, fn.__name__)
+            S.set_rows(None, [], StyleWordsCheck.ROWS)
+            self.assertFalse(integrity.check_style_words(root)["ok"], fn.__name__)
+            S.clear()
+
+    def test_without_a_style_json_nothing_applies(self):
+        self.TM._CURRENT["pid"] = "other"
+        for fn in (self.TM.m_revert_algorithm_keyword, self.TM.m_revert_label_word, self.TM.m_revert_reference_heading):
+            self.assertFalse(self.mutate(fn)[0], fn.__name__)
+
+    def test_registered_with_their_own_catcher(self):
+        for name in ("algorithm keyword reverted to the default", "caption word reverted to the default",
+                     "reference heading reverted to the default"):
+            self.assertEqual(self.TM.REQUIRED_CATCHER[name], "style_words")
+            self.assertIn(name, [n for n, _ in self.TM.MUTS])
+            self.assertIn(name, self.TM.EXPECTED_CATCHER)
+
+
 class PipelineWiring(unittest.TestCase):
     def test_style_runs_after_facts_and_counters(self):
         import pipeline
