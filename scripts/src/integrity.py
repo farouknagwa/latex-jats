@@ -4359,8 +4359,9 @@ def tex_math_tokens(tex: str) -> Counter:
 
     Command names print nothing (\\alpha, \\frac), except function names (\\min prints "min");
     the arguments of label/ref/colour/size commands and environment names print nothing."""
+    from src.formula_symbols import _drop_display_env_args  # noqa: PLC0415
     from src.texutil import read_arg  # noqa: PLC0415
-    s = re.sub(r"(?<!\\)%[^\n]*", "", tex or "")
+    s = re.sub(r"(?<!\\)%[^\n]*", "", _drop_display_env_args(tex or ""))   # a verified math_display environment's set-up arguments print nothing
     s = re.sub(r"\\not\s*[=<>]", " ", s)  # \not= prints ≠
     keep: list[str] = []
     i, n = 0, len(s)

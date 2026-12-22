@@ -343,3 +343,14 @@ def test_display_env_setup_arguments_are_not_formula_content():
         assert not symbol_problems(emp, "\\boxed{\\begin{aligned} x &= y + 1 \\end{aligned}}")
     finally:
         facts.set_rows([])
+
+
+def test_tex_math_tokens_skip_display_env_setup_arguments():
+    from src import integrity
+    tex = "\\begin{IEEEeqnarray}{rCl} a &=& b \\end{IEEEeqnarray}"
+    facts.set_rows([row("IEEEeqnarray", "math_display")])
+    try:
+        got = integrity.tex_math_tokens(tex)
+        assert "r" not in got and "C" not in got and "l" not in got and got["a"] == 1
+    finally:
+        facts.set_rows([])
