@@ -501,6 +501,8 @@ def main() -> int:
     parser.add_argument("--thinking-level", default=DEFAULT_THINKING, choices=THINKING_LEVELS)
     args = parser.parse_args()
     pid = args.paper_id
+    from src import digest_forms  # noqa: PLC0415
+    digest_forms.register_for_paper(pid)   # src/facts.py: the verified math_display environments (set-up arguments are not formula content)
 
     tokens = read_json(need(stage_dir(pid, "normalize", create=False) / "tokens.json", "normalize"))
     out_path = stage_dir(pid, "formulas") / "formulas.json"
