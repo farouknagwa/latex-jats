@@ -10,7 +10,7 @@
    dropped deterministically and listed; a node that is readable LaTeX wrapped in
    spacing or a bare brace group (\\quad {text}) is read by pandoc without it. Every other raw node is a
    body_raw model decision. The paid re-ask is open by default (`paid_regate_allowed()`: config
-   `body_raw_regate_paid` true and the run caps set); close it with `"body_raw_regate_paid": false` in
+   `body_raw_regate_paid` true); close it with `"body_raw_regate_paid": false` in
    config.json, or run with --no-model. With it closed the nodes are quarantined
    (`paid_lock_quarantine.json`); body exits 1 only when it is closed **and** --no-model is not set. With --no-model the node stays an
    `unconverted-latex` marker that fidelity fails (`:804-806`), and body exits 0. When the lock is open the
@@ -856,7 +856,7 @@ def main() -> int:
     if undecided and args.no_model:
         print(f"  {len(undecided)} raw node(s) left undecided (--no-model)")
     elif undecided:
-        # Paid re-ask (FIX-14d): open by default; closed by config or missing run caps: no call.
+        # Paid re-ask (FIX-14d): open by default; closed by config: no call.
         if not paid_regate_allowed():
             print(f"  {len(undecided)} raw node(s) quarantined (paid re-ask closed: "
                   f"set body_raw_regate_paid to true)")

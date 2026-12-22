@@ -16,7 +16,7 @@ T = TypeVar("T")
 
 
 def _guard(error: BaseException) -> bool:
-    """A refused model call (no-model switch, budget cap) always stops the stage: never
+    """A refused model call (no-model switch, unpriced model) always stops the stage: never
     turned into a per-item result by on_error."""
     return any(c.__name__ == "ModelBlocked" for c in type(error).__mro__)
 

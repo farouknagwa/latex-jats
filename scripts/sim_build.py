@@ -1,7 +1,8 @@
 """Build simulation variants of existing papers: inject constructs, tar, compile PDF in Docker.
 
-Usage: python3 -I build.py <variant> [--compile]
-Writes <out>/<variant>.tar.gz and <out>/<variant>.pdf under sim/out/.
+Usage: python3 -I scripts/sim_build.py <variant> [--compile]   (variants: the keys of VARIANTS below)
+Writes <out>/<variant>.tar.gz and <out>/<variant>.pdf, where <out> is $LATEX_JATS_SIM_OUT (default /tmp/latex-jats-sim);
+copy the pair into data/input/ to use it.
 """
 import os
 import shutil
@@ -494,4 +495,9 @@ def build(name: str, do_compile: bool) -> None:
 
 
 if __name__ == "__main__":
-    build(sys.argv[1], "--compile" in sys.argv)
+    names = [a for a in sys.argv[1:] if not a.startswith("-")]
+    if not names or "-h" in sys.argv or "--help" in sys.argv or names[0] not in VARIANTS:
+        print(__doc__)
+        print("variants:\n  " + "\n  ".join(sorted(VARIANTS)))
+        sys.exit(0 if ("-h" in sys.argv or "--help" in sys.argv) else 2)
+    build(names[0], "--compile" in sys.argv)

@@ -233,7 +233,7 @@ Full suite (run from `scripts/`; the log also goes to your Desktop):
 cd /Users/user/work/WORK_SCRIPTS/latex-jats/scripts && python3 -B -m pytest tests -q -p no:cacheprovider 2>&1 | tee ~/Desktop/pytest_full.log
 ```
 
-Full suite with the three opt-in groups on (no skips; about 7 minutes; the CHK-11 corpus is read from the backup folder):
+Full suite with the opt-in groups on (no skips; about 7 minutes; the CHK-11 corpus is read from the backup folder):
 
 ```bash
 cd /Users/user/work/WORK_SCRIPTS/latex-jats/scripts && LATEX_JATS_PDF_TESTS=1 LATEX_JATS_FIND_TESTS=1 LATEX_JATS_CHK11_CORPUS=/Users/user/work/WORK_SCRIPTS/latex-jats_backup/data/output python3 -B -m pytest tests -q -p no:cacheprovider 2>&1 | tee ~/Desktop/pytest_full.log
@@ -256,14 +256,14 @@ formulas, body walker, links, assemble, validate, fidelity and the integrity che
 package, cost ledger, preview), XML pretty-printing, and the release mutation harness
 (`tests/test_mutations.py`): it mutates the final XML of every paper present in `data/output`
 (final `<id>.xml` + PDF in `data/input`; found automatically) — inserted/duplicated/swapped text, moved
-footnotes, altered numbers, swapped authors/references, ... — and requires a fidelity check to fail on each one (a mutation of the harness's own oracle does not count). Current count: 1366 cases over 98 mutation kinds, all caught.
+footnotes, altered numbers, swapped authors/references, ... — and requires a fidelity check to fail on each one (a mutation of the harness's own oracle does not count). Current: 58 mutation kinds (20 run with 3 seeds, 38 with 2, per paper), every applicable case caught; the harness prints the per-kind counts at each run.
 A paper that already fails a check (QUARANTINED) still takes part: its own base failures are subtracted.
 
 Takes about 7 minutes with the seven sample papers (413.79 s on 1 Dec 2026; most of the time is the mutation harness, which grows with each paper added).
 No model call, no network, no cost. Nothing outside the project is read (except the CHK-11 corpus folder when that variable is set), and nothing is written to `data/`:
 tests work in temporary folders (the mutation harness copies the papers into one and removes it at the end).
 
-Three groups of tests are opt-in and show as skipped unless their variable is set: `LATEX_JATS_PDF_TESTS=1` (pandoc/LuaLaTeX `--pdf` and stage-18 PDF tests), `LATEX_JATS_FIND_TESTS=1` (Chrome find-bar tests), `LATEX_JATS_CHK11_CORPUS=<dir of outputs>` (CHK-11 over a folder of old outputs). A clean run is `0 failed`. Named skips (printed at the end via `-rsfE`) are allowed when an optional tool or a paper is missing from this checkout, for example `pdftotext not installed`, `pandoc not installed`, `no pdflatex`, `Style Checker not vendored; run scripts/setup.py`, or `nips14submit_e.sty not in the 1406 output`. `MISS <mutation> <paper> s<seed>: ...` means that mutation was not caught. `SKIP <mutation>: no applicable cases` means the mutation could not be applied to the papers present.
+Four groups of tests are opt-in and show as skipped unless their variable is set: `LATEX_JATS_DOCKER_TESTS=1` (TeX compiled in the Docker image: class_maketitle, continued_panels, table_panels, drawings_nested, page_layout), `LATEX_JATS_PDF_TESTS=1` (pandoc/LuaLaTeX `--pdf` and stage-18 PDF tests), `LATEX_JATS_FIND_TESTS=1` (Chrome find-bar tests), `LATEX_JATS_CHK11_CORPUS=<dir of outputs>` (CHK-11 over a folder of old outputs). A clean run is `0 failed`. Named skips (printed at the end via `-rsfE`) are allowed when an optional tool or a paper is missing from this checkout, for example `pdftotext not installed`, `pandoc not installed`, `no pdflatex`, `Style Checker not vendored; run scripts/setup.py`, or `nips14submit_e.sty not in the 1406 output`. `MISS <mutation> <paper> s<seed>: ...` means that mutation was not caught. `SKIP <mutation>: no applicable cases` means the mutation could not be applied to the papers present.
 
 Optional: `pymupdf` (PDF outline comparison in `src/pdf_outline.py`, informational). Not required by `setup.py --check`.
 

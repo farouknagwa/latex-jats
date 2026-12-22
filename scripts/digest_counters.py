@@ -1148,7 +1148,7 @@ def estimate(pid: str, thinking: str) -> dict:
     return {"paper_id": pid, "candidates": len(asked), "counters": sum(1 for a in asked if a[0] == "counter"),
             "conditionals": sum(1 for a in asked if a[0] == "cond"), "calls": len(sl),
             "est_input_tokens": total_in, "output_tokens_cap": total_out,
-            "est_answer_tokens": TOKENS_PER_ROW * len(asked), "projected_usd_cap": round(usd, 4)}
+            "est_answer_tokens": TOKENS_PER_ROW * len(asked), "projected_usd": round(usd, 4)}
 
 
 def label_of(a: tuple) -> str:

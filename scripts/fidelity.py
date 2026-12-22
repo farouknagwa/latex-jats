@@ -6,7 +6,7 @@ sends every page to the model as an image (8 pages per call by default;
 --unsure-pages-only sends only the pages code is unsure about). pipeline.py
 --update does not re-ask fidelity: an identical request is replayed; a new
 PDF, prompt or mode asks again. --recall-only exits 0 (pass), 1 (hard miss)
-or 3 (budget stop).
+or 3 (a model call was refused).
 
 Every check counts something in the LaTeX source and finds it again in the
 article XML. Content dropped on purpose (a printed table of contents, layout
@@ -1691,7 +1691,7 @@ def main() -> int:
     except llm.BudgetStop as err:
         k, n = getattr(err, "recall_at", (1, 1))
         results.append(check("pdf_heading_recall", False,
-                             f"not compared: stopped by budget cap at call {k} of {n}"))
+                             f"not compared: stopped at call {k} of {n} (call refused)"))
         budget_stop = True
     except llm.ModelBlocked:
         n_pages = 0
