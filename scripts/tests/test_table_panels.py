@@ -487,6 +487,63 @@ class TypedPanelMarkers(Cleared):
         body = self.TYPED.split("\\begin{table}", 1)[1]
         self.assertEqual(I._source_panel_labels(body, "table", style={"table": "alph"}), [])   # typed text is not the package's counter
 
+@unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+class PanelWithoutTabular(Cleared):
+    """b8: a panel with no tabular (a picture, words, nothing). JATS: a <table-wrap> holds a table, <graphic>s or
+    <alternatives>, and words only as <table-wrap-foot>; PMC style: a <table-wrap> cannot be empty. So a picture is a
+    <graphic> (never an <inline-graphic> in a footer), words are the panel's footer, and a panel with no letter, no caption
+    and no content is not written (its labels name the group)."""
+    DOC = (PRE + "\\begin{document}\\begin{table}\n"
+           "\\begin{subtable}{.4\\linewidth}\\includegraphics{pic1.png}\\caption{Image panel}\\label{tab:img}\\end{subtable}\n"
+           "\\begin{subtable}{.4\\linewidth}Only words here\\caption{Words panel}\\end{subtable}\n"
+           "\\begin{subtable}{.4\\linewidth}\\label{tab:void}\\end{subtable}\n"
+           "\\begin{subtable}{.4\\linewidth}\\includegraphics{pic2.png} note words\\caption{Mixed}\\end{subtable}\n"
+           "\\caption{Outer caption}\\end{table}\\end{document}")
+
+    def test_a_picture_is_a_graphic_words_are_the_footer_and_an_empty_panel_is_skipped(self):
+        root, result = walk(self.DOC)
+        panels = root.findall(".//{*}table-wrap-group/{*}table-wrap")
+        self.assertEqual([p.findtext("{*}label") for p in panels], ["(a)", "(b)", "(c)"])
+        self.assertEqual([p.get("id") for p in panels], ["tab1-a", "tab1-b", "tab1-c"])
+        first, second, third = panels
+        self.assertEqual([g.get("{http://www.w3.org/1999/xlink}href") for g in first.findall("{*}graphic")], ["pic1.png"])
+        self.assertEqual(first.find("{*}table-wrap-foot"), None)
+        self.assertEqual("".join(second.find("{*}table-wrap-foot").itertext()).strip(), "Only words here")
+        self.assertEqual(second.find("{*}graphic"), None)
+        self.assertEqual("".join(third.find("{*}table-wrap-foot").itertext()).split(), "note words".split())
+        self.assertEqual(root.findall(".//{*}table-wrap//{*}table-wrap/{*}p"), [])
+        self.assertEqual(result.labels["tab:void"]["id"], "tab1")     # the skipped panel's label names the group
+        self.assertEqual(result.labels["tab:img"]["id"], "tab1-a")
+
+    def test_no_table_wrap_is_empty_and_none_holds_a_paragraph_directly(self):
+        root, _ = walk(self.DOC)
+        for tw in root.iter("{*}table-wrap"):
+            self.assertTrue(len(tw) > 0)
+            self.assertEqual([c.tag for c in tw if c.tag == "{*}p" or c.tag.endswith("}p")], [])
+
+    def test_the_group_validates_against_the_jats_schema(self):
+        import validate
+        dtd, xsd = validate.schemas()
+        body = etree.tostring(walk(self.DOC)[0].find("{*}body"), encoding="unicode")
+        inner = body[len("<body>"):-len("</body>")] if body.startswith("<body>") else re.sub(r"^<body[^>]*>|</body>$", "", body)
+        doc = etree.fromstring(
+            '<article article-type="research-article" xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta><title-group>'
+            "<article-title>T</article-title></title-group></article-meta></front><body><sec><title>S</title>"
+            + inner + "</sec></body></article>").getroottree()
+        bad = [e["message"] for e in validate.errors(doc, dtd, xsd)
+               if not any(k in e["message"] for k in ("pub-date", "journal-meta", "article-meta", "contrib"))]
+        self.assertEqual(bad, [])
+
+    def test_a_float_whose_panels_are_all_empty_still_has_its_caption(self):
+        doc = (PRE + "\\begin{document}\\begin{table}\\begin{subtable}{1em}\\end{subtable}\\begin{subtable}{1em}\\end{subtable}"
+               "\\caption{Lonely outer caption}\\end{table}\\end{document}")
+        root, _ = walk(doc)
+        self.assertEqual(len(root.findall(".//{*}table-wrap")), 0)
+        group = root.find(".//{*}table-wrap-group")
+        self.assertIsNotNone(group)
+        self.assertEqual("".join(group.find("{*}caption").itertext()).strip(), "Lonely outer caption")
+
+
 @unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
                      "set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1 and pdftotext) to compile the fixture")
 class DockerProof(unittest.TestCase):
