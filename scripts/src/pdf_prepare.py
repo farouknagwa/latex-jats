@@ -583,7 +583,9 @@ def _anchor_paragraphs(ids: list[str]) -> list:
 def _flatten_table_groups(doc) -> None:
     """Pandoc's JATS reader does not know <table-wrap-group> (it drops the group's label and the panels' labels); fold it
     into one <table-wrap>: the group's label and caption, each panel's "(a) caption" as a caption paragraph (a panel's own
-    footer words after it), all the panels' tables in order. The panels' ids stay as anchors in front of the float
+    footer words after it), all the panels' tables in order (pandoc keeps every <table> of a table-wrap; pdf_filter.lua
+    puts the caption on the first and lets the others follow; a panel after the first has its label as a paragraph in
+    front of its table). The panels' ids stay as anchors in front of the float
     (`_anchor_paragraphs`) and a panel that shows pictures instead of a table keeps them, as a paragraph of pictures in
     front of the float."""
     for g in list(doc.iter("table-wrap-group")):
@@ -614,9 +616,18 @@ def _flatten_table_groups(doc) -> None:
                 else:
                     para.text = (para.text or "") + " "
                 _append_mixed(para, fp)
+        # every panel's table stays (the Lua filter puts the caption on the first one and keeps the others after it);
+        # a panel after the first is announced by its own label in front of its table, as the caption's "(b) ..." line
+        # names it (the first panel's letter is the caption's first line, right above its table)
+        first_table = True
         for sub in panels:
-            for t in sub.iter("table"):
+            tables = list(sub.iter("table"))
+            if tables and not first_table and sub.find("label") is not None and _text(sub.find("label")):
+                mark = etree.SubElement(tw, "p")
+                mark.text = _text(sub.find("label"))
+            for t in tables:
                 tw.append(copy.deepcopy(t))
+            first_table = first_table and not tables
         before = _anchor_paragraphs([s.get("id") for s in panels if s.get("id")])
         pics = [gr for sub in panels if sub.find(".//table") is None for gr in list(sub.iter("graphic")) + list(sub.iter("inline-graphic"))]
         if pics:

@@ -393,6 +393,45 @@ class Readers(Cleared):
         self.assertIn("\\ljdest{tab1-b}", tex)
         self.assertEqual(tex.count("\\ljdest{tab1}"), 1)    # the group's own id, as before
 
+    XML_CELLS = XML.replace("<td>a</td>", "<td>alphacell</td>").replace("<td>b</td>", "<td>betacell</td>")
+
+    def test_the_folded_float_names_a_later_panel_in_front_of_its_table(self):
+        """c4: the panels' tables stay in one table-wrap; a panel after the first has its label as a paragraph before its table."""
+        from src import pdf_prepare
+        root = etree.fromstring(self.XML_CELLS)
+        pdf_prepare._flatten_table_groups(root)
+        tw = root.find(".//table-wrap")
+        self.assertEqual([c.tag for c in tw], ["label", "caption", "table", "p", "table"])
+        self.assertEqual(tw[3].text, "(b)")
+
+    @unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+    def test_pandoc_and_the_filter_keep_every_panels_table(self):
+        """c4: pandoc kept only the LAST <table> of the folded float, so the other panels' cells were missing from article.pdf."""
+        from src import pdf_prepare
+        root = etree.fromstring(self.XML_CELLS)
+        pdf_prepare._flatten_table_groups(root)
+        tex = subprocess.run(["pandoc", "-f", "jats", "-t", "latex", "--lua-filter", str(Path(pdf_prepare.__file__).parent / "pdf_filter.lua")],
+                             input=etree.tostring(root, encoding="unicode"), capture_output=True, text=True).stdout
+        self.assertIn("alphacell", tex)
+        self.assertIn("betacell", tex)
+        self.assertEqual(tex.count("\\caption{"), 1)                                  # one caption, on the first table
+        self.assertLess(tex.index("alphacell"), tex.index("betacell"))
+        self.assertLess(tex.index("\\caption{"), tex.index("alphacell"))
+        self.assertEqual(tex.count("\\begin{longtable}"), 2)
+        self.assertLess(tex.index("(b)\n"), tex.index("betacell"))                      # the marker in front of its table
+
+    @unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+    def test_a_table_wrap_with_one_table_is_unchanged_by_the_filter(self):
+        """Identity: one table, its caption and label as before (the caption on the longtable, anchor before)."""
+        root = etree.fromstring("<article><body><table-wrap id='t1'><label>Table 1</label><caption><p>Only words</p></caption>"
+                                "<table><tbody><tr><td>cell</td></tr></tbody></table></table-wrap></body></article>")
+        from src import pdf_prepare
+        tex = subprocess.run(["pandoc", "-f", "jats", "-t", "latex", "--lua-filter", str(Path(pdf_prepare.__file__).parent / "pdf_filter.lua")],
+                             input=etree.tostring(root, encoding="unicode"), capture_output=True, text=True).stdout
+        self.assertEqual(tex.count("\\begin{longtable}"), 1)
+        self.assertIn("\\caption{\\protect\\ljdest{t1}Only words}", tex)
+        self.assertNotIn("def\\LTcaptype", tex)
+
     def test_a_figure_group_keeps_its_panel_anchors_too(self):
         from src import pdf_prepare
         root = etree.fromstring(
@@ -640,6 +679,36 @@ class DockerProof(unittest.TestCase):
         flat = self._compile(doc)
         self.assertEqual(re.findall(r"\(([a-z])\)", flat), ["a", "b"], flat)
         self.assertEqual(re.findall(r"Table (\d+):", flat), ["1"])
+
+
+@unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
+                     "set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1 and pdftotext) to compile the preview PDF")
+class DockerPreviewPdf(unittest.TestCase):
+    def test_article_pdf_holds_every_panels_cells(self):
+        """c4: the preview PDF is built by pandoc inside the TeX image from the folded float: pdftotext must find the cells of
+        EVERY panel (the first, the second and the third), the group's caption once, and the panel labels."""
+        import preview
+        xml = ("<article><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta></front>"
+               "<body><sec><title>Intro</title><table-wrap-group id='tab1'><label>Table 1</label><caption><p>Outer words</p></caption>"
+               "<table-wrap id='tab1-a'><label>(a)</label><caption><p>One</p></caption><table><tbody><tr><td>alphacell</td></tr></tbody></table></table-wrap>"
+               "<table-wrap id='tab1-b'><label>(b)</label><caption><p>Two</p></caption><table><tbody><tr><td>betacell</td></tr></tbody></table></table-wrap>"
+               "<table-wrap id='tab1-c'><label>(c)</label><caption><p>Three</p></caption><table><tbody><tr><td>gammacell</td></tr></tbody></table></table-wrap>"
+               "</table-wrap-group></sec></body></article>")
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / "files").mkdir()
+            pdf = preview.build_pdf(etree.fromstring(xml), tmp, tmp / "files")
+            self.assertIsNotNone(pdf, "article.pdf was not built")
+            flat = re.sub(r"\s+", " ", subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True).stdout)
+            for cell in ("alphacell", "betacell", "gammacell"):
+                self.assertIn(cell, flat)
+            self.assertLess(flat.index("alphacell"), flat.index("betacell"))
+            self.assertLess(flat.index("betacell"), flat.index("gammacell"))
+            self.assertEqual(flat.count("Outer words"), 1)
+            self.assertIn("(b) betacell", flat.replace("(b) Two", ""))            # the marker stands right in front of its table
+            self.assertIn("(c) gammacell", flat)
+        finally:
+            shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":
