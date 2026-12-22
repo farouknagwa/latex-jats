@@ -10,7 +10,7 @@ code verifies each answer against the paper (DIGEST_V5_DESIGN.md, Phase 3).
 
 Runs right after latex_digest (pipeline stage `facts`, same output folder). One model call per 120 names
 (`item = "facts"`), through the same `llm.ask` as latex_digest: thinking level from config.json
-(`thinking.per_call.facts`), cost ledger and budget caps, replay of an identical earlier request at $0,
+(`thinking.per_call.facts`), cost ledger (no cap), replay of an identical earlier request at $0,
 fix rounds (a rejected reply goes back with its problems, at most 3 attempts).
 
 What is asked: every command and environment the paper calls (the body after \\begin{document} and the

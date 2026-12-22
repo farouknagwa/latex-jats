@@ -487,16 +487,13 @@ def n03_precheck(nodes: list[dict]) -> None:
 def paid_regate_allowed() -> bool:
     """Paid FIX-14d re-ask of undecided raw nodes: open by default.
 
-    Needs config `body_raw_regate_paid` (default true) and both run caps set
-    (budget.max_usd_per_paper_run, budget.max_usd_run). Spend stays bounded by those caps and by
-    max_usd_per_paper. Close it with `"body_raw_regate_paid": false` or --no-model.
+    Needs config `body_raw_regate_paid` (default true). There is no spending cap. Close it with
+    `"body_raw_regate_paid": false` or --no-model.
     `--approve-paid-regate` and LATEX_JATS_APPROVE_PAID_REGATE were the old second key; they are
     accepted and ignored."""
     from src.config import CONFIG
     cfg_ok = bool(CONFIG.get("body_raw_regate_paid", True))
-    from src import ledger
-    caps_ok = ledger.run_cap_usd() is not None and ledger.paper_run_cap_usd() is not None
-    return cfg_ok and caps_ok
+    return cfg_ok
 
 
 def image_map(pid: str) -> dict[str, str]:
@@ -859,7 +856,7 @@ def main() -> int:
         # Paid re-ask (FIX-14d): open by default; closed by config or missing run caps: no call.
         if not paid_regate_allowed():
             print(f"  {len(undecided)} raw node(s) quarantined (paid re-ask closed: "
-                  f"set body_raw_regate_paid to true and keep budget.max_usd_per_paper_run + max_usd_run)")
+                  f"set body_raw_regate_paid to true)")
             write_json(out / "paid_lock_quarantine.json", {
                 "keys": [r["key"] for r in undecided],
                 "reason": "paid lock closed",

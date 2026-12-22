@@ -105,13 +105,10 @@ class CostLedger(TempPaper):
         self.assertAlmostEqual(s["new_calls_usd"], 0.01, places=4)
         self.assertEqual(ledger.entries(self.pid)[0], seed[0])
 
-    def test_cap_default_env_and_refusal(self):
-        self.assertEqual(ledger.cap_usd(), 2.0)
+    def test_no_cap_whatever_the_total(self):
         ledger.append(self.pid, {"event": "done", "call_id": "a", "attempt": 1, "step": "x", "usd": 2.01})
-        with self.assertRaises(ledger.BudgetExceeded):
-            ledger.check_budget(self.pid)
-        os.environ["LATEX_JATS_MAX_USD_PER_PAPER"] = "2.5"
-        ledger.check_budget(self.pid)  # under the raised cap: no error
+        self.assertAlmostEqual(ledger.summary(self.pid)["usd"], 2.01, places=4)
+        self.assertNotIn("cap_usd", ledger.summary(self.pid))
 
     def test_clear_logs_keeps_the_ledger(self):
         import pipeline
@@ -137,20 +134,26 @@ class CostLedger(TempPaper):
         self.assertTrue(real.exists())
 
 
-class AskRefusesOverBudget(TempPaper):
-    def test_no_request_is_sent(self):
+class AskIgnoresSpend(TempPaper):
+    def test_a_paper_over_two_dollars_is_still_sent(self):
         from src import llm
         from pydantic import BaseModel
 
         class R(BaseModel):
             x: int = 0
-        ledger.append(self.pid, {"event": "done", "call_id": "a", "attempt": 1, "step": "x", "usd": 2.10})  # over the $2.00 default cap
-        with mock.patch.object(llm, "generate", side_effect=AssertionError("network reached")), \
-                mock.patch.object(llm, "logger_for"):
-            with self.assertRaises(llm.BudgetStop):
+        ledger.append(self.pid, {"event": "done", "call_id": "a", "attempt": 1, "step": "x", "usd": 2.10})  # the old default cap
+        reached = []
+
+        def gen(*a, **k):
+            reached.append(1)
+            raise RuntimeError("network reached (stub)")
+        with mock.patch.object(llm, "generate", side_effect=gen), mock.patch.object(llm, "logger_for"), \
+                mock.patch.object(llm.time, "sleep"):
+            with self.assertRaises(Exception) as ctx:
                 llm.ask(self.pid, item="t", step="references", prompt_stage="references", payload="p",
-                        schema=R, check=lambda r: [], model=MODEL, thinking="low", report=None)
-        self.assertTrue(issubclass(llm.BudgetStop, llm.ModelBlocked))
+                        schema=R, check=lambda r: [], model=MODEL, thinking="low", report=None, max_attempts=1)
+        self.assertTrue(reached)  # the call went out: no spending cap
+        self.assertNotIsInstance(ctx.exception, llm.BudgetStop)
 
     def test_every_attempt_is_written_before_and_after(self):
         from src import llm

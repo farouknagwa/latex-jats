@@ -56,10 +56,11 @@ class HistoricalBudgetRuleTest(unittest.TestCase):
         self.assertEqual(res["status"], "QUARANTINED")
         self.assertFalse(any("budget cap reached" in r for r in res["reasons"]), res["reasons"])
 
-    def test_new_calls_over_cap_still_adds_budget_reason(self):
+    def test_new_calls_over_two_dollars_add_no_budget_reason(self):
+        """No spending cap: a paper that cost more than the old $2.00 limit is judged on its checks only."""
         ledger.append(self.pid, {"event": "done", "call_id": "c1", "attempt": 1, "step": "front", "usd": 2.05})
         res = status.decide(self.pid)
-        self.assertTrue(any("budget cap reached" in r for r in res["reasons"]), res["reasons"])
+        self.assertFalse(any("budget" in r for r in res["reasons"]), res["reasons"])
 
 
 class TransientServerRetryTest(unittest.TestCase):

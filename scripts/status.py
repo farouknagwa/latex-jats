@@ -409,11 +409,6 @@ def decide(pid: str, stopped: str | None = None) -> dict:
     from src import ledger  # noqa: PLC0415
     ledger.seed_if_missing(pid)  # a paper with old call logs but no ledger gets its historical cost
     spent = ledger.summary(pid)
-    if status != "ACCEPTED" and spent.get("cap_usd") is not None and spent["usd"] >= spent["cap_usd"] and (
-        spent.get("calls", 0) > 0 or spent.get("lost_calls", 0) > 0 or (stopped and "budget" in str(stopped).lower())
-    ):
-        reasons.append(f"budget cap reached: ${spent['usd']:.4f} of ${spent['cap_usd']:.2f} (cost_ledger.jsonl); "
-                       "no more model calls for this paper")
     # CHK-15: integrity summary from 13_fidelity/integrity_report.json
     irep = load("fidelity", "integrity_report.json") or {}
     from src import integrity as integrity_mod  # noqa: PLC0415
