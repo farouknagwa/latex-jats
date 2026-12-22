@@ -385,6 +385,10 @@ def v_subfig(t: str) -> str:
             "\\subcaption{Right panel}\\label{fig:sim-sf2-b}\\end{minipage}\n"
             "\\caption{Probe minipage panels.}\\label{fig:sim-sf2}\n\\end{figure}\n"
             "Panels~\\ref{fig:sim-sf2-a} and~\\ref{fig:sim-sf2-b} are the two minipage panels.\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
 def v_simmyfig(t: str) -> str:
     """Floats the paper defines itself: a `myfig` environment and a `\\figbox` macro (called twice) that open a figure."""
     t = rep(t, "\\usepackage{graphicx}\n",
