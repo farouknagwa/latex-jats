@@ -214,7 +214,7 @@ class Environments(unittest.TestCase):
     def test_an_unread_spec_is_logged_once_and_left_unexpanded(self):
         defs = r"\NewDocumentEnvironment{efig}{e{^_}}{\begin{figure}}{\end{figure}}\NewDocumentCommand{\ecmd}{e{^}}{Words #1}"
         tex = doc(defs=defs, body=r"\begin{efig}\caption{c}\end{efig}\ecmd{x}")
-        typeset._LOGGED.clear()
+        facts._LOGGED.clear()
         out, err = quiet(printed, tex)
         self.assertEqual(out, tex)
         self.assertEqual(err.count("xparse argument spec"), 2)
