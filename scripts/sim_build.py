@@ -646,6 +646,41 @@ def v_simlists(t: str) -> str:
     return t
 
 
+MYPLOT_STY = r"""% latex-jats sim: a local package whose environment wraps a tikz drawing
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{myplot}[2026/12/22 sim]
+\RequirePackage{tikz}
+\newenvironment{myplot}[1][1]{\begin{tikzpicture}[scale=#1]\draw[->] (0,0) -- (3,0);\draw[->] (0,0) -- (0,2);}{\end{tikzpicture}}
+"""
+
+
+def v_drawing(t: str) -> str:
+    """Drawings behind a wrapper: a local package environment, the paper's own environment and command that wrap tikz, and a package circuit (quantikz)."""
+    # the base paper's `\newcommand{\theHalgorithm}` clashes with the algorithm package (an error TeX survives in nonstopmode but a
+    # standalone drawing compile, which halts on the first error, does not): a \providecommand keeps the text and lets drawings compile
+    t = rep(t, "\\newcommand{\\theHalgorithm}", "\\providecommand{\\theHalgorithm}")
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: drawings behind wrappers ----\n"
+            "\\usepackage{tikz}\n\\usepackage{quantikz}\n\\usepackage{myplot}\n"
+            "\\newenvironment{plotbox}[1]{\\begingroup\\small\\begin{tikzpicture}[scale=#1]}{\\end{tikzpicture}\\endgroup}\n"
+            "\\newcommand{\\dotpic}[2]{\\begin{tikzpicture}\\node[draw] at (0,0) {#1};\\draw (0,0) -- (#2,0);\\end{tikzpicture}}\n"
+            "% --------------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe drawings: Figure~\\ref{fig:sim-dr1} is drawn by an environment of a local package, Figure~\\ref{fig:sim-dr2} by an"
+            " environment of the paper, a command draws the small picture \\dotpic{a}{1} here, and Figure~\\ref{fig:sim-dr3} is a"
+            " circuit from a package.\n\n"
+            "\\begin{figure}[h]\n\\centering\n\\begin{myplot}[1.2]\n\\draw (0,0) .. controls (1,1) and (2,0) .. (3,1);\n\\end{myplot}\n"
+            "\\caption{Probe drawing from a local package environment.}\\label{fig:sim-dr1}\n\\end{figure}\n"
+            "\\begin{figure}[h]\n\\centering\n\\begin{plotbox}{1.5}\n\\draw (0,0) rectangle (2,1);\\draw (0,0) -- (2,1);\n\\end{plotbox}\n"
+            "\\caption{Probe drawing from an environment of the paper.}\\label{fig:sim-dr2}\n\\end{figure}\n"
+            "\\begin{figure}[h]\n\\centering\n\\begin{quantikz}\n\\lstick{$q_0$} & \\gate{H} & \\ctrl{1} & \\qw \\\\\n"
+            "\\lstick{$q_1$} & \\qw & \\targ{} & \\qw\n\\end{quantikz}\n"
+            "\\caption{Probe drawing from a package environment.}\\label{fig:sim-dr3}\n\\end{figure}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
 VARIANTS = {
     "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
     "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
@@ -671,6 +706,7 @@ VARIANTS = {
     "1406.2661v1_lang": ("1406.2661v1", "adversarial.tex", v_simlang, {}),
     "1406.2661v1_marks": ("1406.2661v1", "adversarial.tex", v_simmarks, {}),
     "1406.2661v1_lists": ("1406.2661v1", "adversarial.tex", v_simlists, {}),
+    "1406.2661v1_drawing": ("1406.2661v1", "adversarial.tex", v_drawing, {"myplot.sty": MYPLOT_STY}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 

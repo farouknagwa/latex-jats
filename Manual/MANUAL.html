@@ -6036,6 +6036,7 @@ options:
 <tr><td><code>LATEX_JATS_DOCKER</code></td><td>path to the <code>docker</code> binary that runs untrusted TeX (drawings, the preview PDF); default the first <code>docker</code> on <code>PATH</code></td></tr>
 <tr><td><code>LATEX_JATS_DOCKER_TESTS=1</code></td><td>test switch: the proofs that compile a fixture in the TeX Docker image (see <a href="#t-optin">opt-in test groups</a>)</td></tr>
 <tr><td><code>LATEX_JATS_MUTATION_SOURCE</code></td><td>score another output tree in the <a class="gl" href="#g-mutation">mutation test</a></td></tr>
+<tr><td><code>LATEX_JATS_MUTATIONS_FULL=1</code></td><td>test switch: the <a class="gl" href="#g-mutation">mutation test</a> runs the full matrix (every paper, kind and seed; about 30 minutes), the release gate; without it a quick mode runs (one seed, a covering subset of the papers; about 4 minutes)</td></tr>
 <tr><td><code>PANDOC</code></td><td>path to a specific pandoc binary</td></tr>
 </table></div>
 
@@ -6133,8 +6134,11 @@ python3 -B -m pytest &quot;tests/test_mutations.py::MutationHarnessWiringTest::t
 # tests whose name matches
 python3 -B -m pytest tests -q -p no:cacheprovider -k &quot;front and footnote&quot;
 
-# the mutation harness alone
-python3 -B -m pytest tests/test_mutations.py -q -p no:cacheprovider</code></pre></figure></div>
+# the mutation harness alone: quick mode (about 4 minutes)
+python3 -B -m pytest tests/test_mutations.py -q -p no:cacheprovider
+
+# the mutation harness, full matrix: the release gate (about 30 minutes with sixteen papers)
+LATEX_JATS_MUTATIONS_FULL=1 python3 -B -m pytest tests/test_mutations.py -q -p no:cacheprovider</code></pre></figure></div>
 <p><code>-p no:cacheprovider</code> keeps pytest from writing <code>.pytest_cache</code> into the tool folder. <code>pytest.ini</code> turns every warning into an error (except three known SWIG notices) and prints skips, failures and errors at the end (<code>-rsfE</code>):</p>
 <figure class="ex short"><figcaption><span class="t">scripts/pytest.ini</span><span class="p">scripts/pytest.ini</span><span class="lang">ini</span></figcaption><pre><code class="language-ini">[pytest]
 addopts = -rsfE
@@ -6145,7 +6149,7 @@ filterwarnings =
     ignore:builtin type swigvarlink has no __module__ attribute:DeprecationWarning</code></pre></figure>
 
 <h3 id="t-mutation">The mutation test</h3>
-<p><code>tests/test_mutations.py</code> is the release gate for <code>fidelity</code>. It finds every paper in <code>data/output</code> that has a final <code>&lt;id&gt;.xml</code> and a PDF in <code>data/input</code>, copies them once into a temporary folder, damages the copy on purpose, and requires fidelity to catch <b>100%</b> of the damage. It has <b>58 mutation kinds</b> in the file: the first 20 run with 3 deterministic seeds per paper, the other 38 (the REVIEW 2.10 kinds, which pick their target at random among the candidates) with 2. The number of cases is therefore kinds &times; seeds &times; the papers present, minus the kinds that find nothing to change in a paper (a kind that never applies prints <code>SKIP</code>); it grows with every paper added to <code>data/output</code>. The first 20 kinds:</p>
+<p><code>tests/test_mutations.py</code> is the release gate for <code>fidelity</code>. <b>It runs in two modes (22 Dec 2026).</b> The default is a <b>quick mode</b> of about 4 minutes: every kind on one seed (seed 0) and on a covering subset of the papers (the best real arXiv paper first, then the papers that add the most kinds not yet covered; today four papers and about 200 cases), chosen at run time so that every kind that applies anywhere keeps at least one case. The <b>full matrix</b> (every paper, every kind, every seed; about 1,700 fidelity runs and about 30 minutes with the sixteen papers of <code>data/output</code>) runs with <code>LATEX_JATS_MUTATIONS_FULL=1</code> and <b>stays the release gate</b>: run it before a release and after any change to <code>fidelity.py</code> or <code>integrity.py</code>. The report header says which mode ran. It finds every paper in <code>data/output</code> that has a final <code>&lt;id&gt;.xml</code> and a PDF in <code>data/input</code>, copies them once into a temporary folder, damages the copy on purpose, and requires fidelity to catch <b>100%</b> of the damage. It has <b>58 mutation kinds</b> in the file: the first 20 run with 3 deterministic seeds per paper, the other 38 (the REVIEW 2.10 kinds, which pick their target at random among the candidates) with 2. The number of cases is therefore kinds &times; seeds &times; the papers present, minus the kinds that find nothing to change in a paper (a kind that never applies prints <code>SKIP</code>); it grows with every paper added to <code>data/output</code>. The first 20 kinds:</p>
 <div class="tw"><table>
 <tr><th>Mutations</th></tr>
 <tr><td>swap two sentences &middot; move a paragraph to another section &middot; insert a sentence &middot; drop one word &middot; duplicate a paragraph &middot; alter a number in a formula (MathML only) &middot; alter a number in a formula (TeX + MathML) &middot; reorder two table cells &middot; swap two references &middot; swap author order &middot; move a footnote marker &middot; drop a caption word &middot; reorder caption words &middot; drop a panel label &middot; alter a page number &middot; swap footnote labels &middot; custom-meta prose &middot; drop a heading &middot; rename a heading &middot; swap two sections</td></tr>
@@ -6249,7 +6253,7 @@ filterwarnings =
 <li>Named skips are allowed when an optional tool or paper is missing, for example <code>pdftotext not installed</code>, <code>pandoc not installed</code>, <code>no pdflatex</code>, <code>Style Checker not vendored; run scripts/setup.py</code>, <code>nips14submit_e.sty not in the 1406 output</code>, and the three opt-in groups above (for example <code>set LATEX_JATS_FIND_TESTS=1 to run Chrome find-bar tests</code>).</li>
 <li><code>MISS &lt;mutation&gt; &lt;paper&gt; s&lt;seed&gt;: &hellip;</code> means that mutation was not caught: fidelity has a blind spot.</li>
 <li><code>SKIP &lt;mutation&gt;: no applicable cases</code> means the mutation could not be applied to the papers present.</li>
-<li>The suite's run time grows with each paper added to <code>data/output</code>, mostly in the mutation harness.</li>
+<li>The suite's run time grows with each paper added to <code>data/output</code>, mostly in the mutation harness (its quick default keeps the growth small; <code>LATEX_JATS_MUTATIONS_FULL=1</code> runs the full matrix, the release gate).</li>
 </ul>
 <div class="callout note"><b>Scratch copies</b><p>When you run the tool or tests in a copy, set both <code>LATEX_JATS_OUTPUT</code> and <code>LATEX_JATS_OVERVIEW</code>. <code>run_history.jsonl</code> follows <code>LATEX_JATS_OUTPUT</code>; <code>data/19_overview</code> leaks back into the tool folder when <code>LATEX_JATS_OVERVIEW</code> is unset. Simplest of all: copy the whole tool folder and run inside the copy, as this manual's examples were.</p></div>
 </section>

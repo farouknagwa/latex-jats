@@ -8,6 +8,13 @@ figure. The drawing's LaTeX is kept next to it (drawing-N.tex). A drawing that
 does not compile stays as it was and is reported in the log. If Docker is down,
 compilation stops with DockerRequired (the drawing is not left as silent LaTeX).
 
+A paper's own wrapper around a drawing (`\\newenvironment{plotbox}[1]{\\begin{tikzpicture}[scale=#1]}{\\end{tikzpicture}}`, in the
+file or in a local .sty of the archive, or a `\\newcommand` whose body holds a whole tikzpicture) has no `\\begin{tikzpicture}`
+where it is CALLED, so the static table never saw it. Code reads the definitions (`drawing_wrappers`): a name whose begin
+code opens and whose end code closes a static drawing environment is a drawing wrapper, and its call is rendered like the
+drawing it contains: the whole call is compiled in the paper's own preamble (which defines the wrapper) and replaced by the
+image. No model is involved: the first pass reads the definition itself.
+
 Two passes use this module. `sources` (stage 1) renders the drawings of the STATIC table: tikzpicture, circuitikz,
 tikzcd, chemfig. `digest_drawings.py` (the `drawings` sub-step, after `facts`) renders the environments and commands
 the model's verified `drawing` rows name and the static table does not (a package's or class's, e.g.
@@ -122,6 +129,68 @@ def _spans(body: str, extra_envs=(), extra_cmds: dict[str, int] | None = None, *
     return kept
 
 
+# ---------------------------------------------------------------------------
+# The paper's own wrappers around a static drawing environment (read by code from the definitions)
+# ---------------------------------------------------------------------------
+
+def _holds_drawing(opening: str, closing: str) -> bool:
+    """True when `opening` opens and `closing` closes one static drawing environment (tikzpicture, circuitikz, tikzcd)."""
+    return any(re.search(r"\\begin\s*\{" + env + r"\}", opening or "") and re.search(r"\\end\s*\{" + env + r"\}", closing or "")
+               for env in STATIC_ENVS)
+
+
+def _archive_definitions(files_dir: Path | None) -> str:
+    """The text of the archive's .sty / .cls / .tex files (a wrapper may be defined in a package the paper loads)."""
+    parts = []
+    if files_dir is not None and files_dir.is_dir():
+        for p in sorted(files_dir.rglob("*")):
+            if p.is_file() and OUT_DIR not in p.parts and p.suffix.lower() in (".sty", ".cls", ".tex") and p.stat().st_size < 4_000_000:
+                try:
+                    parts.append(p.read_text(encoding="utf-8", errors="replace"))
+                except OSError:
+                    continue
+    return "\n".join(parts)
+
+
+def drawing_wrappers(flat: str, files_dir: Path | None = None) -> tuple[list[str], dict[str, int], list[str], list[str]]:
+    r"""(environments, {command: mandatory arguments}, definitions made in the preamble, definitions made in the body)
+    of the paper's own wrappers around a static drawing, read by code from the definitions in the flat file and in the
+    archive's .sty / .cls / .tex files. Environment: `\newenvironment{name}[n]{..\begin{tikzpicture}..}{..\end{tikzpicture}..}`
+    (the xparse forms too). Command: `\newcommand{\name}[n]{..\begin{tikzpicture}..\end{tikzpicture}..}` (an optional first
+    argument counts as no mandatory one). A name the file itself defines is read from the file first (as a later
+    definition of the paper wins). The two lists are the definition sources written in the file, so a standalone document
+    whose preamble was cut down can define them again; a definition in an archive file comes with its package."""
+    from src import typeset  # noqa: PLC0415
+    from src.texutil import collect_environments, collect_macros  # noqa: PLC0415
+    envs: dict[str, str | None] = {}
+    cmds: dict[str, int] = {}
+    own: dict[str, str] = {}
+    texts = [(flat, True), (_archive_definitions(files_dir), False)]
+    for text, is_main in texts:
+        if "\\new" not in text and "\\New" not in text and "\\Declare" not in text and "\\Provide" not in text:
+            continue
+        rows = [r for r in collect_environments(text) if r["source"].lstrip().startswith("\\newenvironment")]
+        rows += typeset.xparse_definitions(text)[1]
+        for r in rows:
+            if r["name"] in STATIC_ENVS or r["name"] in envs or not re.fullmatch(r"[A-Za-z@]+\*?", r["name"]):
+                continue
+            if _holds_drawing(r.get("begin"), r.get("end")):
+                envs[r["name"]] = r["source"] if is_main else None
+        macros = dict(collect_macros(text)[0])
+        for name, m in macros.items():
+            if name in cmds or name in STATIC_COMMANDS or "@" in name:
+                continue
+            if re.search(r"\\begin\s*\{(?:" + "|".join(STATIC_ENVS) + r")\}", m.body or "") and _holds_drawing(m.body, m.body):
+                cmds[name] = m.nargs - (1 if m.default is not None else 0)
+                if is_main:
+                    own[name] = m.source
+    preamble, body, _ = split_document(flat)
+    in_pre, in_body = [], []
+    for source in [v for v in envs.values() if v] + list(own.values()):
+        (in_pre if source in preamble else in_body).append(source)
+    return list(envs), cmds, in_pre, in_body
+
+
 def _copy_files(files_dir: Path, dest: Path) -> None:
     """Copy the paper's files/ tree into the scratch folder, so TeX resolves inputs as it would
     beside main.tex (\\input without .tex, a local .sty, \\includegraphics without extension,
@@ -173,7 +242,8 @@ def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Pat
     compiled PDF (drawing_witness): a reason leaves the call as LaTeX, with one log line. `static=False`: the static
     table's drawings are left alone (they are `sources`' and already rendered, or failed there)."""
     preamble, body, offset = split_document(flat)
-    spans = _spans(body, extra_envs, extra_cmds, static=static)
+    wrap_envs, wrap_cmds, wrap_pre, wrap_body = drawing_wrappers(flat, files_dir) if static else ([], {}, [], [])
+    spans = _spans(body, tuple(extra_envs or ()) + tuple(wrap_envs), {**(extra_cmds or {}), **wrap_cmds}, static=static)
     if not spans:
         return flat, [], []
     pre_lines = [ln for ln in preamble.splitlines() if not re.match(r"\s*\\documentclass", ln)]
@@ -195,7 +265,11 @@ def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Pat
             if left <= 0:
                 log.append(f"drawing time cap ({TOTAL_SECONDS} s per paper) reached at {kind} #{n}")
                 break
-            doc = (f"\\documentclass[border=2pt]{{standalone}}\n{pre}\n{needs}{extra}\\begin{{document}}\n"
+            # a wrapper the paper defines in its preamble is gone from the cut-down preamble: defined again; one defined in
+            # the body was never in the preamble
+            again = wrap_body + ([d for d in wrap_pre if d not in pre] if pre is lean else [])
+            again = "\n".join(again) + "\n" if again else ""
+            doc = (f"\\documentclass[border=2pt]{{standalone}}\n{pre}\n{needs}{extra}{again}\\begin{{document}}\n"
                    f"{src}\n\\end{{document}}\n")
             pdf = _compile(doc, out_dir, name, min(COMPILE_SECONDS, left),
                            files_dir=files_dir, pending_dir=pending_dir)

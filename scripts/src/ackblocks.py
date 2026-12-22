@@ -158,7 +158,9 @@ def _archive_text(files_dir) -> str:
 
 
 def defined_in(name: str, *texts: str) -> bool:
-    r"""Whether one of `texts` defines the environment (`\newenvironment{name}` and its relatives)."""
+    r"""Whether one of `texts` defines the environment: `\newenvironment{name}` and its relatives, and the xparse forms
+    `\NewDocumentEnvironment` / `\DeclareDocumentEnvironment` / `\ProvideDocumentEnvironment` (the typeset view expands
+    them too, src/typeset.py; test_ack_blocks pins each form)."""
     pat = re.compile(r"\\(?:" + _DEFINES + r")\*?\s*\{\s*" + re.escape(name.rstrip("*")) + r"\*?\s*\}")
     return any(pat.search(t or "") for t in texts)
 

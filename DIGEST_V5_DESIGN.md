@@ -367,6 +367,7 @@ image, and is stored like `1406.2661v1_authorheads` (`data/input/<id>_<tag>.tar.
 | `_simsubbox` | `\subcaptionbox` panels, minipage `\subcaption` panels, typed `(a)`/`(b)` minipages, a picture-only `subtable` | table-wrap-group letters, typed markers not flagged, picture panel is a `<graphic>` |
 | `_simsubfl` | subfig `\subfloat` panels (two captioned, one not) in a table | table-wrap-group letters from `\subfloat` |
 | `_simappend` | `\begin{appendices}` with `S\arabic{figure}` and `\setcounter`, `\end{appendices}`, then a body section with a figure (Figure 3, arabic) | appendix region end |
+| `_drawing` (`1406.2661v1_drawing`) | a local package `myplot` whose environment wraps a tikzpicture, the paper's own `\newenvironment{plotbox}` and `\newcommand{\dotpic}` around tikz, a `quantikz` circuit (package environment) | first pass renders the three wrappers by code (section 8, d2); the circuit is the second pass's, after a paid `facts` row `drawing` (d1) |
 | `_marks` | `$^{12}$`, `$^{1,2}$`, `${}^{13}$C`, `CO$_2$` in a title | script marks (N6–N8) |
 | `_refs` | bib titles with `$\alpha$`, Cyrillic title, ADS-bibcode keys | R1, R9, R11 |
 
@@ -411,3 +412,51 @@ digest and facts give the same registry in every stage. The inventory records `f
 | `_refs` | bib titles with `$\alpha$`, Cyrillic title, ADS-bibcode keys | R1, R9, R11 |
 
 Names in this table are the design's; the built variants are the keys of `VARIANTS` in `scripts/sim_build.py`: `_numbers` = `simnum`, `_cond` = `simfacts`, `_cites` = `simcites`, `_front` = `simfront`, `_refs` = `simrefs`, `_subfig`/`_envs`/`_simmyfig`/`_simsubtab` as named; `_alg` = `1406.2661v1_alg` (built in phase 5, key `v_simalg`); `_marks`, `_alg2`, `_alg2p`, `_lang`, `_lists` = `1406.2661v1_<tag>` (built in round 3).
+
+## 8. Round 4 closures (2026-12-22): title block, placement, preview panels, drawing wrappers, test modes
+
+**Typeset view of the title block (c1).** `typeset.printed_body` reads the text after `\begin{document}`; the arguments of the
+preamble's `\title`, `\subtitle`, `\author`, `\date` (and a bare `\thanks`) stand before it and `\maketitle` prints them, so a paper
+macro that prints a footnote there (`\newcommand{\mytitle}{T\footnote{..}}` and `\title{\mytitle}`) was invisible to the readers.
+`typeset.printed_title_block(flat)` expands only the ARGUMENTS of those commands with the same table and rules as the body (printing
+macros / environments only; definitions, `\renewcommand\thefootnote` and class lines stay as written; identical string when nothing
+there prints). It is opt-in (`printed_flat(..., title_block=True)`): `float_counters.float_source` (the footnote plan), `inventory`
+(footnote text of `\title` / `\subtitle`; `preamble_title_math` still counts the written argument) and `digest_counters` (title-note
+count that decides whether the model is asked about the footnote counter) use it; the integrity checks, which read the body, do not.
+Two readings changed with it, both identity on papers without such macros: `title_scope_positions` now also reads a note inside
+`\date{..}` (maketitle prints it, so it is a title note), and a `\thanks` / `\footnote` inside a DEFINITION is not a note at the
+place of the definition (`typeset.definition_spans`; before, the definition site counted once, accidentally right for one use and wrong for
+none or two). The front stage still sends `\title{\mytitle}` to the model as written (not changed).
+
+**`check_placement` (c3).** `fidelity.check_placement` starts at `\appendix` or `\begin{appendices}`; a declaration title that stands in
+the source only after the `\end{appendices}` that closes the environment is body text again (as the walker treats it) and is not asked to
+move to `<back>`.
+
+**Preview PDF, folded table groups (c4).** pandoc keeps every `<table>` of a `<table-wrap>`; the loss was in `pdf_filter.lua`, whose `Div`
+handler kept the LAST table. Now the first table carries the caption and the label (one `\caption`), the others follow in order as
+captionless longtables, and `_flatten_table_groups` puts the panel's label as a paragraph in front of each later panel's table. A
+`<table-wrap>` with one table is unchanged. Docker proof: `test_table_panels.DockerPreviewPdf` (pdftotext finds the cells of three panels).
+
+**Drawing wrappers (d2) and the second pass (d1).** Decision for a LOCAL environment or command that wraps tikz (`\newenvironment{plotbox}[1]{..\begin{tikzpicture}[scale=#1]}{\end{tikzpicture}..}`,
+in the file or in a local .sty, xparse environments included; `\newcommand` whose body holds a whole tikzpicture): code reads the
+definition (`drawings.drawing_wrappers`: begin code opens and end code closes one static drawing environment) and the CALL is a
+drawing of the first pass: the whole call is compiled in the paper's own preamble and replaced by the image. No model row, no new stage.
+Why the call and not the "inner tikzpicture": the typeset view is a reader's view, never written back, and `sources` writes the flat file
+every stage reads; compiling the call keeps the wrapper's own begin/end code (scale, clip, styles) inside the image and leaves the text
+untouched when the compile fails (the usual failure path). The lean fallback preamble gets the wrapper definitions back (it keeps only
+`\usepackage` / `\newcommand`-style lines); a definition in the body is added to both attempts. The second pass stays for what code cannot
+read: a package's or class's name from a verified `drawing` row. A name the archive defines is local (`digest_facts` forces it), so
+the pipeline never offers it to the second pass; `test_drawing_wrappers` proves the compile with a stubbed package-origin row for a local
+package environment and with a real package (quantikz). Limits: a wrapper whose layout needs vertical mode (`\begin{center}`) fails in the
+standalone class and stays LaTeX; a local environment around non-static pgf code (`pgfpicture`, `pspicture`) is not read; a paper whose
+preamble has an error TeX survives in nonstopmode (`\newcommand` of a defined name) gets no drawing compiled (`-halt-on-error`).
+
+**`ackblocks.defined_in` (d3).** The definition test already covered `\NewDocumentEnvironment` / `\DeclareDocumentEnvironment` /
+`\ProvideDocumentEnvironment` (and `\newenvironment*`, NewEnviron, tcolorbox forms); `test_ack_blocks` now pins each form, a definition in an
+archive .sty, the printed view of an xparse block with an argument (wrapped and cut as one block) and the walker's `<ack>`.
+
+**Mutation test modes (d5).** `tests/test_mutations.py`: quick mode by default (one seed, a covering subset of the papers chosen from what
+each mutation finds to change, a top-up for a kind that applies only elsewhere; about 200 of 1,735 applicable cases, about 4 minutes),
+`LATEX_JATS_MUTATIONS_FULL=1` is the full matrix and the release gate (about 30 minutes). `QuickPlanTest` asserts that no kind with an
+applicable case anywhere loses its quick case.
+

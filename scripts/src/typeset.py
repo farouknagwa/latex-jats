@@ -843,22 +843,89 @@ def _blank_float_definitions(flat: str, off: int, macros: dict | None = None, en
     return "".join(chars) + flat[off:] if hit else flat
 
 
-def printed_flat(flat: str, *, counters: bool = False, ack_blocks: bool = False) -> str:
+# ---------------------------------------------------------------------------
+# The title block: \title / \subtitle / \author / \date (and a bare \thanks) of the preamble
+# ---------------------------------------------------------------------------
+# `printed_body` reads the text after \begin{document}. The arguments of these commands stand in the PREAMBLE, and
+# `\maketitle` prints them, so a macro of the paper that prints a footnote / \thanks / words there
+# (`\newcommand{\mytitle}{A title\footnote{Funded by X.}}` and `\title{\mytitle}`) holds content the PDF and the XML have
+# and the written call site does not show. Only the ARGUMENTS of these commands are expanded (the definitions around
+# them, `\renewcommand\thefootnote`, the class and package lines stay as written). Identity: a title block that
+# calls no printing macro / environment reads byte for byte as before.
+_TITLE_CMD = re.compile(r"\\(title|subtitle|author|date|thanks)(?![A-Za-z@])\s*\*?")
+
+
+def printed_title_block(flat: str, *, counters: bool = False, macros: dict | None = None, envs: list | None = None) -> str:
+    r"""`flat` with the braced arguments of the preamble's \title, \subtitle, \author, \date and \thanks expanded the
+    way `printed_body` expands the body (printing macros and environments only). The very same string when there is
+    nothing to expand there."""
+    if not flat or "\\" not in flat:
+        return flat
+    pre = split_document(flat)[0]
+    if not pre or not _TITLE_CMD.search(pre):
+        return flat
+    if macros is None or envs is None:
+        macros, envs = paper_table(flat)
+    if not macros and not envs and not facts.names_with("graphic", "command"):
+        return flat
+    cuts: list[tuple[int, int, str]] = []
+    pos = 0
+    for m in _TITLE_CMD.finditer(pre):
+        if m.start() < pos:      # a \thanks / \footnote inside the argument of the command before: expanded with it
+            continue
+        if m.start() > 0 and pre[m.start() - 1] == "\\" and not _escaped_backslash(pre, m.start() - 1):
+            continue
+        i = m.end()
+        _opt, i = read_arg(pre, i, optional=True)
+        start = skip_ws(pre, i)
+        arg, end = read_arg(pre, i)
+        if arg is None or pre[start:start + 1] != "{":
+            continue
+        pos = end
+        new = printed_body(arg, macros, envs, defs_text=flat, counters=counters)
+        if new != arg:
+            cuts.append((start + 1, end - 1, new))
+    if not cuts:
+        return flat
+    for a, b, new in reversed(cuts):
+        flat = flat[:a] + new + flat[b:]
+    return flat
+
+
+def definition_spans(text: str) -> list[tuple[int, int]]:
+    r"""Where the paper defines something in `text` (\newcommand / \def, \newenvironment, the xparse forms), merged: a
+    `\thanks` or `\footnote` there is part of a definition, not a note at that place."""
+    spans = [(s, e) for s, e in collect_macros(text)[2]] + [(s, e) for _r, s, e in scan_environments(text)]
+    spans += xparse_definitions(text)[2]
+    return _merge_spans(spans)
+
+
+def printed_flat(flat: str, *, counters: bool = False, ack_blocks: bool = False, title_block: bool = False) -> str:
     """The flat file with its body as printed_body returns it (the preamble is not text): what a reader that
     takes the whole flat file (the order and graphics checks) should scan. The same string when the body calls
     no macro / environment that prints content. `counters`: the view of the float counter readers
     (printed_body). `ack_blocks`: every call of a verified heading-less acknowledgements environment of the paper
     (src/ackblocks.py) is wrapped in \\begin{jatsack}..\\end{jatsack} before the expansion, so the order check can
-    cut the block (its expanded words included) as normalize wraps it for the walker; off, the text is unchanged."""
+    cut the block (its expanded words included) as normalize wraps it for the walker; off, the text is unchanged.
+    `title_block`: the arguments of the preamble's \\title / \\author / \\date are expanded too (printed_title_block);
+    off, the preamble is left as written."""
     if not flat or "\\" not in flat:
         return flat
     return _flat_cached(hashlib.sha256(flat.encode("utf-8")).hexdigest(), _DIGEST_KEY, facts.version(), flat, counters,
-                        ack_blocks)
+                        ack_blocks, title_block)
 
 
 @functools.lru_cache(maxsize=8)
 def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str, counters: bool = False,
-                 ack_blocks: bool = False) -> str:
+                 ack_blocks: bool = False, title_block: bool = False) -> str:
+    out = _flat_body_view(flat, counters, ack_blocks)
+    if not title_block:
+        return out
+    macros, envs = paper_table(flat)
+    return printed_title_block(out, counters=counters, macros=macros, envs=envs)
+
+
+def _flat_body_view(flat: str, counters: bool, ack_blocks: bool) -> str:
     macros, envs = paper_table(flat)
     pre, orig, off = split_document(flat)
     body = orig

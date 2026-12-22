@@ -11,6 +11,13 @@ A paper that already fails some checks (e.g. a QUARANTINED one) still counts: it
 base failures are subtracted, and a mutation counts there only when a check now fails with a
 different finding (its detail changed).
 
+Run modes (REVIEW_2026-12-14 d5). The full matrix (every paper x every mutation kind x every seed, about 1700 fidelity runs,
+~30 minutes) is the RELEASE GATE: set LATEX_JATS_MUTATIONS_FULL=1. The default is a quick mode of a few minutes for
+everyday runs: every mutation kind on ONE seed (QUICK_SEED) and on a subset of the papers chosen by `quick_papers` (the
+best real arXiv paper first, then the papers that add the most kinds not yet covered) so that EVERY kind that has an
+applicable case anywhere in the full matrix still has at least one case; a kind whose only applicable cases are on other
+seeds / papers is topped up with its first applicable case. `QuickPlanTest` asserts that coverage on the real data.
+
 Honest counting (REVIEW 2.10): a mutation is caught only when a fidelity check FAILS because of
 it. Passing checks, warn levels and the harness's own fingerprints never count; a mutation that
 finds nothing to change returns False and is not scored.
@@ -53,6 +60,49 @@ def _discover() -> list[str]:
 
 ACC = _discover()
 SEEDS = 3
+FULL = os.environ.get("LATEX_JATS_MUTATIONS_FULL") == "1"   # the release gate: every paper x kind x seed
+QUICK_SEED = 0                                              # quick mode: this one seed per (paper, kind)
+_REAL_ID = re.compile(r"\d{4}\.\d{4,5}v\d+")                    # an arXiv id (the simulation papers have a suffix)
+
+
+def quick_papers(cover: dict[str, set[str]], pids: list[str]) -> list[str]:
+    """The papers of the quick subset. `cover` maps each mutation kind to the papers where it applies on the quick seed
+    (kinds with no paper are not in it). The best real arXiv paper comes first (a real source is the realistic case), then
+    the paper that adds the most uncovered kinds, ties by id, until every kind is covered."""
+    pids = sorted(pids)
+    need = {k for k, v in cover.items() if v}
+    gain = lambda p, left: len({k for k in left if p in cover[k]})  # noqa: E731
+    chosen: list[str] = []
+    left = set(need)
+    real = [p for p in pids if _REAL_ID.fullmatch(p)]
+    if real and need:
+        first = max(real, key=lambda p: gain(p, left))
+        chosen.append(first)
+        left -= {k for k in left if first in cover[k]}
+    while left:
+        best = max(pids, key=lambda p: gain(p, left))
+        chosen.append(best)
+        left -= {k for k in left if best in cover[k]}
+    return chosen
+
+
+def quick_plan(applies, pids: list[str], kinds: list[str], seeds_for) -> dict[str, list[tuple[str, int]]]:
+    """{paper: [(kind, seed), ...]} of the quick mode. `applies(pid, kind, seed)` says whether the mutation finds something to
+    change. Seed QUICK_SEED on the chosen papers; a kind that applies nowhere on that seed in those papers gets its first
+    applicable (paper, seed) of the full matrix, so no kind that applies anywhere is dropped."""
+    cover = {k: {p for p in pids if applies(p, k, QUICK_SEED)} for k in kinds}
+    chosen = quick_papers(cover, pids)
+    plan: dict[str, list[tuple[str, int]]] = {p: [] for p in chosen}
+    for k in kinds:
+        for p in chosen:
+            if p in cover[k]:
+                plan[p].append((k, QUICK_SEED))
+        if any(p in cover[k] for p in chosen):
+            continue
+        extra = next(((p, sd) for p in pids for sd in range(seeds_for(k)) if applies(p, k, sd)), None)
+        if extra:
+            plan.setdefault(extra[0], []).append((k, extra[1]))
+    return plan
 
 def _stable_seed(pid: str, name: str, seed: int) -> int:
     """Deterministic seed (hash() is PYTHONHASHSEED-randomized across processes)."""
@@ -1392,19 +1442,36 @@ class MutationReleaseTest(unittest.TestCase):
                 if not c.get("ok") and c.get("check") not in IGNORE}
         return fails, soft
 
+    def _base(self, pid):
+        return etree.parse(
+            str(_out() / pid / f"{pid}.xml"),
+            etree.XMLParser(load_dtd=False, no_network=True, huge_tree=True),
+        ).getroot()
+
     def test_mutations_caught(self):
-        """Every applicable mutation×seed must be caught (100%)."""
-        out = _out()
+        """Every applicable mutation x seed must be caught (100%): the full matrix with LATEX_JATS_MUTATIONS_FULL=1 (the
+        release gate), else the quick subset (see the module text)."""
         summary = {name: {"n": 0, "caught": 0, "miss": []} for name, _ in MUTS}
-        for pid in ACC:
+        papers = list(ACC)
+        wanted = None                                   # {pid: {(kind, seed)}}: None = everything (full mode)
+        if not FULL:
+            bases = {pid: self._base(pid) for pid in ACC}
+            fns = dict(MUTS)
+
+            def applies(pid, kind, seed):
+                _CURRENT["pid"] = pid
+                return bool(fns[kind](copy.deepcopy(bases[pid]), random.Random(_stable_seed(pid, kind, seed))))
+            plan = quick_plan(applies, list(ACC), [n for n, _ in MUTS], lambda k: SEEDS_FOR.get(k, SEEDS))
+            wanted = {pid: set(cases) for pid, cases in plan.items()}
+            papers = [pid for pid in ACC if pid in wanted]
+        for pid in papers:
             _CURRENT["pid"] = pid
-            base = etree.parse(
-                str(out / pid / f"{pid}.xml"),
-                etree.XMLParser(load_dtd=False, no_network=True, huge_tree=True),
-            ).getroot()
+            base = self._base(pid)
             base_fails, base_soft = self._run_fidelity(pid, base)
             for name, fn in MUTS:
                 for seed in range(SEEDS_FOR.get(name, SEEDS)):
+                    if wanted is not None and (name, seed) not in wanted[pid]:
+                        continue
                     root = copy.deepcopy(base)
                     rnd = random.Random(_stable_seed(pid, name, seed))
                     desc = fn(root, rnd)
@@ -1445,7 +1512,9 @@ class MutationReleaseTest(unittest.TestCase):
                 hard_fail = True
         report = "\n".join(lines)
         global CATCH_REPORT
-        CATCH_REPORT = f"mutation catch on {', '.join(ACC)}:\n{report}"
+        mode = ("FULL matrix (release gate)" if FULL else
+                f"QUICK mode (seed {QUICK_SEED}, subset of the papers; LATEX_JATS_MUTATIONS_FULL=1 runs the release gate)")
+        CATCH_REPORT = f"mutation catch, {mode}, on {', '.join(papers)}:\n{report}"
         print(f"\n{CATCH_REPORT}")
         # always assert
         if hard_fail:
@@ -1487,6 +1556,50 @@ class CaptionReorderMutation(unittest.TestCase):
             b"<fig id='f2'><caption><p>Training loss</p></caption></fig></body></article>"
         )
         self.assertFalse(m_swap_fig_captions(xml, random.Random(0)))
+
+
+class QuickPlanTest(unittest.TestCase):
+    """d5: the quick mode keeps every kind that applies anywhere (the subset is justified here, on the real data)."""
+
+    def test_the_subset_picks_a_real_paper_first_then_covers_the_rest(self):
+        cover = {"a": {"1111.11111v1", "x_sim"}, "b": {"x_sim"}, "c": {"y_sim"}, "d": {"1111.11111v1"}, "e": set()}
+        self.assertEqual(quick_papers(cover, ["x_sim", "y_sim", "1111.11111v1"]), ["1111.11111v1", "x_sim", "y_sim"])
+        self.assertEqual(quick_papers({"a": {"x_sim"}, "b": {"y_sim"}, "c": {"x_sim", "y_sim"}}, ["y_sim", "x_sim"]), ["x_sim", "y_sim"])
+        self.assertEqual(quick_papers({}, ["p"]), [])
+
+    def test_a_kind_that_only_applies_on_another_seed_is_topped_up(self):
+        table = {("p", "k1", 0), ("p", "k2", 1), ("q", "k3", 2)}
+        applies = lambda pid, kind, seed: (pid, kind, seed) in table  # noqa: E731
+        plan = quick_plan(applies, ["p", "q"], ["k1", "k2", "k3", "k4"], lambda k: 3)
+        got = sorted((pid, k, sd) for pid, cases in plan.items() for k, sd in cases)
+        self.assertEqual(got, [("p", "k1", 0), ("p", "k2", 1), ("q", "k3", 2)])      # k4 applies nowhere: no case
+
+    def test_every_kind_that_applies_anywhere_has_a_quick_case_on_the_real_data(self):
+        _smoke_paper()
+        _ensure_env()
+        bases = {pid: etree.parse(str(_out() / pid / f"{pid}.xml"),
+                                  etree.XMLParser(load_dtd=False, no_network=True, huge_tree=True)).getroot() for pid in ACC}
+        fns = dict(MUTS)
+        memo: dict = {}
+
+        def applies(pid, kind, seed):
+            key = (pid, kind, seed)
+            if key not in memo:
+                _CURRENT["pid"] = pid
+                memo[key] = bool(fns[kind](copy.deepcopy(bases[pid]), random.Random(_stable_seed(pid, kind, seed))))
+            return memo[key]
+        seeds_for = lambda k: SEEDS_FOR.get(k, SEEDS)  # noqa: E731
+        plan = quick_plan(applies, list(ACC), list(fns), seeds_for)
+        quick_kinds = {k for cases in plan.values() for k, _ in cases}
+        everywhere = {k for k in fns for p in ACC for sd in range(seeds_for(k)) if applies(p, k, sd)}
+        self.assertEqual(everywhere - quick_kinds, set(), "a kind with an applicable case has no quick case")
+        for pid, cases in plan.items():                       # the plan holds applicable cases only
+            for k, sd in cases:
+                self.assertTrue(applies(pid, k, sd), (pid, k, sd))
+        self.assertTrue(any(_REAL_ID.fullmatch(p) for p in plan) or not any(_REAL_ID.fullmatch(p) for p in ACC))
+        self.assertLessEqual(len(plan), max(1, len(ACC) // 2))   # a subset, not the whole set
+        print(f"\nquick subset: {sorted(plan)}: {sum(len(c) for c in plan.values())} cases of "
+              f"{sum(applies(p, k, sd) for p in ACC for k in fns for sd in range(seeds_for(k)))} applicable")
 
 
 class MutationHarnessWiringTest(unittest.TestCase):

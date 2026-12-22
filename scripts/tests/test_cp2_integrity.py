@@ -251,6 +251,53 @@ class Chk11Placement(unittest.TestCase):
         self.assertTrue(got["ok"])
 
 
+class Chk11PlacementAppendices(unittest.TestCase):
+    r"""check_placement reads `\begin{appendices}` like `\appendix` and stops at `\end{appendices}` (REVIEW c3)."""
+
+    DECL_BODY = ("<article><body><sec><title>Intro</title></sec><sec><title>Statements and Declarations</title><p>x</p></sec>"
+                 "</body><back/></article>")
+
+    def run_check(self, flat, xml=None):
+        return check_placement(flat, etree.fromstring(xml or self.DECL_BODY))
+
+    def test_a_declaration_in_the_body_fails_with_the_appendices_environment(self):
+        flat = (r"\section{Intro}\begin{appendices}\section{App}\section{Statements and Declarations}\end{appendices}")
+        got = self.run_check(flat)
+        self.assertFalse(got["ok"])
+        self.assertEqual(got["data"]["problems"], ["Statements and Declarations"])
+
+    def test_the_same_check_with_appendix_is_unchanged(self):
+        self.assertFalse(self.run_check(r"\appendix\section{App}\section{Statements and Declarations}")["ok"])
+
+    def test_a_declaration_after_the_environment_ended_is_body_text(self):
+        flat = (r"\section{Intro}\begin{appendices}\section{App}\end{appendices}"
+                r"\section{Statements and Declarations}")
+        got = self.run_check(flat)
+        self.assertTrue(got["ok"], got)
+
+    def test_a_title_that_stands_inside_the_region_too_still_fails(self):
+        flat = (r"\begin{appendices}\section{Statements and Declarations}\end{appendices}"
+                r"\section{Statements and Declarations}")
+        self.assertFalse(self.run_check(flat)["ok"])
+
+    def test_an_unclosed_environment_has_no_end(self):
+        flat = r"\begin{appendices}\section{App}\section{Statements and Declarations}"
+        self.assertFalse(self.run_check(flat)["ok"])
+
+    def test_a_commented_end_does_not_end_the_region(self):
+        flat = (r"\begin{appendices}\section{App}" "\n% \\end{appendices}\n" r"\section{Statements and Declarations}")
+        self.assertFalse(self.run_check(flat)["ok"])
+
+    def test_no_appendix_at_all_is_ok(self):
+        got = self.run_check(r"\section{Intro}\section{Statements and Declarations}")
+        self.assertTrue(got["ok"])
+        self.assertIn("appendices", got["detail"])
+
+    def test_the_declaration_in_back_is_ok(self):
+        xml = "<article><body><sec><title>Intro</title></sec></body><back><sec><title>Statements and Declarations</title></sec></back></article>"
+        self.assertTrue(self.run_check(r"\begin{appendices}\section{A}\end{appendices}", xml)["ok"])
+
+
 class Fix07BackSec(unittest.TestCase):
     def test_post_appendix_sec_goes_to_back_sec(self):
         tokens = {

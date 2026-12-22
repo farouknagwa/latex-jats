@@ -511,16 +511,22 @@ function Div(el)
     -- table-wrap: caption lives in a sibling Div.caption; hoist it onto
     -- Table.caption.long, label once, dest wraps that caption.
     local lab = (sidecar.labels or {})[id] or ""
-    local cap_blocks, tbl, others = {}, nil, {}
+    -- A folded table group (pdf_prepare._flatten_table_groups) holds one Table per panel: the first one carries the
+    -- caption and the label, the others follow it in the document's order (a panel marker paragraph in front of
+    -- each). A table-wrap with one Table reads exactly as before: the other blocks, then the table.
+    local cap_blocks, others, tables, ordered = {}, {}, {}, {}
     for _, b in ipairs(el.content) do
       if b.t == "Div" and has_class(b, "caption") then
         for _, c in ipairs(b.content or {}) do cap_blocks[#cap_blocks + 1] = c end
       elseif b.t == "Table" then
-        tbl = b
+        tables[#tables + 1] = b
+        ordered[#ordered + 1] = b
       else
         others[#others + 1] = b
+        ordered[#ordered + 1] = b
       end
     end
+    local tbl = tables[1]
     if tbl then
       if #cap_blocks > 0 then
         local long = tbl.caption and tbl.caption.long
@@ -535,8 +541,12 @@ function Div(el)
       tbl.identifier = ""
       el.identifier = ""
       local newc = {}
-      for _, b in ipairs(others) do newc[#newc + 1] = b end
-      newc[#newc + 1] = tbl
+      if #tables == 1 then
+        for _, b in ipairs(others) do newc[#newc + 1] = b end
+        newc[#newc + 1] = tbl
+      else
+        for _, b in ipairs(ordered) do newc[#newc + 1] = b end
+      end
       el.content = newc
       return el
     end

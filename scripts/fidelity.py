@@ -57,7 +57,9 @@ from src.common import DEFAULT_MODEL, THINKING_LEVELS, final_xml_sha256, INPUT_D
 from src import digest_forms  # noqa: E402
 from src.jats_walk import fold_dotless, label_kinds  # noqa: E402
 from src.bibtex import ARXIV_IN_TEXT  # noqa: E402
-from src.texutil import collect_macros, norm_tex, scan_math, split_document, unwrap_tex, words  # noqa: E402
+from src.texutil import (  # noqa: E402
+    appendices_end, collect_macros, norm_tex, read_arg, scan_math, split_document, strip_comments, unwrap_tex, words,
+)
 from src.config import SCHEMA, thinking_for  # noqa: E402
 from src import pdf_labels  # noqa: E402
 from src import pdf_outline, pdf_words  # noqa: E402
@@ -482,10 +484,35 @@ def check_footnotes_identity(inv: dict, root, front: dict,
     return check("footnotes", ok, detail, data)
 
 
+_APPENDIX_DECL = re.compile(r"\\appendix(?![A-Za-z@])|\\begin\s*\{appendices\}")
+
+
+def _titles_only_after_appendices_end(flat_tex: str) -> set[str]:
+    r"""Normalised heading titles that stand in the source only AFTER the `\end{appendices}` of a closed
+    `\begin{appendices}` and nowhere else: the appendix region ended there, what follows is body text again (the walker
+    keeps those sections in the body, texutil.appendices_end), so a declaration title among them is rightly in `<body>`.
+    A paper with a plain `\appendix` (no end) or no closed environment has none."""
+    text = strip_comments(flat_tex or "")
+    beg = re.search(r"\\begin\s*\{appendices\}", text)
+    end = appendices_end(text, beg.start()) if beg else None
+    if end is None:
+        return set()
+    before, after = set(), set()
+    for m in inventory.HEADING_RE.finditer(text):
+        _opt, i = read_arg(text, m.end(), optional=True)
+        arg, _ = read_arg(text, i)
+        plain = re.sub(r"\s+", " ", unwrap_tex(arg or "")).strip().casefold()
+        (after if m.start() > end else before).add(plain)
+    return after - before
+
+
 def check_placement(flat_tex: str, root) -> dict:
-    """CHK-11: post-\\appendix declaration sections must sit in <back> (FIX-07)."""
-    if not re.search(r"\\appendix(?![A-Za-z])", flat_tex or ""):
-        return check("placement", True, "no \\appendix in source")
+    """CHK-11: post-appendix declaration sections must sit in <back> (FIX-07). The appendix starts at `\\appendix` or at
+    `\\begin{appendices}` (the appendix package); sections after the `\\end{appendices}` that closes the latter are body
+    text again and are not asked to move."""
+    if not _APPENDIX_DECL.search(flat_tex or ""):
+        return check("placement", True, "no \\appendix or \\begin{appendices} in source")
+    back_again = _titles_only_after_appendices_end(flat_tex)
     body_bad = []
     for sec in root.findall(".//body//sec"):
         title_el = sec.find("title")
@@ -493,7 +520,7 @@ def check_placement(flat_tex: str, root) -> dict:
             continue
         title = "".join(title_el.itertext()).strip()
         plain = re.sub(r"\s+", " ", title).casefold()
-        if _BACK_TITLES.match(plain):
+        if _BACK_TITLES.match(plain) and plain not in back_again:
             body_bad.append(title)
     # also: every top-level back sec after app is fine; we only fail body misplacement
     ok = not body_bad

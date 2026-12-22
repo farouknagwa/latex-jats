@@ -297,3 +297,77 @@ def test_an_acknowledgements_block_is_no_heading_for_sec_membership():
 def test_no_extra_ack_means_nothing_changed_for_a_paper_without_blocks():
     root = etree.fromstring("<article><back><ack id='b'><title>Acknowledgments</title><p>y</p></ack></back></article>")
     assert len(I._xml_headings(root)[0]) == 1
+
+
+# ------------------------------------------------------------------ xparse definitions (REVIEW_2026-12-14 d3)
+XPARSE_DEFS = [
+    r"\NewDocumentEnvironment{thanksblock}{}{\par\noindent\textbf{Thanks.}\ }{\par}",
+    r"\DeclareDocumentEnvironment{thanksblock}{}{\par\noindent\textbf{Thanks.}\ }{\par}",
+    r"\ProvideDocumentEnvironment {thanksblock} {} {\par\noindent\textbf{Thanks.}\ }{\par}",
+    r"\NewDocumentEnvironment{ thanksblock }{ }{\par\noindent\textbf{Thanks.}\ }{\par}",
+    r"\newenvironment*{thanksblock}{\par\noindent\textbf{Thanks.}\ }{\par}",
+]
+OLD_DEF = "\\newenvironment{thanksblock}{\\par\\noindent\\textbf{Thanks.}\\ }{\\par}"
+
+
+@pytest.mark.parametrize("definition", XPARSE_DEFS)
+def test_defined_in_knows_the_xparse_forms(definition):
+    assert ackblocks.defined_in("thanksblock", definition)
+    assert not ackblocks.defined_in("otherblock", definition)
+    assert not ackblocks.defined_in("thanksblock", "%" + "no definition here \\begin{thanksblock}")
+
+
+def test_defined_in_does_not_take_a_renewal_of_a_command_or_a_call_for_a_definition():
+    assert not ackblocks.defined_in("thanksblock", r"\NewDocumentCommand{\thanksblock}{}{x} \begin{thanksblock} y \end{thanksblock}")
+
+
+@pytest.mark.parametrize("definition", XPARSE_DEFS)
+def test_an_xparse_defined_environment_is_verified_like_a_newenvironment(paper, definition):
+    tmp, _ = paper
+    (tmp / PID / "01_sources" / "main_flat.tex").write_text(FLAT.replace(OLD_DEF, definition), encoding="utf-8")
+    use([row()])
+    assert ackblocks.verified_envs() == ("thanksblock",)
+
+
+def test_an_xparse_environment_defined_in_a_file_of_the_archive_is_verified(paper):
+    tmp, _ = paper
+    (tmp / PID / "01_sources" / "main_flat.tex").write_text(FLAT.replace(OLD_DEF, r"\usepackage{thanks}"), encoding="utf-8")
+    (tmp / PID / "01_sources" / "files" / "thanks.sty").write_text(XPARSE_DEFS[0] + "\n", encoding="utf-8")
+    use([row()])
+    assert ackblocks.verified_envs() == ("thanksblock",)
+
+
+def test_the_printed_view_of_an_xparse_block_with_an_argument_is_wrapped_and_cut(paper):
+    tmp, _ = paper
+    flat = (FLAT.replace(OLD_DEF, r"\NewDocumentEnvironment{thanksblock}{m}{\par\noindent\textbf{#1.}\ }{\par}")
+            .replace("\\begin{thanksblock}", "\\begin{thanksblock}{Thanks}"))
+    (tmp / PID / "01_sources" / "main_flat.tex").write_text(flat, encoding="utf-8")
+    use([row()])
+    front_read(tmp, ["thanksblock"])
+    assert ackblocks.verified_envs() == ("thanksblock",)
+    view = typeset.printed_flat(flat, ack_blocks=True)
+    # the definition prints only its argument, which the call site holds: the call is wrapped and read as written
+    assert "\\begin{jatsack}\\begin{thanksblock}{Thanks}" in view
+    main, acks = I._cut_ack_spans(view.split("\\begin{document}", 1)[1])
+    assert len(acks) == 1 and "careful reading" in acks[0]
+    assert "careful reading" not in main and "More body words" in main
+
+
+@pandoc
+def test_the_walker_writes_an_ack_for_an_xparse_defined_block():
+    tex = (r"\NewDocumentEnvironment{thanksblock}{}{\par\noindent\textbf{Thanks.}\ }{\par}" "\n"
+           r"\section{Intro}" "\nBody words.\n\n"
+           r"\begin{jatsack}\begin{thanksblock}We thank the probe reviewers.\end{thanksblock}\end{jatsack}" "\n\n"
+           r"\section{Method}" "\nMore words.\n")
+    from src.pandoc_ast import parse_latex
+    blocks = parse_latex("\\documentclass{article}\\usepackage{xparse}\n" + tex.split("\n", 1)[0]
+                         + "\\begin{document}\n" + tex.split("\n", 1)[1] + "\n\\end{document}")["blocks"]
+
+    class DropAll(dict):
+        def get(self, key, default=None):
+            return {"action": "drop", "value": ""}
+    ctx = jats_walk.Context(tokens={}, formulas={}, ref_ids={}, image_names={}, raw_decisions=DropAll())
+    result = jats_walk.WalkResult()
+    xml = jats_walk.Walker(ctx, result).body(blocks)
+    assert "thank the probe" not in xml
+    assert len(result.back_ack) == 1 and "thank the probe" in result.back_ack[0]
