@@ -54,6 +54,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -76,7 +77,7 @@ THINK_ALLOWANCE = DC.THINK_ALLOWANCE
 CANDIDATES_PER_CALL = 80
 MAX_ATTEMPTS = 3
 TOKENS_PER_ROW = 80
-CHAPTER_CLASSES = ("book", "report", "memoir", "scrbook", "scrreprt", "amsbook")
+CHAPTER_CLASSES = ("book", "report", "memoir", "scrbook", "scrreprt", "amsbook")   # the fallback of src/class_headings.py
 
 # plain strings, not Literals, for every field that may be empty: Gemini's response schema refuses an enum with an
 # empty member ("enum[0]: cannot be empty"). verify() checks the values.
@@ -161,6 +162,10 @@ USE_RES = [
     ("lstlistingname", r"\\begin\s*\{lstlisting\}|\\lstinputlisting(?![A-Za-z@])"),
 ]
 BIBLIOGRAPHY_USE_RE = re.compile(r"\\bibliography\s*\{|\\begin\s*\{thebibliography\}|\\printbibliography")
+# algorithm2e: \SetKw{Name}{word}, \SetKwInput{Name}{word}, \SetKwInOut{Name}{word} (the word is what the command prints; the
+# input / output commands add a colon of their own); the predefined commands are S.STATIC_ALG2E
+ALG2E_DEF_RE = re.compile(r"\\SetKw(Input|InOut)?\*?\s*\{\s*\\?([A-Za-z]+)\s*\}\s*(?=\{)")
+ALGPSEUDO_PKGS = ("algpseudocode", "algorithmicx", "algpseudocodex")
 ALGORITHMIC_ENV_RE = re.compile(r"\\begin\s*\{algorithmic\}(?:\[[^\]]*\])?(.*?)\\end\s*\{algorithmic\}", re.S)
 DEF_FORMS = r"renewcommand|newcommand|providecommand|DeclareRobustCommand|def|gdef|edef|xdef|algrenewcommand|algnewcommand|algdef"
 REDEFINED_RE = re.compile(r"\\(" + DEF_FORMS + r")(\*?)\s*\{?\s*\\((?:[A-Za-z]+name|algorithmic[A-Za-z]+))\}?(?![A-Za-z@])")
@@ -172,12 +177,31 @@ MARKUP_RE = re.compile(r"\\(?:textbf|textit|textsc|textrm|textsf|texttt|emph|tex
                        r"(?![A-Za-z@])\s*")
 
 
+_ACCENT_MARKS = {'"': "\u0308", "'": "\u0301", "`": "\u0300", "^": "\u0302", "~": "\u0303", "=": "\u0304", ".": "\u0307",
+                 "c": "\u0327", "v": "\u030c", "u": "\u0306", "H": "\u030b", "k": "\u0328", "r": "\u030a"}
+_ACCENT_RE = re.compile(r"\\([\"'`^~=.])\s*(?:\{\s*(\\?[A-Za-z])\s*\}|(\\?[A-Za-z]))|\\([cvuHkr])(?:\s+|(?=\{))(?:\{\s*([A-Za-z])\s*\}|([A-Za-z]))")
+_LETTER_COMMANDS = {"ss": "\u00df", "o": "\u00f8", "O": "\u00d8", "ae": "\u00e6", "AE": "\u00c6", "oe": "\u0153", "OE": "\u0152",
+                    "aa": "\u00e5", "AA": "\u00c5", "l": "\u0142", "L": "\u0141", "i": "i", "j": "j"}
+
+
+def tex_accents(text: str) -> str:
+    """TeX accent commands as the letters they print (\\"u -> ü, \\'{e} -> é, \\c c -> ç, \\ss -> ß): a word of a
+    definition written for an 8-bit-free source (`zur\\"uck`) is the plain word it prints."""
+    def acc(m: re.Match) -> str:
+        mark, base = (m.group(1), m.group(2) or m.group(3)) if m.group(1) else (m.group(4), m.group(5) or m.group(6))
+        base = _LETTER_COMMANDS.get(base.lstrip("\\"), base.lstrip("\\")) if base.startswith("\\") else base
+        return unicodedata.normalize("NFC", base + _ACCENT_MARKS[mark])
+
+    t = _ACCENT_RE.sub(acc, text)
+    return re.sub(r"\\(ss|ae|AE|oe|OE|aa|AA|o|O|l|L)(?![A-Za-z])(?:\{\})?\s?", lambda m: _LETTER_COMMANDS[m.group(1)], t)
+
+
 def plain_value(body: str | None) -> str | None:
     """The printed text of a definition body ({\\textbf{Input:}} -> "Input:"), None when it holds anything code cannot read
-    as plain words (another macro, math, an argument)."""
+    as plain words (another macro, math, an argument). TeX accents are letters (`zur\\"uck` -> "zurück")."""
     if body is None:
         return None
-    t = MARKUP_RE.sub("", body)
+    t = MARKUP_RE.sub("", tex_accents(body))
     t = t.replace("\\ ", " ").replace("\\,", " ").replace("~", " ")
     t = re.sub(r"\\([&%#_$])", r"\1", t)
     if "\\" in t or "#" in t or "$" in t:
@@ -200,6 +224,9 @@ class PrintCand:
     why: str                   # what asked for it: "redefined in the paper", "figure floats", "\REQUIRE", ...
     count: int = 0
     measured: Measured = field(default_factory=Measured)
+    kind: str = "name"         # name | keyword (an algorithm keyword) | float_name (the paper's own float environment)
+    default: str | None = None # the default code knows when it is not in the static tables (a custom float's declared name)
+    env: str = ""              # float_name: the environment
 
 
 @dataclass
@@ -233,6 +260,8 @@ class Paper:
     uses_autoref: bool
     uses_cref: bool
     lang_lines: list[str]
+    language: dict             # src/style.py language_reading: main language, others, systems, verbatim lines
+    heading_why: str           # why the reference-list heading is refname / bibname (the class file, or the fallback list)
     bibitem_labels: list[str]
     local_files: list[str]
 
@@ -257,13 +286,14 @@ def read_definition(text: str, m: re.Match, depths: dict[int, int]) -> tuple[str
     return plain_value(body), nested, False, text[m.start():end]
 
 
-def measure_name(paper_text: str, name: str, region_pos: int | None = None) -> Measured:
+def measure_name(paper_text: str, name: str, region_pos: int | None = None, kind_of: str | None = None) -> Measured:
     """What the paper's own text says `\\<name>` prints: the last plain definition (renewcommand, def, algrenewcommand,
     \\captionsetup name=), `unmeasurable` when a definition stands inside a group or a definition (babel's
-    \\addto\\captionsngerman) or is not plain words."""
+    \\addto\\captionsngerman) or is not plain words. `kind_of`: the float type whose `\\captionsetup[type]{name=}` sets
+    this name (figure / table for \\figurename / \\tablename, the environment of a custom float's name)."""
     rx = re.compile(r"\\(" + DEF_FORMS + r")(\*?)\s*\{?\s*\\" + re.escape(name) + r"\}?(?![A-Za-z@])")
     found = list(rx.finditer(paper_text))
-    kind_of = {"figurename": "figure", "tablename": "table"}.get(name)
+    kind_of = kind_of or {"figurename": "figure", "tablename": "table"}.get(name)
     cap_hits: list[tuple[int, str | None, str]] = []
     if kind_of:
         for m in CAPTIONSETUP_RE.finditer(paper_text):
@@ -300,6 +330,67 @@ def measure_name(paper_text: str, name: str, region_pos: int | None = None) -> M
     return result
 
 
+def measure_composed(paper_text: str, name: str) -> Measured | None:
+    """algpseudocode / algorithmicx print `\\EndIf` as `\\algorithmicend\\ \\algorithmicif`: the printed text of a composed
+    keyword is its parts' printed texts, each the paper's definition or the package default. None for a name that is not
+    composed. `unmeasurable` when a part is."""
+    parts = S.ALG_COMPOSED.get(name)
+    if not parts:
+        return None
+    words: list[str] = []
+    sites: list[str] = []
+    changed = False
+    for part in parts:
+        m = measure_name(paper_text, part)
+        if m.status == "unmeasurable":
+            return Measured(status="unmeasurable", sites=m.sites, why=f"a part of it (\\{part}): {m.why}")
+        if m.status == "source" and m.value is not None:
+            words.append(m.value)
+            sites += m.sites
+            changed = True
+        else:
+            words.append(S.STATIC_PRINTED[part])
+    if not changed:
+        return Measured()
+    return Measured(value=" ".join(words), status="source", sites=sites)
+
+
+def measure_alg2e(paper_text: str, name: str) -> Measured:
+    """What `\\<name>` (an algorithm2e keyword command) prints, from the paper's own \\SetKw / \\SetKwInput / \\SetKwInOut
+    definition: the last plain one; `unmeasurable` for a definition in a group or one that is not plain words."""
+    found = [m for m in ALG2E_DEF_RE.finditer(paper_text) if m.group(2) == name]
+    if not found:
+        return Measured()
+    depths = DC._depths(paper_text, [m.start() for m in found])
+    result = Measured(status="source")
+    for m in found:
+        word, end = read_arg(paper_text, m.end())
+        site = paper_text[m.start():end] if word is not None else paper_text[m.start():m.end()]
+        value = plain_value(word)
+        result.sites.append(site)
+        if depths.get(m.start(), 0) > 0:
+            result.status, result.why = "unmeasurable", f"{DC.collapse(site)[:60]} stands inside a group or a definition"
+        elif value is None:
+            result.status, result.why = "unmeasurable", f"{DC.collapse(site)[:60]} is not plain words code reads"
+        elif result.status != "unmeasurable":
+            result.value = value
+    if result.status == "unmeasurable":
+        result.value = None
+    return result
+
+
+def alg2e_names(body: str, text: str) -> dict[str, int]:
+    """{keyword command: uses} of the algorithm2e commands the algorithms call: the predefined ones, and every name the
+    paper defines with \\SetKw / \\SetKwInput / \\SetKwInOut that the body calls."""
+    names = set(S.STATIC_ALG2E) | {m.group(2) for m in ALG2E_DEF_RE.finditer(text)}
+    out: dict[str, int] = {}
+    for n in sorted(names):
+        k = len(re.findall(r"\\" + re.escape(n) + r"(?![A-Za-z@])", body))
+        if k:
+            out[n] = k
+    return out
+
+
 def build_paper(pid: str) -> tuple[Paper, dict, str, Path | None, dict[str, str]]:
     """(measured paper, digest, flat text, files_dir, local_texts) for the stored digest."""
     import latex_digest as D  # noqa: PLC0415
@@ -321,7 +412,10 @@ def build_paper(pid: str) -> tuple[Paper, dict, str, Path | None, dict[str, str]
     corpus = [DC.collapse(flat)] + [DC.collapse(t) for t in local_texts.values()] + [DC.collapse(t) for _n, t in others]
     dm = DOCCLASS_RE.search(text)
     docname = (dm.group(2).strip() if dm else "").lower()
-    chapters = docname in CHAPTER_CLASSES
+    from src import class_headings  # noqa: PLC0415
+    from src.float_counters import documentclass_of  # noqa: PLC0415
+    doc_cls, doc_opts = documentclass_of(text)
+    chapters, heading_why = class_headings.uses_bibname(doc_cls if dm else "", doc_opts, files_dir)   # the class file decides, the list of chapter classes only falls back
 
     cite = bool(CITE_USE_RE.search(body))
     static_cite = citestyle.detect(flat, files_dir) if cite else None
@@ -403,16 +497,38 @@ def build_paper(pid: str) -> tuple[Paper, dict, str, Path | None, dict[str, str]
     for cmd, n in sorted(alg_cmds.items()):
         for _word, name in S.ALG_PARTS.get(cmd, ()):
             want(name, f"an algorithm calls \\{cmd.upper() if cmd in ('require', 'ensure') else cmd}", n)
+    alg2e = "algorithm2e" in load_names
+    algpseudo = any(p in load_names for p in ALGPSEUDO_PKGS)
+    for name, n in (alg2e_names(body, text).items() if alg2e else ()):   # algorithm2e: \KwIn, \KwRet, a \SetKw name the body calls
+        want(name, "an algorithm2e keyword command", n)
+        prints[name].kind = "keyword"
+    from src.digest_forms import registered_float_envs  # noqa: PLC0415
+    for env, info in sorted(registered_float_envs().items()):   # the paper's own float environments print a name of their own
+        if re.fullmatch(r"[A-Za-z]+", env) and info.get("label"):
+            n = len(re.findall(r"\\begin\s*\{" + re.escape(env) + r"\*?\}", body))
+            if n:
+                want(env + "name", "the document's own float environment prints its name", n)
+                cand = prints[env + "name"]
+                cand.kind, cand.env, cand.default = "float_name", env, str(info["label"])
     for name, cand in prints.items():
-        cand.measured = measure_name(text, name)
+        if name.startswith("algorithmic") and cand.kind == "name":
+            cand.kind = "keyword"
+        if cand.kind == "float_name":
+            cand.measured = measure_name(text, name, kind_of=cand.env)
+        elif cand.kind == "keyword" and not name.startswith("algorithmic"):
+            cand.measured = measure_alg2e(text, name)
+        else:
+            composed = measure_composed(text, name) if algpseudo else None
+            cand.measured = composed if composed is not None else measure_name(text, name)
 
     lang_lines = [DC.collapse(m.group(0)) for m in LANG_RE.finditer(text)][:8]
+    language = S.language_reading(text)
     local_names = sorted(p.name for p in files_dir.rglob("*") if p.is_file())[:120] if files_dir else []
     paper = Paper(flat=flat, text=text, body_at=body_at, corpus=corpus, load_names=load_names,
                   doc_class_line=DC.collapse(dm.group(0)) if dm else "", chapters=chapters, pdf=S.pdf_text(pid),
                   cite=cite, static_cite=static_cite, n_refs=n_refs, refs=refs, prints=prints,
-                  uses_autoref=uses_autoref, uses_cref=uses_cref, lang_lines=lang_lines, bibitem_labels=labels,
-                  local_files=local_names)
+                  uses_autoref=uses_autoref, uses_cref=uses_cref, lang_lines=lang_lines, language=language,
+                  heading_why=heading_why, bibitem_labels=labels, local_files=local_names)
     return paper, digest, flat, files_dir, local_texts
 
 
@@ -557,32 +673,61 @@ def ref_problems(r: RefNameRow, cand: RefCand, paper: Paper) -> tuple[list[str],
     return probs, "; ".join(witnesses), "; ".join(warns)
 
 
+def language_of(paper: Paper) -> tuple[str | None, str]:
+    """(the main language the source selects when it is not English, the verbatim line that selects it)."""
+    lang = (paper.language or {}).get("main")
+    if not lang or lang == "english":
+        return None, ""
+    lines = (paper.language or {}).get("lines") or []
+    return lang, (lines[0] if lines else "")
+
+
 def _word_check(lab: str, row: list[str], static: list[str], src: list[str] | None, sites: list[str], r, paper: Paper,
                 plural_free: bool = False) -> tuple[list[str], list[str], list[str]]:
     """(witnesses, problems, warnings) for the words of one reference-name field. `src`: the paper's own words (None:
-    the paper does not define them); `static`: the default / option reading of code."""
+    the paper does not define them); `static`: the default / option reading of code. A babel / polyglossia language the
+    source selects (`language_of`) makes the English default doubtful (the PDF must hold it) and a different word
+    plausible (the PDF must hold it, no origin needed). A plural form is witnessed by the PDF too: a plural word standing
+    before a number is evidence of its own, and the only evidence when the paper cites one float at a time or only several."""
     row = [S.norm_text(x) for x in row]
     if src is not None:
         want = [S.norm_text(x) for x in src]
         if row != want and row[:len(want)] != want:
             return [], [f"{lab}: the paper defines it as {want} ({'; '.join(DC.collapse(s)[:70] for s in sites[:2])}); the row says {row}"], []
         return [f"{lab}: as the paper defines it"], [], []
+    lang, lang_line = language_of(paper)
+    plural = row[1] if plural_free and len(row) > 1 and row[1] else ""
+
+    def seen(word: str) -> bool:
+        return bool(word) and paper.pdf is not None and S.word_before_number(paper.pdf, word)
+
     if static and row == [S.norm_text(x) for x in static]:
+        if lang and paper.pdf is not None and not seen(row[0]) and not seen(plural):
+            return [], [f"{lab}: the source selects the language {lang} ({lang_line}), and the English default {row[0]!r} does not stand "
+                        f"before a number anywhere in the arXiv PDF text; give the word the PDF prints, or leave the field empty"], []
         return [f"{lab}: same as the default code reads"], [], []
     # a word the paper does not define and the default does not give: a language, a class or a package decided it
-    if not r.origin and not source_lines(r.source):
+    if not r.origin and not source_lines(r.source) and not lang:
         return [], [f"{lab}: {row} is not what hyperref / cleveref print by default ({static or 'unknown'}) and the paper does not "
                     f"define it; give origin class-knowledge / package with a reason (a babel language is a package), "
                     f"a verbatim source line, or leave the field empty"], []
     if paper.pdf is None:
         return [], [f"{lab}: {row[0]!r} differs from the default and there is no arXiv PDF text to confirm it; leave the field empty"], []
-    if not S.word_before_number(paper.pdf, row[0]):
+    if not seen(row[0]) and not seen(plural):
         return [], [f"{lab}: {row[0]!r} does not stand before a number anywhere in the arXiv PDF text; the PDF is the evidence, "
                     f"leave the field empty when you cannot find the word printed"], []
-    warns = []
-    if plural_free and len(row) > 1 and row[1] and not S.word_before_number(paper.pdf, row[1]):
-        warns.append(f"{lab}: plural {row[1]!r} not seen in the PDF (singular is)")
-    return [f"{lab}: {row[0]!r} stands before a number in the arXiv PDF"], [], warns
+    by = f" (language {lang}: {lang_line})" if lang and not r.origin and not source_lines(r.source) else ""
+    witnesses, warns = [], []
+    if seen(row[0]):
+        witnesses.append(f"{lab}: {row[0]!r} stands before a number in the arXiv PDF{by}")
+    if plural and seen(plural):
+        witnesses.append(f"{lab}: plural {plural!r} stands before a number in the arXiv PDF" if plural != row[0]
+                         else f"{lab}: the plural is the same word")
+    elif plural:
+        warns.append(f"{lab}: plural {plural!r} not seen in the PDF" + (" (singular is)" if seen(row[0]) else ""))
+    if not seen(row[0]):
+        witnesses.append(f"{lab}: the singular {row[0]!r} is not used before a number; the plural is the evidence")
+    return witnesses, [], warns
 
 
 def print_problems(r: PrintedTextRow, cand: PrintCand, paper: Paper) -> tuple[list[str], str, str]:
@@ -595,7 +740,9 @@ def print_problems(r: PrintedTextRow, cand: PrintCand, paper: Paper) -> tuple[li
         probs.append(f"{lab}: text {r.text!r} must be the plain printed words (no TeX, at most 80 characters)")
         return probs, "", ""
     m = cand.measured
-    static = S.STATIC_PRINTED.get(cand.name)
+    static = cand.default if cand.default is not None else S.static_word(cand.name)
+    lang, lang_line = language_of(paper)
+    own = bool(r.origin or source_lines(r.source))
     witness, warning = "", ""
     if m.status == "source":
         if S.norm_text(text) != S.norm_text(m.value or ""):
@@ -605,8 +752,15 @@ def print_problems(r: PrintedTextRow, cand: PrintCand, paper: Paper) -> tuple[li
             witness = f"as the paper defines it: {DC.collapse(m.sites[-1])[:80]}"
     elif m.status == "default":
         if static is not None and text == S.norm_text(static):
-            witness = "the English default; nothing in the paper changes it"
-        elif not r.origin and not source_lines(r.source):
+            caption_name = cand.name in ("figurename", "tablename") or cand.kind == "float_name"
+            seen = (S.caption_word_in_pdf(paper.pdf, text) if caption_name else S.in_pdf(paper.pdf, text)) if paper.pdf is not None else True
+            if lang and not seen:
+                probs.append(f"{lab}: the source selects the language {lang} ({lang_line}) and the English default {text!r} is not "
+                             f"{'the start of a caption line in' if caption_name else 'in'} the arXiv PDF text; the PDF is the evidence, "
+                             f"give the words it prints or leave text empty")
+            else:
+                witness = "the English default; nothing in the paper changes it"
+        elif not own and not lang:
             probs.append(f"{lab}: nothing in the paper defines it, so it prints the default ({static or 'unknown'}); a different word "
                          f"({text!r}) needs origin class-knowledge / package with a reason (a babel language is a package) or a "
                          f"verbatim source line, and it must stand in the arXiv PDF; else leave text empty")
@@ -617,9 +771,9 @@ def print_problems(r: PrintedTextRow, cand: PrintCand, paper: Paper) -> tuple[li
             probs.append(f"{lab}: {text!r} is not in the arXiv PDF text; the PDF is the evidence, leave text empty when you cannot "
                          f"find the words printed")
         else:
-            witness = f"{text!r} stands in the arXiv PDF"
+            witness = f"{text!r} stands in the arXiv PDF" + (f" (language {lang}: {lang_line})" if lang and not own else "")
     else:  # unmeasurable
-        if not source_lines(r.source) and not r.origin:
+        if not own and not (lang and paper.pdf is not None):
             probs.append(f"{lab}: code cannot read the definition ({m.why}); give a verbatim source line or origin "
                          f"class-knowledge / package with a reason")
         elif paper.pdf is None:
@@ -785,6 +939,11 @@ def accepted_rows(cite_row, ref_rows, print_rows, asked, paper):
             continue
         row = _clean(r.model_copy(update={"name": n}).model_dump(exclude_none=True))
         row.setdefault("text", "")
+        cand = paper.prints[n]
+        if cand.kind != "name":     # set by code, never by the model: how a consumer reads the row (an algorithm keyword, a custom float's name)
+            row["kind"] = cand.kind
+        if cand.env:
+            row["env"] = cand.env
         if pkey(n) in wit:
             row["witness"] = wit[pkey(n)]
         if pkey(n) in warn:
@@ -853,6 +1012,16 @@ def build_payload(flat: str, files_dir: Path | None, local_texts: dict[str, str]
     parts.append(f"\nDOCUMENT CLASS LINE (code measured): {paper.doc_class_line or '(none)'}")
     parts.append("LANGUAGE (code measured, verbatim): " + ("; ".join(paper.lang_lines) if paper.lang_lines else
                                                           "(no babel / polyglossia / language command: English)"))
+    lang = paper.language or {}
+    if lang.get("main") or lang.get("others"):
+        parts.append("LANGUAGE READING (code, from the lines above): main language "
+                     + (f"{lang['main']} ({', '.join(lang.get('systems') or ['class option'])})" if lang.get("main") else "none selected (English)")
+                     + ("; other languages used: " + ", ".join(lang["others"]) if lang.get("others") else "")
+                     + ". The language changes the words LaTeX prints (Abbildung, Tabelle, Literatur, Zusammenfassung, Beweis for German) "
+                       "unless the class or a package prints its own English word (some journal styles print 'Abstract' whatever the language "
+                       "is): answer what the PDF prints, never what you expect.")
+    if "bibname" in paper.prints or "refname" in paper.prints:
+        parts.append(f"REFERENCE-LIST HEADING MACRO (code, from the class file): {'bibname' if 'bibname' in paper.prints else 'refname'}; {paper.heading_why}")
     if ("cite",) in asked:
         st = paper.static_cite
         parts.append("\nCITATION STYLE TO ANSWER (cite_style: one row):")
@@ -888,9 +1057,11 @@ def build_payload(flat: str, files_dir: Path | None, local_texts: dict[str, str]
         parts.append("(none)")
     for n in want_p:
         cand = paper.prints[n]
-        static = S.STATIC_PRINTED.get(n)
-        parts.append(f"- {n}  ({cand.why}; {cand.count} time(s)); English default: {static!r}" if static is not None
-                     else f"- {n}  ({cand.why}; {cand.count} time(s)); no default known to code")
+        static = cand.default if cand.default is not None else S.static_word(n)
+        what = {"keyword": "algorithm keyword", "float_name": f"name of the float environment {cand.env}"}.get(cand.kind, "")
+        parts.append(f"- {n}  ({cand.why}; {cand.count} time(s)){'  [' + what + ']' if what else ''}; "
+                     + (f"{'declared name' if cand.default is not None else 'English default'}: {static!r}" if static is not None
+                        else "no default known to code"))
         if cand.measured.sites:
             parts.append("    definitions code found (verbatim, in order): "
                          + "; ".join(DC.collapse(s)[:160] for s in cand.measured.sites[:4]))
@@ -1087,7 +1258,7 @@ def reuse(pid: str, stored: dict, digest: dict, flat: str, asked: list, paper: P
     prows: list[PrintedTextRow] = []
     for r in stored.get("printed_text") or []:
         try:
-            prows.append(PrintedTextRow.model_validate({k: v for k, v in r.items() if k not in ("witness", "warning")}))
+            prows.append(PrintedTextRow.model_validate({k: v for k, v in r.items() if k not in ("witness", "warning", "kind", "env")}))
         except Exception:  # noqa: BLE001
             continue
     want = {tuple(a) for a in stored.get("asked") or []}
@@ -1124,7 +1295,7 @@ def summarize(cite, good_r: list[dict], good_p: list[dict], dropped: list[dict],
         words = ", ".join(f"{k}={r[k]!r}" for k in ("autoref", "cref", "Cref") if r.get(k))
         print(f"  {r['counter']}: {words}")
     for r in good_p:
-        if r.get("text") and S.norm_text(r["text"]) != S.norm_text(S.STATIC_PRINTED.get(r["name"], "")):
+        if r.get("text") and S.norm_text(r["text"]) != S.norm_text(S.static_word(r["name"]) or ""):
             print(f"  {r['name']}: {r['text']!r}")
 
 

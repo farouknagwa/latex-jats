@@ -816,10 +816,11 @@ def check_algorithm(flat_tex: str, root, drops_data: dict | None = None) -> dict
 
 
 def _label_words(kind: str) -> list[str]:
-    """The words the paper's own \\figurename / \\tablename print (03_latex_digest/style.json), blanks removed like the
-    PDF text the printed check compares with; none without a verified row."""
+    """The words the paper's own \\figurename / \\tablename print (03_latex_digest/style.json) and the names of its own float
+    environments ("Supplementary Figure"), blanks removed like the PDF text the printed check compares with; none without a
+    verified row."""
     from src import style  # noqa: PLC0415
-    return [re.sub(r"\s+", "", w) for w in style.label_words(kind)]
+    return [re.sub(r"\s+", "", w) for w in style.label_words(kind) + style.custom_float_words()]
 
 
 def _pdf_cite_mode(pdf_text: str | None, n_refs: int) -> tuple[str, str]:
@@ -1433,7 +1434,7 @@ def main() -> int:
     _xref_check = integrity_mod.check_xref_targets(root, flat_tex, refs, walk.get("labels") or {})
     results.append(_xref_check)
     results.append(integrity_mod.check_xref_numbers(root))  # a typed "Fig. 2.1" link shows its target's number
-    results.append(integrity_mod.check_style_words(root))  # the words LaTeX prints (style.json) are the words the XML carries
+    results.append(integrity_mod.check_style_words(root, flat_tex))  # the words LaTeX prints (style.json) are the words the XML carries
 
     # ---- references (CHK-05 / FIX-14h / CHK-13 / N-14)
     ref_els = root.findall(".//ref-list/ref")
