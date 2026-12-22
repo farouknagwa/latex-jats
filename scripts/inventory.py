@@ -21,6 +21,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from src.common import rel, PROJECT_ROOT, need, stage_dir, write_json  # noqa: E402
 from src.latexfix import algorithms, includesvg, mhchem  # noqa: E402
 from src import typeset  # noqa: E402
+from src.layout import strip_generated_list_args  # noqa: E402
 from src.stymacros import apply_sty_macros, sty_macros as load_sty_macros  # noqa: E402
 from src.texutil import (  # noqa: E402
     CITE_COMMANDS, HEADING_COMMANDS, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, expand_delim_macros, find_bibliography, find_env, norm_tex, read_arg, scan_math,
@@ -339,7 +340,7 @@ def build(paper_id: str) -> dict:
     # which normalize hands to the references stage unexpanded
     sty_acc, tex_macros = paper_macros(paper_id, flat)
     gobble = {**sty_acc, **tex_macros}
-    body = drop_gobbled(drop_dead_code(body), gobble)
+    body = strip_generated_list_args(drop_gobbled(drop_dead_code(body), gobble))   # \\listof{suppfigure}{List of ...}: the list's words are the PDF's
     # \newcommand{\topicx}[3]{\section{#2}\label{#3}}: #1 is never printed; normalize's expansion drops it
     body = drop_unprinted_args(body, gobble, keys=False, defs_text=flat)
     bib = find_bibliography(body)

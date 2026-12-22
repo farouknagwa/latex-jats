@@ -312,3 +312,34 @@ def test_without_the_generated_list_row_they_are_not_excused():
     from src import integrity
     facts.set_rows([])
     assert integrity.classify_unused("List of Supplementary Figures", "x", region=_LIST_REGION) is None
+
+
+def test_generated_list_arguments_are_not_source_words():
+    from src import layout
+    facts.set_rows([row("listof", "generated_list", what="command")])
+    try:
+        layout.set_generated_list_commands(facts.generated_list_commands())
+        text = "A\n\\listoffigures\n\\listof{suppfigure}{List of Supplementary Figures}\n{Real text group}\n\\tableofcontents[2] after"
+        out = layout.strip_generated_list_args(text)
+        assert "suppfigure" not in out and "List of Supplementary" not in out
+        assert "{Real text group}" in out and "after" in out and "[2]" not in out
+        assert layout.strip_generated_list_args("no lists here {x}") == "no lists here {x}"
+    finally:
+        layout.set_generated_list_commands(())
+        facts.set_rows([])
+
+
+def test_display_env_setup_arguments_are_not_formula_content():
+    from src.formula_symbols import symbol_problems
+    src = "\\begin{IEEEeqnarray}{rCl}\n a &=& b + c \\\\ d &=& e\\end{IEEEeqnarray}"
+    rewrite = "\\begin{aligned} a &= b + c \\\\ d &= e \\end{aligned}"
+    facts.set_rows([])
+    assert symbol_problems(src, rewrite)                      # without the verified row the column spec's letters are "lost"
+    facts.set_rows([row("IEEEeqnarray", "math_display")])
+    try:
+        assert not symbol_problems(src, rewrite)
+        emp = "\\begin{empheq}[box=\\fbox]{align} x &= y + 1 \\end{empheq}"
+        facts.set_rows([row("IEEEeqnarray", "math_display"), row("empheq", "math_display")])
+        assert not symbol_problems(emp, "\\boxed{\\begin{aligned} x &= y + 1 \\end{aligned}}")
+    finally:
+        facts.set_rows([])

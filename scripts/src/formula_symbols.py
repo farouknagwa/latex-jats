@@ -49,6 +49,37 @@ CD_RE = re.compile(r"@([><AV])([^@]*?)\1([^@]*?)\1")
 CD_ARROW = {">": "→", "<": "←", "A": "↑", "V": "↓"}
 
 
+def _drop_display_env_args(tex: str) -> str:
+    r"""The set-up arguments after `\begin{env}` of an environment the model verified as `math_display`
+    (`\begin{IEEEeqnarray}{rCl}`: a column spec; `\begin{empheq}[box=\fbox]{align}`: an option and the name of the inner
+    environment): settings, not what the formula shows, so their letters are not content (src/facts.py). Unchanged without facts."""
+    from src import facts  # noqa: PLC0415
+    from src.texutil import read_arg  # noqa: PLC0415
+    names = facts.names_with("math_display", "environment")
+    if not names or "\\begin" not in tex:
+        return tex
+    pat = re.compile(r"\\begin\s*\{(" + "|".join(re.escape(n) for n in names) + r")\*?\}")
+    out, pos = [], 0
+    for m in pat.finditer(tex):
+        if m.start() < pos:
+            continue
+        j = m.end()
+        for _ in range(3):
+            k = j
+            while k < len(tex) and tex[k] in " \t\n":
+                k += 1
+            if k >= len(tex) or tex[k] not in "[{":
+                break
+            arg, e = read_arg(tex, k, optional=tex[k] == "[")
+            if arg is None:
+                break
+            j = e
+        out.append(tex[pos:m.end()])
+        pos = j
+    out.append(tex[pos:])
+    return "".join(out)
+
+
 def _prepare(tex: str) -> str:
     tex = CD_RE.sub(lambda m: f" \\{ {'>': 'rightarrow', '<': 'leftarrow', 'A': 'uparrow', 'V': 'downarrow'}[m.group(1)] } {m.group(2)} {m.group(3)} ", tex)
     tex = re.sub(r"@=", " = ", tex)
@@ -58,6 +89,7 @@ def _prepare(tex: str) -> str:
         tex = re.sub(r"\\begin\s*\{" + env + r"\}", f" \\\\left{br[0]} ", tex)
         tex = re.sub(r"\\end\s*\{" + env + r"\}", f" \\\\right{br[1]} ", tex)
     tex = re.sub(r"\\begin\s*\{(?:array|tabular|alignat\*?|alignedat|subarray)\}\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}", " ", tex)
+    tex = _drop_display_env_args(tex)
     tex = re.sub(r"\\(?:begin|end)\s*\{[^{}]*\}", " ", tex)
     tex = re.sub(r"\\(?:label|tag\*?|color|textcolor|hspace\*?|vspace\*?|stepcounter|refstepcounter)\s*\{[^{}]*\}", " ", tex)
     tex = re.sub(r"\\(?:addtocounter|setcounter)\s*\{[^{}]*\}\s*\{[^{}]*\}", " ", tex)

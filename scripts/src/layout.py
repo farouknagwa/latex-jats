@@ -57,6 +57,40 @@ STATIC_GENERATED = ("tableofcontents", "listoffigures", "listoftables", "listofa
                     "printindex", "printglossary", "printglossaries", "printnomenclature", "printacronyms")
 
 
+def strip_generated_list_args(text: str) -> str:
+    r"""`text` with the arguments written right after a generated-list call removed (`\listof{suppfigure}{List of
+    Supplementary Figures}`: the float's name and the list's title; `\tableofcontents[depth]`). The command prints the
+    list, so these words are not text the XML should hold, as the list's own words are not (src/pdf_words.py). Only
+    groups that follow the command on its own line count: a `{...}` after a line break is text. The same string when the
+    text calls no generated list with arguments."""
+    names = tuple(dict.fromkeys(STATIC_GENERATED + tuple(sorted(_GENERATED_LISTS))))
+    if not text or not names:
+        return text
+    pat = re.compile(r"\\(?:" + "|".join(re.escape(n) for n in names) + r")\*?(?![A-Za-z@])")
+    out, pos = [], 0
+    for m in pat.finditer(text):
+        if m.start() < pos:
+            continue
+        j = m.end()
+        for _ in range(4):
+            k = j
+            while k < len(text) and text[k] in " \t":
+                k += 1
+            if k >= len(text) or text[k] not in "[{":
+                break
+            arg, e = read_arg(text, k, optional=text[k] == "[")
+            if arg is None:
+                break
+            j = e
+        if j > m.end():
+            out.append(text[pos:m.end()])
+            pos = j
+    if not out:
+        return text
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def generated_list_calls(text: str) -> list[str]:
     """The generated-list commands the source calls (static names plus the registered ones), in order of first
     use. The PDF prints each list (a contents page, a list of figures, an index); the source holds only the
