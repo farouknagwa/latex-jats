@@ -713,3 +713,21 @@ class DockerPreviewPdf(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PanelFloatsAreNotSplit(unittest.TestCase):
+    """Found on the first paid run of simsubtab: `split_table_floats` (two tables, each with its own caption) cut a table of
+    `subtable` panels into pieces (`\\end{table}\\n\\begin{table}[h]\\end{subtable}`), and pandoc failed at `body`."""
+
+    def test_subtable_float_stays_whole(self):
+        from src.latexfix import split_table_floats
+        panel = (r"\begin{subtable}{.45\linewidth}\centering\begin{tabular}{cc}%s\end{tabular}"
+                 r"\caption{%s}XJATSLABEL%04dX\end{subtable}" "\n")
+        tex = ("\\begin{table}[h]\n\\centering\n" + panel % ("1 & 2", "Panel one", 1) + panel % ("3 & 4", "Panel two", 2)
+               + "\\caption{Whole}XJATSLABEL0003X\n\\end{table}")
+        self.assertEqual(split_table_floats(tex), tex)
+
+    def test_a_plain_two_table_float_is_still_split(self):
+        from src.latexfix import split_table_floats
+        tex = (r"\begin{table}\begin{tabular}{c}1\end{tabular}\caption{One}\begin{tabular}{c}2\end{tabular}\caption{Two}\end{table}")
+        self.assertNotEqual(split_table_floats(tex), tex)

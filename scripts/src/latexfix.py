@@ -406,6 +406,8 @@ def split_table_floats(text: str) -> str:
     the LAST caption and the first is lost. Each table with its caption is a float of its own."""
     def one(m: re.Match) -> str:
         head, inner, tail = m.groups()
+        if _PANEL_TOKEN.search(inner) and table_panels(m.group(0)) != m.group(0):
+            return m.group(0)   # a float of panels (subtable, \subfloat, \subcaptionbox, minipage + \subcaption): table_panels keeps it whole
         cuts, pos = [], 0
         for c in re.finditer(r"\\caption(?![A-Za-z])\s*", inner):
             if c.start() < pos:
