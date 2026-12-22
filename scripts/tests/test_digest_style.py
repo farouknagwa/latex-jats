@@ -939,6 +939,13 @@ class StyleWordsCheck(unittest.TestCase):
         res = integrity.check_style_words(self.etree.fromstring(self.XML.replace("Fig. 1", "Figure 1").replace("Literature", "References")))
         self.assertTrue(res["ok"])
 
+    def test_a_figure_of_panels_carries_its_label_on_the_group(self):
+        xml = "<article><body><fig-group id='g1'><label>Fig. 1</label><fig id='g1-a'><label>(a)</label></fig></fig-group></body></article>"
+        self.assertTrue(self.run_check(xml)["ok"])
+        res = self.run_check(xml.replace("Fig. 1", "Figure 1"))
+        self.assertFalse(res["ok"])
+        self.assertIn("still starts with the default 'Figure'", res["detail"])
+
     def test_a_supplementary_float_label_is_not_the_default_word(self):
         res = self.run_check(self.XML.replace("Fig. 1", "Supplementary Figure 1"))
         self.assertTrue(res["ok"], res["detail"])

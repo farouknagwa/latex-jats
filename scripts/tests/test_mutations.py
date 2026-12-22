@@ -1037,7 +1037,7 @@ def m_revert_algorithm_keyword(root, rnd):
     for child in list(b):
         b.remove(child)
     b.text = style_registry.STATIC_PRINTED[name]
-    return f"keyword {old!r} (\\\\{name}) became the default {b.text!r}"
+    return f"keyword {old!r} (\\{name}) became the default {b.text!r}"
 
 
 def m_revert_label_word(root, rnd):
@@ -1045,7 +1045,7 @@ def m_revert_label_word(root, rnd):
     from src import style as style_registry  # noqa: PLC0415
     words = _style_words()
     slots = []
-    for tag, name in (("fig", "figurename"), ("table-wrap", "tablename")):
+    for tag, name in (("fig", "figurename"), ("fig-group", "figurename"), ("table-wrap", "tablename")):
         if name not in words:
             continue
         for el in root.iter(tag):

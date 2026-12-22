@@ -47,6 +47,8 @@ PAPERS = {
     # simfloat (two supplementary figures, one with a one-word caption) and simbook (report class, chapters)
     "1406.2661v1_simfloat": {"math": 200, "fig": 11, "table": 2},
     "1406.2661v1_simbook": {"math": 3, "fig": 3, "table": 1},
+    # alg (Phase 5, counted from its XML 2026-12-22): the base's 200 formulas + the $k$ of the injected \REQUIRE
+    "1406.2661v1_alg": {"math": 201, "fig": 9, "table": 2},
 }
 KEPT = ["{pid}.xml", "13_fidelity/fidelity.json", "14_pmc_style/pmc_style.json"]
 

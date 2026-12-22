@@ -3150,11 +3150,11 @@ def check_style_words(root) -> dict:
     def norm(text: str) -> str:
         return " ".join(style_registry.norm_text(text or "").split())
 
-    for kind, tag, name in (("fig", "fig", "figurename"), ("table", "table-wrap", "tablename")):
+    for tags, name in ((("fig", "fig-group"), "figurename"), (("table-wrap",), "tablename")):
         want, default = rows.get(name), static[name]
         if not want or norm(want) == norm(default):
             continue
-        for el in root.iter(tag):
+        for el in (e for tag in tags for e in root.iter(tag)):   # a figure of panels carries its label on <fig-group>
             lab = el.find("label")
             text = norm("".join(lab.itertext())) if lab is not None else ""
             if re.match(r"\d", text.split(" ", 1)[-1] if " " in text else ""):
