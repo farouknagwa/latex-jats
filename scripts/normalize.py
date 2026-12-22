@@ -40,7 +40,7 @@ from src import ackblocks, digest_forms, facts  # noqa: E402
 from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa: E402
 from src.latexfix import rename_model_proofs, verified_model_lists, after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
-from src.typeset import apply_digest_macros, model_macro  # noqa: E402,F401 (model_macro: re-exported)
+from src.typeset import apply_digest_macros, model_macro, xparse_definitions  # noqa: E402,F401 (model_macro: re-exported)
 from src.texutil import (  # noqa: E402
     CITE_COMMANDS, FLOAT_MACRO, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, env_is_simple, expand_delim_macros, expand_environments, expand_macros, find_env,
     mask_verbatim, read_arg, scan_math, skip_ws, split_document, strip_comments, substitute_args, tex_text, verified_bibliography_span,
@@ -422,6 +422,21 @@ def expand_float_macros(text: str, macros) -> str:
     return expand_macros(text, block) if block else text
 
 
+XPARSE_COMMANDS: dict = {}   # the paper's xparse commands (typeset.xparse_definitions), set by main
+
+
+def expand_xparse_float_macros(text: str) -> str:
+    """The float-holding xparse commands (\\NewDocumentCommand{\\figbox}{s m m m}{\\begin{figure}..\\label{#4}..}) are expanded
+    like expand_float_macros does the \\newcommand ones, by the xparse reader of the typeset view, so the \\label they print
+    is a label token (a link to it is found) and the float is the call's, not a pandoc id. Other xparse commands stay for
+    pandoc, which reads them itself."""
+    table = {n: m for n, m in XPARSE_COMMANDS.items() if FLOAT_MACRO.search(m.body or "")}
+    if not table:
+        return text
+    from src.typeset import _expand_outside_math, expand_xmacros  # noqa: PLC0415
+    return _expand_outside_math(text, table, expand_xmacros)
+
+
 ALIAS_CMDS = ("citetalias", "citepalias")
 
 
@@ -443,6 +458,7 @@ def protect(text: str, tokens: Tokens, macros, where: str, style: CiteStyle | No
     # \be ... \ee (\newcommand{\be}{\begin{equation}}): math delimiters must exist before the scan
     text = expand_delim_macros(text, macros)
     text = expand_float_macros(text, macros)
+    text = expand_xparse_float_macros(text)
     text = expand_counter_macros(text, macros)
     text = multirow(text, marker=True)
     out = []
@@ -801,6 +817,8 @@ def main() -> int:
     # 03_latex_digest: drop definition-making macros, add the model's standard rewrites
     mac = read_json(need(stage_dir(pid, "latex_digest", create=False) / "latex_digest.json", "latex_digest"))
     digest_forms.register_for_paper(pid)  # texutil: the document's own code environments are verbatim
+    XPARSE_COMMANDS.clear()
+    XPARSE_COMMANDS.update(xparse_definitions(flat)[0])
     apply_digest_macros(macros, mac)  # complex ones out, the model's rewrites in, what the digest set aside out (src/typeset.py: the source readers use it too)
 
     # --- cut regions (positions are offsets in `body`) -------------------------
@@ -865,6 +883,7 @@ def main() -> int:
     # a float kept in a macro body (\newcommand{\fids}{\begin{table}..}) must be expanded before the
     # table/box fixes below, or its adjustbox/parbox wrappers reach pandoc and the caption is lost
     text = expand_float_macros(text, macros)
+    text = expand_xparse_float_macros(text)
     text = mhchem(algorithms(includesvg(text)))  # pseudocode -> numbered list; \ce{} -> text
     digest_lists = digest_forms.list_envs(mac)  # enumitem \newlist environments behave as their base list
     # the model's verified list / proof environments from packages and classes (src/facts.py): the same renames, code-checked

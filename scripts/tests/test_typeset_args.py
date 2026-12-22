@@ -267,3 +267,30 @@ class FloatsAndFootnotes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class XparseInNormalize(unittest.TestCase):
+    """Found on the first paid simxparse run: the digest's `model_macros` row of an xparse command says nargs 0 (the spec is in
+    `arg_spec`); it replaced the typeset view's XMacro and normalize expanded `\\xfigbox` with no arguments (`#2` left in the
+    float, the arguments printed after it), pandoc failed at `body`."""
+
+    DEFS = r"\NewDocumentCommand{\xfigbox}{s m m m}{\begin{figure}[h]\includegraphics{#2}\caption{#3}\label{#4}\end{figure}}"
+
+    def test_digest_rows_with_an_arg_spec_do_not_make_a_macro(self):
+        row = {"name": "xfigbox", "kind": "NewDocumentCommand", "nargs": 0, "default": None, "arg_spec": "s m m m",
+               "body": r"\begin{figure}\caption{#3}\end{figure}", "source": self.DEFS}
+        table = typeset.apply_digest_macros({}, {"model_macros": [row], "macro_table": [row], "not_readable_by_code": ["xfigbox"]})
+        self.assertEqual(table, {})
+
+    def test_normalize_expands_a_float_xparse_command_with_its_label_token(self):
+        import normalize
+        normalize.XPARSE_COMMANDS.clear()
+        normalize.XPARSE_COMMANDS.update(typeset.xparse_definitions(self.DEFS)[0])
+        try:
+            out = normalize.expand_xparse_float_macros(r"\xfigbox{a.png}{One.}{fig:a} \xfigbox*{b.png}{Two.}{fig:b}")
+        finally:
+            normalize.XPARSE_COMMANDS.clear()
+        self.assertNotIn("#", out)
+        self.assertEqual(out.count(r"\label{fig:"), 2)
+        self.assertIn(r"\caption{Two.}", out)
+        self.assertNotIn("xfigbox", out)

@@ -90,6 +90,8 @@ def apply_digest_macros(macros: dict[str, Macro], mac: dict | None) -> dict[str,
     for name in mac.get("complex_macros", []):
         macros.pop(name, None)
     for m in mac.get("model_macros", []):
+        if (m.get("arg_spec") or "").strip():   # an xparse command: its spec is not a Macro's nargs (the row says nargs 0): xparse_definitions reads it
+            continue
         macros[m["name"]] = model_macro(m)
     not_expanded_names = {
         (x.get("name") if isinstance(x, dict) else x)
@@ -103,6 +105,8 @@ def apply_digest_macros(macros: dict[str, Macro], mac: dict | None) -> dict[str,
             continue
         body_txt = m.get("body") or ""
         src = m.get("source") or ""
+        if (m.get("arg_spec") or "").strip():
+            continue   # an xparse command (see model_macros above)
         if body_txt and body_txt not in src:
             continue
         macros[name] = Macro(name, int(m.get("nargs") or 0), m.get("default"), body_txt, src)
