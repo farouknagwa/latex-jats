@@ -769,6 +769,10 @@ class Walker:
         else:  # proof: Emph "Proof." (or the optional title) first, a QED box last
             if inl and inl[0].get("t") == "Emph":
                 label_text = self.inlines(inl[0]["c"]).strip().rstrip(".")
+                if label_text == "Proof":   # pandoc reads \begin{proof} as "Proof." whatever the language: the paper's \proofname (style.json)
+                    from src import style as style_registry  # noqa: PLC0415
+                    if style_registry.has_printed("proofname"):
+                        label_text = esc(style_registry.proof_name().rstrip("."))
                 # "Proof of Proposition \\ref{p}": <label> takes no <xref>, the number prints as text
                 # (2610.27405, 2610.36548 failed validation on it)
                 label_text = re.sub(r"\x00REF:([^\x00]*):([A-Za-z]+)\x00",

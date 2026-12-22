@@ -62,21 +62,42 @@ def _extra_words(kind: str) -> list[str]:
     return style.label_words(STYLE_KIND[kind])
 
 
+def custom_types() -> dict[str, str]:
+    """{kind key: printed name} of the paper's own float environments ("Supplementary Figure": the verified `<env>name` rows of
+    style.json), each its own caption type: its numbers are a series of their own, apart from Figure and Table. None without
+    a verified row."""
+    from src import style  # noqa: PLC0415
+    return {f"x:{env}": word for env, word in sorted(style.float_name_rows().items())}
+
+
+def types() -> tuple[str, ...]:
+    """table, fig, and one kind per custom float name."""
+    return TYPES + tuple(custom_types())
+
+
+def _word_pattern(word: str) -> str:
+    return r"\s+".join(re.escape(w) for w in word.split())
+
+
 def caption_re(kind: str):
-    """CAPTION_RE[kind] that also starts with the paper's own caption word."""
-    extra = _extra_words(kind)
-    if not extra:
-        return CAPTION_RE[kind]
-    words = "|".join(re.escape(w) for w in sorted(extra, key=len, reverse=True))
-    return re.compile(CAPTION_RE[kind].pattern.replace("^(?:", "^(?:" + words + "|", 1))
+    """CAPTION_RE[kind] that also starts with the paper's own caption word (a custom float: its own name)."""
+    if kind in CAPTION_RE:
+        extra = _extra_words(kind)
+        if not extra:
+            return CAPTION_RE[kind]
+        words = "|".join(re.escape(w) for w in sorted(extra, key=len, reverse=True))
+        return re.compile(CAPTION_RE[kind].pattern.replace("^(?:", "^(?:" + words + "|", 1))
+    return re.compile(r"^" + _word_pattern(custom_types()[kind]) + r"\s*(" + NUM + r")\s*(?:[:.|]|$)", re.I)
 
 
 def word_re(kind: str):
-    """WORD_RE[kind] that also holds the paper's own caption word."""
-    extra = _extra_words(kind)
-    if not extra:
-        return WORD_RE[kind]
-    return re.compile(WORD_RE[kind].pattern.replace("(?:", "(?:" + "|".join(re.escape(w) for w in extra) + "|", 1), re.I)
+    """WORD_RE[kind] that also holds the paper's own caption word (a custom float: its own name)."""
+    if kind in WORD_RE:
+        extra = _extra_words(kind)
+        if not extra:
+            return WORD_RE[kind]
+        return re.compile(WORD_RE[kind].pattern.replace("(?:", "(?:" + "|".join(re.escape(w) for w in extra) + "|", 1), re.I)
+    return re.compile(r"(?<![A-Za-z])" + _word_pattern(custom_types()[kind]) + r"(?![A-Za-z])", re.I)
 
 
 ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
@@ -111,8 +132,13 @@ def series(num: str) -> tuple[str, int] | None:
 
 
 def xml_label_kind(text: str, parent: str) -> tuple[str | None, str | None]:
-    """(type, number) of one XML <label>; type follows the label's word, else the element."""
+    """(type, number) of one XML <label>; type follows the label's word, else the element. A label that starts with the
+    printed name of one of the paper's own float environments is that type ("Supplementary Figure S1")."""
     t = " ".join(text.split())
+    for key, word in sorted(custom_types().items(), key=lambda kv: -len(kv[1])):
+        w = " ".join(word.split())
+        if t.casefold().startswith(w.casefold() + " ") and re.fullmatch(r"\S+", t[len(w) + 1:].strip()):
+            return key, t[len(w) + 1:].strip().rstrip(".:")
     m = re.match(r"^([A-Za-z]+\.?)\s*(\S+)$", t)
     if not m:
         return None, None
@@ -139,7 +165,7 @@ def _caption_text(el) -> str:
 
 def xml_floats(root) -> dict[str, list[tuple[str, str]]]:
     """{type: [(number, caption key)]} of the numbered tables and figures, in document order."""
-    out: dict[str, list[tuple[str, str]]] = {k: [] for k in TYPES}
+    out: dict[str, list[tuple[str, str]]] = {k: [] for k in types()}
     for lab in root.iter("label"):
         p = lab.getparent()
         if p is None or p.tag not in ("table-wrap", "table-wrap-group", "fig", "fig-group"):
@@ -157,10 +183,10 @@ def xml_labels(root) -> dict[str, list[str]]:
 
 
 def pdf_captions(text: str) -> dict[str, Counter]:
-    caps = {k: Counter() for k in TYPES}
+    caps = {k: Counter() for k in types()}
     for line in normalize_text(text).splitlines():
         s = line.strip()
-        for k in CAPTION_RE:
+        for k in caps:
             m = caption_re(k).match(s)
             if m:
                 caps[k][m.group(1).rstrip(".")] += 1
@@ -177,10 +203,10 @@ def _words(text: str) -> list[str]:
 def pdf_caption_heads(text: str) -> dict[str, dict[str, list[str]]]:
     """{type: {number: [first caption words, one entry per caption line]}}: the words after
     'Table 6:' on that line and the next two lines (a caption can wrap)."""
-    out = {k: {} for k in TYPES}
+    out = {k: {} for k in types()}
     lines = [ln.strip() for ln in normalize_text(text).splitlines()]
     for i, s in enumerate(lines):
-        for k in CAPTION_RE:
+        for k in out:
             m = caption_re(k).match(s)
             if m:
                 rest = " ".join([s[m.end():]] + lines[i + 1:i + 3])
@@ -253,8 +279,8 @@ def compare(text: str, xml: dict[str, list[str]], captions: dict[str, list[tuple
     flat = " ".join(text.split())
     flat_words = " ".join(re.findall(r"\w+", text.casefold()))
     caps = pdf_captions(text)
-    name = {"table": "Table", "fig": "Figure"}
-    for kind in TYPES:
+    name = {"table": "Table", "fig": "Figure", **custom_types()}
+    for kind in types():
         xs, pc = xml.get(kind, []), caps[kind]
         info = {"xml": len(xs), "pdf_captions": sum(pc.values())}
         per_type[kind] = info

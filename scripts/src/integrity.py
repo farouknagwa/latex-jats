@@ -622,7 +622,8 @@ def custom_float_label_re():
     from src import style  # the words the paper's \\figurename / \\tablename print (style.json), a label word too
     from src.digest_forms import registered_float_envs
     labels = sorted({v["label"] for v in registered_float_envs().values() if v.get("label")}
-                    | set(style.label_words("figure")) | set(style.label_words("table")), key=len, reverse=True)
+                    | set(style.label_words("figure")) | set(style.label_words("table")) | set(style.custom_float_words()),
+                    key=len, reverse=True)
     if not labels:
         return None
     return re.compile(r"^(?:" + "|".join(re.escape(x) for x in labels) + r")\s*[\[(]?[a-z]?\d*(?:\.\d+)*[a-z]?[\])]?[.:]?$", re.I)
@@ -679,6 +680,9 @@ def _theorem_env_names(macros: dict | None) -> set[str]:
 def _statement_label_names(macros: dict | None) -> set[str]:
     """Printed theorem/proof names allowed as statement-label (Table A)."""
     out = {"proof", "proof.", "qed"}
+    from src import style  # noqa: PLC0415  (the word the paper prints for \\proofname: "Beweis")
+    if style.has_printed("proofname"):
+        out |= {style.proof_name().casefold(), style.proof_name().casefold().rstrip("."), " ".join(word_list(style.proof_name()))}
     if not macros:
         return out
     for t in macros.get("theorems") or []:
@@ -1226,6 +1230,8 @@ def allowlist(
                 cont = _local(a)
                 break
         ok = bool(LABEL_WORD_RE.match(text.strip()) or LABEL_SYMBOL_RE.match(text.strip()))
+        if not ok and cont == "statement" and text.strip().casefold().rstrip(".") in stmt_names:
+            ok = True   # the proof head as the paper prints it (style.json \\proofname)
         if not ok and cont in ("fig", "table-wrap"):
             custom_re = custom_float_label_re()
             ok = bool(custom_re and custom_re.match(text.strip()))
@@ -3145,15 +3151,38 @@ def check_xref_numbers(root) -> dict:
             "data": {"level": "error" if bad else "info", "bad": bad[:30]}}
 
 
-def check_style_words(root) -> dict:
+def _algorithm_words_used(flat_tex: str, rows: dict[str, str]) -> dict[str, list[str]]:
+    """{printed keyword, case folded: [names]} the source's algorithmic blocks print through the commands they call, for the
+    commands whose EVERY name has a verified row (a half-known command is not asked of the XML: unknown defers)."""
+    from src import latexfix, style as style_registry  # noqa: PLC0415
+    from src.texutil import drop_dead_code, strip_comments  # noqa: PLC0415
+    text = drop_dead_code(strip_comments(flat_tex or ""))
+    used: set[str] = set()
+    for env in re.finditer(r"\\begin\s*\{algorithmic\}(?:\[[^\]]*\])?(.*?)\\end\s*\{algorithmic\}", text, re.S):
+        used |= {m.group(1).lower() for m in latexfix._CMD.finditer(env.group(1))}
+    out: dict[str, list[str]] = {}
+    for cmd in sorted(used):
+        parts = style_registry.ALG_PARTS.get(cmd)
+        if not parts or not all(name in rows for _w, name in parts):
+            continue
+        for _w, name in parts:
+            out.setdefault(" ".join(style_registry.norm_text(rows[name]).split()).casefold(), []).append(name)
+    return out
+
+
+def check_style_words(root, flat_tex: str | None = None) -> dict:
     """The words LaTeX prints (the verified `printed_text` rows of 03_latex_digest/style.json) must be the words the
     XML carries.
 
     Without a style.json every number is zero and the check passes. With one, a row that differs from the English
     default is a fact checked against the source or the arXiv PDF text, so the XML must not still show the
     default: the label of a figure / table must not start with "Figure" / "Table" when the paper prints "Fig." /
-    "Tabelle"; the reference-list title must be the printed `\\refname` / `\\bibname`; a bold algorithm keyword
-    must not still be the default ("Require:", "end if") when the paper prints another. Before this check nothing
+    "Tabelle"; the label of a custom float must not start with the name it was declared with when the paper prints
+    another; a proof must not still start with "Proof" when the paper prints "Beweis"; the reference-list title must be
+    the printed `\\refname` / `\\bibname`; a bold algorithm keyword (the algorithmic family, algorithm2e's) must not still
+    be the default ("Require:", "end if") when the paper prints another. With the flattened source the check is also
+    positive: a keyword the paper's algorithm calls (`\\ENDIF`, `\\ENDFOR`, `\\ELSIF`: the composed ones too) and whose
+    words are verified must stand in the XML as a bold word, whether or not it equals the default. Before this check nothing
     compared these words with the PDF, so an XML saying "Require:" under a PDF saying "Input:" passed."""
     from src import style as style_registry  # noqa: PLC0415
     rows = style_registry.printed_rows()
@@ -3175,6 +3204,27 @@ def check_style_words(root) -> dict:
                 n += 1
                 if text.casefold().startswith(default.casefold() + " "):
                     bad.append(f"{name}: label {text!r} still starts with the default {default!r}; the paper prints {want!r}")
+    from src.digest_forms import registered_float_envs  # noqa: PLC0415
+    for env, want in style_registry.float_name_rows().items():   # the paper's own float environments: their declared name
+        default = str((registered_float_envs().get(env) or {}).get("label") or "")
+        if not default or norm(want) == norm(default):
+            continue
+        for el in (e for tag in ("fig", "fig-group", "table-wrap", "table-wrap-group") for e in root.iter(tag)):
+            lab = el.find("label")
+            text = norm("".join(lab.itertext())) if lab is not None else ""
+            if text.casefold().startswith(default.casefold() + " ") and re.match(r"\S*\d", text[len(default) + 1:]):
+                n += 1
+                bad.append(f"{env}name: label {text!r} still starts with the declared name {default!r}; the paper prints {want!r}")
+    proof, default = rows.get("proofname"), static["proofname"]
+    if proof and norm(proof) != norm(default):
+        for st in root.iter("statement"):
+            if st.get("content-type") == "proof":
+                lab = st.find("label")
+                text = norm("".join(lab.itertext())) if lab is not None else ""
+                if text:
+                    n += 1
+                    if text.casefold().rstrip(".") == default.casefold():
+                        bad.append(f"proofname: proof label {text!r} is still the default {default!r}; the paper prints {proof!r}")
     for name in ("refname", "bibname"):
         want = rows.get(name)
         if not want:
@@ -3183,18 +3233,21 @@ def check_style_words(root) -> dict:
             n += 1
             if norm("".join(title.itertext())) != norm(want):
                 bad.append(f"{name}: reference-list title {norm(''.join(title.itertext()))!r}; the paper prints {want!r}")
-    defaults = {}
-    for name, want in rows.items():
-        if name.startswith("algorithmic") and norm(want) != norm(static.get(name, want)):
-            defaults.setdefault(norm(static[name]).casefold(), []).append((name, want))
+    defaults = style_registry.keyword_defaults()
+    bolds = Counter(norm("".join(b.itertext())).casefold() for b in root.iter("bold"))
     if defaults:
-        for b in root.iter("bold"):
-            text = norm("".join(b.itertext())).casefold()
+        for text, count in bolds.items():
             for name, want in defaults.get(text, ()):
-                n += 1
+                n += count
                 bad.append(f"{name}: bold keyword {text!r} is still the default; the paper prints {want!r}")
+    if flat_tex and any(True for _ in root.iterfind(".//list[@list-content='algorithm']")):
+        kw = style_registry.keyword_rows()
+        for word, names in _algorithm_words_used(flat_tex, kw).items():
+            n += 1
+            if not bolds.get(word):
+                bad.append(f"{names[0]}: the paper's algorithm prints {kw[names[0]]!r} (verified), and no bold {kw[names[0]]!r} stands in the XML")
     return {"check": "style_words", "ok": not bad,
-            "detail": f"{len(rows)} verified printed word(s); {n} place(s) compared with the XML; {len(bad)} still show the default"
+            "detail": f"{len(rows)} verified printed word(s); {n} place(s) compared with the XML; {len(bad)} still show the default or lack the word"
                       + (f": {'; '.join(bad[:4])}" if bad else ""),
             "data": {"level": "error" if bad else "info", "bad": bad[:30], "rows": len(rows)}}
 

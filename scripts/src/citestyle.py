@@ -21,7 +21,7 @@ from pathlib import Path
 import re
 
 from src.bibtex import latex_to_text
-from src.texutil import find_env, read_arg, split_document, strip_comments
+from src.texutil import find_bibliography, read_arg, split_document, strip_comments
 
 PAREN_CMDS = {"cite", "citep", "Cite", "Citep", "parencite", "autocite", "shortcite", "smartcite", "cites", "footcite"}
 TEXT_CMDS = {"citet", "Citet", "textcite", "newcite", "citeN", "citeA"}
@@ -312,7 +312,7 @@ def _find_local_file(files_dir: Path | None, name: str, ext: str) -> Path | None
 
 def _extract_bibitems(flat: str) -> list[dict]:
     _, body, _ = split_document(flat)
-    env = find_env(body, "thebibliography")
+    env = find_bibliography(body)   # thebibliography, or the wrapper the model verified as the printed bibliography (facts rows)
     if not env:
         return []
     content = body[env[1]:env[2]]

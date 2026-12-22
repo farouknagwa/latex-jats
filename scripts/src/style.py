@@ -59,7 +59,30 @@ STATIC_PRINTED = {
     "algorithmicuntil": "until", "algorithmicloop": "loop", "algorithmicendloop": "end loop",
     "algorithmicfunction": "function", "algorithmicendfunction": "end function",
     "algorithmicprocedure": "procedure", "algorithmicendprocedure": "end procedure", "algorithmicreturn": "return",
+    "algorithmicend": "end",    # algpseudocode / algorithmicx: the "end" of every composed \algorithmicend\ \algorithmicif
 }
+
+# algorithm2e (algorithm2e.sty: \SetKwInput{KwIn}{Input} ...): the words of its predefined keyword commands. A paper renames
+# them with \SetKw / \SetKwInput / \SetKwInOut (the word is the second argument; the colon the input / output commands print
+# after it is not part of the word) or a language option ([german]), which only the PDF shows.
+STATIC_ALG2E = {"KwIn": "Input", "KwOut": "Output", "KwData": "Data", "KwResult": "Result", "KwTo": "to", "KwRet": "return",
+                "Return": "return"}
+
+# algpseudocode / algorithmicx print these keywords as parts of one another: \EndIf is \algorithmicend\ \algorithmicif.
+# (algorithmic.sty has \algorithmicendif of its own: then the name is measured like any other.)
+ALG_COMPOSED = {
+    "algorithmicendif": ("algorithmicend", "algorithmicif"), "algorithmicendfor": ("algorithmicend", "algorithmicfor"),
+    "algorithmicendwhile": ("algorithmicend", "algorithmicwhile"), "algorithmicendloop": ("algorithmicend", "algorithmicloop"),
+    "algorithmicendfunction": ("algorithmicend", "algorithmicfunction"),
+    "algorithmicendprocedure": ("algorithmicend", "algorithmicprocedure"),
+    "algorithmicelsif": ("algorithmicelse", "algorithmicif"),
+}
+
+
+def static_word(name: str) -> str | None:
+    """The English / package default of a printed name (the kernel and algorithmic tables, algorithm2e's keywords)."""
+    return STATIC_PRINTED.get(name) if name in STATIC_PRINTED else STATIC_ALG2E.get(name)
+
 
 # latexfix's algorithm template of a command -> (the bold words it prints, the name that prints each). A template
 # is rewritten only when EVERY name of the command has a verified row.
@@ -88,10 +111,25 @@ def collapse(text: str) -> str:
 
 
 def norm_text(text: str) -> str:
-    """Text as the PDF and the rows compare it: NFKC, no-break spaces and dashes plain, blanks collapsed."""
+    """Text as the PDF and the rows compare it: NFKC (so a decomposed u + diaeresis is the umlaut, a ligature its letters),
+    soft hyphens dropped, no-break spaces and dashes plain, blanks collapsed."""
     t = unicodedata.normalize("NFKC", text or "")
-    t = t.replace("\u00a0", " ").replace("\u2013", "-").replace("\u2014", "-").replace("\u2212", "-")
+    t = t.replace("\u00ad", "").replace("\u00a0", " ").replace("\u2013", "-").replace("\u2014", "-").replace("\u2212", "-")
     return collapse(t)
+
+
+# spacing accent characters pdftotext prints when a font builds an accented letter from an accent and a letter (OT1 encoding:
+# "Demostracio´n", "zuru¨ck"): the accent stands next to the letter instead of on it
+_SPACING_ACCENTS = "\u00a8\u00b4`\u02c6\u02dc\u00b8\u00af\u02d8\u02d9\u02da\u02dd\u02db\u02c7^~"
+
+
+def fold_accents(text: str) -> str:
+    """norm_text with every accent taken off: combining marks, the spacing accents of an OT1 PDF, and the folded
+    letters (ß = ss, ø, æ, œ). Used only as a second chance after the exact comparison failed: umlaut words are
+    printed by pdftotext either composed (ü) or as an accent beside the letter (u¨)."""
+    t = norm_text("".join(c for c in (text or "") if c not in _SPACING_ACCENTS))   # before any NFK*: it turns a spacing accent into blank + mark
+    t = "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c))
+    return t.replace("\u00df", "ss").replace("\u00f8", "o").replace("\u00d8", "O").replace("\u00e6", "ae").replace("\u0153", "oe")
 
 
 # ---------------------------------------------------------------------------
@@ -124,17 +162,131 @@ def pdf_text(paper_id: str) -> str | None:
 
 
 def in_pdf(pdf: str, words: str) -> bool:
-    """The words stand in the PDF text as printed (blanks collapsed, ligatures and no-break spaces plain)."""
+    """The words stand in the PDF text as printed (blanks collapsed, ligatures and no-break spaces plain); a second
+    chance with every accent folded, because pdftotext prints a letter built from an accent and a letter either way."""
     w = norm_text(words)
-    return bool(w) and w in norm_text(pdf)
+    if not w:
+        return False
+    if w in norm_text(pdf):
+        return True
+    f = fold_accents(words)
+    return bool(f) and f in fold_accents(pdf)
+
+
+def _before_number_re(word: str) -> "re.Pattern":
+    return re.compile(r"(?<![^\W\d_])" + re.escape(word) + r"\s*[\dA-Z(\[]")
 
 
 def word_before_number(pdf: str, word: str) -> bool:
-    """`word` stands right before a number or a capital (a reference name: "Abbildung 3", "Fig. 2", "Appendix A")."""
+    """`word` stands right before a number or a capital (a reference name: "Abbildung 3", "Fig. 2", "Appendix A"); with
+    accents folded as a second chance (see in_pdf)."""
     w = norm_text(word)
     if not w:
         return False
-    return bool(re.search(r"(?<![^\W\d_])" + re.escape(w) + r"\s*[\dA-Z(\[]", norm_text(pdf)))
+    if _before_number_re(w).search(norm_text(pdf)):
+        return True
+    f = fold_accents(word)
+    return bool(f) and bool(_before_number_re(f).search(fold_accents(pdf)))
+
+
+def caption_word_in_pdf(pdf: str, word: str) -> bool:
+    """`word` starts a line of the PDF text in front of a number ("Abbildung 3: ...", "Fig. S2."): a float caption, the place
+    where \\figurename / \\tablename / a custom float's name is printed (a word in running text is no evidence of it)."""
+    def search(w: str, text: str) -> bool:
+        return bool(w) and bool(re.search(r"(?m)^\s*" + r"\s+".join(re.escape(x) for x in w.split()) + r"\s*(?:[A-Z]{1,2}\.?)?\d", text))
+
+    w = norm_text(word)
+    return search(w, "\n".join(norm_text(ln) for ln in (pdf or "").splitlines())) or search(
+        fold_accents(word), "\n".join(fold_accents(ln) for ln in (pdf or "").splitlines()))
+
+
+# ---------------------------------------------------------------------------
+# The paper's language (babel / polyglossia), read from the source
+# ---------------------------------------------------------------------------
+
+# babel option / polyglossia name -> the language it selects. Only a name -> language map (no translated word anywhere):
+# what the words ARE is the model's answer, witnessed by the PDF.
+LANGUAGE_OF = {
+    "english": "english", "american": "english", "british": "english", "usenglish": "english", "ukenglish": "english",
+    "australian": "english", "canadian": "english", "newzealand": "english", "en": "english",
+    "german": "german", "ngerman": "german", "germanb": "german", "austrian": "german", "naustrian": "german",
+    "swissgerman": "german", "nswissgerman": "german", "de": "german",
+    "french": "french", "francais": "french", "frenchb": "french", "acadian": "french", "canadien": "french",
+    "spanish": "spanish", "espanol": "spanish", "catalan": "catalan", "galician": "galician", "basque": "basque",
+    "italian": "italian", "portuguese": "portuguese", "portuges": "portuguese", "brazil": "portuguese", "brazilian": "portuguese",
+    "dutch": "dutch", "czech": "czech", "slovak": "slovak", "polish": "polish", "russian": "russian", "ukrainian": "ukrainian",
+    "bulgarian": "bulgarian", "serbian": "serbian", "croatian": "croatian", "slovene": "slovene", "greek": "greek",
+    "polutonikogreek": "greek", "turkish": "turkish", "swedish": "swedish", "danish": "danish", "norsk": "norwegian",
+    "nynorsk": "norwegian", "norwegian": "norwegian", "finnish": "finnish", "icelandic": "icelandic", "hungarian": "hungarian",
+    "magyar": "hungarian", "romanian": "romanian", "latin": "latin", "esperanto": "esperanto", "estonian": "estonian",
+    "latvian": "latvian", "lithuanian": "lithuanian", "hebrew": "hebrew", "arabic": "arabic", "persian": "persian",
+    "farsi": "persian", "vietnamese": "vietnamese", "indonesian": "indonesian", "bahasa": "indonesian", "malay": "malay",
+    "thai": "thai", "japanese": "japanese", "chinese": "chinese", "korean": "korean", "afrikaans": "afrikaans",
+    "irish": "irish", "welsh": "welsh", "scottish": "scottish", "albanian": "albanian", "armenian": "armenian",
+    "hindi": "hindi", "sanskrit": "sanskrit", "ukraineb": "ukrainian", "russianb": "russian",
+}
+_BABEL_RE = re.compile(r"\\(?:usepackage|RequirePackage)\s*(?:\[([^\]]*)\])?\s*\{([^}]*)\}")
+_DOCCLASS_OPTS_RE = re.compile(r"\\documentclass\s*(?:\[([^\]]*)\])?\s*\{[^}]*\}")
+_POLY_MAIN_RE = re.compile(r"\\setmainlanguage\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+_POLY_OTHER_RE = re.compile(r"\\(?:setotherlanguage|setotherlanguages)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+_SELECT_RE = re.compile(r"\\(?:selectlanguage|foreignlanguage|begin\s*\{otherlanguage\*?\})\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+
+
+def _lang_names(raw: str) -> list[str]:
+    return [x.strip().lower() for x in raw.split(",") if x.strip()]
+
+
+def language_reading(text: str) -> dict:
+    """What the source itself says about the language: {"main": language | None, "others": [..], "systems": ["babel" |
+    "polyglossia"], "lines": [verbatim lines]}. Babel: the `main=` option, else the LAST language option of `\\usepackage
+    [..]{babel}` (and of the `\\documentclass` options when babel is loaded); polyglossia: `\\setmainlanguage`;
+    `\\selectlanguage` / `\\foreignlanguage` / `otherlanguage` name languages used in places. `main` is None when the source
+    selects none (English)."""
+    out = {"main": None, "others": [], "systems": [], "lines": []}
+    found: list[str] = []
+    cls_opts: list[str] = []
+    for m in _DOCCLASS_OPTS_RE.finditer(text or ""):
+        cls_opts += _lang_names(m.group(1) or "")
+    babel_opts: list[str] = []
+    main_opt = None
+    for m in _BABEL_RE.finditer(text or ""):
+        pkgs = [x.strip() for x in m.group(2).split(",")]
+        if "babel" not in pkgs and not any(x in LANGUAGE_OF for x in pkgs):
+            continue
+        if "babel" in pkgs:
+            out["systems"].append("babel") if "babel" not in out["systems"] else None
+            for o in (m.group(1) or "").split(","):
+                o = o.strip()
+                if o.lower().startswith("main="):
+                    main_opt = o.split("=", 1)[1].strip().lower()
+                elif o.lower() in LANGUAGE_OF:
+                    babel_opts.append(o.lower())
+        else:   # \usepackage{ngerman} / \usepackage{german}: the older packages that select a language
+            babel_opts += [x.lower() for x in pkgs if x.lower() in LANGUAGE_OF]
+        out["lines"].append(collapse(m.group(0)))
+    if "babel" in out["systems"] or babel_opts:
+        babel_opts = [o for o in cls_opts if o in LANGUAGE_OF] + babel_opts if "babel" in out["systems"] else babel_opts
+        if main_opt and main_opt in LANGUAGE_OF:
+            out["main"] = LANGUAGE_OF[main_opt]
+        elif babel_opts:
+            out["main"] = LANGUAGE_OF[babel_opts[-1]]
+        found += [LANGUAGE_OF[o] for o in babel_opts]
+    pm = _POLY_MAIN_RE.findall(text or "")
+    if pm:
+        if "polyglossia" not in out["systems"]:
+            out["systems"].append("polyglossia")
+        name = pm[-1].strip().lower()
+        out["main"] = LANGUAGE_OF.get(name, out["main"])
+        out["lines"] += [collapse(m.group(0)) for m in _POLY_MAIN_RE.finditer(text)]
+    for m in _POLY_OTHER_RE.finditer(text or ""):
+        found += [LANGUAGE_OF[n] for n in _lang_names(m.group(1)) if n in LANGUAGE_OF]
+        out["lines"].append(collapse(m.group(0)))
+    for m in _SELECT_RE.finditer(text or ""):
+        n = m.group(1).strip().lower()
+        if n in LANGUAGE_OF:
+            found.append(LANGUAGE_OF[n])
+    out["others"] = sorted({x for x in found if x != out["main"]})
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -343,14 +495,53 @@ def reference_heading(default: str = "References") -> str:
     return default
 
 
+def keyword_rows() -> dict[str, str]:
+    """{name: printed text} of the verified algorithm keyword rows: the `algorithmic*` names (algorithmic, algpseudocode)
+    and the algorithm2e keyword commands (rows the stage marked `kind: keyword`: \\KwIn, \\KwRet, a paper's own \\SetKw name)."""
+    return {n: collapse(r["text"]) for n, r in _PRINTED.items()
+            if (n.startswith("algorithmic") or r.get("kind") == "keyword") and collapse(r.get("text") or "")}
+
+
 def keyword_words() -> set[str]:
-    """Lower-case words of the verified algorithmic keywords ("input", "given", ...): words LaTeX prints in an
+    """Lower-case words of the verified algorithm keywords ("input", "given", "give back", ...): words LaTeX prints in an
     algorithm that the author did not write in the source's body (the definition site is blanked)."""
     out: set[str] = set()
-    for n, r in _PRINTED.items():
-        if n.startswith("algorithmic"):
-            out |= set(re.findall(r"\w+", norm_text(r.get("text") or "").casefold()))
+    for text in keyword_rows().values():
+        out |= set(re.findall(r"\w+", norm_text(text).casefold()))
     return out
+
+
+def keyword_defaults() -> dict[str, list[tuple[str, str]]]:
+    """{default word, case folded: [(name, the word the paper prints)]} for the verified keyword rows that print another
+    word than the package default: what a bold keyword of the XML must not still show."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for name, text in keyword_rows().items():
+        default = static_word(name)
+        if default is not None and norm_text(text) != norm_text(default):
+            out.setdefault(norm_text(default).casefold(), []).append((name, text))
+    return out
+
+
+def float_name_rows() -> dict[str, str]:
+    """{environment: printed name} of the verified rows for the paper's own float environments (`suppfigurename` ->
+    "Supplementary Figure"; the stage marks them `kind: float_name` and `env`)."""
+    out = {}
+    for r in _PRINTED.values():
+        env = str(r.get("env") or "")
+        text = collapse(r.get("text") or "")
+        if r.get("kind") == "float_name" and env and text:
+            out[env] = text
+    return out
+
+
+def custom_float_words() -> list[str]:
+    """The verified names of the paper's own float environments ("Supplementary Figure", "Abb. S"), longest first."""
+    return sorted(set(float_name_rows().values()), key=len, reverse=True)
+
+
+def proof_name(default: str = "Proof") -> str:
+    """The word a `proof` environment starts with: the verified `proofname` text, else `default`."""
+    return printed("proofname", default) or default
 
 
 def _latex(text: str) -> str | None:
