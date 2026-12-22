@@ -4826,8 +4826,8 @@ def _xml_headings(root) -> tuple[list[dict], int]:
                         pn = _local(par.tag) if par is not None else ""
                         st = "body" if pn == "body" else ("back-app" if pn == "app-group" else "back-sec")
                 title = ch.find("{*}title")
-                if n == "ack" and depth == 0 and title is None:
-                    continue   # a heading-less acknowledgements block (src/ackblocks.py): no heading to compare
+                if n == "ack" and depth == 0 and title is None and ch.get("specific-use") == "environment":
+                    continue   # the walker's block of a heading-less acknowledgements environment: no heading to compare
                 words = _title_words_xml(title) if title is not None else ()
                 kind = n if depth == 0 else "sec"
                 empty = not words

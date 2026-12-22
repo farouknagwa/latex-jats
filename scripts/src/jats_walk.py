@@ -34,7 +34,8 @@ from src.texutil import MATH_ENVS, drop_dead_code, split_document, strip_comment
 TOKEN_RE = re.compile(r"XJATS(DISP|INL|CITE|REF|LABEL|HEAD)(\d{4})X")
 RAW_MARK = "\x00RAW:{}\x00"
 ACK_RAW_RE = re.compile(r"\\begin\s*\{jatsack\}(.*)\\end\s*\{jatsack\}", re.S)
-ACK_BLOCK_CLASS = "jatsack"   # src/ackblocks.py MARK: the class normalize gives a verified acknowledgements environment
+ACK_BLOCK_CLASS = "jatsack"   # = src/ackblocks.py MARK: the class normalize gives a verified acknowledgements environment
+ACK_BLOCK_USE = "environment"   # <ack specific-use=...>: the heading checks know such an <ack> carries no heading
 
 
 def esc(text: str) -> str:
@@ -604,7 +605,7 @@ class Walker:
         for key in frame["labels"]:
             self._register(key, "sec", sec_id, "", level=1, role="ack", title="")
         if re.sub(r"<[^>]+>", "", content).strip():
-            self.r.back_ack.append(f"<ack id={attr(sec_id)}>{content}</ack>")
+            self.r.back_ack.append(f"<ack id={attr(sec_id)} specific-use=\"{ACK_BLOCK_USE}\">{content}</ack>")
 
     def _sec_xml(self, sec: dict) -> str:
         label = f"<label>{esc(sec['label'])}</label>" if sec["label"] else ""

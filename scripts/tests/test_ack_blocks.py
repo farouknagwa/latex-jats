@@ -283,11 +283,15 @@ def test_the_class_name_matches_the_wrapper():
 
 
 # ------------------------------------------------------------------ the heading checks
-def test_an_untitled_ack_is_no_heading_for_sec_membership():
+def test_an_acknowledgements_block_is_no_heading_for_sec_membership():
     root = etree.fromstring("<article><body><sec><title>Intro</title><p>x</p></sec></body>"
-                            "<back><ack id='a'><p>Thanks</p></ack><ack id='b'><title>Acknowledgments</title><p>y</p></ack></back></article>")
+                            "<back><ack id='a' specific-use='environment'><p>Thanks</p></ack>"
+                            "<ack id='b'><title>Acknowledgments</title><p>y</p></ack></back></article>")
     heads, _untitled = I._xml_headings(root)
     assert [h["title"] for h in heads] == ["intro", "acknowledgments"]
+    # a heading-less <ack> the structure declared (no specific-use) is still a heading, as before
+    root = etree.fromstring("<article><back><ack id='a'><p>Thanks</p></ack></back></article>")
+    assert len(I._xml_headings(root)[0]) == 1
 
 
 def test_no_extra_ack_means_nothing_changed_for_a_paper_without_blocks():

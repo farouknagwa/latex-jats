@@ -1544,7 +1544,7 @@ def main() -> int:
         inv, root, front, flat_tex=_flat_tex_fn, pdf_text=pdf_txt_for_cite))
     results.append(check_author_note_marks(root, pdf_txt_for_cite))
     secs = (len(root.findall(".//body//sec[title]")) + len(root.findall(".//back//app"))
-            + len(root.findall(".//back//app//sec[title]")) + len(root.findall(".//back/ack[title]"))   # a heading-less ack block (src/ackblocks.py) has no heading to count
+            + len(root.findall(".//back//app//sec[title]")) + sum(1 for a in root.findall(".//back/ack") if a.get("specific-use") != "environment")   # an acknowledgements block (src/ackblocks.py) has no heading to count
             + sum(1 for s in root.findall(".//back//sec[title]") if not s.xpath("ancestor::app")))  # FIX-07 post-appendix <back><sec>
     dropped_heads = sum(1 for d in drops if d["what"] == "heading")
     front_heads = sum(1 for h in read_json(stage_dir(pid, "structure", create=False) / "structure.json").get("headings", [])

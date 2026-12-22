@@ -141,7 +141,8 @@ def run(pid: str, force: bool = False) -> int:
         clear_pending(src)
         try:
             new, drawn, records = render_drawings(base, files_dir, log, pending_dir=src, extra_envs=envs,
-                                                  extra_cmds=cmds, name_prefix=PREFIX, check=drawing_witness)
+                                                  extra_cmds=cmds, name_prefix=PREFIX, check=drawing_witness,
+                                                  static=False)
         except DockerRequired as err:
             print(f"FAILED: {err}")
             return DOCKER_EXIT

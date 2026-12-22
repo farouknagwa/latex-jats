@@ -52,12 +52,16 @@ def _matching_end(body: str, env: str, pos: int) -> int | None:
     return None
 
 
-def _env_re(extra_envs=()) -> re.Pattern:
-    """ENV_RE, widened by the environment names a verified `drawing` row adds (the same object without any)."""
+def _env_re(extra_envs=(), static: bool = True) -> re.Pattern:
+    """ENV_RE, widened by the environment names a verified `drawing` row adds (the same object without any).
+    `static` False: only the added names (the second pass: the static table's drawings are `sources`' business, a
+    failed one is not compiled again)."""
     names = [n for n in dict.fromkeys(extra_envs or ()) if re.fullmatch(r"[A-Za-z@]+\*?", n or "")]
-    if not names:
+    if not names and static:
         return ENV_RE
-    return re.compile(r"\\begin\s*\{(" + "|".join(STATIC_ENVS + tuple(re.escape(n) for n in names)) + r")\}")
+    if not names:
+        return re.compile(r"(?!x)x")   # matches nothing
+    return re.compile(r"\\begin\s*\{(" + "|".join((STATIC_ENVS if static else ()) + tuple(re.escape(n) for n in names)) + r")\}")
 
 
 def _command_spans(body: str, extra_cmds: dict[str, int]) -> list[tuple[int, int, str]]:
@@ -83,18 +87,20 @@ def _command_spans(body: str, extra_cmds: dict[str, int]) -> list[tuple[int, int
     return out
 
 
-def _spans(body: str, extra_envs=(), extra_cmds: dict[str, int] | None = None) -> list[tuple[int, int, str]]:
+def _spans(body: str, extra_envs=(), extra_cmds: dict[str, int] | None = None, *,
+           static: bool = True) -> list[tuple[int, int, str]]:
     """(start, end, kind) of each drawing in the body, outermost only. `extra_envs` / `extra_cmds` ({name: number
-    of arguments}): what a verified `drawing` row adds to the static table (the second pass)."""
+    of arguments}): what a verified `drawing` row adds to the static table (the second pass, `static=False`: only
+    those)."""
     out = []
-    for m in _env_re(extra_envs).finditer(body):
+    for m in _env_re(extra_envs, static).finditer(body):
         env = m.group(1)
         end = _matching_end(body, env, m.end())
         if end:
             out.append((m.start(), end, env))
     if extra_cmds:
         out.extend(_command_spans(body, extra_cmds))
-    for m in CHEMFIG_RE.finditer(body):
+    for m in (CHEMFIG_RE.finditer(body) if static else ()):
         if m.group(1) == "schemestart":
             end = re.compile(r"\\schemestop(?![A-Za-z])").search(body, m.end())
             if end:
@@ -159,14 +165,15 @@ def _compile(tex: str, workdir: Path, name: str, timeout: float = COMPILE_SECOND
 
 def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Path | None = None, *,
                     extra_envs=(), extra_cmds: dict[str, int] | None = None, name_prefix: str = "drawing-",
-                    check=None) -> tuple[str, list[str], list[dict]]:
+                    check=None, static: bool = True) -> tuple[str, list[str], list[dict]]:
     """Returns (flat with drawings replaced, new asset names, drawing records).
 
     Second pass (digest_drawings.py): `extra_envs` / `extra_cmds` add the verified `drawing` names, `name_prefix`
     keeps its files apart from the first pass's, `check(pdf) -> reason | None` is the code's witness on each
-    compiled PDF (drawing_witness): a reason leaves the call as LaTeX, with one log line."""
+    compiled PDF (drawing_witness): a reason leaves the call as LaTeX, with one log line. `static=False`: the static
+    table's drawings are left alone (they are `sources`' and already rendered, or failed there)."""
     preamble, body, offset = split_document(flat)
-    spans = _spans(body, extra_envs, extra_cmds)
+    spans = _spans(body, extra_envs, extra_cmds, static=static)
     if not spans:
         return flat, [], []
     pre_lines = [ln for ln in preamble.splitlines() if not re.match(r"\s*\\documentclass", ln)]
