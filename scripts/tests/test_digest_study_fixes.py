@@ -567,3 +567,17 @@ class DigestBudgetStop(TempPaper):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FixRoundDropsNamelessOther(unittest.TestCase):
+    """Found on the first paid simxparse run: a nameless failing other_definitions entry could never be answered by a name,
+    stayed, and failed in all 4 rounds ("names is empty")."""
+
+    def test_nameless_failing_entry_is_dropped(self):
+        import latex_digest as ld
+        a = ld.OtherDefinition(names=["foo"], what="command", form="newif", file="main_flat.tex", source="\\newif\\iffoo")
+        b = ld.OtherDefinition(names=[], what="other", form="other", file="main_flat.tex", source="\\x")
+        c = ld.OtherDefinition(names=["bar"], what="command", form="newif", file="main_flat.tex", source="\\newif\\ifbar")
+        out = ld.drop_answered_other([a, b, c], {0, 1, 2}, {"bar"})
+        self.assertEqual([o.names for o in out], [["foo"]])   # b nameless: dropped; c answered by the reply: dropped; a stays and fails again
+        self.assertEqual([o.names for o in ld.drop_answered_other([a, b, c], set(), {"bar"})], [["foo"], [], ["bar"]])

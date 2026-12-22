@@ -289,3 +289,26 @@ def test_inventory_counts_a_model_display_environment_as_a_formula():
     assert _inv(DOC % body, [])["display_math"] == []
     inv = _inv(DOC % body, [row("IEEEeqnarray", "math_display", numbering="rows")])
     assert [d["env"] for d in inv["display_math"]] == ["IEEEeqnarray"]
+
+
+# Found on the first paid `_envs` run: `\\listof{suppfigure}{List of Supplementary Figures}` in the front region left two
+# unused texts the front gate could not excuse; the model's `generated_list` row says the command prints the list, its
+# arguments are not content.
+_LIST_REGION = "\\maketitle\n\\listoffigures\n\\listof{suppfigure}{List of Supplementary Figures}\n"
+
+
+def test_arguments_of_a_generated_list_are_excused():
+    from src import integrity
+    facts.set_rows([row("listof", "generated_list", what="command")])
+    try:
+        for text in ("suppfigure", "List of Supplementary Figures"):
+            assert integrity.classify_unused(text, "layout-arg", region=_LIST_REGION) == integrity.ExcuseReason.COMMAND
+        assert integrity.classify_unused("Some real front words", "x", region=_LIST_REGION + "Some real front words") is None
+    finally:
+        facts.set_rows([])
+
+
+def test_without_the_generated_list_row_they_are_not_excused():
+    from src import integrity
+    facts.set_rows([])
+    assert integrity.classify_unused("List of Supplementary Figures", "x", region=_LIST_REGION) is None

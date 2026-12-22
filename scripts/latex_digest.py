@@ -1506,6 +1506,14 @@ def defined_in_archive(sites: list[Site], loaded_stems: set[str], macros: list[M
     return cmds, envs
 
 
+def drop_answered_other(entries: list, bad: set[int], reply_names: set[str]) -> list:
+    """`entries` (other_definitions rows) without the failing ones (`bad`: their indexes) that the fix reply answers: one of
+    their names is named again by the reply. A failing entry with NO names can never be answered by a name, so it is dropped
+    too (the coverage rule asks for whatever the body uses and no row covers); kept, it failed every round to the end."""
+    return [o for i, o in enumerate(entries)
+            if not (i in bad and (not o.names or {_strip_name(n) for n in o.names} & reply_names))]
+
+
 def other_definition_problems(rows: list[OtherDefinition], main_flat: str, local_texts: dict[str, str],
                               sites: list[Site]) -> dict[str, list[str]]:
     """Each other_definitions entry: source verbatim in its named file, every name in the source,
@@ -2645,8 +2653,7 @@ def run_digest(pid: str, model: str, thinking: str, update: bool) -> int:
                            | {_strip_name(n) for o in getattr(r, "other_definitions", []) for n in o.names})
             bad_other = {int(k.rsplit(":", 1)[1]) for k in failed_keys if k.startswith("other_definition:")}
             if bad_other:
-                collected_other[:] = [o for i, o in enumerate(collected_other)
-                                      if not (i in bad_other and {_strip_name(n) for n in o.names} & reply_names)]
+                collected_other[:] = drop_answered_other(collected_other, bad_other, reply_names)
             bad_ext = {k.split(":", 1)[1] for k in failed_keys if k.startswith("external:")}
             if bad_ext:
                 collected_ext[:] = [x for x in collected_ext

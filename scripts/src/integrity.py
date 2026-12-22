@@ -101,6 +101,27 @@ def source_captions(flat: str) -> list[str]:
     return out
 
 
+def _generated_list_argument(plain_cf: str, region: str) -> bool:
+    """True when `plain_cf` (case folded printed text) is, or is part of, an argument (optional or mandatory, up to 3) of a call
+    of a command whose verified `facts` row says `generated_list`."""
+    from src import facts  # noqa: PLC0415
+    from src.texutil import read_arg, tex_text  # noqa: PLC0415
+    for name in facts.names_with("generated_list", "command"):
+        for m in re.finditer(r"\\" + re.escape(name) + r"(?![A-Za-z@])\*?", region):
+            j = m.end()
+            for _ in range(3):
+                arg, k = read_arg(region, j, optional=True)
+                if arg is None:
+                    arg, k = read_arg(region, j)
+                if arg is None:
+                    break
+                got = _norm_ws(tex_text(arg)).casefold()
+                if got and plain_cf in got:
+                    return True
+                j = k
+    return False
+
+
 def classify_unused(text: str, reason: str = "", region: str = "",
                     structure: dict | None = None, xml_texts: Iterable[str] | None = None,
                     *, held_texts: Iterable[str] | None = None,
@@ -147,6 +168,11 @@ def classify_unused(text: str, reason: str = "", region: str = "",
                     return ExcuseReason.LAYOUT_ARG
                 if re.match(r"[\d.]+", window) and plain in re.findall(r"[\d.]+", window[:40]):
                     return ExcuseReason.LAYOUT_ARG
+
+    # a verified generated list's own arguments (`\listof{suppfigure}{List of Supplementary Figures}`): the command prints
+    # the list, its arguments name the float and the list's title: not text the paper holds (the model's `generated_list` row)
+    if region_s and plain and _generated_list_argument(plain_cf, region_s):
+        return ExcuseReason.COMMAND
 
     # dead-code: text only in drop_dead_code-removed spans
     if region_s and plain:
