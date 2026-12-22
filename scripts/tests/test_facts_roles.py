@@ -58,6 +58,14 @@ def test_back_block_environment_is_read_for_funding():
     assert front.ack_env_re().search(r"\begin{acknowledgments}")   # a static name still matches
 
 
+def test_back_block_defined_in_the_archive_is_not_read_yet():
+    """Reading it would change the text `front` asks the model about (stored 1406.2661v1_simgraph: thanksblock)."""
+    facts.set_rows([row("thanksection", "back_block", origin="local", part="ack")])
+    assert facts.back_block_names() == {"environment": (), "command": ()}
+    assert front.ack_env_re() is front.ACK_ENV_RE
+    assert front.ack_source(FLAT) == ""
+
+
 def test_back_block_other_parts_are_not_acknowledgements():
     facts.set_rows([row("thanksection", "back_block", part="data")])
     assert front.ack_source(FLAT) == ""

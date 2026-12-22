@@ -342,13 +342,14 @@ def _display_math_cached(_version: int) -> dict[str, str]:
 
 def back_block_names(parts=("ack", "funding")) -> dict[str, tuple[str, ...]]:
     """{"environment": names, "command": names} of verified `back_block` rows whose part is one of `parts`
-    (acknowledgements and funding by default): the blocks whose text `front` reads for the funding statement.
-    Local names are included: unlike a table of printed words, an acknowledgements block is located by its
-    own begin/end (an environment) or its brace group (a command), which code measures in the paper."""
+    (acknowledgements and funding by default) and whose name the archive does not define (a class's or package's
+    `acknowledgements` block, ...): the blocks whose text `front` reads for the funding statement.
+    A block the archive defines is NOT read yet: taking it as the acknowledgements changes the text `front` asks
+    the model about, so a stored paper with such a block (1406.2661v1_simgraph: `thanksblock`) would need one paid
+    `front` re-ask. Switch: drop the origin test below once the owner has agreed to that re-ask."""
     out: dict[str, list[str]] = {"environment": [], "command": []}
-    for (what, name), r in _ROWS.items():
-        if r["role"] == "back_block" and r.get("part") in parts:
-            out[what].append(name)
+    for what in out:
+        out[what] = [n for n in _foreign("back_block", what) if _ROWS[(what, n)].get("part") in parts]
     return {k: tuple(v) for k, v in out.items()}
 
 
