@@ -756,6 +756,13 @@ def xref(ref_type: str, rid: str, text: str):
     return el
 
 
+def panel_letter(label: str | None, fallback: str) -> str:
+    """The letter a sub-float panel prints: its label `(c)` / `c)` / `c` as the XML holds it; `fallback` (the id's
+    suffix, the panel's place in its group) when the label is not one letter."""
+    m = re.fullmatch(r"\s*\(?([a-z])\)?\.?\s*", label or "")
+    return m.group(1) if m else fallback
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
@@ -1134,6 +1141,11 @@ def main() -> int:
             t.insert(0, lab)
 
     # xrefs to figures and tables made by \ref get the number now; an \autoref keeps its name ("Table ?")
+    # a panel prints its own letter: a \ContinuedFloat float continues the letters ((c), (d)), so the letter is the
+    # panel's label, not its place in the group (the id suffix)
+    panel_labels = {el.get("id"): "".join(el.find("label").itertext()) for el in whole.iter("fig", "table-wrap")
+                    if el.get("id") and el.find("label") is not None
+                    and el.getparent() is not None and el.getparent().tag in ("fig-group", "table-wrap-group")}
     for x in whole.iter("xref"):
         prefix = pending_number_prefix(x)
         if x.get("ref-type") in ("fig", "table") and prefix is not None:
@@ -1141,9 +1153,9 @@ def main() -> int:
                 fig_numbers.get(x.get("rid")) if x.get("rid") in {f.get("id") for f in fig_items if local(f) == "table-wrap"} else None)
             sub = re.fullmatch(r"(.+)-([a-z])", x.get("rid") or "")
             if not num and sub and x.get("ref-type") == "fig" and fig_numbers.get(sub.group(1)):
-                num = fig_numbers[sub.group(1)] + sub.group(2)  # sub-figure: "2a"
+                num = fig_numbers[sub.group(1)] + panel_letter(panel_labels.get(x.get("rid")), sub.group(2))  # sub-figure: "2a"
             elif not num and sub and x.get("ref-type") == "table" and tab_numbers.get(sub.group(1)):
-                num = tab_numbers[sub.group(1)] + sub.group(2)  # sub-table: "2a"
+                num = tab_numbers[sub.group(1)] + panel_letter(panel_labels.get(x.get("rid")), sub.group(2))  # sub-table: "2a"
             if num:
                 x.text = f"{prefix} {num}" if prefix else num
 

@@ -1296,7 +1296,8 @@ def allowlist(
                 lab = ch
                 break
         if lab is not None:
-            labels_by_id[el.get("id")] = word_list("".join(lab.itertext()))
+            labels_by_id[el.get("id")] = word_list("".join(lab.itertext())) + [
+                w for w in _panel_numbers("".join(lab.itertext()), el) if w]   # a link to a panel prints "3d"
     for xref in root.xpath("//*[local-name()='xref']"):
         rid = xref.get("rid") or ""
         rid0 = rid.split()[0] if rid else ""
@@ -3133,6 +3134,20 @@ def check_xref_targets(root, flat_tex: str, refs: list[dict] | None, labels: dic
 _XREF_NUM_RE = re.compile(r"\(?([A-Za-z]?\d+(?:\.\d+)*[a-z]?)\)?")
 
 
+def _panel_numbers(own_label: str, el) -> list[str]:
+    """For a panel of a <fig-group> / <table-wrap-group> whose own label is one letter ("(d)"): the number a link to the
+    panel prints, the group's number and that letter ("3d"). The letter is the panel's printed one, so a \\ContinuedFloat
+    float that continues the letters ((c), (d)) is read as printed. Empty for any other element."""
+    parent = el.getparent() if el is not None else None
+    m = re.fullmatch(r"\s*\(?([a-z])\)?\.?\s*", own_label or "")
+    if parent is None or not m or _local(parent.tag) not in ("fig-group", "table-wrap-group"):
+        return []
+    glabel = parent.find("label")
+    if glabel is None:
+        return []
+    return [n + m.group(1) for n in re.findall(r"(?:[A-Z]\.?)?\d+(?:\.\d+)*", "".join(glabel.itertext()))]
+
+
 def check_xref_numbers(root) -> dict:
     """A link whose text is a bare number ("2.1", "(3)", "A.1") must show the number its target prints.
 
@@ -3156,7 +3171,9 @@ def check_xref_numbers(root) -> dict:
         # the panel is still a link whose number is the float's)
         labs = [target.find("label")] + [a.find("label") for a in (target.iterancestors() if target is not None else ())]
         label = " ".join(" ".join("".join(l.itertext()).split()) for l in labs if l is not None)
-        tokens = [t.group(1) for t in _XREF_NUM_RE.finditer(label)]
+        tokens = [t.group(1) for t in _XREF_NUM_RE.finditer(label)] + _panel_numbers(
+            " ".join("".join(target.find("label").itertext()).split()) if target is not None and target.find("label") is not None else "",
+            target)
         if not any(c.isdigit() for c in label):
             continue
         n += 1

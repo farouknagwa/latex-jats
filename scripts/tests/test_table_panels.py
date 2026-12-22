@@ -731,3 +731,33 @@ class PanelFloatsAreNotSplit(unittest.TestCase):
         from src.latexfix import split_table_floats
         tex = (r"\begin{table}\begin{tabular}{c}1\end{tabular}\caption{One}\begin{tabular}{c}2\end{tabular}\caption{Two}\end{table}")
         self.assertNotEqual(split_table_floats(tex), tex)
+
+
+class PanelLetterOfALink(unittest.TestCase):
+    """Found on the first paid run of simsubtab: `Table~\\ref{tab:sim-st-d}` (the 2nd panel of a \\ContinuedFloat float, printed
+    `3d`) was linked as `3b`: the letter came from the panel's place in its group, not from its printed label."""
+
+    def test_letter_comes_from_the_label(self):
+        import links
+        self.assertEqual(links.panel_letter("(d)", "b"), "d")
+        self.assertEqual(links.panel_letter("d)", "b"), "d")
+        self.assertEqual(links.panel_letter("d", "b"), "d")
+        self.assertEqual(links.panel_letter("Panel d of it", "b"), "b")
+        self.assertEqual(links.panel_letter(None, "b"), "b")
+
+
+class PanelLinkNumbers(unittest.TestCase):
+    """A link to a panel prints the group's number and the panel's printed letter ("3d"): neither a numbers-differ error
+    (xref_numbers) nor an unexplained extra word (words_extras)."""
+
+    XML = ('<article><body><table-wrap-group id="t4"><label>Table 3</label>'
+           '<table-wrap id="t4-b"><label>(d)</label><caption><p>c</p></caption></table-wrap></table-wrap-group>'
+           '<p><xref ref-type="table" rid="t4-b">3d</xref></p></body></article>')
+
+    def test_xref_numbers(self):
+        from lxml import etree
+        from src import integrity
+        res = integrity.check_xref_numbers(etree.fromstring(self.XML))
+        self.assertTrue(res["ok"], res["detail"])
+        bad = integrity.check_xref_numbers(etree.fromstring(self.XML.replace(">3d<", ">3b<")))
+        self.assertFalse(bad["ok"])
