@@ -1049,3 +1049,43 @@ def after_expansion(text: str) -> str:
     # name (\SXJATSREF0001X); an empty group keeps them apart
     text = re.sub(r"(\\[A-Za-z]+?)(?=XJATS[A-Z]+\d+X)", r"\1{}", text)
     return caption_paragraphs(TEX_REGISTER_RE.sub("", text))
+
+
+TABLE_PANELS_MARK = "jatstable"   # the placement option the walker reads (pandoc keeps it as the Figure's latex-placement)
+
+
+def table_panels(text: str) -> str:
+    r"""A table float that holds `subtable` environments, in a shape pandoc can read.
+
+    pandoc has no `subtable`: it keeps each as a raw block and drops the outer `\caption` and `\label` (a `table`
+    with no tabular of its own), so the float's caption, its label and every panel's table were lost to the walker.
+    pandoc does read `figure` / `subfigure` as a Figure with nested Figures, and a `tabular` inside one as a Table. The
+    float is therefore written for pandoc only, as
+
+        \begin{figure}[jatstable] ... \begin{subfigure}{w} \begin{tabular} .. \caption{..} \end{subfigure} ... \end{figure}
+
+    and the walker (jats_walk `_table_group`) reads the marker option and writes a <table-wrap-group> whose nested
+    <table-wrap> panels carry the caption package's letters, as a <fig-group> does for figures. A `table` without a
+    `subtable` is not touched: the same string comes back."""
+    if "subtable" not in text:
+        return text
+    out, pos = [], 0
+    for m in re.finditer(r"\\begin\s*\{(table\*?)\}(?:\s*\[[^\]]*\])?", text):
+        if m.start() < pos:
+            continue
+        env, depth, end = m.group(1), 1, None
+        for e in re.finditer(r"\\(begin|end)\s*\{" + re.escape(env) + r"\}", text[m.end():]):
+            depth += 1 if e.group(1) == "begin" else -1
+            if depth == 0:
+                end = (m.end() + e.start(), m.end() + e.end())
+                break
+        if end is None:
+            continue
+        inside = text[m.end():end[0]]
+        if not re.search(r"\\begin\s*\{subtable\}", inside):
+            continue
+        inside = re.sub(r"\\(begin|end)(\s*)\{subtable\}", r"\\\1\2{subfigure}", inside)
+        out.append(text[pos:m.start()] + "\\begin{figure}[" + TABLE_PANELS_MARK + "]" + inside + "\\end{figure}")
+        pos = end[1]
+    out.append(text[pos:])
+    return "".join(out)

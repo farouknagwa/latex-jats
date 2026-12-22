@@ -46,6 +46,7 @@ from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan, subfloat_continues, subfloat_style  # noqa: E402
 from src.layout import LAYOUT, LAYOUT_ARGS, REGISTER_RE, SPACING_SYMBOL_RE, layout_only, strip_layout_args  # noqa: E402
+from src.latexfix import table_panels  # noqa: E402
 from src.pandoc_ast import parse_latex  # noqa: E402
 from src.texutil import read_arg, tex_text, tex_words, words  # noqa: E402
 
@@ -562,7 +563,7 @@ def walk_all(pid: str, ctx: Context) -> tuple[dict, WalkResult, list[str]]:
         else:
             pieces[name] = " ".join(sub.inlines(b["c"]) for b in ast["blocks"] if b.get("t") in ("Para", "Plain")).strip()
     walker = Walker(ctx, result)
-    ast = parse_latex(source)
+    ast = parse_latex(table_panels(source))   # a table float with subtables, written so pandoc reads the panels
     warnings += ast["_warnings"]
     pieces["body"] = walker.body(ast["blocks"])
     return pieces, result, warnings
@@ -584,7 +585,7 @@ def check_fragment(value: str, block: bool) -> list[str]:
 
 
 _LONE_MARK = re.compile(r'<p>\s*((?:<xref ref-type="fn" rid="[^"]*">[^<]*</xref>\s*)+)</p>')
-_SCAN = re.compile(r"<(/?)(caption|fn|table-wrap|fig|fig-group|boxed-text|list|abstract|app|ref-list)\b[^>]*?(/?)>|<p(?=[\s>])[^>]*>")
+_SCAN = re.compile(r"<(/?)(caption|fn|table-wrap|table-wrap-group|fig|fig-group|boxed-text|list|abstract|app|ref-list)\b[^>]*?(/?)>|<p(?=[\s>])[^>]*>")
 
 
 def attach_lone_footnote_marks(xml: str) -> str:
@@ -825,7 +826,9 @@ def main() -> int:
                   autoref_names=autoref_names(_flat_source(pid)),
                   cref_names=cleveref_names(_flat_source(pid)),
                   subfig_style=subfloat_style(_flat_source(pid)),
-                  subfig_continue=subfloat_continues(_flat_source(pid)))
+                  subfig_continue=subfloat_continues(_flat_source(pid)),
+                  subtab_style=subfloat_style(_flat_source(pid), "table"),
+                  subtab_continue=subfloat_continues(_flat_source(pid), "table"))
 
     fn_title_master, fn_main_master = list(fn_title), list(fn_main)
     ctx.fn_title_labels = list(fn_title_master)
