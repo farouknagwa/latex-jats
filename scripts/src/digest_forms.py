@@ -388,15 +388,35 @@ def set_registered_float_envs(envs: dict[str, dict] | None) -> None:
     _REGISTERED_FLOATS = dict(envs or {})
 
 
+def register_registries(digest: dict | None) -> None:
+    """Set the process registries that depend on the digest AND the verified facts, in ONE place: both
+    `register_for_paper` (every stage that reads the digest) and `inventory.register_facts` (the stage that
+    runs before it, and again when facts rebuild it) call this, so the same digest and facts always give the
+    same registry:
+
+      * texutil's extra verbatim environments = the digest's (`verbatim_env_names`) UNION the model's verified
+        `verbatim` environments from packages/classes (src/facts.py);
+      * layout's generated-list commands = the digest's verified rows UNION the model's verified `generated_list`
+        commands from packages/classes;
+      * registered_float_envs() = the digest's float environments."""
+    from src.layout import set_generated_list_commands
+    from src import facts
+    from src.texutil import extra_verbatim_envs, register_digest_verbatim, set_extra_verbatim_envs
+    digest = digest if isinstance(digest, dict) else None
+    register_digest_verbatim(digest)
+    set_registered_float_envs(float_envs(digest or {}))
+    set_generated_list_commands(generated_list_commands(digest or {}) + tuple(facts.generated_list_commands()))
+    set_extra_verbatim_envs(extra_verbatim_envs() + facts.verbatim_envs())
+
+
 def register_for_paper(paper_id: str) -> dict | None:
     """Stage entry point: read 03_latex_digest/latex_digest.json when it exists and set this process's
     registries from it: texutil's extra verbatim environments (lstnewenvironment, \\newminted, ...) and
     registered_float_envs(), layout's generated-list commands and src/facts.py's role registry (digest_facts.py's
     03_latex_digest/facts.json, when it belongs to this digest). Returns the digest (None when there is none: the defaults stay). Call once
     at the start of a stage's main(). Pipeline stages are separate processes, so a registry never leaks
-    from one paper to the next."""
+    from one paper to the next. The verbatim / generated-list / float registries are `register_registries`."""
     from src.common import read_json, stage_dir
-    from src.texutil import register_digest_verbatim
     path = stage_dir(paper_id, "latex_digest", create=False) / "latex_digest.json"
     digest = None
     if path.exists():
@@ -404,17 +424,10 @@ def register_for_paper(paper_id: str) -> dict | None:
             digest = read_json(path)
         except (OSError, ValueError):
             digest = None
-    from src.layout import set_generated_list_commands
     digest = digest if isinstance(digest, dict) else None
-    register_digest_verbatim(digest)
-    set_registered_float_envs(float_envs(digest or {}))
     from src import facts  # the model's verified roles (cite/ref/front/float names); cleared without a valid facts.json
     facts.register_for_paper(paper_id, digest)
-    # generated lists: the digest's verified rows plus the model's `generated_list` commands from packages/classes
-    set_generated_list_commands(generated_list_commands(digest or {}) + tuple(facts.generated_list_commands()))
-    # verbatim environments: the digest's definitions plus the model's `verbatim` environments from packages/classes
-    from src.texutil import extra_verbatim_envs, set_extra_verbatim_envs
-    set_extra_verbatim_envs(extra_verbatim_envs() + facts.verbatim_envs())
+    register_registries(digest)
     from src import counters  # the model's verified counter formats and conditional values; cleared without a valid counters.json
     counters.register_for_paper(paper_id, digest)
     from src import style  # the model's verified cite style, reference names and printed words; cleared without a valid style.json

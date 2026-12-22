@@ -2862,6 +2862,12 @@ def _cut_ack_spans(text: str, structure: dict | None = None, heading_commands: l
         for m in _front.ack_runin_re().finditer(text):
             end = _front._ack_end(text, m.end(), 2, run_in=True)
             spans.append((m.start(), m.end(), end))
+    # a heading-less acknowledgements environment of the paper's own, verified by code (src/ackblocks.py): the
+    # printed view wraps every top-level call in \begin{jatsack}..\end{jatsack}; the walker writes the same blocks as
+    # <ack>, so the words are cut from the main stream and compared with <ack> as their own segment
+    from src import ackblocks  # noqa: PLC0415
+    for start, inner_start, inner_end, _end in ackblocks.marked_spans(text):
+        spans.append((start, inner_start, inner_end))
     if not spans:
         return text, []
     # merge overlapping remove ranges
@@ -3214,7 +3220,7 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
 
     if root is None:
         return 0, 0
-    text = drop_dead_code(printed_flat(flat_tex or ""))
+    text = drop_dead_code(printed_flat(flat_tex or "", ack_blocks=True))
     try:
         _pre, body, _ = split_document(text)
         text = body or text
@@ -4894,6 +4900,8 @@ def _xml_headings(root) -> tuple[list[dict], int]:
                         pn = _local(par.tag) if par is not None else ""
                         st = "body" if pn == "body" else ("back-app" if pn == "app-group" else "back-sec")
                 title = ch.find("{*}title")
+                if n == "ack" and depth == 0 and title is None and ch.get("specific-use") == "environment":
+                    continue   # the walker's block of a heading-less acknowledgements environment: no heading to compare
                 words = _title_words_xml(title) if title is not None else ()
                 kind = n if depth == 0 else "sec"
                 empty = not words

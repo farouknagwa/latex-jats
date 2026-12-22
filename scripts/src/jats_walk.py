@@ -33,6 +33,9 @@ from src.texutil import MATH_ENVS, drop_dead_code, split_document, strip_comment
 
 TOKEN_RE = re.compile(r"XJATS(DISP|INL|CITE|REF|LABEL|HEAD)(\d{4})X")
 RAW_MARK = "\x00RAW:{}\x00"
+ACK_RAW_RE = re.compile(r"\\begin\s*\{jatsack\}(.*)\\end\s*\{jatsack\}", re.S)
+ACK_BLOCK_CLASS = "jatsack"   # = src/ackblocks.py MARK: the class normalize gives a verified acknowledgements environment
+ACK_BLOCK_USE = "environment"   # <ack specific-use=...>: the heading checks know such an <ack> carries no heading
 
 
 def esc(text: str) -> str:
@@ -549,6 +552,12 @@ class Walker:
                 sec["frame"] = {"type": "sec", "id": sec_id, "labels": []}
                 stack.append(sec)
                 continue
+            inner = self._ack_inner(block)
+            if inner is not None:
+                if not (stack and stack[-1]["role"] == "ack"):
+                    self._ack_block(inner)   # a heading-less acknowledgements environment: its own <ack> in <back>
+                    continue
+                block = {"t": "Div", "c": [["", [], []], inner]}   # inside an acknowledgements section: its content
             target = stack[-1]["parts"] if stack else out_main
             if stack:
                 self.container.append(stack[-1]["frame"])
@@ -564,6 +573,39 @@ class Walker:
         close_to(0)
         # JATS: body paragraphs may not follow a sec — wrap stray trailing text
         return self._order_sec_content(out_main)
+
+    @staticmethod
+    def _ack_inner(block: dict) -> list | None:
+        """The content blocks of a top-level jatsack block, or None when this is not one. normalize wrapped a call
+        of a heading-less acknowledgements / funding environment that code verified (src/ackblocks.py) in
+        \\begin{jatsack}..\\end{jatsack}: pandoc (with raw_tex) keeps that unknown environment as a RawBlock (its content
+        is read again here, as jatstablefoot is); without raw_tex it is a Div of that class."""
+        t = block.get("t")
+        if t == "Div" and ACK_BLOCK_CLASS in (block["c"][0][1] or []):
+            return block["c"][1]
+        if t == "RawBlock":
+            c = block.get("c") or ["", ""]
+            text = c[1] if isinstance(c, list) and len(c) > 1 and isinstance(c[1], str) else ""
+            m = ACK_RAW_RE.fullmatch(text.strip())
+            if m:
+                from src.pandoc_ast import parse_latex  # noqa: PLC0415
+                inner = m.group(1).strip()
+                return parse_latex(inner).get("blocks") or [] if inner else []
+        return None
+
+    def _ack_block(self, inner: list) -> None:
+        """The content as an <ack> of its own (no title: the paper printed none) in the back matter, the words
+        exactly once: not also in the body."""
+        self.sec_count += 1
+        sec_id = f"{self.prefix}sec{self.sec_count}"
+        frame = {"type": "sec", "id": sec_id, "labels": []}
+        self.container.append(frame)
+        content = self._order_sec_content([self.blocks(inner)])
+        self.container.pop()
+        for key in frame["labels"]:
+            self._register(key, "sec", sec_id, "", level=1, role="ack", title="")
+        if re.sub(r"<[^>]+>", "", content).strip():
+            self.r.back_ack.append(f"<ack id={attr(sec_id)} specific-use=\"{ACK_BLOCK_USE}\">{content}</ack>")
 
     def _sec_xml(self, sec: dict) -> str:
         label = f"<label>{esc(sec['label'])}</label>" if sec["label"] else ""

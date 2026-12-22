@@ -16,14 +16,16 @@ stops the run; at `preview` (after `status`) the verdict stands, `overview` stil
 and the run ends with exit 5.
 (`python3 -B scripts/preview.py <id> --no-pdf` skips the PDF.)
 
-`facts`, `counters` and `style` are sub-steps of latex_digest: they run right after it (in that order), write
+`facts`, `drawings`, `counters` and `style` are sub-steps of latex_digest: they run right after it (in that order), write
 03_latex_digest/facts.json (the model's verified role of every command and environment name the body uses:
 citation, reference, front, float, ...), 03_latex_digest/counters.json (how each counter prints and what
 each conditional is at \\begin{document}) and 03_latex_digest/style.json (how citations print, the words
 \\autoref / \\cref print, the words LaTeX prints for names and algorithm keywords), and are addressed like stages
 (`--only facts`, `--skip counters`, `--from style`). Every consumer reads them through src/facts.py /
 src/counters.py / src/style.py and falls back to its old
-reading when the file is missing or stale, so a paper without them behaves as before. With --no-model a
+reading when the file is missing or stale, so a paper without them behaves as before. `drawings` (digest_drawings.py, no
+model, Docker only when there is something to compile) renders the drawings the verified facts name and the static table
+lacks (`\\begin{myplot}`), as `sources` does for tikzpicture; exit 5 when Docker is down (resume with `--from drawings`). With --no-model a
 sub-step reuses its file when it is valid and is skipped (one log line, no error) when it is not.
 
 Model stages fall into three groups. latex_digest, facts, structure, front and references skip
@@ -81,6 +83,7 @@ NAMES = [s[0] for s in STAGES]
 # A sub-step runs right after its parent stage, in the parent's output folder (03_latex_digest/facts.json), and is
 # addressed like a stage on the command line. STAGES (and STAGE_DIRS, one numbered folder per stage) stay as they are.
 SUB_STAGES = {"latex_digest": (("facts", "digest_facts.py", True, True, True),
+                               ("drawings", "digest_drawings.py", False, False, False),
                                ("counters", "digest_counters.py", True, True, True),
                                ("style", "digest_style.py", True, True, True))}
 
@@ -247,6 +250,8 @@ def main() -> int:
 
     started = time.time()
     started_at = datetime.now(timezone.utc)
+    # every stage of this run shares one id: src/facts.py prints each `facts:` disagreement line once per paper per run
+    os.environ["LATEX_JATS_PIPELINE_RUN"] = started_at.strftime("%Y%m%dT%H%M%S%fZ")
     stopped = None
     if not args.dry_run:
         def killed(signum, _frame):

@@ -146,7 +146,7 @@ prompt `prompts/latex_digest/facts/core.md` (a sub-folder, so call A's prompt te
 | Role | Consumer (accessor in `src/facts.py`) | Notes |
 |---|---|---|
 | `math_display` | `texutil.math_envs` / `is_display_env` / `_math` (numbering whole / rows / none from the row), `jats_walk._scope_kind` (label kind `disp-formula`) via `display_math_envs()` | IEEEeqnarray, empheq; a row without `numbering` invents no number |
-| `back_block` | `front.ack_env_re` / `ack_runin_re` / `ack_end_re`, `integrity._cut_ack_spans` via `back_block_names()` | parts `ack` and `funding` (funding extraction, order cut). Package/class names only: a block the archive defines (simgraph `thanksblock`) would change the text `front` asks the model about, so reading it needs one paid `front` re-ask (open item). Other parts: no downstream decision (data/COI statements stay body text). Open: a heading-less env becoming JATS `<ack>` needs a walker hook |
+| `back_block` | `front.ack_env_re` / `ack_runin_re` / `ack_end_re`, `integrity._cut_ack_spans` via `back_block_names()`; a LOCAL env: `src/ackblocks.py` (below) | parts `ack` and `funding` (funding extraction, order cut). Package/class names: read as before. A block the ARCHIVE defines (simgraph `thanksblock`, `_envs` `fundingnote`) is read only after code verified it (`ackblocks.verified_envs`: defined in the paper, called outside other environments, words in its body, first and last five of them in order in the paper's PDF; otherwise one `facts: ... not used as an acknowledgements block (why)` line) AND `front` has read it (front.json `ack_blocks`, written only by a `front` run that sees the block: one paid call, item a1). Then every reader agrees: `front` asks the model about its words (funding), `normalize` wraps each top-level call in `\begin{jatsack}..\end{jatsack}` before expanding environments, the walker writes it as a title-less `<ack specific-use="environment">` in `<back>` (words exactly once, not in the body), `structure` lists it as a marker, and the order check (`typeset.printed_flat(ack_blocks=True)` + `integrity._cut_ack_spans`) cuts it from the main stream and compares it with `<ack>` as its own segment. Headings checks skip that `<ack>` (it has no heading). Other parts: no downstream decision (data/COI statements stay body text) |
 | `generated_list` | `layout.generated_list_calls`, `digest_forms.register_for_paper`, `structure.other_markers`, `pdf_words.split_generated` via `generated_list_commands()` | a stretch of PDF words that only repeats XML words is set aside as `generated_list_copies` only when the source calls a generated list |
 | `fixed_text` | `texutil.render_fixed_text` / `render_logos`, `body.printed_words`, `integrity.s3_tex_logos` via `fixed_texts()` | package commands only; accepted only when the words are in the PDF in order, else one `facts: ... not used` line |
 | `verbatim` | `texutil` extra-verbatim registry via `verbatim_envs()` (`digest_forms.register_for_paper`) | content is code, kept as typed |
@@ -154,7 +154,7 @@ prompt `prompts/latex_digest/facts/core.md` (a sub-folder, so call A's prompt te
 | `list` | `latexfix.verified_model_lists` -> `item_labels` via `list_envs()` | every `\begin{env}` must be followed by optional `[..]`, optional `\label`, then `\item`; an env with its own arguments (`tasks`) is declined |
 | `proof` | `latexfix.rename_model_proofs` via `proof_envs()` | renamed to `proof` (IEEEproof) |
 | `no_print` | `texutil.tex_text` via `unprinted_arg_commands()` | package commands only; first argument dropped from the word bag only when no call's argument words appear in the PDF |
-| `caption`, `drawing`, `subfloat`, other `back_block` parts | raw-node hint: `facts.role_hint_lines` in the `body_raw` payload (`body.decide_raw`) | only for package/class names no static table knows, so papers without such names get no extra line. `caption`: no rename, because `float_counters` / `links` read the written `\caption`. `subfloat`: counters are already consumed in phase 4. `drawing`: `sources` runs before `facts` (flat hash binding), so `drawings.py` keeps its static `ENV_RE`; consuming it there needs a pipeline re-order (open item) |
+| `caption`, `drawing`, `subfloat`, other `back_block` parts (not ack/funding) | raw-node hint: `facts.role_hint_lines` in the `body_raw` payload (`body.decide_raw`) | only for package/class names no static table knows, so papers without such names get no extra line. `caption`: no rename, because `float_counters` / `links` read the written `\caption`. `subfloat`: counters are already consumed in phase 4. `drawing`: also compiled by the second drawings pass (below); the hint stays for the name the pass could not use |
 | `float`, `citation`, `reference`, `front`, `graphic`, `theorem` | phase 3 / phase 4 consumers listed above | unchanged |
 | `math` | none | inline vs display is ambiguous per call; commands are covered by `ensuremath` and typeset expansion, environments by `math_display` |
 | `formatting`, `text`, `other` | none | no decision: typeset already reads the definition (`model=formatting but its definition prints content`: code wins) |
@@ -360,3 +360,35 @@ image, and is stored like `1406.2661v1_authorheads` (`data/input/<id>_<tag>.tar.
 | `_refs` | bib titles with `$\alpha$`, Cyrillic title, ADS-bibcode keys | R1, R9, R11 |
 
 Names in this table are the design's; the built variants are the keys of `VARIANTS` in `scripts/sim_build.py`: `_numbers` = `simnum`, `_cond` = `simfacts`, `_cites` = `simcites`, `_front` = `simfront`, `_refs` = `simrefs`, `_subfig`/`_envs`/`_simmyfig`/`_simsubtab` as named; `_alg` = `1406.2661v1_alg` (built in phase 5, key `v_simalg`); `_marks` (title script marks N6-N8) is NOT built yet (planned, round 3).
+## 7. Round 2 closures (2026-12-22): local acknowledgements blocks, second drawings pass, registries, log lines
+
+**Activation follows `front` (a2).** The model's verified `back_block` row for an environment the archive defines is a
+decision; code verifies it (`src/ackblocks.py`); but using it changes the text `front` asks the model about, so a paper
+whose stored front reply never saw the block keeps today's output byte for byte (stored simgraph already has the
+`thanksblock` row). `front` prints one note ("verified acknowledgements block(s) ... not in the stored front reply; kept as it
+is (`front --update` reads them, one paid call)") and writes nothing. A `front` run that reads the block records its names in
+front.json `ack_blocks`; from then on `ackblocks.active_envs()` (verified AND recorded) drives normalize, the walker's
+input, the order check and structure markers. There is no switch and no config key. A block called inside another
+environment is never wrapped (stays in the body, as before).
+
+**Second drawings pass (a3).** `sources` compiles tikz-like drawings before any digest or facts exist (the flat file is hashed
+into facts), so the pass is a sub-step `drawings` of `latex_digest`, right after `facts` (`digest_drawings.py`, no model):
+the verified `drawing` rows of package/class names that the static table lacks (`facts.drawing_candidates`: environments
+called in the body; commands only when every call has the same number of braced arguments, else one `facts:` note) are
+compiled by the same `drawings.render_drawings` as the first pass (`static=False`: the static table is `sources`' business).
+Code's witness on each compiled page (`drawings.drawing_witness`): at most 80 words of text and a drawn path or image in
+`pdftocairo -svg`; a refusal is the same failure path as a failed compile: the call stays LaTeX and one log line says why.
+Files are `jats-drawings/drawing-v<N>.pdf` (records tagged `"pass": 2` in sources.json, `drawings_verified` = rows signature +
+flat hash). The flat file before the pass is saved as `main_flat_pre_drawings.tex`; `digest_facts.build_paper` reads that copy
+so facts keep describing the text they were asked about (stored facts sha stays valid) and a rerun starts from it; `sources`
+deletes the copy when it rewrites `main_flat.tex`. No verified row (or none usable): the flat file is restored and the copy
+removed. Docker down: exit 5 (the same contract as `sources`). Papers without such names: no compile, no change.
+
+**One registry function (a6).** `digest_forms.register_registries(digest)` sets the verbatim, generated-list and float
+registries (digest union verified facts); `register_for_paper` and `inventory.register_facts` both call it, so the same
+digest and facts give the same registry in every stage. The inventory records `facts_registries` (only when non-empty) and
+`digest_facts.refresh_inventory` rebuilds it when they differ from the current ones.
+
+**`facts:` lines once per paper per run (a8).** `facts.log_once` prints a distinct line once per paper per pipeline run
+(pipeline.py sets `LATEX_JATS_PIPELINE_RUN`; a stage run alone is its own run) and records every stage that met it in
+`03_latex_digest/facts_notes.jsonl` (latest run only). `typeset` uses the same function.

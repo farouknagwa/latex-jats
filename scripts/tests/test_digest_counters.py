@@ -699,8 +699,8 @@ class PipelineWiring(unittest.TestCase):
         import pipeline
         names = [s[0] for s in pipeline.with_sub_stages(pipeline.STAGES)]
         i = names.index("latex_digest")
-        self.assertEqual(names[i + 1:i + 3], ["facts", "counters"])
-        self.assertEqual(names[i + 3:i + 5], ["style", "structure"])
+        self.assertEqual(names[i + 1:i + 5], ["facts", "drawings", "counters", "style"])   # drawings: digest_drawings.py (no model)
+        self.assertEqual(names[i + 5], "structure")
         self.assertNotIn("counters", [s[0] for s in pipeline.STAGES])
         self.assertEqual(pipeline.STEPS["counters"], "counters")
 

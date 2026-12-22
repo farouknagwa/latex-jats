@@ -44,7 +44,6 @@ from __future__ import annotations
 import functools
 import hashlib
 import re
-import sys
 
 from src import facts
 from src.latexfix import TEX_REGISTER_RE
@@ -66,7 +65,6 @@ _MATH_CODE = re.compile(
     r"(?<!\\)\$|\\\(|\\\[|\\begin\s*\{(?:equation|align|alignat|gather|multline|flalign|eqnarray|displaymath|math|dmath)\*?\}")
 _HEADING_CALL = re.compile(r"\\(?:" + "|".join(HEADING_COMMANDS) + r")\*?(?![A-Za-z@])")
 _BEGIN_ENV = re.compile(r"\\begin\s*\{([^{}]*)\}")
-_LOGGED: set[str] = set()
 
 
 # ---------------------------------------------------------------------------
@@ -328,9 +326,7 @@ def _graphic_witness(macros: dict[str, Macro], expanded: dict[str, Macro], defs_
 
 
 def _log_once(line: str) -> None:
-    if line not in _LOGGED:
-        _LOGGED.add(line)
-        print(line, file=sys.stderr)
+    facts.log_once(line)   # once per paper per run (not once per stage process)
 
 
 def _call_args_images(text: str, rows: dict[str, int]) -> str:
@@ -427,22 +423,30 @@ def _table_cached(_sha: str, _digest_key: str, flat: str) -> tuple[dict[str, Mac
     return macros, environments_of(flat)
 
 
-def printed_flat(flat: str, *, counters: bool = False) -> str:
+def printed_flat(flat: str, *, counters: bool = False, ack_blocks: bool = False) -> str:
     """The flat file with its body as printed_body returns it (the preamble is not text): what a reader that
     takes the whole flat file (the order and graphics checks) should scan. The same string when the body calls
     no macro / environment that prints content. `counters`: the view of the float counter readers
-    (printed_body)."""
+    (printed_body). `ack_blocks`: every call of a verified heading-less acknowledgements environment of the paper
+    (src/ackblocks.py) is wrapped in \\begin{jatsack}..\\end{jatsack} before the expansion, so the order check can
+    cut the block (its expanded words included) as normalize wraps it for the walker; off, the text is unchanged."""
     if not flat or "\\" not in flat:
         return flat
-    return _flat_cached(hashlib.sha256(flat.encode("utf-8")).hexdigest(), _DIGEST_KEY, facts.version(), flat, counters)
+    return _flat_cached(hashlib.sha256(flat.encode("utf-8")).hexdigest(), _DIGEST_KEY, facts.version(), flat, counters,
+                        ack_blocks)
 
 
 @functools.lru_cache(maxsize=8)
-def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str, counters: bool = False) -> str:
+def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str, counters: bool = False,
+                 ack_blocks: bool = False) -> str:
     macros, envs = paper_table(flat)
+    pre, orig, off = split_document(flat)
+    body = orig
+    if ack_blocks:
+        from src import ackblocks  # noqa: PLC0415
+        body = ackblocks.wrap(orig)
     if not macros and not envs and not facts.names_with("graphic", "command"):
-        return flat
-    pre, body, off = split_document(flat)
+        return flat if body == orig else flat[:off] + body + flat[off + len(orig):]
     # the printed bibliography is the references stage's (its own \providecommand set-up, \doi): not read here,
     # exactly as inventory.build leaves it
     bib = find_bibliography(body)
@@ -451,6 +455,6 @@ def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str, co
                     + printed_body(body[bib[3]:], macros, envs, defs_text=flat, counters=counters))
     else:
         new_body = printed_body(body, macros, envs, defs_text=flat, counters=counters)
-    if new_body is body or new_body == body:
+    if new_body == orig:
         return flat
-    return flat[:off] + new_body + flat[off + len(body):]
+    return flat[:off] + new_body + flat[off + len(orig):]

@@ -298,7 +298,12 @@ def archive_files(files_dir: Path | None) -> set[str]:
 def build_paper(pid: str) -> tuple[Paper, dict, str, Path | None, list, dict[str, str]]:
     """(measured paper, digest, flat text, files_dir, sites, local_texts) for the stored digest."""
     import latex_digest as D  # noqa: PLC0415
-    flat = need(stage_dir(pid, "sources", create=False) / "main_flat.tex", "sources").read_text(encoding="utf-8")
+    from src.drawings import PRE_FLAT  # noqa: PLC0415
+    sources_dir = stage_dir(pid, "sources", create=False)
+    # the flat file as the names were first seen: the second drawings pass (digest_drawings.py) replaces the calls it
+    # renders in main_flat.tex and keeps the text before that beside it, so a rerun asks about the same names
+    pre = sources_dir / PRE_FLAT
+    flat = (pre if pre.is_file() else need(sources_dir / "main_flat.tex", "sources")).read_text(encoding="utf-8")
     files_dir = stage_dir(pid, "sources", create=False) / "files"
     files_dir = files_dir if files_dir.is_dir() else None
     digest = read_json(need(stage_dir(pid, "latex_digest", create=False) / "latex_digest.json", "latex_digest"))
@@ -626,19 +631,25 @@ def facts_file(pid: str) -> Path:
 
 def refresh_inventory(pid: str) -> None:
     """02_inventory counts citations with the cite commands known when it ran (before this stage on a first
-    run). When the facts add cite commands, the inventory is rebuilt ($0, deterministic) so every later
-    stage compares against the same count."""
+    run), and reads the verbatim / generated-list registries (digest rows UNION verified facts rows). When the
+    facts add cite commands, verbatim environments or generated-list commands, the inventory is rebuilt ($0,
+    deterministic) so every later stage compares against the same count."""
     inv_path = stage_dir(pid, "inventory", create=False) / "source_inventory.json"
     if not inv_path.exists():
         return
+    from inventory import facts_registries  # noqa: PLC0415
     extra = [n for n in F.cite_commands() if n not in F._static().CITE_COMMANDS]
+    regs = facts_registries()
     try:
-        have = read_json(inv_path).get("facts_cite_commands") or []
+        stored = read_json(inv_path)
+        have = stored.get("facts_cite_commands") or []
+        have_regs = stored.get("facts_registries") or {}
     except (OSError, ValueError):
-        have = []
-    if sorted(have) == sorted(extra):
+        have, have_regs = [], {}
+    if sorted(have) == sorted(extra) and have_regs == regs:
         return
-    print(f"facts: cite commands {extra or '(none)'} differ from the inventory's; rebuilding 02_inventory ($0)")
+    what = f"cite commands {extra or '(none)'}" if sorted(have) != sorted(extra) else f"registries {regs or '(none)'}"
+    print(f"facts: {what} differ from the inventory's; rebuilding 02_inventory ($0)")
     subprocess.call([sys.executable, "-B", str(SCRIPT_DIR / "inventory.py"), pid])
 
 
