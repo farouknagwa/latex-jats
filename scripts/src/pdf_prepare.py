@@ -136,7 +136,7 @@ def collect_sidecar(root, files_dir: Path | None = None, flat_tex: str = "") -> 
     labels = {}
     captions = {}
     statements = {}
-    for el in root.iter("fig", "table-wrap", "fig-group", "disp-formula", "statement", "sec", "app", "ref"):
+    for el in root.iter("fig", "table-wrap", "table-wrap-group", "fig-group", "disp-formula", "statement", "sec", "app", "ref"):
         i = el.get("id")
         if not i:
             continue
@@ -563,6 +563,36 @@ def _flatten_fig_groups(doc) -> None:
         parent.replace(g, fig)
 
 
+def _flatten_table_groups(doc) -> None:
+    """Pandoc's JATS reader does not know <table-wrap-group> (it drops the group's label and the panels' labels); fold it
+    into one <table-wrap>: the group's label and caption, each panel's "(a) caption" as a caption paragraph, all the
+    panels' tables in order."""
+    for g in list(doc.iter("table-wrap-group")):
+        parent = g.getparent()
+        if parent is None:
+            continue
+        tw = etree.Element("table-wrap")
+        if g.get("id"):
+            tw.set("id", g.get("id"))
+        lab = g.find("label")
+        if lab is not None:
+            tw.append(copy.deepcopy(lab))
+        cap = etree.SubElement(tw, "caption")
+        gcap = g.find("caption")
+        for p in (list(gcap) if gcap is not None else []):
+            cap.append(copy.deepcopy(p))
+        for sub in [c for c in g if local(c) == "table-wrap"]:
+            sl, sc = sub.find("label"), sub.find("caption")
+            para = etree.SubElement(cap, "p")
+            para.text = (_text(sl) + " " if sl is not None and _text(sl) else "")
+            if sc is not None:
+                _append_mixed(para, sc.find("p") if sc.find("p") is not None else sc)
+        for sub in [c for c in g if local(c) == "table-wrap"]:
+            for t in sub.iter("table"):
+                tw.append(copy.deepcopy(t))
+        parent.replace(g, tw)
+
+
 def _append_mixed(dst, src) -> None:
     """Copy src's mixed content (text + children, including math) onto dst."""
     if src is None:
@@ -674,6 +704,7 @@ def prepared_for_pdf(doc, label_mode: str | None = None):
     _linkify_bare_urls(doc)
     _flatten_refs(doc, label_mode)
     _flatten_fig_groups(doc)
+    _flatten_table_groups(doc)
     _flatten_fig_tables(doc)
     _rewrite_statements(doc)
     _unmark_simple_lists(doc)

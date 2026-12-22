@@ -168,7 +168,7 @@ class SourceReader(Cleared):
         figs = [s["figure"] for u, s in zip(units, st) if u["kind"] == "figure"]
         tabs = [s["table"] for u, s in zip(units, st) if u["kind"] == "table"]
         self.assertEqual(figs, [0, 1])      # the table float between them did not restart the figure panels
-        self.assertEqual(tabs, [0, 0])      # the figure floats did not touch the table panels
+        self.assertEqual(tabs, [0])         # the figure floats did not touch the table panels (one unit: a subtable caption is not a float)
 
     def test_the_xml_reader_needs_no_change(self):
         xml = etree.fromstring("<fig-group><caption><p>x</p></caption><fig><label>(c)</label></fig><fig><label>(d)</label></fig></fig-group>")

@@ -21,7 +21,7 @@ from lxml import etree
 
 MML = "http://www.w3.org/1998/Math/MathML"
 NEVER = {"math", "tex-math", "mi", "mn", "mo", "mtext", "ms", "mspace", "preformat", "code", "annotation"}
-BLOCKS_IN_TEXT = {"disp-formula", "fig", "fig-group", "table-wrap", "list", "list-item", "disp-quote",
+BLOCKS_IN_TEXT = {"disp-formula", "fig", "fig-group", "table-wrap", "table-wrap-group", "list", "list-item", "disp-quote",
                   "boxed-text", "def-list", "def-item", "statement", "alternatives", "caption"}
 
 # Elements whose JATS 1.4 content model is mixed (#PCDATA allowed: Publishing and Archiving DTDs,

@@ -392,14 +392,17 @@ def parse_prefixed(fmt: str, counter: str) -> tuple[str, str] | None:
 def _plan_of(kind: str, row: dict):
     """The thefloat_plan reading of one verified row:
       'arabic' | ('section', 'thesection'|'arabic', reset: bool) | ('chapter', 'thechapter'|'arabic', reset: bool)
-      | ('prefix', 'B') | 'unknown'
+      | ('prefix', 'B') | ('prefix', 'S', '') | 'unknown'
     'unknown' is a format that is a real model answer code cannot link (a reset without a heading prefix, a reset by
     a counter the floats' labels do not carry): the links model then decides, as it does today."""
     resets = sorted(row.get("reset_by") or [])
     if parse_style(row["format"], kind) == "arabic":
         return "arabic" if not resets else "unknown"
     pp = parse_prefixed(row["format"], kind)
-    if pp is None or pp[1] != "arabic":
+    if pp is None:   # `S\arabic{figure}`: a literal prefix with no dot (S1)
+        flat = re.fullmatch(r"([A-Za-z]{1,4})\\arabic\{" + re.escape(kind) + r"\}", canon(row["format"]))
+        return ("prefix", flat.group(1), "") if flat and not resets else "unknown"
+    if pp[1] != "arabic":
         return "unknown"
     prefix = pp[0]
     for head in ("section", "chapter"):    # chapter: the book/report classes (\thechapter.\arabic{figure}, reset by chapter)

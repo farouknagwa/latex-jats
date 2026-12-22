@@ -99,11 +99,19 @@ class RegionPlans(Cleared):
         self.assertIsNone(C.float_plans("figure"))
 
     def test_a_region_code_cannot_link_stays_unknown_and_is_noted(self):
-        rows(fig_row(r"\arabic{figure}"), fig_row(r"S\arabic{figure}", "appendix"))
+        rows(fig_row(r"\arabic{figure}"), fig_row(r"\Roman{figure}", "appendix"))
         self.assertEqual(C.float_plans("figure"), {"body": "arabic", "appendix": "unknown"})
         text = "\n".join(C.notes())
         self.assertIn("figure numbers print differently in the appendix", text)
         self.assertIn("links model decides", text)
+
+    def test_a_literal_prefix_without_a_dot_is_a_plan_code_can_link(self):
+        # `S\arabic{figure}` prints S1, S2: a verified row (code measured the format from the source) gives the plan
+        rows(fig_row(r"\arabic{figure}"), fig_row(r"S\arabic{figure}", "appendix"))
+        self.assertEqual(C.float_plans("figure"), {"body": "arabic", "appendix": ("prefix", "S", "")})
+        self.assertEqual(C.notes(), [])
+        rows(fig_row(r"\arabic{figure}"), fig_row(r"S\arabic{figure}", "appendix", ["section"]))   # a reset: not linkable
+        self.assertEqual(C.float_plans("figure"), {"body": "arabic", "appendix": "unknown"})
 
     def test_linkable_regions_need_no_note(self):
         rows(fig_row(BODY_FIG), fig_row(APP_FIG, "appendix"))
@@ -172,7 +180,7 @@ class RegionPlans(Cleared):
         self.assertEqual(out, {"f1": "1", "f2": "2", "f3": "A.1", "f4": "A.2", "f5": "B.1"})
 
     def test_a_region_code_cannot_link_is_left_to_the_links_model(self):
-        rows(fig_row(r"\arabic{figure}"), fig_row(r"S\arabic{figure}", "appendix"))
+        rows(fig_row(r"\arabic{figure}"), fig_row(r"\Roman{figure}", "appendix"))
         sc = source_counters(SIMNUM)
         report: dict = {}
         self.assertIsNone(links.code_float_numbers(figs_of(SIM_XML), "figure", SIMNUM, sc.figure_numbers, sc.figure_regions, None, report))

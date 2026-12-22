@@ -93,7 +93,9 @@ def enumerator_rule(paragraph_text: str, match: re.Match) -> bool:
     return bool(has_sib and starts and follows_word)
 
 
-EQ_RE = re.compile(r"\((\d+(?:\.\d+)*[a-z]?)\)")
+# an equation number as typed: (3), (3.2), (3a), and an appendix / supplement number with a letter prefix: (A.1), (S1).
+# It is linked only when a displayed formula carries exactly that label.
+EQ_RE = re.compile(r"\(((?:[A-Z]\.?)?\d+(?:\.\d+)*[a-z]?)\)")
 NUM = r"(?:[A-Z]\.?)?\d+(?:\.\d+)*[a-z]?"
 TAB_RE = re.compile(rf"\b(Tables?|Tabs?\.)(\s*)({NUM})((?:\s*(?:,|and|&|–|--|-)\s*{NUM})*)")
 FIG_RE = re.compile(rf"\b(Figs?\.|Figures?)(\s*)({NUM})((?:\s*(?:,|and|&|–|--|-)\s*{NUM})*)")
@@ -294,11 +296,12 @@ def within_section_numbers(items, kind: str, flat: str, sc_numbers: list[str] | 
     return out
 
 
-def prefix_float_numbers(items, prefix: str, sc_numbers: list[str]) -> dict[str, str] | None:
-    """B.\\arabic{figure}: prefix plus the source counter; None when the counts disagree."""
+def prefix_float_numbers(items, prefix: str, sc_numbers: list[str], sep: str = ".") -> dict[str, str] | None:
+    """B.\\arabic{figure} (sep ".": B.1) or S\\arabic{figure} (sep "": S1): prefix plus the source counter;
+    None when the counts disagree."""
     if len(items) != len(sc_numbers):
         return None
-    return {it.get("id"): f"{prefix}.{n}" for it, n in zip(items, sc_numbers)}
+    return {it.get("id"): f"{prefix}{sep}{n}" for it, n in zip(items, sc_numbers)}
 
 
 def plan_float_numbers(items, kind: str, flat: str, plan, sc_numbers: list[str], top_command: str | None = None,
@@ -309,7 +312,7 @@ def plan_float_numbers(items, kind: str, flat: str, plan, sc_numbers: list[str],
     if plan in ("arabic", "default"):
         return {it.get("id"): n for it, n in zip(items, sc_numbers)} if len(items) == len(sc_numbers) else None
     if isinstance(plan, tuple) and plan[0] == "prefix":
-        return prefix_float_numbers(items, plan[1], sc_numbers)
+        return prefix_float_numbers(items, plan[1], sc_numbers, *plan[2:])
     return within_section_numbers(items, kind, flat, sc_numbers, plan, top_command, continued)
 
 
@@ -357,7 +360,7 @@ def code_float_numbers(items, kind: str, flat: str, sc_numbers: list[str], sc_re
         return region_float_numbers(items, kind, flat, plans, sc_numbers, sc_regions or [], top_command, report, sc_continued)
     plan = thefloat_plan(flat, kind)
     if isinstance(plan, tuple) and plan[0] == "prefix":
-        return prefix_float_numbers(items, plan[1], sc_numbers)
+        return prefix_float_numbers(items, plan[1], sc_numbers, *plan[2:])
     return within_section_numbers(items, kind, flat, sc_numbers, plan, top_command, sc_continued)
 
 
@@ -474,7 +477,7 @@ def custom_float_numbers(found: dict, items: list, custom: dict, counters: Count
         els = [by_id[f] for f in fids]
         if isinstance(plan, tuple) and plan[0] == "prefix":
             own = [found[f]["number"] for f in fids]
-            nums = prefix_float_numbers(els, plan[1], own) if all(own) else None   # the source counter, \\setcounter shifts included
+            nums = prefix_float_numbers(els, plan[1], own, *plan[2:]) if all(own) else None   # the source counter, \\setcounter shifts included
         elif isinstance(plan, tuple) and plan[0] in ("section", "chapter"):
             nums = within_section_numbers(els, counter, flat, None, plan, top_command)
         else:
@@ -797,7 +800,9 @@ def main() -> int:
     # numbered figure floats: a <fig> alone, or a <fig-group> (its sub-figures are not numbered)
     figs = [f for f in whole.iter("fig", "fig-group") if not (f.tag == "fig" and f.getparent() is not None
                                                              and f.getparent().tag == "fig-group")]
-    tables = list(whole.iter("table-wrap"))
+    # a <table-wrap-group> is one numbered table; its sub-table panels are not numbered (like the sub-figures of a fig-group)
+    tables = [t for t in whole.iter("table-wrap", "table-wrap-group")
+              if not (t.tag == "table-wrap" and t.getparent() is not None and t.getparent().tag == "table-wrap-group")]
 
     custom_envs = digest_forms.float_envs(digest or {})
     sc = source_counters(flat, custom_envs)
@@ -1136,6 +1141,8 @@ def main() -> int:
             sub = re.fullmatch(r"(.+)-([a-z])", x.get("rid") or "")
             if not num and sub and x.get("ref-type") == "fig" and fig_numbers.get(sub.group(1)):
                 num = fig_numbers[sub.group(1)] + sub.group(2)  # sub-figure: "2a"
+            elif not num and sub and x.get("ref-type") == "table" and tab_numbers.get(sub.group(1)):
+                num = tab_numbers[sub.group(1)] + sub.group(2)  # sub-table: "2a"
             if num:
                 x.text = f"{prefix} {num}" if prefix else num
 

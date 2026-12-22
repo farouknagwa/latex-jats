@@ -385,6 +385,46 @@ def v_subfig(t: str) -> str:
             "\\subcaption{Right panel}\\label{fig:sim-sf2-b}\\end{minipage}\n"
             "\\caption{Probe minipage panels.}\\label{fig:sim-sf2}\n\\end{figure}\n"
             "Panels~\\ref{fig:sim-sf2-a} and~\\ref{fig:sim-sf2-b} are the two minipage panels.\n\n"
+def v_simmyfig(t: str) -> str:
+    """Floats the paper defines itself: a `myfig` environment and a `\\figbox` macro (called twice) that open a figure."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: paper-defined floats ----\n"
+            "\\newenvironment{myfig}{\\begin{figure}[h]\\centering}{\\end{figure}}\n"
+            "\\newcommand{\\figbox}[3]{\\begin{figure}[h]\\centering\\includegraphics[width=4cm]{#1}\\caption{#2}\\label{#3}\\end{figure}}\n"
+            "% ----------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe floats: Figure~\\ref{fig:sim-mf1} is an environment float, Figures~\\ref{fig:sim-mf2} and "
+            "\\ref{fig:sim-mf3} come from one macro called twice.\n\n"
+            "\\begin{myfig}\n\\includegraphics[width=4cm]{trans.png}\n"
+            "\\caption{Probe figure from the myfig environment.}\\label{fig:sim-mf1}\n\\end{myfig}\n"
+            "\\figbox{mnist_samples.png}{Probe figure from the figbox macro, first call.}{fig:sim-mf2}\n"
+            "\\figbox{tfd_samples.png}{Probe figure from the figbox macro, second call.}{fig:sim-mf3}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
+def v_simsubtab(t: str) -> str:
+    """Sub-tables: a table float with panels (a), (b), a `\\ContinuedFloat` float with (c), (d), and a new float."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: table panels, continued float ----\n"
+            "\\usepackage{caption}\n\\usepackage{subcaption}\n"
+            "% ------------------------------------------------------\n")
+    panel = ("\\begin{subtable}{.45\\linewidth}\\centering\\begin{tabular}{cc}%s\\end{tabular}"
+             "\\caption{%s}\\label{tab:sim-st-%s}\\end{subtable}\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe table panels: Table~\\ref{tab:sim-s1} has two panels, Table~\\ref{tab:sim-s2} continues it with two more"
+            " (Table~\\ref{tab:sim-st-d} is the last) and Table~\\ref{tab:sim-s3} starts again.\n\n"
+            "\\begin{table}[h]\n\\centering\n"
+            + panel % ("0.1 & 0.2 \\\\ 0.3 & 0.4", "Panel on error", "a") + panel % ("1.1 & 1.2 \\\\ 1.3 & 1.4", "Panel on loss", "b")
+            + "\\caption{Probe first table.}\\label{tab:sim-s1}\n\\end{table}\n"
+            "\\begin{table}[h]\n\\ContinuedFloat\n\\centering\n"
+            + panel % ("2.1 & 2.2 \\\\ 2.3 & 2.4", "Panel on margin", "c") + panel % ("3.1 & 3.2 \\\\ 3.3 & 3.4", "Panel on rank", "d")
+            + "\\caption{Probe first table, continued.}\\label{tab:sim-s2}\n\\end{table}\n"
+            "\\begin{table}[h]\n\\centering\n"
+            + panel % ("4.1 & 4.2 \\\\ 4.3 & 4.4", "Again one", "e") + panel % ("5.1 & 5.2 \\\\ 5.3 & 5.4", "Again two", "f")
+            + "\\caption{Probe second table.}\\label{tab:sim-s3}\n\\end{table}\n\n"
             "\\section{Advantages and disadvantages}")
     return t
 
@@ -402,6 +442,8 @@ VARIANTS = {
     "1406.2661v1_simcont": ("1406.2661v1", "adversarial.tex", v_simcont, {}),
     "1406.2661v1_envs": ("1406.2661v1", "adversarial.tex", v_envs, {}),
     "1406.2661v1_subfig": ("1406.2661v1", "adversarial.tex", v_subfig, {}),
+    "1406.2661v1_simmyfig": ("1406.2661v1", "adversarial.tex", v_simmyfig, {}),
+    "1406.2661v1_simsubtab": ("1406.2661v1", "adversarial.tex", v_simsubtab, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 

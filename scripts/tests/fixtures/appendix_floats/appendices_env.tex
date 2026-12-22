@@ -1,0 +1,16 @@
+\documentclass{article}
+\usepackage{graphicx,appendix}
+\begin{document}
+\section{Introduction}
+Intro text with Figure 1 in the body and Figure S1 in the appendices.
+\begin{figure}\centering\includegraphics{body_one.png}\caption{Body figure with a caption of its own.}\end{figure}
+\begin{appendices}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{figure}{0}
+\section{Supplementary material}
+\begin{figure}\centering\includegraphics{sup_one.png}\caption{Supplementary figure one under the appendix.}\label{fig:s1}\end{figure}
+\begin{table}\caption{Supplementary table one under the appendix.}\label{tab:s1}\begin{tabular}{c}y\end{tabular}\end{table}
+\section{Second supplement}
+\begin{figure}\centering\includegraphics{sup_two.png}\caption{Supplementary figure two in the second appendix.}\label{fig:s2}\end{figure}
+\end{appendices}
+\end{document}

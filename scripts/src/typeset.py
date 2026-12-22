@@ -353,17 +353,30 @@ def _call_args_images(text: str, rows: dict[str, int]) -> str:
     return "".join(out)
 
 
-def printed_body(body: str, macros: dict[str, Macro], envs: list[dict], *, defs_text: str = "", max_rounds: int = 4) -> str:
+# a counter's own definition (`\def\thefigure{A\arabic{figure}}`) is a setting a counter reader needs where it stands
+_COUNTER_DEF = re.compile(r"\\(?:g|e|x)?def\s*\\the[A-Za-z]+")
+# the body of a counter's printed form: `\the<counter>` defined as \arabic{c}, \Alph{c}, ... is never float content
+_COUNTER_PRINTER = re.compile(r"\\(?:arabic|roman|Roman|alph|Alph|fnsymbol|number|the[A-Za-z]+)(?![A-Za-z@])")
+
+
+def printed_body(body: str, macros: dict[str, Macro], envs: list[dict], *, defs_text: str = "", max_rounds: int = 4,
+                 counters: bool = False) -> str:
     """`body` (the text after \\begin{document}, comments and dead code already out) with the macros and
     environments that print content expanded at their call sites, and the definition sites that are IN the
     body blanked. Identity (the very same string) when nothing in it calls such a macro / environment, so a
-    paper without them reads exactly as before."""
+    paper without them reads exactly as before. `counters` (the float counter readers, src/float_counters.py)
+    keeps the body's own `\\def\\the<counter>` settings where they stand: they are not content, but the
+    reader needs their place."""
     if not body or "\\" not in body:
         return body
+    if counters:  # `\thefigure` printers (the counter readers' own subject) are not expanded
+        macros = {n: m for n, m in macros.items() if not (n.startswith("the") and _COUNTER_PRINTER.search(m.body or ""))}
     table, cenvs = content_tables(macros, envs)
     text, unmask = mask_verbatim(body)
     # a definition written in the body defines, prints nothing (collect_macros / scan_environments spans)
     spans = [(s, e) for s, e in collect_macros(text)[2]] + [(s, e) for _r, s, e in scan_environments(text)]
+    if counters:
+        spans = [(s, e) for s, e in spans if not _COUNTER_DEF.match(text, s)]
     for s, e in sorted(set(spans), reverse=True):
         text = text[:s] + text[e:]
     live = _blank_math(text)  # a call inside a formula is not expanded: it does not make the text one that prints
@@ -414,17 +427,18 @@ def _table_cached(_sha: str, _digest_key: str, flat: str) -> tuple[dict[str, Mac
     return macros, environments_of(flat)
 
 
-def printed_flat(flat: str) -> str:
+def printed_flat(flat: str, *, counters: bool = False) -> str:
     """The flat file with its body as printed_body returns it (the preamble is not text): what a reader that
     takes the whole flat file (the order and graphics checks) should scan. The same string when the body calls
-    no macro / environment that prints content."""
+    no macro / environment that prints content. `counters`: the view of the float counter readers
+    (printed_body)."""
     if not flat or "\\" not in flat:
         return flat
-    return _flat_cached(hashlib.sha256(flat.encode("utf-8")).hexdigest(), _DIGEST_KEY, facts.version(), flat)
+    return _flat_cached(hashlib.sha256(flat.encode("utf-8")).hexdigest(), _DIGEST_KEY, facts.version(), flat, counters)
 
 
-@functools.lru_cache(maxsize=4)
-def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str) -> str:
+@functools.lru_cache(maxsize=8)
+def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str, counters: bool = False) -> str:
     macros, envs = paper_table(flat)
     if not macros and not envs and not facts.names_with("graphic", "command"):
         return flat
@@ -433,10 +447,10 @@ def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str) ->
     # exactly as inventory.build leaves it
     bib = find_bibliography(body)
     if bib:
-        new_body = (printed_body(body[:bib[0]], macros, envs, defs_text=flat) + body[bib[0]:bib[3]]
-                    + printed_body(body[bib[3]:], macros, envs, defs_text=flat))
+        new_body = (printed_body(body[:bib[0]], macros, envs, defs_text=flat, counters=counters) + body[bib[0]:bib[3]]
+                    + printed_body(body[bib[3]:], macros, envs, defs_text=flat, counters=counters))
     else:
-        new_body = printed_body(body, macros, envs, defs_text=flat)
+        new_body = printed_body(body, macros, envs, defs_text=flat, counters=counters)
     if new_body is body or new_body == body:
         return flat
     return flat[:off] + new_body + flat[off + len(body):]

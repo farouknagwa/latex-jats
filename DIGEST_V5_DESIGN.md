@@ -285,6 +285,22 @@ XML hold the image, "Proof sketch.", "Thanks." and the formula; the source-side 
 Tests: `scripts/tests/test_typeset.py` (offline); mutations `environment-printed word removed`, `macro-only graphic removed`
 in `scripts/tests/test_mutations.py` (apply to a paper whose source defines such a macro: simgraph).
 `fixed_text` rows of package commands are read in `texutil.render_fixed_text` (PDF-proven, section 2); the typeset source view does not add them; custom floats / float counters (`links.py`, `float_counters.py`: another agent's) still read the written source.
+Float counters were switched on 2026-12-22 (next section).
+
+### Float readers, table panels, appendix floats (2026-12-22, code done, $0, no schema change)
+
+Four gaps that the "Still open" list of `REVIEW_2026-12-14.md` section 12 named, closed with the same principle (verified model
+rows decide when there are any; code verifies; the static reading stays the fallback; unknown defers).
+
+| Gap | Change |
+|---|---|
+| Link numbering of paper-defined floats | `float_counters.float_source(flat)` = `drop_dead_code(strip_comments(flat))` read through `typeset.printed_flat(.., counters=True)`; used by `source_counters`, `continuation`, `subfloat_style`, `subfloat_notes`, `_thefloat_plan_source`. `counters=True` leaves counter printers alone (`\def\thefigure{S\arabic{figure}}`, `\renewcommand{\thesubfigure}`): they are the plans being read, not content. A paper without such macros reads byte for byte as before; if the typeset view raises, the written source is read and one stderr line says so. `\NewDocumentEnvironment` is not expanded (stays model-decided); `footnote_label_plan` still reads the written source |
+| `\cite{#1}`-only parameter | `texutil.unprinted_params(macro, cites=)` / `drop_unprinted_args`: with `keys=True` (the word readers) a parameter used only inside `\label \ref \cite..` keys is not printed text; the citation reader (`keys=False`) still sees the call as written. Optional `[pre][post]` notes of a cite stay words. A parameter that is also printed elsewhere still counts |
+| Table-panel letters | `latexfix.table_panels` rewrites a `table` float holding `subtable` for pandoc only (`\begin{figure}[jatstable]` with `subfigure`; an empty `\caption{}` is added when the float has none, because pandoc lends a lone panel's caption to a float that has none). `Walker._table_group` writes `<table-wrap-group id=tabN><label/><caption/><table-wrap id=tabN-a><label>(a)</label>..`, letters from `subfloat_style(.., "table")`, the panel counter restarting per float and continuing across `\ContinuedFloat` when `subfloat_continues` says so. `links.py` numbers the group as ONE table and `\ref` to a panel reads "Table 1a"; `integrity` (`float_units`, `panel_markers`, source units that no longer split on a subtable caption), `fidelity` printed numbers, `pdf_labels`, `validate.FLOATS`, preview (`table_group`, one nav entry), `pdf_prepare._flatten_table_groups` read it like a `fig-group`. LaTeX behaviour proved in Docker (`test_table_panels.DockerProof`): `(a)(b)`, `(c)(d)` after `\ContinuedFloat`, `(a)(b)` in a new float, and the continued float keeps "Table 1" |
+| Appendix floats | The walker already put appendix floats in the `<app>` (or a `<sec>` inside it) and links numbered each region by its verified plan; new: a verified row `S\arabic{figure}` is the plan `("prefix","S")` (literal prefix, no dot, no reset; with a reset it is `unknown`), a hand-typed "(A.1)" / "(S2)" links to the formula that carries exactly that label (`EQ_RE`), and fixtures for `\appendix`, `\begin{appendices}` and back matter followed by `\appendix` (`tests/fixtures/appendix_floats`). A static dotless `S\arabic{figure}` stays `unknown` without a verified row (deliberate: a model row or the links model decides) |
+
+Tests: `test_float_typeset_view.py`, `test_appendix_floats.py`, `test_table_panels.py`, `test_unprinted_args.py` (offline). New sims
+(`sim_build.py`): `_simmyfig` (a `myfig` environment and a `\figbox` macro called twice) and `_simsubtab` (table panels, continued float).
 
 ## 4. Phase 5 — style and words
 
@@ -316,5 +332,7 @@ image, and is stored like `1406.2661v1_authorheads` (`data/input/<id>_<tag>.tar.
 | `_cond` | IEEEtran-style `\ifCLASSOPTIONcompsoc..\else..\fi`, `\newif\ifanon` | conditionals |
 | `_envs` | `IEEEproof`, `IEEEeqnarray`, `empheq`, `tasks`, `\hologo`, `\nomenclature`, `\listof{suppfigure}`, `\DeclareFloatingEnvironment{suppfigure}`, `\lstnewenvironment{python}`, enumitem `\newlist`, a local funding env, a `thebibliography` wrapper (built 2026-12-22) | env roles |
 | `_alg` | `\algrenewcommand\algorithmicrequire{\textbf{Input:}}` | printed_text |
+| `_simmyfig` | `\newenvironment{myfig}` and `\newcommand{\figbox}` that open a `figure`, the macro called twice | link numbering reads the typeset view |
+| `_simsubtab` | `subtable` panels, a `\ContinuedFloat` table float, a new float | table-panel letters, one table number per group |
 | `_marks` | `$^{12}$`, `$^{1,2}$`, `${}^{13}$C`, `CO$_2$` in a title | script marks (N6–N8) |
 | `_refs` | bib titles with `$\alpha$`, Cyrillic title, ADS-bibcode keys | R1, R9, R11 |

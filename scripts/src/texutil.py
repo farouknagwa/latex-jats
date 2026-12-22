@@ -1383,7 +1383,9 @@ def drop_gobbled(body: str, macros: dict, drops: list | None = None) -> str:
 
 # commands whose argument is a KEY (a name), never printed words: a parameter that only ever sits inside one
 # of these in a macro body prints nothing of the argument it is given. \cite is not here: its argument is
-# a real citation that the XML must carry.
+# a real citation that the XML must carry, so a reader of CITATIONS keeps it. A reader of printed WORDS
+# (`drop_unprinted_args(keys=True)`) also takes the braced key of a cite command as a key (CITE_COMMANDS and the
+# model's verified cite roles): `\newcommand{\see}[1]{(see~\cite{#1})}` never prints the argument `smith2020`.
 KEY_COMMANDS = ("label", "ref", "eqref", "autoref", "pageref", "nameref", "vref", "Vref", "cref", "Cref",
                 "cpageref", "Cpageref")
 _KEY_CALL_RE = re.compile(r"\\(?:" + "|".join(KEY_COMMANDS) + r")\*?\s*\{")
@@ -1393,14 +1395,46 @@ _REDEF_RE = re.compile(
     r"|\\(?:g|e|x)?def\s*\\([A-Za-z@]+)|\\let\s*\\([A-Za-z@]+)")
 
 
-def unprinted_params(macro: Macro) -> tuple[frozenset[int], frozenset[int]]:
+@functools.lru_cache(maxsize=16)
+def _key_call_re(names: tuple[str, ...]):
+    return re.compile(r"\\(?:" + "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True)) + r")\*?(?![A-Za-z@])")
+
+
+def _cite_key_spans(body: str) -> list[tuple[int, int]]:
+    r"""Spans of the braced KEY argument of every cite command in `body`: `\cite[pre][post]{#1}` -> the `#1`
+    (the optional notes are printed text, so a parameter in them is not a key). CITE_COMMANDS plus the model's
+    verified cite and reference roles (src/facts.py; the static names alone when no registry is loaded)."""
+    names = set(CITE_COMMANDS)
+    try:
+        from src import facts  # noqa: PLC0415  (facts imports this module: lazy)
+        names |= set(facts.cite_commands()) | set(facts.ref_commands())
+    except Exception:  # noqa: BLE001
+        pass
+    spans = []
+    for m in _key_call_re(tuple(sorted(names))).finditer(body):
+        i = m.end()
+        for _ in range(2):  # \cite[pre][post]{key}
+            opt, j = read_arg(body, i, optional=True)
+            if opt is None:
+                break
+            i = j
+        j = skip_ws(body, i)
+        if j < len(body) and body[j] == "{":
+            end = match_brace(body, j)
+            if end > 0:
+                spans.append((j + 1, end))
+    return spans
+
+
+def unprinted_params(macro: Macro, cites: bool = False) -> tuple[frozenset[int], frozenset[int]]:
     r"""(unused, key_only): the parameters of a user macro whose argument never reaches the page.
 
     unused: #n does not occur in the body at all (\newcommand{\topicx}[3]{\section{#2}..}: #1).
     key_only: every #n sits inside the braces of \label / \ref-like commands (\label{#3}): the argument
-    is a name, not words. Any other occurrence (an \ifx test, a nested macro call, \cite, a bare #n)
-    makes the parameter used, so the argument counts as source content. A body with ## (a nested
-    definition) is not analysed."""
+    is a name, not words. With `cites` (a reader of printed words, not of citations) the braced key of a cite
+    command is a name too (\newcommand{\see}[1]{(see~\cite{#1})}: #1). Any other occurrence (an \ifx test, a
+    nested macro call, a bare #n, a cite's optional note) makes the parameter used, so the argument counts as
+    source content. A body with ## (a nested definition) is not analysed."""
     body = macro.body
     if macro.nargs < 1 or "##" in body:
         return frozenset(), frozenset()
@@ -1409,6 +1443,8 @@ def unprinted_params(macro: Macro) -> tuple[frozenset[int], frozenset[int]]:
         end = match_brace(body, m.end() - 1)
         if end > 0:
             key_spans.append((m.end(), end))
+    if cites:
+        key_spans.extend(_cite_key_spans(body))
     plain, in_key = set(), set()
     for m in PARAM_RE.finditer(body):
         if m.start() and body[m.start() - 1] == "\\" and not _escaped_backslash(body, m.start() - 1):
@@ -1441,7 +1477,8 @@ def drop_unprinted_args(body: str, macros: dict, drops: list | None = None, *, k
     call site (the call itself stays, so its other arguments read as before) and recorded in `drops`.
 
     keys=False drops only the parameters the body never mentions; keys=True also those that are only a
-    \label / \ref key. Conservative on purpose: a macro redefined anywhere in defs_text, a call whose
+    \label / \ref key or a cite key (keys=True is for readers of printed words: a citation reader passes False
+    and sees the call as written). Conservative on purpose: a macro redefined anywhere in defs_text, a call whose
     arguments are not all braced, an optional first argument, a body with ##, and any parameter that is
     used in any other way (a test, another macro, \cite) leave the call as written."""
     skip = redefined_names(defs_text) if defs_text else set()
@@ -1449,7 +1486,7 @@ def drop_unprinted_args(body: str, macros: dict, drops: list | None = None, *, k
     for name, mac in macros.items():
         if name in skip or mac.nargs < 1:
             continue
-        unused, key_only = unprinted_params(mac)
+        unused, key_only = unprinted_params(mac, cites=keys)
         gone = unused | key_only if keys else unused
         if gone and mac.body.strip() not in GOBBLE_BODIES:  # those are drop_gobbled's, call and all
             todo[name] = (mac, gone)
@@ -1493,7 +1530,7 @@ def drop_unprinted_args(body: str, macros: dict, drops: list | None = None, *, k
             if drops is not None:
                 drops.append({"what": "unprinted-arg", "text": tex_text(arg),
                               "reason": f"argument {n} of \\{m.group(1)}: its definition never prints it "
-                                        "(not used, or only a \\label / \\ref key)",
+                                        "(not used, or only a \\label / \\ref / \\cite key)",
                               "excuse": False})  # the inventory no longer counts it: nothing to excuse
         for a, b, rep in pieces:
             out.append(body[last:a])
