@@ -18,8 +18,10 @@ All offline: pandoc for the walker, the model asked is a stub that fails the tes
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -429,6 +431,31 @@ class Static(Cleared):
         for text, nums in (("see (A.1) and (S2).", ["A.1", "S2"]), ("see (3.2a) and (4)", ["3.2a", "4"]), ("the (A) case", []),
                            ("in (B1)", ["B1"])):
             self.assertEqual([m.group(1) for m in links.EQ_RE.finditer(text)], nums, text)
+
+
+@unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
+                     "set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1 and pdftotext) to compile the fixture")
+class AppendicesEndDockerProof(unittest.TestCase):
+    def test_the_counter_after_end_appendices_is_arabic_and_goes_on(self):
+        """LaTeX itself: S1, S2 inside `appendices`, then Figure 3 (the group ended, \\thefigure is arabic, \\setcounter is global)."""
+        doc = ("\\documentclass{article}\\usepackage[toc,page]{appendix}\\usepackage{graphicx}\\begin{document}\n"
+               "\\section{Body}\\begin{figure}[h]\\fbox{a}\\caption{Body fig words}\\end{figure}\n"
+               "\\begin{appendices}\\renewcommand{\\thefigure}{S\\arabic{figure}}\\setcounter{figure}{0}\n"
+               "\\section{One}\\begin{figure}[h]\\fbox{b}\\caption{First appendix fig words}\\end{figure}\n"
+               "\\section{Two}\\begin{figure}[h]\\fbox{c}\\caption{Second appendix fig words}\\end{figure}\n"
+               "\\end{appendices}\n\\section{After}\\begin{figure}[h]\\fbox{d}\\caption{After fig words}\\end{figure}\\end{document}\n")
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / "t.tex").write_text(doc, encoding="utf-8")
+            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", "latex-jats-tex:1", "sh", "-c",
+                            "pdflatex -interaction=nonstopmode t.tex >/dev/null; pdflatex -interaction=nonstopmode t.tex >/dev/null"],
+                           capture_output=True, timeout=300)
+            text = re.sub(r"\s+", " ", subprocess.run(["pdftotext", str(tmp / "t.pdf"), "-"], capture_output=True, text=True).stdout)
+            self.assertEqual(re.findall(r"Figure (S?\d+):", text), ["1", "S1", "S2", "3"], text)
+            region = source_counters(doc)
+            self.assertEqual(list(region.figure_regions), ["body", "appendix", "appendix", "body"])
+        finally:
+            shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":
