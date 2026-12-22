@@ -318,6 +318,77 @@ def v_simcont(t: str) -> str:
     return t
 
 
+def v_envs(t: str) -> str:
+    """Package environments and commands no real paper has: IEEEproof, IEEEeqnarray, empheq, tasks, a list of floats, a bibliography wrapper."""
+    with tarfile.open(INPUT / "1406.2661v1.tar.gz") as tf:
+        bbl = tf.extractfile("adversarial.bbl").read().decode("utf-8")
+    bbl = rep(rep(bbl, "\\begin{thebibliography}", "\\begin{simrefs}"), "\\end{thebibliography}", "\\end{simrefs}")
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: environment probes ----\n"
+            "\\usepackage{IEEEtrantools}\n\\usepackage{mathtools}\n\\usepackage{empheq}\n\\usepackage{tasks}\n"
+            "\\usepackage{hologo}\n\\usepackage{nomencl}\n\\makenomenclature\n"
+            "\\usepackage{newfloat}\n"
+            "\\DeclareFloatingEnvironment[name={Supplementary Figure},listname={List of Supplementary Figures}]{suppfigure}\n"
+            "\\usepackage{listings}\n"
+            "\\lstnewenvironment{python}{\\lstset{language=Python,basicstyle=\\ttfamily\\small}}{}\n"
+            "\\newlist{checklist}{enumerate}{1}\n\\setlist[checklist]{label=(\\roman*)}\n"
+            "\\newenvironment{fundingnote}{\\par\\noindent\\textbf{Funding.}\\ }{\\par}\n"
+            "\\newenvironment{simrefs}[1]{\\begin{thebibliography}{#1}}{\\end{thebibliography}}\n"
+            "% --------------------------------------------\n")
+    t = rep(t, "\\maketitle\n",
+            "\\maketitle\n\n\\listoffigures\n\\listof{suppfigure}{List of Supplementary Figures}\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "\\subsection{Environment probes}\n"
+            "Typeset with \\hologo{XeLaTeX} and set apart by a package proof environment.\n"
+            "\\nomenclature{$D$}{discriminator network}\n"
+            "\\begin{IEEEeqnarray}{rCl}\n a &=& b + c \\label{eq:sim-ieee-a}\\\\\n d &=& e \\label{eq:sim-ieee-d}\n\\end{IEEEeqnarray}\n"
+            "\\begin{empheq}[box=\\fbox]{align}\n x &= y + 1 \\label{eq:sim-emp-x}\\\\\n z &= 2 x\n\\end{empheq}\n"
+            "Equations~\\eqref{eq:sim-ieee-a} and~\\eqref{eq:sim-emp-x} are numbered by their package environments.\n"
+            "\\begin{IEEEproof}\nBoth sides agree term by term, so the claim holds.\n\\end{IEEEproof}\n"
+            "\\begin{tasks}(2)\n\\task First task\n\\task Second task\n\\end{tasks}\n"
+            "\\begin{checklist}\n\\item Sample noise.\n\\item Update the discriminator.\n\\end{checklist}\n"
+            "\\begin{python}\ndef step(x):  # 50% of {the} time\n    return {\"d\": x}\n\\end{python}\n"
+            "\\begin{suppfigure}[h]\n\\centering\n\\includegraphics[width=4cm]{trans.png}\n"
+            "\\caption{Supplementary probe figure.}\\label{sfig:envs}\n\\end{suppfigure}\n\n"
+            "\\section{Advantages and disadvantages}")
+    t = rep(t, "Learning. Finally, we would like to thank Les Trois Brasseurs for stimulating our creativity.\n",
+            "Learning. Finally, we would like to thank Les Trois Brasseurs for stimulating our creativity.\n"
+            "\\begin{fundingnote}\nThis probe work was funded by a grant that does not exist.\n\\end{fundingnote}\n")
+    t = rep(t, "{\\small\n\\bibliography{strings,strings-shorter,ml,aigaion-shorter}\n\\bibliographystyle{natbib}}",
+            "{\\small\n" + bbl + "}")
+    return t
+
+
+def v_subfig(t: str) -> str:
+    """Sub-panels: simple-letter sub captions, an uncaptioned first panel, \\subcaption inside minipages."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: sub-panel probes ----\n"
+            "\\usepackage{caption}\n\\usepackage{subcaption}\n"
+            "\\captionsetup[sub]{labelformat=simple}\n"
+            "% ------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe panels: Figure~\\ref{fig:sim-sf1} has an uncaptioned first panel, Figure~\\ref{fig:sim-sf2}"
+            " puts \\texttt{\\textbackslash subcaption} inside minipages.\n\n"
+            "\\begin{figure}[h]\n\\centering\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{mnist_samples.png}\\end{subfigure}\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{tfd_samples.png}"
+            "\\caption{TFD panel}\\label{fig:sim-sf1-b}\\end{subfigure}\n"
+            "\\begin{subfigure}{.3\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{cifar_full_samples.png}"
+            "\\caption{CIFAR panel}\\label{fig:sim-sf1-c}\\end{subfigure}\n"
+            "\\caption{Probe panels: the first has no caption, the others print simple letters.}\\label{fig:sim-sf1}\n\\end{figure}\n"
+            "\\begin{figure}[h]\n\\centering\n"
+            "\\begin{minipage}{.45\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{mnist_samples.png}"
+            "\\subcaption{Left panel}\\label{fig:sim-sf2-a}\\end{minipage}\n"
+            "\\begin{minipage}{.45\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{tfd_samples.png}"
+            "\\subcaption{Right panel}\\label{fig:sim-sf2-b}\\end{minipage}\n"
+            "\\caption{Probe minipage panels.}\\label{fig:sim-sf2}\n\\end{figure}\n"
+            "Panels~\\ref{fig:sim-sf2-a} and~\\ref{fig:sim-sf2-b} are the two minipage panels.\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
 VARIANTS = {
     "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
     "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
@@ -329,6 +400,8 @@ VARIANTS = {
     "1406.2661v1_simgraph": ("1406.2661v1", "adversarial.tex", v_simgraph, {}),
     "1406.2661v1_simfloat": ("1406.2661v1", "adversarial.tex", v_simfloat, {}),
     "1406.2661v1_simcont": ("1406.2661v1", "adversarial.tex", v_simcont, {}),
+    "1406.2661v1_envs": ("1406.2661v1", "adversarial.tex", v_envs, {}),
+    "1406.2661v1_subfig": ("1406.2661v1", "adversarial.tex", v_subfig, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 

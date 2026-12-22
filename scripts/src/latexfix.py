@@ -987,6 +987,29 @@ def custom_list_envs(text: str, custom: dict[str, str]) -> str:
     return pat.sub(lambda m: m.group(1) + custom[m.group(2)] + "}", text)
 
 
+def verified_model_lists(text: str, candidates: dict[str, str]) -> dict[str, str]:
+    r"""The model's `list` environments (src/facts.list_envs: package/class names with a base list) that code finds
+    to be plain lists in this text: every \begin{name} is followed, past an optional [..] and a \label, by an \item.
+    A list that takes other arguments (tasks: \begin{tasks}(2)) is not renamed: its argument would print."""
+    ok: dict[str, str] = {}
+    for name, base in candidates.items():
+        begins = re.findall(r"\\begin\s*\{" + re.escape(name) + r"\}", text)
+        plain = re.findall(r"\\begin\s*\{" + re.escape(name) + r"\}\s*(?:\[[^\]]*\]\s*)?(?:\\label\s*\{[^}]*\}\s*)?\\item(?![A-Za-z@])", text)
+        if begins and len(begins) == len(plain):
+            ok[name] = base
+    return ok
+
+
+def rename_model_proofs(text: str, names) -> str:
+    r"""\begin{IEEEproof}..\end{IEEEproof} for the model's verified `proof` environments (a package's, not the paper's
+    own): written as the amsthm `proof` pandoc reads (head "Proof." and the optional title included)."""
+    names = [n for n in names if n and n.rstrip("*") != "proof"]
+    if not names:
+        return text
+    pat = re.compile(r"(\\(?:begin|end)\s*\{)(" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")\}")
+    return pat.sub(lambda m: m.group(1) + "proof}", text)
+
+
 def item_labels(text: str, custom_lists: dict[str, str] | None = None) -> str:
     """\\item[ii)] in itemize/enumerate: pandoc drops the optional label (the words are lost), so it is
     written as \\jatsitemlabel{ii)}, which the walker turns into the item's <label>. Description

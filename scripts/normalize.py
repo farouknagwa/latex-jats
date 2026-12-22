@@ -38,12 +38,12 @@ from src.citestyle import CiteStyle, cite_alias_texts, detect as detect_cite_sty
 from src.frontclean import printed_date_from_pdf, replace_today, strip_wrapping_font  # noqa: E402
 from src import digest_forms, facts  # noqa: E402
 from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa: E402
-from src.latexfix import after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
+from src.latexfix import rename_model_proofs, verified_model_lists, after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
 from src.typeset import apply_digest_macros, model_macro  # noqa: E402,F401 (model_macro: re-exported)
 from src.texutil import (  # noqa: E402
     CITE_COMMANDS, FLOAT_MACRO, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, env_is_simple, expand_delim_macros, expand_environments, expand_macros, find_env,
-    mask_verbatim, read_arg, scan_math, skip_ws, split_document, strip_comments, substitute_args, tex_text,
+    mask_verbatim, read_arg, scan_math, skip_ws, split_document, strip_comments, substitute_args, tex_text, verified_bibliography_span,
 )
 
 LEVEL_COMMANDS = {1: "section", 2: "subsection", 3: "subsubsection", 4: "paragraph", 5: "subparagraph", 6: "subparagraph"}
@@ -398,9 +398,9 @@ BIB_ENVS = ("thebibliography", "bibdiv", "bibsection", "biblist")  # amsrefs: bi
 
 def bibliography_span(body: str):
     """find_env span of the printed bibliography (handled by `references`), outermost amsrefs wrapper first."""
-    for env in BIB_ENVS:
+    for env in BIB_ENVS + tuple(n for n in facts.bibliography_envs() if n not in BIB_ENVS):  # + the model's wrappers
         span = find_env(body, env)
-        if span:
+        if span and (env in BIB_ENVS or verified_bibliography_span(body, span)):
             return span
     return None
 
@@ -861,6 +861,9 @@ def main() -> int:
     text = expand_float_macros(text, macros)
     text = mhchem(algorithms(includesvg(text)))  # pseudocode -> numbered list; \ce{} -> text
     digest_lists = digest_forms.list_envs(mac)  # enumitem \newlist environments behave as their base list
+    # the model's verified list / proof environments from packages and classes (src/facts.py): the same renames, code-checked
+    digest_lists = {**verified_model_lists(text, facts.list_envs()), **digest_lists}
+    text = rename_model_proofs(text, facts.proof_envs())
     text = box_options(item_labels(close_stray_groups(footnote_text(page_layout(table_notes(split_table_floats(starred_tables(nested_tabulars(unwrap_boxes(stacked_cells(subequations(column_types(text, defs_from=flat))))))))))), digest_lists))  # x{42} -> >{\centering}p{42pt}; FIX-06 table_notes
     # body_start precedes every edit, so slicing after editing is safe
     text = drop_gobbled(drop_dead_code(text, drops), macros, drops)  # \eat{...}: its argument is not printed

@@ -1669,9 +1669,11 @@ def main() -> int:
     results.append(check("pdf_outline", True, oc["detail"], {"level": "info", **{k: v for k, v in oc.items() if k != "detail"}}))
 
     # ---- PDF words missing from the XML: advisory, never fails (src/pdf_words.py; REVIEW_2026-12-14 F1)
-    wc = pdf_words.compare(root, pdf)
+    from src.layout import generated_list_calls  # noqa: PLC0415  (the PDF prints these lists; the source only calls them)
+    wc = pdf_words.compare(root, pdf, generated=generated_list_calls(flat_tex))
     results.append(check("pdf_words", True, wc["detail"],
-                         {"level": "warn" if wc["clusters"] else "info", "missing": wc["missing"], "clusters": wc["clusters"][:20]}))
+                         {"level": "warn" if wc["clusters"] else "info", "missing": wc["missing"], "clusters": wc["clusters"][:20],
+                          **{k: wc[k] for k in ("generated_list_copies", "generated_lists") if k in wc}}))
 
     # ---- pdf_heading_recall (model: page images). BudgetStop before ModelBlocked.
     from src import heading_pages, llm  # noqa: PLC0415

@@ -141,6 +141,9 @@ def version() -> int:
 def _cache_clear() -> None:
     _names_cached.cache_clear()
     _frozen_cached.cache_clear()
+    _display_math_cached.cache_clear()
+    _fixed_cached.cache_clear()
+    _unprinted_cached.cache_clear()
 
 
 def _log_disagreements() -> None:
@@ -301,6 +304,304 @@ def known_names(*roles: str) -> frozenset[str]:
 
 
 # ---------------------------------------------------------------------------
+# Roles that only ADD names to a static table (the consumers of DIGEST_V5_DESIGN.md "roles consumed")
+# ---------------------------------------------------------------------------
+#
+# One rule for all of them: the model's knowledge is needed for names the paper does NOT define (a package,
+# class or kernel name whose meaning lives where code cannot read it). A name the archive defines locally is
+# read from its definition by the code (typeset.py, normalize's environment expansion), so a local row is
+# never added to a table here: a verified row can only ADD a name, never remove a static entry, and code wins
+# wherever it can read the definition itself.
+
+def _foreign(role: str, what: str, **fields) -> tuple[str, ...]:
+    """Names with this verified role whose origin is not the archive (package, class or latex-kernel), minus the
+    structural environments no row may redefine (digest_forms.CORE_ENVS: document, figure, equation, ...)."""
+    from src.digest_forms import CORE_ENVS
+    return tuple(n for n in names_with(role, what, **fields)
+                 if _ROWS[(what, n)].get("origin") != "local" and not (what == "environment" and n.rstrip("*") in CORE_ENVS))
+
+
+def display_math_envs() -> dict[str, str]:
+    """{environment: numbering (whole | rows | none)} for verified `math_display` environments the archive does
+    not define and the static MATH_ENVS table does not list (IEEEeqnarray, empheq, ...). `numbering` is the
+    model's; a row without one is read as `none` (no number is invented). Same dict object until the rows change."""
+    return _display_math_cached(_VERSION)
+
+
+@functools.lru_cache(maxsize=4)
+def _display_math_cached(_version: int) -> dict[str, str]:
+    static = _static().MATH_ENVS
+    out = {}
+    for n in _foreign("math_display", "environment"):
+        if n in static:
+            continue
+        num = _ROWS[("environment", n)].get("numbering")
+        out[n] = num if num in ("whole", "rows", "none") else "none"
+    return out
+
+
+def back_block_names(parts=("ack", "funding")) -> dict[str, tuple[str, ...]]:
+    """{"environment": names, "command": names} of verified `back_block` rows whose part is one of `parts`
+    (acknowledgements and funding by default) and whose name the archive does not define (a class's or package's
+    `acknowledgements` block, ...): the blocks whose text `front` reads for the funding statement.
+    A block the archive defines is NOT read yet: taking it as the acknowledgements changes the text `front` asks
+    the model about, so a stored paper with such a block (1406.2661v1_simgraph: `thanksblock`) would need one paid
+    `front` re-ask. Switch: drop the origin test below once the owner has agreed to that re-ask."""
+    out: dict[str, list[str]] = {"environment": [], "command": []}
+    for what in out:
+        out[what] = [n for n in _foreign("back_block", what) if _ROWS[(what, n)].get("part") in parts]
+    return {k: tuple(v) for k, v in out.items()}
+
+
+def bibliography_envs() -> tuple[str, ...]:
+    """Environments the model calls the printed bibliography (`thebibliography` and its look-alikes, a wrapper
+    around it). The static BIB_ENVS stay first; these only add."""
+    return names_with("bibliography", "environment")
+
+
+def generated_list_commands() -> tuple[str, ...]:
+    """Commands the model says print a generated list (contents, list of figures, index, glossary) that the
+    archive does not define: nothing in the archive can make such a call print words of the paper, and a call
+    with a braced argument keeps its words anyway (layout_only needs no words left). A command the archive
+    defines is the digest's (digest_forms.generated_list_commands: its definition must name a list generator)."""
+    return _foreign("generated_list", "command")
+
+
+def verbatim_envs() -> tuple[str, ...]:
+    """Verified `verbatim` environments the archive does not define (Verbatim variants of fancyvrb, tcblisting,
+    codeblock, ...): their content is code, kept as typed. Local ones are the digest's (digest_forms)."""
+    return _foreign("verbatim", "environment")
+
+
+def list_envs() -> dict[str, str]:
+    """{environment: base list} for verified `list` environments the archive does not define (a package's
+    `tasks`, `compactitem`-like lists), base itemize | enumerate | description. Local ones: digest_forms.list_envs."""
+    out = {}
+    for n in _foreign("list", "environment"):
+        base = _ROWS[("environment", n)].get("base")
+        if base in ("itemize", "enumerate", "description"):
+            out[n] = base
+    return out
+
+
+def proof_envs() -> tuple[str, ...]:
+    """Verified `proof` environments the archive does not define (IEEEproof, ...): not the standard `proof`, whose
+    reading is built into pandoc."""
+    return tuple(n for n in _foreign("proof", "environment") if n.rstrip("*") != "proof")
+
+
+def caption_commands() -> dict[str, int]:
+    """{command: content_arg} for verified `caption` commands the archive does not define and that are not the
+    standard \\caption / \\captionof (a class's \\figcaption, \\sidecaption)."""
+    out = {}
+    for n in _foreign("caption", "command"):
+        if n in ("caption", "captionof", "subcaption", "subcaptionbox"):
+            continue
+        arg = _ROWS[("command", n)].get("content_arg")
+        if isinstance(arg, int) and 1 <= arg <= 6:
+            out[n] = arg
+    return out
+
+
+def subfloat_envs() -> dict[str, str]:
+    """{environment: parent float kind} for verified `subfloat` environments (subfigure, subtable and any other
+    panel environment the model knows); the static panel names stay first."""
+    return {n: (_ROWS[("environment", n)].get("parent") or "") for n in names_with("subfloat", "environment")}
+
+
+def drawing_names() -> dict[str, tuple[str, ...]]:
+    """{"environment": names, "command": names} the model calls drawings (a picture, not text)."""
+    return {"environment": names_with("drawing", "environment"), "command": names_with("drawing", "command")}
+
+
+def fixed_texts() -> dict[str, str]:
+    """{command: printed words} for verified `fixed_text` commands the archive does not define (a package's
+    \\etal, \\ie), WITHOUT the TeX logos texutil.LOGOS already prints and only the ones the paper's own PDF
+    proves: every printed word must occur, in this order, in the PDF text (the design's witness for a package
+    command; a local command is read from its definition by typeset.py). No PDF, no pdftotext or a word the PDF
+    does not print: the row is not used and one `facts:` line says why."""
+    return _fixed_cached(_VERSION, _PAPER_ID)
+
+
+_NAME_ONLY_RE = re.compile(r"[A-Za-z]+")
+_PAPER_ID: str | None = None
+
+
+def unprinted_arg_commands() -> frozenset[str]:
+    """Commands whose first argument is NOT text, proven: the model's verified `no_print` commands the archive does not
+    define, for which code finds, in every call of the paper's flattened source, a braced argument none of whose word
+    sequences the paper's own PDF prints. Dropping words from the source count is the one direction that could hide a
+    loss, so the model's word alone never does it: no PDF, a call without an argument, or an argument the PDF prints
+    (a `\\centering {Words}` that only looks like an argument) and the command is not used. Static commands
+    (texutil.NON_TEXT_ARG_COMMANDS) stay as they are."""
+    return _unprinted_cached(_VERSION, _PAPER_ID)
+
+
+@functools.lru_cache(maxsize=8)
+def _unprinted_cached(_version: int, paper_id: str | None) -> frozenset[str]:
+    t = _static()
+    cand = [n for n in _foreign("no_print", "command")
+            if n not in t.NON_TEXT_ARG_COMMANDS and n not in t.CITE_COMMANDS and n not in t.REF_COMMANDS
+            and _NAME_ONLY_RE.fullmatch(n)]
+    if not cand or not paper_id:
+        return frozenset()
+    from src.common import stage_dir
+    from src.layout import is_layout_name
+    flat_path = stage_dir(paper_id, "sources", create=False) / "main_flat.tex"
+    stream = pdf_word_stream(paper_id)
+    if stream is None or not flat_path.is_file():
+        return frozenset()
+    flat = t.split_document(flat_path.read_text(encoding="utf-8", errors="replace"))[1]
+    flat = t.strip_comments(flat)
+    out = set()
+    for n in cand:
+        if is_layout_name(n):
+            continue
+        groups, bad = 0, False
+        for m in re.finditer(r"\\" + re.escape(n) + r"(?![A-Za-z@])\*?", flat):
+            args, _end = call_args(flat, m.end(), limit=1)
+            if not args:
+                continue
+            want = word_tokens(re.sub(r"\\[A-Za-z@]+", " ", args[0]))  # (not tex_text: it reads this very set)
+            groups += 1
+            if want and _in_order(want, stream):
+                bad = True
+                break
+        if groups and not bad:
+            out.add(n)
+        elif bad:
+            line = f"facts: {n} model=no_print not used (its argument words are printed in the paper's PDF)"
+            if line not in _LOGGED:
+                _LOGGED.add(line)
+                print(line, file=sys.stderr)
+    return frozenset(out)
+
+
+@functools.lru_cache(maxsize=8)
+def _fixed_cached(_version: int, paper_id: str | None) -> dict[str, str]:
+    logos = _static().LOGOS
+    cand = {}
+    for n in _foreign("fixed_text", "command"):
+        text = " ".join(str(_ROWS[("command", n)].get("text") or "").split())
+        if text and n not in logos and _NAME_ONLY_RE.fullmatch(n):
+            cand[n] = text
+    if not cand:
+        return {}
+    stream = pdf_word_stream(paper_id)
+    out = {}
+    for n, text in cand.items():
+        want = word_tokens(text)
+        if want and stream is not None and _in_order(want, stream):
+            out[n] = text
+        else:
+            why = "no PDF to prove it" if stream is None else "the paper's PDF does not print those words"
+            line = f"facts: {n} model=fixed_text {text!r} not used ({why})"
+            if line not in _LOGGED:
+                _LOGGED.add(line)
+                print(line, file=sys.stderr)
+    return out
+
+
+def word_tokens(text: str) -> list[str]:
+    """Casefolded letter/digit words, ligatures and accents decomposed (what pdftotext may print differently)."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text or "")
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return [w.casefold() for w in re.findall(r"[^\W_]+", t)]
+
+
+def _in_order(want: list[str], stream: list[str]) -> bool:
+    n = len(want)
+    return any(stream[i:i + n] == want for i in range(len(stream) - n + 1) if stream[i] == want[0])
+
+
+_PDF_WORDS: dict[str, list[str] | None] = {}
+
+
+def pdf_word_stream(paper_id: str | None) -> list[str] | None:
+    """The words of data/input/<id>.pdf in reading order (pdftotext -raw), or None (no id, no PDF, no pdftotext).
+    Read once per process."""
+    if not paper_id:
+        return None
+    if paper_id not in _PDF_WORDS:
+        import shutil
+        import subprocess
+        from src.common import INPUT_DIR
+        pdf = INPUT_DIR / f"{paper_id}.pdf"
+        words = None
+        if pdf.is_file() and shutil.which("pdftotext"):
+            try:
+                out = subprocess.run(["pdftotext", "-raw", str(pdf), "-"], capture_output=True, text=True, timeout=120).stdout
+                words = word_tokens(out)
+            except (OSError, subprocess.SubprocessError):
+                words = None
+        _PDF_WORDS[paper_id] = words
+    return _PDF_WORDS[paper_id]
+
+
+# Roles whose only consumer in a raw node (a LaTeX fragment pandoc could not read, decided by body_raw) is a one-line
+# note for the reader of that node. The decision stays the model's, checked by body's own word/token gates. Only names
+# of a package or class (the model's knowledge is needed there), never a static table's name (\caption, \tableofcontents,
+# \vspace ...): a node the static code already reads gets no extra line, so its request does not change.
+HINT_ROLES = ("caption", "drawing", "back_block", "subfloat", "proof", "generated_list", "math_display", "list",
+              "verbatim", "fixed_text")
+STANDARD_CAPTIONS = ("caption", "captionof", "subcaption", "subcaptionbox", "subfloat")
+
+
+def _hint(r: dict) -> str:
+    role = r["role"]
+    if role == "caption":
+        return f"a caption command; its text is argument {r.get('content_arg') or 1}"
+    if role == "drawing":
+        return "a drawing: picture code, not text; words inside it are labels the figure prints"
+    if role == "back_block":
+        return f"a back-matter block ({r.get('part') or 'other'}); its words are the paper's own"
+    if role == "subfloat":
+        return f"a panel of a {r.get('parent') or 'figure'}"
+    if role == "proof":
+        return "a proof environment"
+    if role == "generated_list":
+        return "prints a generated list (contents, index, glossary): none of the paper's own text"
+    if role == "math_display":
+        return f"display math (numbering: {r.get('numbering') or 'unknown'})"
+    if role == "list":
+        return f"a {r.get('base') or 'plain'} list"
+    if role == "verbatim":
+        return "code, kept as typed"
+    return f"prints the fixed words {str(r.get('text') or '')[:60]!r}"
+
+
+def _static_name(name: str) -> bool:
+    """A name a static table already reads (layout, generated lists, cite/ref/front, math environments, logos)."""
+    from src.layout import STATIC_GENERATED, is_layout_name
+    t = _static()
+    return (is_layout_name(name) or name in STATIC_GENERATED or name in t.CITE_COMMANDS or name in t.REF_COMMANDS
+            or name in t.FRONT_COMMANDS or name in t.MATH_ENVS or name in t.LOGOS or name in t.VERB_ENV_NAMES)
+
+
+def role_hint_lines(text: str, limit: int = 4) -> str:
+    """One line per name of a raw node whose verified role is in HINT_ROLES ("ROLE \\figcaption (verified role caption:
+    a caption command ...)"): a hint for the reader of the node, from facts.json. The node's own LaTeX stays the
+    evidence; "" when no row applies (and always without facts)."""
+    if not _ROWS or not text:
+        return ""
+    seen, lines = set(), []
+    for m in re.finditer(r"\\begin\s*\{([A-Za-z@]+\*?)\}|\\([A-Za-z@]+)", text):
+        what, name = ("environment", m.group(1)) if m.group(1) else ("command", m.group(2))
+        if (what, name) in seen or name in ("begin", "end"):
+            continue
+        seen.add((what, name))
+        r = _ROWS.get((what, name))
+        if r and r["role"] in HINT_ROLES and r.get("origin") in ("package", "class") and name not in STANDARD_CAPTIONS \
+                and not _static_name(name):
+            lab = f"\\begin{{{name}}}" if what == "environment" else f"\\{name}"
+            lines.append(f"ROLE {lab} (digest facts, verified role {r['role']}; a hint only): {_hint(r)}\n")
+            if len(lines) >= limit:
+                break
+    return "".join(lines)
+
+
+# ---------------------------------------------------------------------------
 # Regexes built per paper
 # ---------------------------------------------------------------------------
 
@@ -379,6 +680,8 @@ def register_for_paper(paper_id: str, digest: dict | None) -> dict | None:
     """Stage entry point (called by digest_forms.register_for_paper): set the registry from this paper's
     facts.json when it is valid for the stored digest; else clear it (every accessor then answers with the
     static tables). Returns the facts or None."""
+    global _PAPER_ID
+    _PAPER_ID = paper_id
     facts, why = load_valid(paper_id, digest)
     if facts is None:
         if why not in ("no facts.json", "no latex_digest.json"):

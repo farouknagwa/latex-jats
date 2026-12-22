@@ -51,7 +51,7 @@ from src.latexfix import TEX_REGISTER_RE
 from src.texutil import (
     HEADING_COMMANDS, PARAM_RE, Macro, collect_environments, collect_macros, env_is_simple,
     expand_delim_macros, expand_environments, expand_macros, mask_verbatim, read_arg, scan_environments,
-    find_env, scan_math, skip_ws, split_document, tex_words,
+    find_bibliography, find_env, scan_math, skip_ws, split_document, tex_words,
 )
 
 # commands that put something the readers count into the text, whatever their arguments are: an image, a note,
@@ -431,7 +431,7 @@ def _flat_cached(_sha: str, _digest_key: str, _facts_version: int, flat: str) ->
     pre, body, off = split_document(flat)
     # the printed bibliography is the references stage's (its own \providecommand set-up, \doi): not read here,
     # exactly as inventory.build leaves it
-    bib = find_env(body, "thebibliography")
+    bib = find_bibliography(body)
     if bib:
         new_body = (printed_body(body[:bib[0]], macros, envs, defs_text=flat) + body[bib[0]:bib[3]]
                     + printed_body(body[bib[3]:], macros, envs, defs_text=flat))

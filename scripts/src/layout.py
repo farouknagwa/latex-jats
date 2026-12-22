@@ -51,6 +51,24 @@ def is_layout_name(name: str) -> bool:
     return name in LAYOUT or name in _GENERATED_LISTS
 
 
+# The commands every LaTeX document knows that print a generated list. The digest's rows and the model's verified
+# `generated_list` rows (src/facts.py) add the paper's own (\printmylist); these only start the search.
+STATIC_GENERATED = ("tableofcontents", "listoffigures", "listoftables", "listofalgorithms", "lstlistoflistings",
+                    "printindex", "printglossary", "printglossaries", "printnomenclature", "printacronyms")
+
+
+def generated_list_calls(text: str) -> list[str]:
+    """The generated-list commands the source calls (static names plus the registered ones), in order of first
+    use. The PDF prints each list (a contents page, a list of figures, an index); the source holds only the
+    call, so its words are not in the XML and are not missing from it either (src/pdf_words.py)."""
+    names = tuple(dict.fromkeys(STATIC_GENERATED + tuple(sorted(_GENERATED_LISTS))))
+    found = []
+    for m in re.finditer(r"\\([A-Za-z@]+)\*?(?![A-Za-z@])", text or ""):
+        if m.group(1) in names and m.group(1) not in found:
+            found.append(m.group(1))
+    return found
+
+
 # commands whose arguments are lengths, names of lengths or colours, never text: dropped with them
 LAYOUT_ARGS = {"setlength": 2, "addtolength": 2, "newlength": 1, "settowidth": 1, "settoheight": 1, "fontsize": 2,
                "color": 1, "hspace": 1, "vspace": 1, "linespread": 1}

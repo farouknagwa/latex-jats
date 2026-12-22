@@ -754,12 +754,15 @@ _LOGO_MAP = tuple(
 
 
 def s3_tex_logos(flat: str) -> Counter:
-    """S-3: \\LaTeX / \\TeX logos print as words."""
+    """S-3: \\LaTeX / \\TeX logos print as words (and the model's PDF-proven fixed_text commands, src/facts.py)."""
+    from src.texutil import printed_names  # noqa: PLC0415
+    extra = tuple((re.compile(r"\\" + re.escape(n) + r"(?![A-Za-z])"), t) for n, t in printed_names().items() if n not in LOGOS)
     bag: Counter = Counter()
-    for rx, word in _LOGO_MAP:
+    for rx, word in _LOGO_MAP + extra:
         n = len(rx.findall(flat or ""))
         if n:
-            bag += Counter({normalize_word(word): n})
+            for w in word.split():  # "et al." is two words
+                bag += Counter({normalize_word(w): n})
     return bag
 
 
@@ -2822,11 +2825,11 @@ def _cut_ack_spans(text: str, structure: dict | None = None, heading_commands: l
                     end = min(end, nxt["start"])
                     break
             spans.append((h["start"], h["end"], end))
-    for m in _front.ACK_ENV_RE.finditer(text):
+    for m in _front.ack_env_re().finditer(text):
         end = _front._ack_end(text, m.end(), 2)
         spans.append((m.start(), m.end(), end))
     if not spans:
-        for m in _front.ACK_RUNIN_RE.finditer(text):
+        for m in _front.ack_runin_re().finditer(text):
             end = _front._ack_end(text, m.end(), 2, run_in=True)
             spans.append((m.start(), m.end(), end))
     if not spans:
@@ -3004,12 +3007,12 @@ def source_xref_target_counts(flat_tex: str, xref_ids: dict) -> Counter:
     """How many times the source links each target: \\cite keys and \\ref labels of the document
     body outside math and outside thebibliography (those stay TeX or belong to the references)."""
     import bisect  # noqa: PLC0415
-    from src.texutil import drop_dead_code, find_env, scan_math, split_document, strip_comments  # noqa: PLC0415
+    from src.texutil import drop_dead_code, find_bibliography, scan_math, split_document, strip_comments  # noqa: PLC0415
     text = printed_flat(flat_tex or "")
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
     text = drop_dead_code(strip_comments(text))
-    bib = find_env(text, "thebibliography")
+    bib = find_bibliography(text)
     if bib:
         text = text[:bib[0]] + " " * (bib[3] - bib[0]) + text[bib[3]:]
     spans = [(s.start, s.end) for s in scan_math(text)]
@@ -3136,10 +3139,12 @@ def _body_main_order_deletions(flat_tex: str, root, *, structure: dict | None = 
     # an argument the macro never prints is not in the XML, so it is not in the source stream either
     text = drop_unprinted_args(text, user_macros if user_macros is not None else collect_macros(flat_tex or "")[0],
                                keys=True, defs_text=flat_tex or "")
-    text = re.sub(
-        r"\\begin\{thebibliography\}.*?\\end\{thebibliography\}",
-        " ", text, flags=re.S,
-    )
+    from src.texutil import bibliography_env_names  # noqa: PLC0415
+    for _bib_env in bibliography_env_names():   # thebibliography, and the model's verified bibliography wrappers
+        text = re.sub(
+            r"\\begin\{" + re.escape(_bib_env) + r"\}.*?\\end\{" + re.escape(_bib_env) + r"\}",
+            " ", text, flags=re.S,
+        )
     text = re.sub(r"\\bibliography\s*\{[^}]*\}", " ", text)
 
     # Cut acknowledgements out of main (FP root cause: XML walk skips <ack>).
@@ -4452,13 +4457,13 @@ def check_urls(root, flat_tex: str, front_commands: list[str] | None = None) -> 
     source's \\url/\\href targets as a multiset, both ways (a link removed, re-pointed or invented).
     Bibliography: each target of a reference is kept in the reference list, as an ext-link / uri,
     or as the pub-id holding the same DOI / arXiv id."""
-    from src.texutil import drop_dead_code, find_env, split_document, strip_comments  # noqa: PLC0415
+    from src.texutil import drop_dead_code, find_bibliography, split_document, strip_comments  # noqa: PLC0415
     XL = "{http://www.w3.org/1999/xlink}href"
     text = flat_tex or ""
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
     text = drop_dead_code(strip_comments(text))
-    bib = find_env(text, "thebibliography")
+    bib = find_bibliography(text)
     bib_text = text[bib[0]:bib[3]] if bib else ""
     if bib:
         text = text[:bib[0]] + " " + text[bib[3]:]

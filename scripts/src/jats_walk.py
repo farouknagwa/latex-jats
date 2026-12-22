@@ -150,6 +150,13 @@ TABLE_SCOPE_RE = re.compile(
 _MATH_BASES = {e.rstrip("*") for e in MATH_ENVS} | {"subequations"}
 
 
+def _math_bases() -> set[str]:
+    """_MATH_BASES plus the model's verified display-math environments (src/facts.py; none without facts)."""
+    from src.texutil import math_display_numbering
+    extra = math_display_numbering()
+    return _MATH_BASES | {e.rstrip("*") for e in extra} if extra else _MATH_BASES
+
+
 def _scope_kind(stack: list[list], thm_set: set[str]) -> str | None:
     from src import facts  # the model's verified float kind (scheme, suppfigure, ...); none without facts.json
     for env, cap_kind in reversed(stack):
@@ -167,7 +174,7 @@ def _scope_kind(stack: list[list], thm_set: set[str]) -> str | None:
             return "table"
         if "figure" in low and not not_a_float:
             return "fig"
-        if base in _MATH_BASES:
+        if base in _math_bases():
             return "disp-formula"
         if env in thm_set or base in thm_set or base == "algorithm":
             return "statement"

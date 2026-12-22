@@ -39,7 +39,7 @@ from src.citestyle import (  # noqa: E402
 from src.frontclean import fold_sort_key  # noqa: E402
 from src.pandoc_ast import parse_latex, stringify  # noqa: E402
 from src.bibtex import ARXIV_IN_TEXT, DOI_IN_TEXT  # noqa: E402
-from src.texutil import CITE_COMMANDS, find_env, read_arg, split_document  # noqa: E402
+from src.texutil import CITE_COMMANDS, find_bibliography, find_env, read_arg, split_document  # noqa: E402
 
 from src.config import thinking_for, workers_for  # noqa: E402
 STEP = "references"
@@ -115,7 +115,7 @@ def _ref_label_fields(n: int, item: dict, style: CiteStyle) -> dict:
 
 def bib_entries(flat: str) -> list[dict]:
     _, body, _ = split_document(flat)
-    env = find_env(body, "thebibliography")
+    env = find_bibliography(body)
     if not env:
         return []
     content = body[env[1]:env[2]]
