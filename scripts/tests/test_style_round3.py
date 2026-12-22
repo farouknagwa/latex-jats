@@ -424,6 +424,13 @@ class ProofLabel(unittest.TestCase):
                                      {"t": "Space"}, {"t": "Str", "c": "Klar."}]}]
         self.assertIn("<label>Proof sketch</label>", w._statement(None, blocks))
 
+    def test_the_preview_prints_the_xml_label(self):
+        """pdf_prepare needs no row of its own: it appends the final dot to the label the XML carries (Beweis -> "Beweis.")."""
+        from src import pdf_prepare  # noqa: PLC0415
+        doc = etree.fromstring("<article><body><statement id='st1' content-type='proof'><label>Beweis</label><p>Klar.</p></statement></body></article>")
+        pdf_prepare._rewrite_statements(doc)
+        self.assertEqual(doc.find(".//boxed-text/p/bold").text, "Beweis.")
+
     def test_integrity_excuses_the_printed_proof_word(self):
         S.set_rows(None, [], [{"name": "proofname", "text": "Beweis"}])
         self.assertIn("beweis", integrity._statement_label_names(None))
