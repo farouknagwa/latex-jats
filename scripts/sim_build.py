@@ -323,7 +323,7 @@ def v_simmyfig(t: str) -> str:
     t = rep(t, "\\usepackage{graphicx}\n",
             "\\usepackage{graphicx}\n"
             "% ---- latex-jats sim: paper-defined floats ----\n"
-            "\\newenvironment{myfig}[1][h]{\\begin{figure}[#1]\\centering}{\\end{figure}}\n"
+            "\\newenvironment{myfig}{\\begin{figure}[h]\\centering}{\\end{figure}}\n"
             "\\newcommand{\\figbox}[3]{\\begin{figure}[h]\\centering\\includegraphics[width=4cm]{#1}\\caption{#2}\\label{#3}\\end{figure}}\n"
             "% ----------------------------------------------\n")
     t = rep(t, "\\section{Advantages and disadvantages}",
