@@ -290,16 +290,16 @@ mark.hit.cur{background:var(--mark-cur);box-shadow:0 0 0 2px var(--mark-cur)}
   <p class="lede">latex-jats turns the LaTeX source of a scientific paper into a <a class="gl" href="#g-jats">JATS</a> 1.4 <a class="gl" href="#g-xml">XML</a> article and a delivery package for PubMed Central.
   Deterministic code does the bulk of the work. A language model is consulted only where code would have to guess, and every one of its answers is checked before it is used.
   At the end, the tool proves word by word and formula by formula that the XML still holds everything the author wrote.</p>
-  <div class="stamp">Documents the tool exactly as it is in the <code>latex-jats</code> tool folder on 30 November 2026.</div>
+  <div class="stamp">Documents the tool exactly as it is in the <code>latex-jats</code> tool folder on 22 December 2026 (the sections on the digest redesign, phases 2&ndash;4, were added then; the later chapters keep their own dated examples).</div>
 </section>
 
 <section class="chapter" id="ch-overview">
 <h2 id="overview"><span class="num">1</span>Overview</h2>
 
 <div class="grid">
-  <div class="card"><div class="k">20</div><div class="v">pipeline stages, each a standalone script with its own numbered output folder</div></div>
-  <div class="card"><div class="k">9</div><div class="v">narrow model steps (including <code>latex_digest</code> and <code>fidelity</code> page images). The model returns decisions as JSON and never writes the article</div></div>
-  <div class="card"><div class="k">35</div><div class="v">fidelity checks, including <code>heading_commands</code> and <code>pdf_heading_recall</code>. In the fresh run from scratch of 1 Dec 2026 all seven sample papers passed all 35 and were ACCEPTED on the first try</div></div>
+  <div class="card"><div class="k">19</div><div class="v">pipeline stages, each a standalone script with its own numbered output folder, plus two sub-steps of <code>latex_digest</code> (<code>facts</code> and <code>counters</code>) that are addressed like stages</div></div>
+  <div class="card"><div class="k">11</div><div class="v">narrow model steps (including <code>latex_digest</code>, its two sub-steps <code>facts</code> and <code>counters</code>, and <code>fidelity</code> page images). The model returns decisions as JSON and never writes the article</div></div>
+  <div class="card"><div class="k">44+</div><div class="v">fidelity checks (44 in the stored runs of December 2026, and <code>xref_numbers</code> added since), including <code>heading_commands</code> and <code>pdf_heading_recall</code>. In the fresh run from scratch of 1 Dec 2026, when there were 35, all seven sample papers passed all of them and were ACCEPTED on the first try</div></div>
   <div class="card"><div class="k">$0.15&ndash;$1.37</div><div class="v">model cost per sample paper (<a class="gl" href="#g-ledger">ledger</a> figures, gemini-3.8-flash, fresh run of 1 Dec 2026 from $0; seven papers $2.8457)</div></div>
 </div>
 
@@ -326,17 +326,17 @@ custom macros, restyled counters, hand-typed equation numbers, unusual document 
 
 <h3 id="ov-pipeline">The pipeline at a glance</h3>
 <p>Stages run in this order. Each reads only the output folders of earlier stages and writes its own folder <code>NN_&lt;stage&gt;/</code> under <code>data/output/&lt;id&gt;/</code>.
-Nine stages may call the model (blue in Figure 1; <code>fidelity</code> is a model stage when the paper has a PDF). Six of them (<code>latex_digest</code>, <code>structure</code>, <code>front</code>, <code>references</code>, <code>body</code>, <code>links</code>) accept <code>--update</code> and skip when their output exists; <code>body</code> and <code>links</code> also keep per-decision caches (<code>raw_decisions.json</code>, <code>model_decisions.json</code>). <code>formulas</code> and <code>validate</code> do not accept <code>--update</code> and recompute every run. <code>formulas</code> reruns <code>pandoc</code>, <code>latexmlmath</code> and the rules, then keeps an earlier model rewrite from its previous <code>formulas.json</code> when the formula's TeX is unchanged and its symbols check passes: only new formulas reach the model. <code>validate</code> revalidates the new assembled XML, and reuses an accepted fix for an identical block (or the same block under shifted ids) from its call logs, which <code>pipeline.py</code> keeps as its cache. Every model call goes through <code>ask()</code>, which tries <a class="gl" href="#g-replay">replay</a> first, so an identical request is never paid twice in any stage.</p>
+Nine stages may call the model (blue in Figure 1; <code>fidelity</code> is a model stage when the paper has a PDF). Six of them (<code>latex_digest</code>, <code>structure</code>, <code>front</code>, <code>references</code>, <code>body</code>, <code>links</code>) accept <code>--update</code> and skip when their output exists; so do the two sub-steps that run right after <code>latex_digest</code> in its folder, <a href="#st-facts"><code>facts</code></a> and <a href="#st-counters"><code>counters</code></a> (<code>03_latex_digest/facts.json</code>, <code>counters.json</code>; <code>pipeline.py --only facts</code>, <code>--skip counters</code>, <code>--from counters</code>). A valid <code>facts.json</code> or <code>counters.json</code> is re-verified with the current code at $0 instead of being asked again; <code>body</code> and <code>links</code> also keep per-decision caches (<code>raw_decisions.json</code>, <code>model_decisions.json</code>). <code>formulas</code> and <code>validate</code> do not accept <code>--update</code> and recompute every run. <code>formulas</code> reruns <code>pandoc</code>, <code>latexmlmath</code> and the rules, then keeps an earlier model rewrite from its previous <code>formulas.json</code> when the formula's TeX is unchanged and its symbols check passes: only new formulas reach the model. <code>validate</code> revalidates the new assembled XML, and reuses an accepted fix for an identical block (or the same block under shifted ids) from its call logs, which <code>pipeline.py</code> keeps as its cache. Every model call goes through <code>ask()</code>, which tries <a class="gl" href="#g-replay">replay</a> first, so an identical request is never paid twice in any stage.</p>
 <figure class="diagram" id="fig-pipeline">
 <svg viewBox="0 0 1000 560" role="img" aria-labelledby="pipeTitle pipeDesc" xmlns="http://www.w3.org/2000/svg">
 <title id="pipeTitle">The latex-jats pipeline</title>
-<desc id="pipeDesc">Nineteen stages in four rows, from the arXiv source archive to the PMC package, preview and overview. Model stages are blue, gates are green-teal, deliverables are green.</desc>
+<desc id="pipeDesc">Nineteen stages (the third with two sub-steps, facts and counters) in four rows, from the arXiv source archive to the PMC package, preview and overview. Model stages are blue, gates are green-teal, deliverables are green.</desc>
 <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor" style="fill:var(--ink-3)"/></marker></defs>
 <text x="28" y="34" class="d-sub" style="font-weight:600">arXiv source archive (.tar.gz) + PDF</text>
 <path class="d-arrow" d="M28 40 v8" marker-end="url(#arr)"/>
 <g><rect class="d-box" x="28" y="58" width="164" height="66" rx="10" stroke-width="1.3"/><text class="d-num" x="40" y="78">01</text><text class="d-name" x="40" y="98">sources</text><text class="d-sub" x="40" y="115">unpack & flatten</text></g>
 <g><rect class="d-gate" x="226" y="58" width="164" height="66" rx="10" stroke-width="1.3"/><text class="d-num" x="238" y="78">02</text><text class="d-name" x="238" y="98">inventory</text><text class="d-sub" x="238" y="115">count & source check</text></g>
-<g><rect class="d-model" x="424" y="58" width="164" height="66" rx="10" stroke-width="1.3"/><text class="d-num" x="436" y="78">03</text><text class="d-name" x="436" y="98">latex_digest</text><text class="d-sub" x="436" y="115">whole-paper table</text></g>
+<g><rect class="d-model" x="424" y="58" width="164" height="66" rx="10" stroke-width="1.3"/><text class="d-num" x="436" y="78">03</text><text class="d-name" x="436" y="98">latex_digest</text><text class="d-sub" x="436" y="115">table + facts + counters</text></g>
 <g><rect class="d-model" x="622" y="58" width="164" height="66" rx="10" stroke-width="1.3"/><text class="d-num" x="634" y="78">04</text><text class="d-name" x="634" y="98">structure</text><text class="d-sub" x="634" y="115">heading roles</text></g>
 <g><rect class="d-model" x="820" y="58" width="164" height="66" rx="10" stroke-width="1.3"/><text class="d-num" x="832" y="78">05</text><text class="d-name" x="832" y="98">front</text><text class="d-sub" x="832" y="115">title, authors, abstract</text></g>
 <g><rect class="d-model" x="820" y="178" width="164" height="66" rx="10" stroke-width="1.3"/><text class="d-num" x="832" y="198">06</text><text class="d-name" x="832" y="218">references</text><text class="d-sub" x="832" y="235">tag bibliography</text></g>
@@ -374,7 +374,7 @@ Nine stages may call the model (blue in Figure 1; <code>fidelity</code> is a mod
 <text x="28" y="524" class="d-sub" style="font-weight:600">Deliverables: &lt;id&gt;.xml &#183; &lt;id&gt;.zip for PMC &#183; status.json &#183; preview &#183; overview</text>
 </svg>
 <div class="legend"><span><i style="background:var(--surface-2);border-color:var(--line-2)"></i>deterministic</span><span><i style="background:var(--accent-soft);border-color:var(--accent)"></i>may call the model</span><span><i style="background:var(--accent-2-soft);border-color:var(--accent-2)"></i>gate / check</span><span><i style="background:var(--good-soft);border-color:var(--good)"></i>deliverable / report</span></div>
-<figcaption><b>Figure 1.</b> The 19 stages of <code>scripts/pipeline.py</code> (the <code>STAGES</code> list). <code>references</code> runs in parallel with <code>front</code>. <code>validate</code> calls the model only when the schemas report errors, and <code>formulas</code> only when no converter can read a formula.</figcaption>
+<figcaption><b>Figure 1.</b> The 19 stages of <code>scripts/pipeline.py</code> (the <code>STAGES</code> list). Stage 03 also runs two sub-steps, <code>facts</code> and <code>counters</code>, which <code>pipeline.py --list</code> prints as lines of their own (21 lines) and write <code>facts.json</code> and <code>counters.json</code> into <code>03_latex_digest/</code>. <code>references</code> runs in parallel with <code>front</code>. <code>validate</code> calls the model only when the schemas report errors, and <code>formulas</code> only when no converter can read a formula.</figcaption>
 </figure>
 
 <h3 id="ov-results">Results on the sample papers</h3>
@@ -840,7 +840,7 @@ DONE in 16s</code></pre><div class="note">Complete output. All 33 fidelity check
 ├── cost_ledger.jsonl  (3,376 B)
 ├── manualdemo_a.xml  (9,447 B)
 ├── manualdemo_a.zip  (193,519 B)
-└── run_history.jsonl  (1,757 B)</code></pre><div class="note">Captured on 11 Nov 2026, before stage 03 became <code>latex_digest</code>. A run with the current tool writes <code>03_latex_digest/</code> holding <code>latex_digest.json</code> and <code>required_sites.json</code> instead of <code>03_macros/</code>, adds the page-image calls of <code>fidelity</code> to the call logs, and creates <code>00_api_call_logs_archive/</code> when a model stage is asked again.</div></figure>
+└── run_history.jsonl  (1,757 B)</code></pre><div class="note">Captured on 11 Nov 2026, before stage 03 became <code>latex_digest</code>. A run with the current tool writes <code>03_latex_digest/</code> holding <code>latex_digest.json</code>, <code>required_sites.json</code>, <code>facts.json</code> (the roles of the names the body uses, 12,931 B for 1406.2661v1_simnum) and <code>counters.json</code> (counter formats and conditional values, 4,336 B) instead of <code>03_macros/</code>, adds the page-image calls of <code>fidelity</code> to the call logs, and creates <code>00_api_call_logs_archive/</code> when a model stage is asked again.</div></figure>
 </section>
 <section class="chapter" id="ch-concepts">
 <h2 id="concepts"><span class="num">3</span>Core concepts</h2>
@@ -855,7 +855,7 @@ Each stage is one script, <code>scripts/&lt;stage&gt;.py &lt;paper_id&gt;</code>
 <tr><td><code>00_api_call_logs</code></td><td>every model call (all stages)</td><td><code>09_body</code></td><td>body</td></tr>
 <tr><td><code>01_sources</code></td><td>sources</td><td><code>10_links</code></td><td>links</td></tr>
 <tr><td><code>02_inventory</code></td><td>inventory</td><td><code>11_assemble</code></td><td>assemble</td></tr>
-<tr><td><code>03_latex_digest</code></td><td>latex_digest</td><td><code>12_validate</code></td><td>validate</td></tr>
+<tr><td><code>03_latex_digest</code></td><td>latex_digest, and its sub-steps <code>facts</code> (<code>facts.json</code>) and <code>counters</code> (<code>counters.json</code>): no folder of their own</td><td><code>12_validate</code></td><td>validate</td></tr>
 <tr><td><code>04_structure</code></td><td>structure</td><td><code>13_fidelity</code></td><td>fidelity</td></tr>
 <tr><td><code>05_front</code></td><td>front</td><td><code>14_pmc_style</code></td><td>pmc_style</td></tr>
 <tr><td><code>06_references</code></td><td>references</td><td><code>15_package</code></td><td>package</td></tr>
@@ -884,7 +884,9 @@ The exact original lives in <code>07_normalize/tokens.json</code>. After pandoc,
 What the model may decide is narrow by design:</p>
 <div class="tw"><table>
 <tr><th>Step</th><th>The model decides</th><th>The check that keeps it honest</th></tr>
-<tr><td>macros</td><td>what complex macro definitions mean (theorems, environments, delimited <code>\def</code>s)</td><td>every name, printed word and counter must come from the definitions; every listed item accounted for</td></tr>
+<tr><td>latex_digest (formerly macros)</td><td>what complex macro definitions mean (theorems, environments, delimited <code>\def</code>s)</td><td>every name, printed word and counter must come from the definitions; every listed item accounted for</td></tr>
+<tr><td><a href="#st-facts">facts</a></td><td>the role of every command and environment name the body uses (citation, reference, front, float, display math, verbatim, &hellip;)</td><td>every name once; origin and package must be real; a citation&rsquo;s key argument must hold bibliography keys, a reference&rsquo;s label keys, a graphic&rsquo;s file must be in the archive; a row that fails is dropped</td></tr>
+<tr><td><a href="#st-counters">counters</a></td><td>how every counter prints and what resets it; the value of every conditional at <code>\begin{document}</code></td><td>source lines verbatim; the format probe-expanded and compared with the paper&rsquo;s own text; a conditional value must agree with code&rsquo;s own reading, else <code>unknown</code></td></tr>
 <tr><td>structure</td><td>each heading's role, level and printed number</td><td>every heading answered once; title words exactly the source's; consistent level offset</td></tr>
 <tr><td>front</td><td>which front-matter text is title, author, affiliation, e-mail, funding&hellip;</td><td>verbatim copies; every front-matter word lands somewhere or in <code>unused</code> with a reason</td></tr>
 <tr><td>references</td><td>where each field of a reference starts and ends</td><td>the segments joined must equal the entry text, character for character</td></tr>
@@ -897,7 +899,7 @@ What the model may decide is narrow by design:</p>
 <h3 id="c-cache">Caching and $0 replay</h3>
 <p>Nothing is paid for twice. Three layers make re-runs free:</p>
 <ol>
-<li><b>Stage output on disk.</b> <code>latex_digest</code>, <code>structure</code>, <code>front</code>, <code>references</code> print "<code>exists (use --update to ask again)</code>" and do nothing when their JSON exists. <code>body</code> and <code>links</code> keep per-item caches (<code>raw_decisions.json</code>, <code>model_decisions.json</code>) and re-check them against today's rules.</li>
+<li><b>Stage output on disk.</b> <code>latex_digest</code>, <code>facts</code>, <code>counters</code>, <code>structure</code>, <code>front</code>, <code>references</code> print "<code>exists (use --update to ask again)</code>" and do nothing (<code>facts</code> and <code>counters</code> first re-verify their rows with the current code, at $0) when their JSON exists. <code>body</code> and <code>links</code> keep per-item caches (<code>raw_decisions.json</code>, <code>model_decisions.json</code>) and re-check them against today's rules.</li>
 <li><b>Call-log replay.</b> Before any request, <code>llm.replay()</code> looks in <code>00_api_call_logs/</code> for an earlier <em>accepted</em> call of the same step with the same prompt text and the same payload hash (sha256, first 16 hex characters). If today's check still passes that reply, it is reused for $0, even under the kill switch. Steps can widen the match: <code>validate</code> renumbers generated ids (<code>renumber</code>), <code>front</code> adapts an earlier reply (<code>adapt</code>) and may reuse a once-rejected reply that passes today (<code>reuse_rejected</code>).</li>
 </ol>
 <p>Because the cost report sums the <a class="gl" href="#g-calllog">call logs</a>, <code>pipeline.py</code> moves the old logs of a model stage that is about to be asked again (with <code>--update</code>, or when its output folder is empty) out of <code>00_api_call_logs/</code> into <code>00_api_call_logs_archive/&lt;UTC time&gt;_&lt;stage&gt;/</code> in the paper folder, and prints <code>archived N old `stage` call logs to &hellip;: cost shows this run only (nothing deleted)</code>. No reader looks in the archive, so archived calls are neither counted nor replayed, but nothing is lost. The ledger is never touched. (Before 1 Dec 2026 those logs were deleted.)</p>
@@ -4133,7 +4135,7 @@ Return the complete corrected reply (all items, not only the fixed ones), follow
 </table></div>
 
 <h3 id="m-steps">Per-step reference</h3>
-<p>Each step below gives the prompt <b>in full</b>, a real payload and reply, the reply schema, and the guards. Prompt sizes on 1 Dec 2026 (<code>python3 -B scripts/src/prompting.py</code>): body_raw 1,714; formulas 1,056; front 5,388; heading_pages 2,632; latex_digest 9,598; links 1,443; references 3,259; structure 4,102; validate_fix 808 characters. (The old <code>macros</code> prompt, <code>prompts/macros/core.md</code>, was removed: nothing sent it.)</p>
+<p>Each step below gives the prompt <b>in full</b>, a real payload and reply, the reply schema, and the guards. Prompt sizes on 1 Dec 2026 (<code>python3 -B scripts/src/prompting.py</code>): body_raw 1,714; formulas 1,056; front 5,388; heading_pages 2,632; latex_digest 9,598 (facts 6,859 and counters 7,953 bytes were added on 22 Dec 2026); links 1,443; references 3,259; structure 4,102; validate_fix 808 characters. (The old <code>macros</code> prompt, <code>prompts/macros/core.md</code>, was removed: nothing sent it.)</p>
 
 <h4 id="m-latex-digest">latex_digest</h4>
 <p><b>When.</b> Always: the model reads the whole paper (stage 03). Prompt: <code>prompts/latex_digest/core.md</code>. <b>Thinking.</b> medium, rising to high after 2 rejected replies; a reply cut at the token limit lowers it instead. <b>Schema.</b> version 4: <code>macro_table</code>, <code>heading_commands</code> (with <code>package</code> on class-knowledge rows), <code>non_heading_commands</code>, <code>theorems</code>, <code>environments</code>, <code>other_definitions</code>, <code>external_names</code>, <code>unresolved</code>. A stored schema-3 digest is not reused. <b>Guards.</b> See <a href="#st-latex-digest">stage 03</a>: every row verbatim in the sources, arguments, per-site readings, heading coverage, theorem counters, body-name coverage; A/B calls up to 4 attempts, fix rounds one attempt; only failing rows are re-asked. <b>Value.</b> One verified reading of the author's definitions that every later stage uses: macro expansion, author heading commands, theorem numbering. <b>Observed cost</b> (fresh run of 1 Dec 2026, schema 3). One call each, none rejected: $0.0302 (2610.35187v1), $0.0480 (2610.35037v1), $0.0483 (1406.2661v1), $0.0568 (1406.2661v1_authorheads), $0.0996 (1409.0473v7) and $0.1120 (1801.00862v3). On 2106.09685v2, $0.8513 for 7 requests in total (735 s): the whole-paper call and 5 answer slices (466 macro rows), of which 6 were accepted and 1 was rejected (<code>digest_05</code> attempt 1) then accepted on attempt 2. No eighth request and no fix round.</p>
@@ -4244,6 +4246,149 @@ When the payload says `macros must be empty`, return an empty `macros` list: the
 - the coverage rule (the internal lists are code&#x27;s own).
 
 A row failing any of these comes back alone, with its problems. Every problem is hard.</code></pre><div class="note">The payload is the whole paper (<code>main_flat.tex</code>, archive <code>.tex</code> files not inlined, every local <code>.sty</code> and <code>.cls</code>), plus the list of required definition sites; it is too long to quote. A real reply excerpt is in <a href="#st-latex-digest">stage 03</a>.</div></figure>
+
+<h4 id="m-facts">facts</h4>
+<p><b>When.</b> Once per paper, right after <code>latex_digest</code> (<a href="#st-facts">stage 03a</a>); with <code>--update</code> or when <code>facts.json</code> is stale. <b>Prompt.</b> <code>prompts/latex_digest/facts/core.md</code> (6,859 bytes on 22 Dec 2026). <b>Thinking.</b> <code>thinking.per_call.facts</code> in <code>config.json</code> (medium). <b>Schema.</b> <code>DigestFacts</code>: a list of <code>roles</code>, one <code>RoleRow</code> per name (fields in the <a href="#st-facts">stage 03a</a> table). <b>Calls.</b> one per 120 names, item <code>facts</code> (<code>facts_01</code>, &hellip; when split), at most 3 attempts. <b>Guards.</b> The rules of <code>row_problems</code>; rows that verify are kept, rows that do not are dropped. <b>Value.</b> The static name lists (<code>CITE_COMMANDS</code>, front commands, display-math environments, bibliography wrappers, &hellip;) become a floor the paper&rsquo;s real packages can raise. <b>Observed cost.</b> The call of <code>1406.2661v1_simcites</code> (55 names, one rejected attempt out of two): 19,030 input tokens, 26,518 thinking and 2,805 output tokens for attempt 1; 19,121, 12,545 and 2,732 for attempt 2; the two attempts cost $0.1959 together (ledger). The single <code>facts</code> call of 1406.2661v1 (50 names) was accepted at the first attempt and cost $0.1395; its single <code>counters</code> call cost $0.0197.</p>
+<figure class="ex wrap"><figcaption><span class="t">prompts/latex_digest/facts/core.md</span><span class="p">prompts/latex_digest/facts/core.md</span><span class="lang">markdown</span></figcaption><pre><code class="language-markdown"># Role
+
+You read one whole arXiv LaTeX paper, every file of it, as a LaTeX expert. For each command and environment name the body uses, you say what ROLE it plays in the printed paper. You never invent anything. Code checks your answers against the paper and sends a row back when it fails a check.
+
+# What you receive
+
+1. `MAIN DOCUMENT (main_flat.tex)`: the flattened paper (preamble and body, every `\input`/`\include` inlined, the `.bbl` inlined, comments removed).
+2. `OTHER .tex FILES IN THE ARCHIVE` and `LOCAL STYLE AND CLASS FILES`: every file of the archive that is not inlined, whole.
+3. `LOADED CLASSES AND PACKAGES`: what code measured as loaded by `\documentclass`, `\LoadClass`, `\usepackage`, `\RequirePackage`, in the paper and in the loaded local files.
+4. `BIBLIOGRAPHY KEYS` and `\label KEYS`: how many code found, with examples.
+5. `NAMES TO CLASSIFY`: the names to answer for. Each shows how many times the body calls it, up to two example calls, and its local definition when the archive defines it.
+
+# What to return
+
+One row of `roles` for every name in `NAMES TO CLASSIFY`, exactly one, and no row for any other name. `name` is the command name without the backslash, or the environment name (with its star, as listed); `what` is `command` or `environment`, as listed.
+
+`origin`:
+- `local`: the archive defines it (the local definition is shown), including a `.sty` or `.cls` file that is part of the archive even though the document loads it with `\usepackage`. Then `package` is empty.
+- `package` or `class`: a package or class that is not in the archive defines it; `package` is that package or class exactly as the document or a loaded local file loads it (`LOADED CLASSES AND PACKAGES`). A name that a class loads implicitly (natbib through a journal class) names the class or package the document loads.
+- `latex-kernel`: standard LaTeX (and amsmath and the other universal kernel-level names). `package` is empty.
+
+`role` is one of:
+- `text`: ordinary content; prints its arguments as text.
+- `math`: a math-mode command or environment.
+- `formatting`: a font, size, colour, spacing or box command; prints its argument unchanged.
+- `no_print`: prints nothing (`\label`-like, `\vspace`, `\phantomsection`, set-up commands).
+- `citation`: prints a citation. A command whose argument is free text that merely contains other citation commands (`\citetext{see \citet{k}}`) is `formatting`, not `citation`. Give `cite_form` (`paren` for `\citep`, `text` for `\citet`, `author`, `year`, `number`, `nocite`, `other`) and `key_arg`, the position among the mandatory `{...}` arguments of the group that holds the bibliography keys (1 is the first; `[optional]` arguments are never counted). A local macro that wraps a citation command is a citation too (`\newcommand{\citefullauthor}[1]{\citeauthor*{#1}}`: `key_arg` 1).
+- `reference`: prints a cross-reference number or name. Give `ref_form` (`plain`, `page`, `name`, `auto`, `cref`, `Cref`, `sub`, `range`) and `label_arg`, the mandatory argument that holds the `\label` key(s).
+- `front`: front matter (title block). Give `part` (`title`, `subtitle`, `author`, `affiliation`, `address`, `email`, `orcid`, `thanks`, `abstract`, `keywords`, `date`, `msc`, `pacs`, `running_head`, `funding`, `other`) and `content_arg`, the mandatory argument that holds the printed text (`\emailAdd{a@b.org}` is 1; an environment such as `abstract` has no content_arg (its body is the text); a command that only starts the title block (`\maketitle`) is `no_print`; `\affiliation[1]{Dept}` is 1; `\author[1]{Name}` is 1).
+- `back_block`: back matter that carries its own title or text (acknowledgements, funding, data availability, code availability, conflicts, contributions). Give `part` (`ack`, `funding`, `data`, `code`, `coi`, `contrib`, `other`).
+- `float`: an environment that is a numbered float. Give `float_kind` (`figure`, `table`, `algorithm`, `listing`, `scheme`, `chart`, `other`), `counter` and `printed_name` (&quot;Scheme&quot;) when the definition or the package shows them. A custom float made with `\newfloat`, `\DeclareFloatingEnvironment`, `\DeclareCaptionType` or by wrapping `figure` or `table` is a float of the kind it prints.
+- `subfloat`: a sub-figure or sub-table (`subfigure`, `\subfloat`). Give `parent` (the float kind it sits in).
+- `caption`: a `\caption`-like command. Give `content_arg`.
+- `proof`: a proof environment.
+- `math_display`: an environment whose content is display math. Give `numbering`: `whole` (one number), `rows` (one per row) or `none`.
+- `verbatim`: an environment whose content is code or literal text.
+- `list`: a list environment. Give `base` (`itemize`, `enumerate`, `description`).
+- `graphic`: includes an image or a drawing file. Give `file_arg`.
+- `drawing`: a picture environment (TikZ, xy, pstricks, circuit and quantum-circuit packages).
+- `bibliography`: bibliography commands and environments (`thebibliography`, `\bibitem`, `\bibliography`).
+- `generated_list`: table of contents, list of figures or tables, index, nomenclature.
+- `fixed_text`: prints fixed words (`\etal` prints &quot;et al.&quot;). Give `text`, the words it prints.
+- `other`: none of the above; one line of `note`.
+
+`cite_form`, `key_arg`, `ref_form`, `label_arg`, `part`, `content_arg`, `float_kind`, `parent`, `counter`, `printed_name`, `numbering`, `base`, `file_arg`, `text` belong to the roles named above; leave the others out. `note` is one line of at most 200 characters.
+
+Decide each role from the paper itself: the example calls, the local definition, the loaded packages and your knowledge of those packages. When a name is a local macro, read its definition and decide what it finally prints. Do not guess a role from the name alone: `\emph{x}` is `formatting` even though a key might be called x.
+
+# What code checks
+
+- Every listed name has exactly one row, and no other name has a row.
+- `origin local`: the archive defines the name. `origin package` or `class`: the named package or class is loaded, and the archive does not define the name.
+- `citation`: in at least one call the `key_arg` argument holds keys that exist in the paper&#x27;s bibliography. A command whose argument is a bibliography key in every call, but whose role is not `citation`, is flagged once as advice; keep your answer if it is right.
+- `reference`: in at least one call the `label_arg` argument holds `\label` keys of the paper.
+- `front` and `caption`: `content_arg` is within the mandatory arguments of the calls.
+- `graphic`: in at least one call `file_arg` names a file of the archive (with a TeX extension search).
+- `float`, `proof`, `verbatim`, `list`: environments only.
+- `fixed_text` for a local name: the words occur in its definition.
+
+A row that fails comes back alone with its problems; return the complete corrected reply (all rows). Every problem not marked `advice:` is hard.</code></pre><div class="note">The payload is the whole paper (the same blocks as for <code>latex_digest</code>) followed by the list below. Real excerpt of the payload of <code>1406.2661v1_simcites</code> (<code>00_api_call_logs/&hellip;_facts_&hellip;-a1_facts/contents_02_text.txt</code>, 53,842 characters in all), with long lines shortened:
+<pre><code>NAMES TO CLASSIFY (return exactly one row for each, no other name):
+- \ENDFOR  (command, 2 call(s))
+    call: \ENDFOR
+- \FOR  (command, 2 call(s))
+    call: \FOR{number of training iterations}
+    call: \FOR{$k$ steps}
+- \LaTeX  (command, 1 call(s))
+    call: \LaTeX
+- \STATE  (command, 5 call(s))
+    call: \STATE{$\bullet$ Sample minibatch of $m$ noise samples ... from noise prior $p_g(\bm{z})$.}
+- \author  (command, 1 call(s), some in the preamble)
+    call: \author{ Ian J. Goodfellow, \ \ Jean Pouget-Abadie\thanks{ ... },\ \ Mehdi Mirza, ...</code></pre>
+The reply is the JSON of <a href="#st-facts">the example in stage 03a</a>; the rejected first attempt is shown there too.</div></figure>
+
+<h4 id="m-counters">counters</h4>
+<p><b>When.</b> Once per paper, after <code>facts</code> (<a href="#st-counters">stage 03b</a>). <b>Prompt.</b> <code>prompts/latex_digest/counters/core.md</code> (7,953 bytes on 22 Dec 2026). <b>Thinking.</b> <code>thinking.per_call.counters</code> (medium). <b>Schema.</b> <code>DigestCounters</code>: <code>counters</code> (<code>CounterRow</code>) and <code>conditionals</code> (<code>ConditionalRow</code>); the enum fields that Gemini&rsquo;s response schema accepts are plain strings with an empty member allowed (<code>origin</code>), because the API refuses an empty enum member (<code>test_response_schemas.py</code>). <b>Calls.</b> one per 80 candidates, item <code>counters</code> (<code>counters_01</code>, &hellip;), at most 3 attempts. <b>Guards.</b> See <a href="#st-counters">stage 03b</a>: verbatim sources, probe expansion, agreement with the paper&rsquo;s own settings, <code>unknown</code> always allowed for a conditional. <b>Observed cost.</b> The last two calls of <code>1406.2661v1_simnum</code> (10 candidates; the paper&rsquo;s ledger holds seven <code>counters</code> attempts from several runs, $0.1108 in all): attempt 1 used 17,702 input, 4,594 thinking and 694 output tokens, attempt 2 17,774, 3,297 and 706.</p>
+<figure class="ex wrap"><figcaption><span class="t">prompts/latex_digest/counters/core.md</span><span class="p">prompts/latex_digest/counters/core.md</span><span class="lang">markdown</span></figcaption><pre><code class="language-markdown"># Role
+
+You read one whole arXiv LaTeX paper, every file of it, as a LaTeX expert. You answer two questions: how the paper&#x27;s COUNTERS print (`\theequation`, `\thefigure`, `\thefootnote`, a theorem counter) and what its CONDITIONALS are when `\begin{document}` runs (`\newif` switches, class-option switches, etoolbox toggles, comment environments). You never invent anything. Code checks your answers against the paper and sends a row back when it fails a check.
+
+# What you receive
+
+1. `MAIN DOCUMENT (main_flat.tex)`: the flattened paper (preamble and body, every `\input`/`\include` inlined, the `.bbl` inlined, comments removed).
+2. `OTHER .tex FILES IN THE ARCHIVE` and `LOCAL STYLE AND CLASS FILES`: every file of the archive that is not inlined, whole.
+3. `LOADED CLASSES AND PACKAGES`, `DOCUMENT CLASS LINE`, `APPENDIX`, `TITLE BLOCK`: what code measured.
+4. `COUNTERS TO ANSWER`: the counters code found, each with the settings code found in the source (verbatim, in order) where there are any.
+5. `CONDITIONALS TO ANSWER`: the conditionals code found, each with how often the body uses it, an example use, and the setting sites code found.
+
+# What to return
+
+## counters
+
+One row for every counter listed, exactly one `body` row each, and no row for any other counter. An `appendix` row only when the paper has `\appendix` and the appendix prints that counter differently (`\renewcommand{\thefigure}{A.\arabic{figure}}` after `\appendix`; sections print as letters, which is not a reason for a row of its own unless the counter is `section`). A `title` row only for `footnote`, when the footnotes of the title block (`\thanks`, `\footnote` in `\title`/`\author`) print differently from the body&#x27;s (`article` prints them with `\fnsymbol{footnote}`; `report` and `book` print plain digits by default because their `\maketitle` is a title page, and `\fnsymbol` again with `notitlepage`; for any other class give a `title` row only with a source line that shows it or origin class-knowledge with the reason, never a guess).
+
+- `counter`: the name as LaTeX writes it (`equation`, `figure`, `table`, `footnote`, `subfigure`, `subtable`, a theorem counter such as `theorem`, a custom float counter, a heading counter).
+- `format`: the LaTeX text of `\the&lt;counter&gt;` in that region, written with `\arabic{c}`, `\roman{c}`, `\Roman{c}`, `\alph{c}`, `\Alph{c}`, `\fnsymbol{c}`, `\the&lt;other counter&gt;`, literal text and `\textbf`-like wrappers only. Examples: `\arabic{equation}`; `S\arabic{equation}`; `\thesection.\arabic{figure}`; `\fnsymbol{footnote}`. For `subfigure` and `subtable` give the label as printed on the panel caption: `(\alph{subfigure})` with the usual parentheses (`subfig`, `subcaption`), `\alph{subfigure}` when `labelformat=simple`. Write the format that is IN EFFECT in that region, after every `\renewcommand`, `\numberwithin`, `\counterwithin`, `\counterwithout` and class rule.
+- `reset_by`: the counters whose step sets this one back to zero: `\numberwithin{equation}{section}` gives `[&quot;section&quot;]`; `\newtheorem{lemma}{Lemma}[section]` gives `[&quot;section&quot;]` for `lemma`; `\@addtoreset`, `\newcounter{c}[w]` and a class rule count too. Empty when nothing resets it. Do not list a counter that is only part of the printed label (`\thesection.\arabic{figure}` without `\numberwithin` resets nothing: the figure counter keeps running and prints the current section number in front).
+- `source`: verbatim text of the paper (or a local file) that sets the format or the reset, one site per line, copied exactly (spacing may differ). Empty when nothing in the archive sets it and the kernel default applies.
+- `origin`, `package`, `reason`: leave `origin` empty when the paper itself decides or the LaTeX kernel default applies. Use `class-knowledge` (a document class that is not in the archive decides: `amsart` numbers equations within sections; a journal class prints footnotes of the title with symbols) or `package` (a loaded package decides; `package` names it exactly as the document loads it) with a one-line `reason`, when the archive does not show the rule. The PDF is the evidence for such a row, so say it only when you know the rule.
+
+`\theH&lt;counter&gt;` (`\theHsection`, `\theHfigure`; hyperref) is the NAME of a link anchor, never printed. It is not a format and not a counter: never write it in `format` and never quote its line as `source`; the printed `\the&lt;counter&gt;` next to it is what you answer about. Code does not list `H&lt;counter&gt;` names.
+
+Decide each counter from the paper itself: the settings code lists, the whole preamble, the local class and style files and your knowledge of the loaded class and packages. Do not guess from a name.
+
+## conditionals
+
+One row for every conditional listed, exactly one, and no row for any other name. `name` exactly as listed: `\ifanon` is `ifanon` (with the `if`), a toggle or comment environment is its bare name, `\ifdefined\foo` is `foo`.
+
+- `kind`: `newif` (a `\newif` switch), `class_option` (a switch the document class sets from a `\documentclass` option, `\ifCLASSOPTIONcompsoc`; give `option`), `toggle` (etoolbox `\iftoggle{x}`), `comment_env` (an environment declared with `\excludecomment`, `\includecomment` or `\specialcomment`), `ifdefined` (`\ifdefined\foo`), `other` (anything else code listed).
+- `value`: `true` or `false`, the value at `\begin{document}`, or `unknown`. For `comment_env`: `true` = the text inside is typeset, `false` = it is not. A `\newif` switch is false until `\Xtrue` runs; the LAST `\Xtrue` / `\Xfalse` before `\begin{document}` decides; a toggle starts false until `\toggletrue{x}` / `\settoggle{x}{true}`; `\excludecomment{x}` makes the environment `false`, `\includecomment{x}` makes it `true`; `\ifdefined\foo` is `true` when the paper (or a local file) defines `\foo` before the test.
+- A conditional that changes after `\begin{document}` (code says so in the list) gets `unknown`. A conditional you cannot decide from the paper and the document class gets `unknown`: a stage then keeps both branches and the PDF check decides. Never guess a value.
+- `source`: the verbatim setting site(s), one per line: `\simlongfalse`, `\newif\ifanon`, the `\documentclass[...]{...}` line, `\excludecomment{versiona}`. Empty only for `unknown`. A `true` or `false` that code could not read itself must stand on a verbatim site that names the switch.
+- `reason`: one line, for a `class_option` or `other` value that comes from knowledge of the class (the option is absent but the class turns the switch on by default).
+
+# What code checks
+
+- Every listed counter has exactly one `body` row, no counter or region is listed twice, and no other counter has a row; every listed conditional has exactly one row and no other name has one.
+- `source` lines occur verbatim in the paper or an archive file.
+- `format` is expanded by code with sample counter values: it must give a well-formed label (no TeX left, not empty) that changes when the counter steps. Only the commands above are understood.
+- A `format` that uses `\theH&lt;counter&gt;`, or a `source` line that sets one, is rejected (an anchor name is not printed).
+- Where the paper&#x27;s own `\renewcommand{\the&lt;c&gt;}`, `\numberwithin`, `\counterwithin`, `\counterwithout`, `\@addtoreset`, `\newcounter` or `\newtheorem` settles the format or the reset, your row must say the same; a different format without such a site needs `origin` class-knowledge or package with a reason, or a verbatim source in a local file. `reset_by` holds only counters of the paper and every reset the source makes.
+- A conditional&#x27;s `value` must agree with code&#x27;s own reading of the setting sites, the `\documentclass` options, `\excludecomment`/`\includecomment` and the macro definitions of the paper. A `true`/`false` code cannot read needs a verbatim site that names the switch, else it is `unknown`.
+
+A row that fails comes back with its problems; return the complete corrected reply (all rows). Every problem is hard.</code></pre><div class="note">The payload is the whole paper followed by the lists below (real excerpt of the payload of <code>1406.2661v1_simnum</code>, attempt 1, rows of table, footnote and the other theorems left out):
+<pre><code>COUNTERS TO ANSWER (one `body` row each; an `appendix` row only when the appendix prints it differently; ...):
+- equation  (used 7 time(s) in the body)
+    settings code found for body (verbatim, in order): \renewcommand{\theequation}{S\arabic{equation}}
+- figure  (used 5 time(s) in the body)
+    settings code found for body (verbatim, in order): \renewcommand{\thefigure}{\thesection.\arabic{figure}}
+    settings code found for appendix (verbatim, in order): \renewcommand{\thefigure}{\thesection.\arabic{figure}}; \renewcommand{\thefigure}{A.\arabic{figure}}
+- subfigure  (used 3 time(s) in the body)
+    settings code found for body (verbatim, in order): labelformat=simple
+- algorithm  (declared or set by the paper)
+    hyperref sets \theHalgorithm: the anchor NAME of this counter (never printed); it is not a format, ignore it
+- theorem  (declared or set by the paper)
+    settings code found for body (verbatim, in order): \newtheorem{theorem}{Theorem}
+
+CONDITIONALS TO ANSWER (exactly one row each, no other name; `name` exactly as listed):
+(none)</code></pre>
+Attempt 1 came back with one problem, <code>counter subfigure (body): reset_by figure is not in the source; if a class or package does it, say origin class-knowledge or package with a reason</code>. Attempt 2 returned the complete reply again with <code>origin: package</code>, <code>package: subcaption</code> and a reason on that row (the <code>subfigure</code> row quoted in <a href="#st-counters">stage 03b</a>) and was accepted.</div></figure>
 
 <h4 id="m-structure">structure</h4>
 <p><b>When.</b> Once per paper. <b>Schema.</b> one <code>HeadingDecision</code> per heading. <b>Guards.</b> See <a href="#st-structure">stage 04</a>. <b>Value.</b> Correct roles (ack, appendix, drop) and printed labels, which drive section numbering, the back matter and fidelity's heading count. <b>Observed cost.</b> Fresh run of 1 Dec 2026, one call each: $0.0037 (2610.35037v1), $0.0069 (1406.2661v1_authorheads), $0.0077 (1406.2661v1), $0.0106 (2610.35187v1), $0.0114 (1801.00862v3), $0.0162 (1409.0473v7) and $0.0212 (2106.09685v2). Earlier: $0.0065 (1406.2661v1, 23 Nov 2026), $0.0151 (1409.0473v7), $0.0150 (1801.00862v3), $0.0194 (2106.09685v2), $0.0038 (2610.35037v1) and $0.0093 (2610.35187v1), one call each.</p>
@@ -4994,13 +5139,13 @@ XML:
 <tr><td><code>--from STAGE</code> / <code>--to STAGE</code></td><td>run a contiguous range (inclusive). Typical: <code>--from body</code> to resume after a fix.</td></tr>
 <tr><td><code>--only STAGE &hellip;</code></td><td>run exactly these stages, in pipeline order (overrides <code>--from</code>/<code>--to</code>)</td></tr>
 <tr><td><code>--skip STAGE &hellip;</code></td><td>leave these out</td></tr>
-<tr><td><code>--update</code></td><td>forwarded to stages that accept it (latex_digest, structure, front, references, body, links): ask the model again even when output exists. Pays again, and first moves those stages' old call logs to <code>00_api_call_logs_archive/&lt;UTC time&gt;_&lt;stage&gt;/</code> (never deleted; no reader counts or replays them). <code>formulas</code>, <code>validate</code> and <code>fidelity</code> ignore it.</td></tr>
+<tr><td><code>--update</code></td><td>forwarded to stages that accept it (latex_digest, facts, counters, structure, front, references, body, links): ask the model again even when output exists. Pays again, and first moves those stages' old call logs to <code>00_api_call_logs_archive/&lt;UTC time&gt;_&lt;stage&gt;/</code> (never deleted; no reader counts or replays them). <code>formulas</code>, <code>validate</code> and <code>fidelity</code> ignore it.</td></tr>
 <tr><td><code>--no-model</code></td><td>sets <code>LATEX_JATS_NO_MODEL=1</code> for every child, and forwards <code>--no-model</code> to formulas, body, links and validate</td></tr>
 <tr><td><code>--model MODEL</code></td><td>forwarded to every model stage (overrides <code>config.json</code> <code>model</code>)</td></tr>
 <tr><td><code>--thinking-level L</code></td><td>forwarded to every model stage (overrides <code>thinking.per_call</code>)</td></tr>
 <tr><td><code>--max-usd X</code></td><td>accepted and <b>ignored</b>: the tool has no spending cap (removed 20 Dec 2026). It prints one note (<code>--max-usd is ignored: the tool has no spending cap</code>) so that old command lines still run. The value must still be a finite number &ge; 0.</td></tr>
 <tr><td><code>--unsure-pages-only</code></td><td>forwarded to <code>fidelity</code>: send only the PDF pages code is unsure about to the <code>pdf_heading_recall</code> model step (default: every page). <code>pipeline.py --update</code> does not re-ask <code>fidelity</code>.</td></tr>
-<tr><td><code>--list</code></td><td>print the 19 stages, which use the model, and their scripts</td></tr>
+<tr><td><code>--list</code></td><td>print the 19 stages and the two sub-steps <code>facts</code> and <code>counters</code> (21 lines), which use the model, and their scripts</td></tr>
 <tr><td><code>--dry-run</code></td><td>print each stage's command line without running anything (no SOURCE_ERROR guard, no log clearing)</td></tr>
 </table></div>
 <p>Behaviour worth knowing: before a run that is not <code>--no-model</code>, a paper whose current source failed the source check is refused (exit 4) unless the run includes <code>inventory</code>. <code>front</code> and <code>references</code> run in parallel. A non-zero exit stops the run except from <code>fidelity</code>, <code>pmc_style</code>, <code>package</code> and <code>status</code>; a stop calls <code>status.py --stopped &lt;stage&gt;</code>. Every run, stopped or killed, ends with one line in <code>run_history.jsonl</code>.</p>
@@ -5971,8 +6116,8 @@ options:
 # the full suite (about 6 minutes with the six sample papers; the log also goes to the Desktop)
 python3 -B -m pytest tests -q -p no:cacheprovider 2&gt;&amp;1 | tee ~/Desktop/pytest_full.log
 
-# the full suite with the three opt-in groups on (no skips; about 7 minutes)
-LATEX_JATS_PDF_TESTS=1 LATEX_JATS_FIND_TESTS=1 LATEX_JATS_CHK11_CORPUS=&lt;folder of earlier outputs&gt; python3 -B -m pytest tests -q -p no:cacheprovider 2&gt;&amp;1 | tee ~/Desktop/pytest_full.log
+# the full suite with the four opt-in groups on (no skips; about 7 minutes with the six sample papers; Docker and the image latex-jats-tex:1 are needed for the last switch)
+LATEX_JATS_PDF_TESTS=1 LATEX_JATS_FIND_TESTS=1 LATEX_JATS_DOCKER_TESTS=1 LATEX_JATS_CHK11_CORPUS=&lt;folder of earlier outputs&gt; python3 -B -m pytest tests -q -p no:cacheprovider 2&gt;&amp;1 | tee ~/Desktop/pytest_full.log
 
 # one file, while working on one stage
 python3 -B -m pytest tests/test_xml_pretty.py -q -p no:cacheprovider
@@ -6033,11 +6178,12 @@ filterwarnings =
 <p>The stored <code>1406.2661v1_authorheads</code> (headings written through author commands) is the older, hand-made variant of the first test paper and is not built by <code>sim_build.py</code>. Each sim also feeds the mutation harness: the kinds <em>environment-printed word removed</em> and <em>macro-only graphic removed</em> apply to the papers whose source defines the macro. What a sim proves is checked only where its output exists: <code>data/output</code> holds the sims <code>simauth</code>, <code>simbook</code>, <code>simcites</code>, <code>simfacts</code>, <code>simfloat</code>, <code>simfront</code>, <code>simgraph</code>, <code>simnum</code> and <code>simrefs</code> (run of 16 Dec 2026 and later, from the paid pipeline); the later variants (<code>envs</code>, <code>subfig</code>, <code>simmyfig</code>, <code>simsubtab</code>, <code>simcont</code>) have no run stored in <code>data/output</code> yet; offline tests cover their constructs.</p>
 
 <h3 id="t-optin">Opt-in test groups</h3>
-<p>Three groups of tests need a tool or a folder that not every machine has. They show as skipped unless their variable is set, and the full run with all three set has no skips:</p>
+<p>Four groups of tests need a tool or a folder that not every machine has. They show as skipped unless their variable is set, and the full run with all four set has no skips (the README still says three groups: it does not list the Docker switch):</p>
 <div class="tw"><table>
 <tr><th>Variable</th><th>What it switches on</th><th>Skipped without it</th></tr>
-<tr><td><code>LATEX_JATS_PDF_TESTS=1</code></td><td>the tests that run pandoc and LuaLaTeX to build <code>article.pdf</code> (<code>test_preview_pdf_links.py</code> 9, <code>test_preview_pdf_default.py</code> 3, <code>test_pdf_figure_fit.py</code> 1, <code>test_preview_pdf_packages.py</code> 1; plus the Docker-compiled proofs of <code>test_table_panels.py</code> and <code>test_continued_panels.py</code>, which also need <code>LATEX_JATS_DOCKER_TESTS=1</code>)</td><td>14 in the five files named (counted on 22 Dec 2026)</td></tr>
+<tr><td><code>LATEX_JATS_PDF_TESTS=1</code></td><td>the tests that run pandoc and LuaLaTeX to build <code>article.pdf</code> (<code>test_preview_pdf_links.py</code> 9, <code>test_preview_pdf_default.py</code> 3, <code>test_pdf_figure_fit.py</code> 1, <code>test_preview_pdf_packages.py</code> 1)</td><td>14 in the four files named (counted on 22 Dec 2026)</td></tr>
 <tr><td><code>LATEX_JATS_FIND_TESTS=1</code></td><td>the Chrome checks of the preview find bar (<code>test_preview_find_bar.py</code>); they use Google Chrome (<code>/Applications/Google Chrome.app</code> on macOS) in headless mode</td><td>4</td></tr>
+<tr><td><code>LATEX_JATS_DOCKER_TESTS=1</code></td><td>proofs that compile a fixture with <code>pdflatex</code> in the Docker image <code>latex-jats-tex:1</code> and compare with what the tool decided (needs Docker and <code>pdftotext</code>): <code>test_class_maketitle.py</code> (the title-note marks the class really prints), <code>test_continued_panels.py</code>, <code>test_table_panels.py</code> (<code>DockerProof</code>), <code>test_drawings_nested.py</code>, <code>test_page_layout.py</code> (this one also runs with <code>LATEX_JATS_PDF_TESTS=1</code>)</td><td>5 (one in each of the five files, counted on 22 Dec 2026 with the switch off: 114 passed, 5 skipped)</td></tr>
 <tr><td><code>LATEX_JATS_CHK11_CORPUS=&lt;folder&gt;</code></td><td>CHK-11 over a folder of earlier outputs: every sub-folder that holds <code>&lt;name&gt;.xml</code>, <code>04_structure/structure.json</code> and <code>01_sources/main_flat.tex</code> is checked (<code>test_chk11_corpus.py</code>)</td><td>1</td></tr>
 </table></div>
 <p>The tests added with CHK-11, the new preview and the PDF re-typeset, and (the last eight rows) the tests added or extended on 19 Nov 2026 for the paid re-ask, the 1801 and 2106 fixes and the new preview behaviour, and (the last row) the tests added on 23 Nov 2026 for affiliation parts:</p>
@@ -6063,6 +6209,32 @@ filterwarnings =
 <tr><td><code>test_preview_article_version_isbn.py</code></td><td>4</td><td>the preview renders <code>&lt;article-version&gt;</code> and <code>&lt;isbn&gt;</code>, so the review shows no red</td></tr>
 <tr><td><code>test_cp3_integrity.py</code></td><td>35</td><td>among others: the paid re-ask is open by default, closes with <code>body_raw_regate_paid: false</code> and with nothing else (there is no run cap to remove), and the old environment variable does not reopen it</td></tr>
 <tr><td><code>test_aff_parts.py</code></td><td>14</td><td>six classes: <code>Rules</code> (country names, the four reasons), <code>Assemble</code> (the 1406.2661v1 lines are not tagged and no word is lost; well-filed parts are kept), <code>Placement</code> (the city is its address occurrence, not the one in the institution&rsquo;s name; whole words only), <code>Front</code> (the logged 1406.2661v1 reply has its country blanked with a note), <code>Advice</code> (advice for the 1406.2661v1 and 1801.00862v3 affiliations, none for a fully placed one or for the current outputs of the other papers; a city inside an organisation&rsquo;s name counts for both) and <code>Schema</code> (the model must write every part while old replies still parse; organisation advice names institution). Fixtures: <code>tests/fixtures/aff_parts/front_affiliations_20261123.json</code> (the affiliations of 1406.2661v1, 1801.00862v3 and 1409.0473v7) and <code>tests/fixtures/front_clean/1406.2661v1/a5_response.json</code>. <code>test_tex_residue.py</code> (<code>AffCountry</code>) was changed with it: &ldquo;University of Cambridge&rdquo; filed as country is no longer moved to institution; it is not tagged as country and its words stay.</td></tr>
+</table></div>
+<p>The tests added with the digest redesign (phases 2&ndash;4), the shared source readers and the new checks (13&ndash;22 Dec 2026). Counts are those of <code>pytest --collect-only</code> on 22 Dec 2026:</p>
+<div class="tw"><table>
+<tr><th>File</th><th>Tests</th><th>What it covers</th></tr>
+<tr><td><code>test_digest_facts.py</code></td><td>55</td><td>the <code>facts</code> call (<code>digest_facts.py</code>) and its reading side <code>src/facts.py</code>: census, every verification rule, fix rounds, kept rows, reuse and re-verification, <code>--estimate</code>, <code>--no-model</code>; the model is a stub</td></tr>
+<tr><td><code>test_facts_roles.py</code></td><td>24</td><td>the roles that add to a static name table: <code>back_block</code>, <code>generated_list</code>, <code>bibliography</code>, <code>list</code>, <code>proof</code>, <code>verbatim</code>, <code>no_print</code>, <code>fixed_text</code>, and the raw-node hint; with no facts the static answer is unchanged</td></tr>
+<tr><td><code>test_facts_math_display.py</code></td><td>7</td><td>the <code>math_display</code> role: an environment the archive does not define is display math for <code>scan_math</code>, the PMC wrapper and the label scanner</td></tr>
+<tr><td><code>test_scope_kind_roles.py</code></td><td>2</td><td><code>jats_walk._scope_kind</code>: a verified non-float role beats the name-substring guess</td></tr>
+<tr><td><code>test_verbatim_registry.py</code></td><td>7</td><td>the verbatim registry: environments the digest or <code>facts</code> says are code are verbatim for comment stripping, masking and macro collection</td></tr>
+<tr><td><code>test_generated_lists.py</code></td><td>4</td><td>generated-list commands: dropped from the layout like <code>\tableofcontents</code>, and structure markers</td></tr>
+<tr><td><code>test_digest_forms.py</code></td><td>17</td><td><code>src/digest_forms.py</code>: verified readers of the digest rows, and the registration of the digest and facts tables</td></tr>
+<tr><td><code>test_digest_counters.py</code></td><td>83</td><td>the <code>counters</code> call, <code>src/counters.py</code>, <code>src/conditionals.py</code> and the consumers they switch: live text, equation numbers, float numbering, panel labels, footnote labels, theorem numbers; the model is a stub</td></tr>
+<tr><td><code>test_counters_followups.py</code></td><td>60</td><td>floats that print differently in the appendix (a plan per region), chapter resets, <code>\ContinuedFloat</code>, <code>\DeclareCaptionSubType</code>, status notes</td></tr>
+<tr><td><code>test_response_schemas.py</code></td><td>1</td><td>every digest model schema is accepted by the Gemini response-schema rules (the first paid <code>counters</code> call failed on an empty enum member after every stubbed test had passed)</td></tr>
+<tr><td><code>test_class_maketitle.py</code></td><td>48</td><td>the title-note mark: the class structure of the real <code>article</code>, <code>report</code>, <code>book</code> and <code>quantumarticle</code> classes, <code>src/title_marks.py</code> on the PDF, <code>footnote_label_plan</code>; one Docker proof (opt-in)</td></tr>
+<tr><td><code>test_typeset.py</code></td><td>36</td><td>the typeset source view (<code>src/typeset.py</code>): what is expanded and what never, definition sites, role rows, the <code>simgraph</code> defect</td></tr>
+<tr><td><code>test_float_typeset_view.py</code></td><td>17</td><td>link numbering of floats the paper defines itself (<code>myfig</code>, <code>\figbox</code>); counter printers left alone</td></tr>
+<tr><td><code>test_unprinted_args.py</code></td><td>49</td><td>arguments that print nothing (<code>unprinted_params</code>, <code>drop_unprinted_args</code>), and the one-<code>fig-group</code> reading of a figure with captioned panels</td></tr>
+<tr><td><code>test_table_panels.py</code></td><td>31</td><td>table panels: <code>latexfix.table_panels</code>, <code>Walker._table_group</code>, the links, <code>float_units</code>, <code>panel_markers</code>, the preview; one Docker proof (opt-in)</td></tr>
+<tr><td><code>test_appendix_floats.py</code></td><td>18</td><td>appendix floats and equations in the three fixture layouts: the <code>&lt;app&gt;</code> container, per-region numbers, typed &ldquo;A1&rdquo;, &ldquo;S2&rdquo;, &ldquo;(A.1)&rdquo; links</td></tr>
+<tr><td><code>test_continued_panels.py</code></td><td>29</td><td>panel letters across <code>\ContinuedFloat</code>, the <code>panel_markers</code> check, a custom float with no number; one Docker proof (opt-in)</td></tr>
+<tr><td><code>test_custom_floats.py</code></td><td>11</td><td>custom floats of the digest (<code>\DeclareFloatingEnvironment</code>, <code>\newfloat</code>, <code>\DeclareCaptionType</code>): own counter and name</td></tr>
+<tr><td><code>test_custom_float_within.py</code></td><td>31</td><td>a custom float with <code>within=section</code>, typed &ldquo;Supplementary Fig. 2.1&rdquo; mentions, unnumbered ones</td></tr>
+<tr><td><code>test_pdf_words.py</code></td><td>6</td><td><code>pdf_words</code>: clusters, running headers, generated-list copies, never a failure</td></tr>
+<tr><td><code>test_status_pdf_words_note.py</code></td><td>1</td><td>a <code>pdf_words</code> cluster is a note in <code>status.json</code>, never a reason</td></tr>
+<tr><td><code>test_citeauthor_star_excuse.py</code></td><td>3</td><td>the R15 excuse and <code>xref_numbers</code></td></tr>
 </table></div>
 <p>No test pins a hash of <code>data/output</code>: a paid rerun changes the XML the model helped to produce, so such a pin would break. <code>test_preview_pdf_prepare.py</code> checks on the live 1406.2661v1 XML that preparing it twice gives identical results and leaves the XML unchanged, and pins a digest only on a fixture inside the test file. <code>test_preview.py</code> checks that the preview page contains the find bar and none of the controls that were removed (scroll synchronisation, the LaTeX source button, the button that jumped to a PDF position, the label for blocks without a PDF match, the hit list).</p>
 
