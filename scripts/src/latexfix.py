@@ -1054,6 +1054,17 @@ def after_expansion(text: str) -> str:
 TABLE_PANELS_MARK = "jatstable"   # the placement option the walker reads (pandoc keeps it as the Figure's latex-placement)
 
 
+def _outer_caption(inside: str) -> bool:
+    """True when the float holds a \\caption outside its subfigure panels."""
+    depth, i = 0, 0
+    for m in re.finditer(r"\\(begin|end)\s*\{subfigure\}|\\caption(?![A-Za-z@])", inside):
+        if m.group(1):
+            depth += 1 if m.group(1) == "begin" else -1
+        elif depth == 0:
+            return True
+    return False
+
+
 def table_panels(text: str) -> str:
     r"""A table float that holds `subtable` environments, in a shape pandoc can read.
 
@@ -1085,6 +1096,8 @@ def table_panels(text: str) -> str:
         if not re.search(r"\\begin\s*\{subtable\}", inside):
             continue
         inside = re.sub(r"\\(begin|end)(\s*)\{subtable\}", r"\\\1\2{subfigure}", inside)
+        if not _outer_caption(inside):   # pandoc lends a lone panel's caption to a float that has none: say it is empty
+            inside += "\\caption{}"
         out.append(text[pos:m.start()] + "\\begin{figure}[" + TABLE_PANELS_MARK + "]" + inside + "\\end{figure}")
         pos = end[1]
     out.append(text[pos:])

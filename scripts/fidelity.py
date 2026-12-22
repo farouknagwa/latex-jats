@@ -1630,7 +1630,11 @@ def main() -> int:
             num = lab.split()[-1]
             if not any(f"{w}{num}" in compact for w in ("Figure", "Fig.", "FIG.", "Fig", "Рис.")):
                 not_found.append(lab)
-        tab_labels = [l.text for l in root.iter("label") if l.getparent().tag == "table-wrap" and l.text]
+        tab_labels = [
+            l.text for l in root.iter("label") if l.getparent().tag in ("table-wrap", "table-wrap-group") and l.text
+            and not (l.getparent().tag == "table-wrap" and l.getparent().getparent() is not None
+                     and l.getparent().getparent().tag == "table-wrap-group")   # a sub-table (a), (b): not a numbered float
+        ]
         for lab in tab_labels:
             num = lab.split()[-1]
             if not any(f"{w}{num}" in compact for w in ("Table", "TABLE", "Tab.", "TAB.", "Tab", "Таблица")):

@@ -63,11 +63,11 @@ def status(pid: str) -> dict:
 
 
 # ---------------------------------------------------------------- review
-EXPECT = {"bibr": {"ref"}, "fig": {"fig", "fig-group"}, "table": {"table-wrap"}, "disp-formula": {"disp-formula"},
+EXPECT = {"bibr": {"ref"}, "fig": {"fig", "fig-group"}, "table": {"table-wrap", "table-wrap-group"}, "disp-formula": {"disp-formula"},
           "sec": {"sec", "app"}, "app": {"app"}, "fn": {"fn"}, "table-fn": {"fn"}, "aff": {"aff"},
           "author-notes": {"author-notes", "fn"}, "supplementary-material": {"supplementary-material"},
           "list": {"list", "list-item"}}
-PREFIX = {"fig": {"fig"}, "tab": {"table", "table-wrap"}, "sec": {"sec", "app"}, "eq": {"disp-formula"},
+PREFIX = {"fig": {"fig"}, "tab": {"table", "table-wrap", "table-wrap-group"}, "sec": {"sec", "app"}, "eq": {"disp-formula"},
           "app": {"app", "sec"}}
 
 
@@ -94,7 +94,7 @@ def review(pid: str, root, blocks: dict) -> dict:
             for x in data.get("not_found", []):
                 num = x.split(" ", 1)[-1].strip()
                 hit = None
-                for e in root.iter("disp-formula", "fig", "table-wrap", "sec", "app"):
+                for e in root.iter("disp-formula", "fig", "fig-group", "table-wrap", "table-wrap-group", "sec", "app"):
                     lab = e.find("label")
                     if lab is not None and "".join(lab.itertext()).strip() in (num, x) and e.get("id"):
                         hit = e.get("id")

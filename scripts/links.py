@@ -800,7 +800,9 @@ def main() -> int:
     # numbered figure floats: a <fig> alone, or a <fig-group> (its sub-figures are not numbered)
     figs = [f for f in whole.iter("fig", "fig-group") if not (f.tag == "fig" and f.getparent() is not None
                                                              and f.getparent().tag == "fig-group")]
-    tables = list(whole.iter("table-wrap"))
+    # a <table-wrap-group> is one numbered table; its sub-table panels are not numbered (like the sub-figures of a fig-group)
+    tables = [t for t in whole.iter("table-wrap", "table-wrap-group")
+              if not (t.tag == "table-wrap" and t.getparent() is not None and t.getparent().tag == "table-wrap-group")]
 
     custom_envs = digest_forms.float_envs(digest or {})
     sc = source_counters(flat, custom_envs)
@@ -1139,6 +1141,8 @@ def main() -> int:
             sub = re.fullmatch(r"(.+)-([a-z])", x.get("rid") or "")
             if not num and sub and x.get("ref-type") == "fig" and fig_numbers.get(sub.group(1)):
                 num = fig_numbers[sub.group(1)] + sub.group(2)  # sub-figure: "2a"
+            elif not num and sub and x.get("ref-type") == "table" and tab_numbers.get(sub.group(1)):
+                num = tab_numbers[sub.group(1)] + sub.group(2)  # sub-table: "2a"
             if num:
                 x.text = f"{prefix} {num}" if prefix else num
 

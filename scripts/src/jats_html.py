@@ -60,7 +60,7 @@ INLINE = {"bold": ("b", ""), "italic": ("i", ""), "sc": ("span", "sc"), "monospa
           "styled-content": ("span", "styled"), "named-content": ("span", "named"), "abbrev": ("abbr", ""),
           "inline-supplementary-material": ("span", "supp"), "x": ("span", "x")}
 TRANSPARENT = {"alternatives", "article-meta", "front", "body", "back", "title-group", "contrib-group",
-               "caption", "table-wrap-group", "fig-group", "app-group", "kwd-group", "ref-list",
+               "caption", "fig-group", "app-group", "kwd-group", "ref-list",
                "fn-group", "notes", "list-item", "pub-history", "permissions", "abstract", "trans-abstract",
                "named-content-group", "sec-meta", "processing-meta", "custom-meta-group", "journal-meta"}
 SKIP = {"journal-meta", "processing-meta", "custom-meta-group",
@@ -202,6 +202,8 @@ class Renderer:
             return self.fig_group(el)
         if name == "table-wrap":
             return self.table_wrap(el)
+        if name == "table-wrap-group":
+            return self.table_group(el)
         if name in ("table", "thead", "tbody", "tfoot", "tr", "th", "td", "col", "colgroup"):
             keep = "".join(f' {k}="{esc(v)}"' for k, v in el.attrib.items()
                            if k in ("rowspan", "colspan", "align", "valign", "span", "width", "style"))
@@ -323,7 +325,19 @@ class Renderer:
         return (f'<figure class="fig fig-group"{self.attrs(el)}><div class="panels">{panels}</div>'
                 f'<figcaption><span class="label">{esc(lab)}</span> {capt}</figcaption></figure>')
 
-    def table_wrap(self, el) -> str:
+    def table_group(self, el) -> str:
+        """Sub-tables under one numbered caption: the group is the numbered table, its panels are not entries of their own."""
+        lab = self.label_of(el)
+        cap = el.find("caption")
+        capt = self.children(cap) if cap is not None else ""
+        panels = "".join(self.table_wrap(x, nav=False) for x in el if isinstance(x.tag, str) and local(x) == "table-wrap")
+        if el.get("id"):
+            self.nav.append({"id": el.get("id"), "kind": "table", "label": lab,
+                             "title": " ".join("".join(cap.itertext()).split())[:80] if cap is not None else "", "level": 0})
+        return (f'<div class="table-wrap table-group"{self.attrs(el)}><div class="tcap"><span class="label">{esc(lab)}</span> {capt}</div>'
+                f'<div class="tpanels">{panels}</div></div>')
+
+    def table_wrap(self, el, nav: bool = True) -> str:
         lab = self.label_of(el)
         cap = el.find("caption")
         capt = self.children(cap) if cap is not None else ""
@@ -338,7 +352,7 @@ class Renderer:
                 rest += self.graphic(k, lab)
             else:
                 rest += self.node(k)
-        if el.get("id"):
+        if el.get("id") and nav:
             self.nav.append({"id": el.get("id"), "kind": "table", "label": lab,
                              "title": " ".join("".join(cap.itertext()).split())[:80] if cap is not None else "", "level": 0})
         return (f'<div class="table-wrap"{self.attrs(el)}><div class="tcap"><span class="label">{esc(lab)}</span> {capt}</div>'
