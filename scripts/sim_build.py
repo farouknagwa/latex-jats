@@ -448,6 +448,108 @@ def v_simsubtab(t: str) -> str:
     return t
 
 
+ALG_BLOCK_RE = r"\\begin\{algorithm\}\[ht\].*?\\end\{algorithm\}"
+ALG_CAPTION = (r"\caption{\small Minibatch stochastic gradient descent training of generative adversarial nets. "
+               r"The number of steps to apply to the discriminator, $k$, is a hyperparameter.}")
+
+
+def v_simalg2(t: str) -> str:
+    """algorithm2e keywords that print: \\KwIn / \\KwOut / \\KwRet renamed with \\SetKwInOut and \\SetKw, \\For, \\KwData, \\Return left at their defaults."""
+    import re
+    t = rep(t, "\\usepackage{algorithm}\n\\usepackage{algorithmic}\n",
+            "% ---- latex-jats sim: algorithm2e keyword probes ----\n"
+            "\\usepackage[ruled,vlined]{algorithm2e}\n"
+            "\\SetKwInOut{KwIn}{Given}\n\\SetKwInOut{KwOut}{Result}\n\\SetKw{KwRet}{give back}\n"
+            "% -----------------------------------------------------\n")
+    block = ("\\begin{algorithm}[ht]\n" + ALG_CAPTION + "\n\\label{alg:AGF}\n"
+             "\\KwIn{the number of discriminator steps $k$}\n"
+             "\\KwOut{the trained generator $G$}\n"
+             "\\KwData{minibatches of noise and of data}\n"
+             "\\For{number of training iterations}{\n"
+             "  \\For{$k$ steps}{\n"
+             "    Sample a minibatch of $m$ noise samples from the noise prior\\;\n"
+             "    Update the discriminator by ascending its stochastic gradient\\;\n"
+             "  }\n"
+             "  Update the generator by descending its stochastic gradient\\;\n"
+             "}\n"
+             "\\KwRet{the generator $G$}\\;\n"
+             "\\Return{the trained pair}\n"
+             "\\end{algorithm}")
+    t, n = re.subn(ALG_BLOCK_RE, lambda m: block, t, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("algorithm block not found")
+    return t
+
+
+def v_simalg2p(t: str) -> str:
+    """algpseudocode keywords that print: \\Require, \\For, \\EndFor, \\Return with \\algorithmicend and \\algorithmicreturn renamed (an umlaut among them)."""
+    import re
+    t = rep(t, "\\usepackage{algorithmic}\n",
+            "% ---- latex-jats sim: algpseudocode keyword probes ----\n"
+            "\\usepackage{algpseudocode}\n"
+            "\\algrenewcommand\\algorithmicrequire{\\textbf{Eingabe:}}\n"
+            "\\algrenewcommand\\algorithmicend{\\textbf{Ende}}\n"
+            "\\algrenewcommand\\algorithmicreturn{\\textbf{zur\\\"uck}}\n"
+            "% ------------------------------------------------------\n")
+    block = ("\\begin{algorithm}[ht]\n" + ALG_CAPTION + "\n"
+             "\\begin{algorithmic}\n\\label{alg:AGF}\n"
+             "\\Require{the number of discriminator steps $k$}\n"
+             "\\For{number of training iterations}\n"
+             "  \\For{$k$ steps}\n"
+             "    \\State Sample a minibatch of $m$ noise samples from the noise prior.\n"
+             "    \\State Update the discriminator by ascending its stochastic gradient.\n"
+             "  \\EndFor\n"
+             "  \\State Update the generator by descending its stochastic gradient.\n"
+             "\\EndFor\n"
+             "\\State \\Return the trained generator\n"
+             "\\end{algorithmic}\n"
+             "\\end{algorithm}")
+    t, n = re.subn(ALG_BLOCK_RE, lambda m: block, t, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("algorithm block not found")
+    return t
+
+
+def v_simlang(t: str) -> str:
+    """German paper: babel ngerman prints Abbildung, Tabelle, Literatur, Zusammenfassung, Beweis; \\autoref and \\cref names come out German."""
+    t = rep(t, "\\documentclass{article} % For LaTeX2e\n",
+            "\\documentclass{article} % For LaTeX2e\n\\usepackage[T1]{fontenc}\n\\usepackage[ngerman]{babel}\n")
+    t = rep(t, "\\newcommand{\\fix}{\\marginpar{FIX}}",
+            "% ---- latex-jats sim: language probes (autoref and cleveref names follow babel) ----\n"
+            "\\usepackage{hyperref}\n\\usepackage[ngerman]{cleveref}\n"
+            "\\makeatletter\n\\renewenvironment{abstract}{\\centerline{\\large\\bfseries\\abstractname}\\vspace{0.5ex}\\begin{quote}}{\\par\\end{quote}}\n\\makeatother\n"
+            "% -------------------------------------------------------------------------------\n"
+            "\\newcommand{\\fix}{\\marginpar{FIX}}")
+    t = rep(t, "\\section{Conclusions and future work}",
+            "\\subsection{Sprachproben}\n"
+            "Wie \\autoref{fig:visuals1} und \\autoref{table:parzen} zeigen (\\autoref{sec:theory}), "
+            "siehe auch \\cref{fig:visuals1}, \\cref{fig:visuals1,fig:visuals3} und \\Cref{table:parzen}; "
+            "die Gleichung \\cref{eq:optimal-D} gilt.\n\n"
+            "\\section{Conclusions and future work}")
+    return t
+
+
+def v_simmarks(t: str) -> str:
+    """Script marks in the title and the authors: ${}^{13}$C and CO$_2$ in the title, $^{1,2}$, $^{12}$ and $^{1}$ on the authors and affiliations."""
+    t = rep(t, "\\title{Generative Adversarial Nets}",
+            "\\title{Generative Adversarial Nets for ${}^{13}$C Tracing and CO$_2$ Capture}")
+    t = rep(t, "Ian J. Goodfellow,\n", "Ian J. Goodfellow$^{1,2}$,\n")
+    t = rep(t, "Mehdi Mirza,", "Mehdi Mirza$^{12}$,")
+    t = rep(t, "Montr\\'eal, QC H3C 3J7 \\\\\n",
+            "Montr\\'eal, QC H3C 3J7 \\\\\n"
+            "$^{1}$Universit\\'e de Montr\\'eal \\quad $^{2}$Probe Laboratory \\quad $^{12}$Joint Probe Institute \\\\\n")
+    return t
+
+
+def v_simlists(t: str) -> str:
+    """Generated lists that print: contents, list of figures and list of tables (the nips style empties \\addcontentsline, restored here)."""
+    t = rep(t, "\\usepackage{bm}\n", "\\usepackage{bm}\n\\makeatletter\\let\\sim@acl\\addcontentsline\\makeatother\n")
+    t = rep(t, "\\usepackage{nips14submit_e,times}\n",
+            "\\usepackage{nips14submit_e,times}\n\\makeatletter\\let\\addcontentsline\\sim@acl\\makeatother\n")
+    t = rep(t, "\\maketitle\n", "\\maketitle\n\\tableofcontents\n\\listoffigures\n\\listoftables\n")
+    return t
+
+
 VARIANTS = {
     "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
     "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
@@ -464,6 +566,11 @@ VARIANTS = {
     "1406.2661v1_subfig": ("1406.2661v1", "adversarial.tex", v_subfig, {}),
     "1406.2661v1_simmyfig": ("1406.2661v1", "adversarial.tex", v_simmyfig, {}),
     "1406.2661v1_simsubtab": ("1406.2661v1", "adversarial.tex", v_simsubtab, {}),
+    "1406.2661v1_alg2": ("1406.2661v1", "adversarial.tex", v_simalg2, {}),
+    "1406.2661v1_alg2p": ("1406.2661v1", "adversarial.tex", v_simalg2p, {}),
+    "1406.2661v1_lang": ("1406.2661v1", "adversarial.tex", v_simlang, {}),
+    "1406.2661v1_marks": ("1406.2661v1", "adversarial.tex", v_simmarks, {}),
+    "1406.2661v1_lists": ("1406.2661v1", "adversarial.tex", v_simlists, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 
