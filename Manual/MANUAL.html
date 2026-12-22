@@ -3596,6 +3596,7 @@ c97ab03a1b5d78003790d5e072ab8ddf6b2e91a5ae707d6a8729875e801d1d59  figures_374.pn
 <tr><th>Read next by</th><td>you; <code>preview</code>, <code>overview</code>, <code>run_history</code></td></tr>
 </table></div>
 <p><code>decide()</code> returns ACCEPTED only when every gate in <a href="#c-verdict">Verdicts</a> holds; otherwise it lists every failing reason. It also fills the <code>warnings</code> list: a missing license for an arXiv paper, and the placeholder pub-date for a local paper (the same text <code>sources</code> printed). The key is written only when the list is not empty, warnings never change the verdict, and <code>status</code> prints each one as <code>WARNING: &lt;text&gt;</code> after the verdict line and its <code>- reason</code> lines. Model calls are judged one chain per <code>call_id</code>, never collapsed by item name. A failed call counts as resolved only when its content was provably produced later (for formulas: MathML from the current TeX by a deterministic engine, or a later successful call; for other steps: the same request later succeeded). Those calls are listed in <code>resolved_calls</code>. An unresolved failed call becomes a reason. For a step that asks a call several times the reason reads <code>model call exhausted 4 of 4 attempts: references refs_01</code>. A/B <code>latex_digest</code> items (<code>paper</code>, <code>digest_*</code>) use <code>ask()</code> up to 4 attempts, so a failed A/B call uses that same exhausted wording (2106 <code>digest_05</code>: rejected attempt 1, accepted attempt 2). Fix rounds use <code>max_attempts=1</code>, so a failed fix-round call reads <code>model call rejected on its only attempt (latex_digest fix rounds use one attempt; A/B paper and digest_* calls use up to 4; in the call logs: N latex_digest call(s), R rejected, F fix round(s)): &lt;item&gt;</code>, with the counts taken from that step's call logs. (Until 1 Dec 2026 both read &ldquo;model call exhausted 1 attempts&rdquo;, which hid how many calls the stage had really made.) <code>pipeline.py</code> calls <code>status.py --stopped &lt;stage&gt;</code> when a run stops early. Exit 0 = ACCEPTED, 1 = QUARANTINED.</p>
+<p><b>Notes.</b> <code>status.json</code> can also carry a <code>notes</code> list, printed as <code>NOTE: &hellip;</code> after the verdict. A note is information for a person and is never a reason and never changes the verdict. The sources are: the names <code>latex_digest</code> could not resolve (<code>unresolved</code>); the <a href="#st-counters">counters</a> reading (<code>counters: conditional(s) with an unknown value &hellip;</code>, rows that did not verify, a float plan that code cannot link); what the sub-float readers leave unsaid on purpose (<code>\ContinuedFloat</code>, <code>floats: &hellip;</code>); a custom float environment whose floats got no number (<code>floats: custom float environment &hellip;</code>, from <code>links.json</code> <code>float_numbering.unnumbered_custom_floats</code>); and a <code>pdf_words</code> cluster of the <a href="#fid-new-checks">advisory check</a> (<code>pdf_words: N stretch(es) of printed words not found in the XML (PDF pages &hellip;)</code>). A failed <code>facts</code> or <code>counters</code> call whose rows a later valid file replaced is listed in <code>resolved_calls</code> (<code>how</code> = <code>later facts file</code> or <code>later counters file</code>). Example, from <code>1406.2661v1_simcites/16_status/status.json</code>: <code>pdf_words: 3 stretch(es) of printed words not found in the XML (PDF pages 1, 4, 9; e.g. &quot;partement rationnelle universite montre montre abstract discriminative&quot;); math, figure text and accents also show here</code>.</p>
 <div class="two">
 <div><figure class="ex short"><figcaption><span class="t">ACCEPTED (1409.0473v7)</span><span class="p">data/output/1409.0473v7/16_status/status.json</span><span class="lang">json</span></figcaption><pre><code class="language-json">{
   &quot;paper_id&quot;: &quot;1409.0473v7&quot;,
@@ -4128,6 +4129,7 @@ Return the complete corrected reply (all items, not only the fixed ones), follow
 <div class="tw"><table>
 <tr><th>Step</th><th>With <code>--no-model</code> / kill switch, when no cached answer exists</th></tr>
 <tr><td>latex_digest, structure, front, references</td><td>no <code>--no-model</code> option: the call raises <code>MODEL BLOCKED</code>, exit 3, the pipeline stops (a cached JSON or an identical earlier call is reused for $0). A new paper has no stub digest: the message names <code>python3 -B scripts/pipeline.py &lt;id&gt; --only latex_digest --update</code> (paid, once); afterwards <code>--from inventory --no-model</code> is $0. references makes none when the bibliography is structured (.bib / biblatex).</td></tr>
+<tr><td>facts, counters</td><td><code>--no-model</code> (script option) or the kill switch: a valid <code>facts.json</code> / <code>counters.json</code> is reused (its rows re-verified with the current code at $0); with no valid file the step prints one line and exits 0, and the stages behave exactly as before the step existed (static name lists, the paper&rsquo;s own counter reading, both branches of an unknown conditional)</td></tr>
 <tr><td>formulas</td><td>step 3 skipped: formulas no converter reads keep tex-math alone (valid; fidelity still passes formulas)</td></tr>
 <tr><td>body</td><td>undecided raw nodes stay as <code>unconverted-latex</code> markers; fidelity <code>raw</code> fails, so QUARANTINED. (With <code>--no-model</code> absent but the paid re-ask closed by configuration, they are quarantined instead and body exits 1.)</td></tr>
 <tr><td>links</td><td>custom-numbered figures stay unnumbered; ambiguous equation mentions stay plain text</td></tr>
@@ -6030,6 +6032,9 @@ options:
 <tr><td><code>LATEX_JATS_MAX_ATTEMPTS=n</code></td><td>fewer attempts per call (1&ndash;4); <code>1</code> = exactly one paid call, no retry</td></tr>
 <tr><td><code>LATEX_JATS_OUTPUT</code> / <code>LATEX_JATS_INPUT</code></td><td>other output / input roots (scratch copies, tests)</td></tr>
 <tr><td><code>LATEX_JATS_OVERVIEW</code></td><td>other overview folder (tests)</td></tr>
+<tr><td><code>LATEX_JATS_SIM_OUT</code></td><td>where <code>scripts/sim_build.py</code> writes the simulation papers (default <code>/tmp/latex-jats-sim</code>)</td></tr>
+<tr><td><code>LATEX_JATS_DOCKER</code></td><td>path to the <code>docker</code> binary that runs untrusted TeX (drawings, the preview PDF); default the first <code>docker</code> on <code>PATH</code></td></tr>
+<tr><td><code>LATEX_JATS_DOCKER_TESTS=1</code></td><td>test switch: the proofs that compile a fixture in the TeX Docker image (see <a href="#t-optin">opt-in test groups</a>)</td></tr>
 <tr><td><code>LATEX_JATS_MUTATION_SOURCE</code></td><td>score another output tree in the <a class="gl" href="#g-mutation">mutation test</a></td></tr>
 <tr><td><code>PANDOC</code></td><td>path to a specific pandoc binary</td></tr>
 </table></div>
@@ -6270,55 +6275,73 @@ filterwarnings =
 </table></div>
 
 <h3 id="dev-map">Module map</h3>
-<p>Line counts as of 19 Nov 2026 (25,255 lines of Python in <code>scripts/</code> and <code>scripts/src/</code>, tests excluded; <code>scripts/src/pdf_filter.lua</code> has 627 more lines).</p>
+<p>Line counts as of 22 Dec 2026 (regenerated with <code>wc -l</code>; 43,054 lines of Python in <code>scripts/</code> and <code>scripts/src/</code>, tests excluded; <code>scripts/src/pdf_filter.lua</code> has 627 more lines). The modules added after 19 Nov 2026 are listed at the end of the table.</p>
 <div class="tw"><table>
 <tr><th>Module</th><th>Lines</th><th>Responsibility</th></tr>
-<tr><td><code>pipeline.py</code></td><td>294</td><td>runs the stages; see <a href="#cli-pipeline">CLI</a></td></tr>
-<tr><td><code>sources.py</code></td><td>428</td><td>unpack (macOS metadata skipped), flatten, .bbl, drawings, figures, arXiv metadata (with retries) or a local paper's placeholder metadata</td></tr>
-<tr><td><code>inventory.py</code></td><td>249</td><td>source counts + source check</td></tr>
-<tr><td><code>latex_digest.py</code></td><td>1,854</td><td>whole-paper digest: macros, heading commands, theorems (model: latex_digest)</td></tr>
-<tr><td><code>structure.py</code></td><td>430</td><td>heading roles and levels (model: structure)</td></tr>
-<tr><td><code>front.py</code></td><td>1021</td><td>front matter fields (model: front)</td></tr>
-<tr><td><code>references.py</code></td><td>609</td><td>reference segmentation (model: references)</td></tr>
-<tr><td><code>normalize.py</code></td><td>572</td><td>tokens, heading rewrite, macro expansion</td></tr>
-<tr><td><code>formulas.py</code></td><td>564</td><td>MathML engines (model: formulas)</td></tr>
-<tr><td><code>body.py</code></td><td>891</td><td>pandoc + walker, raw nodes, the paid re-ask (model: body_raw), lone footnote marks</td></tr>
-<tr><td><code>links.py</code></td><td>658</td><td>float numbers, hand-typed links (model: links)</td></tr>
-<tr><td><code>assemble.py</code></td><td>926</td><td>the article (arXiv or local identifiers), ref-list, pmc_tidy</td></tr>
-<tr><td><code>validate.py</code></td><td>380</td><td>DTD + XSD, block fixes (model: validate_fix)</td></tr>
-<tr><td><code>fidelity.py</code></td><td>1,614</td><td>the 35 checks, including heading_commands and pdf_heading_recall</td></tr>
+<tr><td><code>pipeline.py</code></td><td>429</td><td>runs the stages; see <a href="#cli-pipeline">CLI</a></td></tr>
+<tr><td><code>sources.py</code></td><td>581</td><td>unpack (macOS metadata skipped), flatten, .bbl, drawings, figures, arXiv metadata (with retries) or a local paper's placeholder metadata</td></tr>
+<tr><td><code>inventory.py</code></td><td>462</td><td>source counts + source check</td></tr>
+<tr><td><code>latex_digest.py</code></td><td>2,843</td><td>whole-paper digest: macros, heading commands, theorems (model: latex_digest)</td></tr>
+<tr><td><code>structure.py</code></td><td>675</td><td>heading roles and levels (model: structure)</td></tr>
+<tr><td><code>front.py</code></td><td>1,241</td><td>front matter fields (model: front)</td></tr>
+<tr><td><code>references.py</code></td><td>879</td><td>reference segmentation (model: references)</td></tr>
+<tr><td><code>normalize.py</code></td><td>951</td><td>tokens, heading rewrite, macro expansion</td></tr>
+<tr><td><code>formulas.py</code></td><td>631</td><td>MathML engines (model: formulas)</td></tr>
+<tr><td><code>body.py</code></td><td>931</td><td>pandoc + walker, raw nodes, the paid re-ask (model: body_raw), lone footnote marks</td></tr>
+<tr><td><code>links.py</code></td><td>1,169</td><td>float numbers, hand-typed links (model: links)</td></tr>
+<tr><td><code>assemble.py</code></td><td>1,086</td><td>the article (arXiv or local identifiers), ref-list, pmc_tidy</td></tr>
+<tr><td><code>validate.py</code></td><td>423</td><td>DTD + XSD, block fixes (model: validate_fix)</td></tr>
+<tr><td><code>fidelity.py</code></td><td>1,761</td><td>the fidelity checks (44 in the stored runs, plus <code>xref_numbers</code>), including heading_commands, pdf_heading_recall, panel_markers and the advisory pdf_words</td></tr>
 <tr><td><code>pmc_style.py</code></td><td>128</td><td>PMC Style Checker</td></tr>
-<tr><td><code>package.py</code></td><td>450</td><td>PMC package, figure conversion, verify()</td></tr>
-<tr><td><code>status.py</code></td><td>345</td><td>verdict and warnings</td></tr>
-<tr><td><code>cost.py</code></td><td>131</td><td>pricing and cost report</td></tr>
-<tr><td><code>preview.py</code> / <code>overview.py</code></td><td>436 / 140</td><td>preview page and <code>article.pdf</code> / overview page</td></tr>
-<tr><td><code>setup.py</code></td><td>256</td><td>vendor downloads, tool checks, <code>-h</code></td></tr>
-<tr><td><code>src/llm.py</code></td><td>491</td><td><code>ask()</code>, replay, limiter, kill switch, retries</td></tr>
-<tr><td><code>src/ledger.py</code></td><td>466</td><td>cost ledger (no cap), unpriced-model check, spend report</td></tr>
-<tr><td><code>src/api_logger.py</code></td><td>493</td><td>call-log folders (shared with other in-house tools)</td></tr>
-<tr><td><code>src/runlog.py</code></td><td>126</td><td>run_history.jsonl</td></tr>
-<tr><td><code>src/common.py</code> / <code>src/config.py</code></td><td>157 / 71</td><td>paths, STAGE_DIRS, <code>is_arxiv_id</code>, JSON helpers, pandoc runner / settings, thinking per step</td></tr>
+<tr><td><code>package.py</code></td><td>460</td><td>PMC package, figure conversion, verify()</td></tr>
+<tr><td><code>status.py</code></td><td>507</td><td>verdict and warnings</td></tr>
+<tr><td><code>cost.py</code></td><td>161</td><td>pricing and cost report</td></tr>
+<tr><td><code>preview.py</code> / <code>overview.py</code></td><td>488 / 148</td><td>preview page and <code>article.pdf</code> / overview page</td></tr>
+<tr><td><code>setup.py</code></td><td>285</td><td>vendor downloads, tool checks, <code>-h</code></td></tr>
+<tr><td><code>src/llm.py</code></td><td>688</td><td><code>ask()</code>, replay, limiter, kill switch, retries</td></tr>
+<tr><td><code>src/ledger.py</code></td><td>506</td><td>cost ledger (no cap), unpriced-model check, spend report</td></tr>
+<tr><td><code>src/api_logger.py</code></td><td>513</td><td>call-log folders (shared with other in-house tools)</td></tr>
+<tr><td><code>src/runlog.py</code></td><td>139</td><td>run_history.jsonl</td></tr>
+<tr><td><code>src/common.py</code> / <code>src/config.py</code></td><td>255 / 75</td><td>paths, STAGE_DIRS, <code>is_arxiv_id</code>, JSON helpers, pandoc runner / settings, thinking per step</td></tr>
 <tr><td><code>src/pubdate.py</code></td><td>21</td><td>the placeholder pub-date of local papers (<code>local_publication_dates</code>, <code>placeholder_message</code>): the single place to change that policy</td></tr>
 <tr><td><code>src/prompting.py</code></td><td>49</td><td>prompt assembly</td></tr>
 <tr><td><code>src/parallel.py</code></td><td>53</td><td><code>ordered_map</code>: thread pool with input-order results</td></tr>
-<tr><td><code>src/jats_walk.py</code></td><td>1,393</td><td>pandoc AST to JATS, one branch per node type</td></tr>
+<tr><td><code>src/jats_walk.py</code></td><td>1,945</td><td>pandoc AST to JATS, one branch per node type</td></tr>
 <tr><td><code>src/pandoc_ast.py</code></td><td>59</td><td>pandoc as a parser</td></tr>
-<tr><td><code>src/texutil.py</code></td><td>1,137</td><td>comments, groups, macros, math spans, words, TeX logos (<code>LOGOS</code>), dead code, toggles</td></tr>
-<tr><td><code>src/latexfix.py</code></td><td>1,019</td><td>algorithms, mhchem, includesvg rewrites</td></tr>
-<tr><td><code>src/layout.py</code></td><td>150</td><td>layout-only vocabulary</td></tr>
-<tr><td><code>src/citestyle.py</code></td><td>601</td><td>citation style, the single source of truth</td></tr>
-<tr><td><code>src/bibtex.py</code></td><td>433</td><td>.bib / biblatex .bbl to element-citation</td></tr>
-<tr><td><code>src/stymacros.py</code></td><td>324</td><td>simple macros from local .sty files</td></tr>
-<tr><td><code>src/float_counters.py</code></td><td>367</td><td>how LaTeX steps figure and table counters</td></tr>
+<tr><td><code>src/texutil.py</code></td><td>1,748</td><td>comments, groups, macros, math spans, words, TeX logos (<code>LOGOS</code>), dead code and <code>live_text</code>, toggles, <code>unprinted_params</code> / <code>drop_unprinted_args</code>, fixed text</td></tr>
+<tr><td><code>src/latexfix.py</code></td><td>1,127</td><td>algorithms, mhchem, includesvg rewrites, <code>table_panels</code>, verified model lists and proofs</td></tr>
+<tr><td><code>src/layout.py</code></td><td>183</td><td>layout-only vocabulary</td></tr>
+<tr><td><code>src/citestyle.py</code></td><td>688</td><td>citation style, the single source of truth</td></tr>
+<tr><td><code>src/bibtex.py</code></td><td>482</td><td>.bib / biblatex .bbl to element-citation</td></tr>
+<tr><td><code>src/stymacros.py</code></td><td>327</td><td>simple macros from local .sty files</td></tr>
+<tr><td><code>src/float_counters.py</code></td><td>977</td><td>how LaTeX steps figure, table, custom-float and footnote counters: source plans, <code>\ContinuedFloat</code>, panel letters, region-aware plans, title-note labels</td></tr>
 <tr><td><code>src/frontclean.py</code></td><td>168</td><td>title font strip, <code>\today</code> to the printed date</td></tr>
 <tr><td><code>src/formula_symbols.py</code></td><td>195</td><td>symbol-multiset check for formula rewrites</td></tr>
-<tr><td><code>src/drawings.py</code></td><td>129</td><td>TikZ and friends to PDF</td></tr>
-<tr><td><code>src/source_check.py</code></td><td>100</td><td>SOURCE_ERROR detection</td></tr>
-<tr><td><code>src/integrity.py</code></td><td>3,360</td><td>integrity checks CHK-xx: source and XML word streams, allowlist, <a class="gl" href="#g-excuse">excuses</a></td></tr>
-<tr><td><code>src/pdf_labels.py</code>, <code>pdf_outline.py</code></td><td>320, 66</td><td>evidence from the arXiv PDF</td></tr>
-<tr><td><code>src/pdf_text.py</code>, <code>pdf_sizes.py</code>, <code>pdf_prepare.py</code>, <code>pdf_packages.py</code></td><td>139, 97, 689, 287</td><td>the PDF text index of the find bar; image sizes; the XML copy prepared for <code>article.pdf</code> (with the Lua filter <code>src/pdf_filter.lua</code>); the packages taken from the paper&rsquo;s own preamble</td></tr>
-<tr><td><code>src/jats_html.py</code>, <code>preview_data.py</code>, <code>preview_assets.py</code></td><td>453, 155, 639</td><td>the preview renderer, its data and assets</td></tr>
-<tr><td><code>src/xmlpretty.py</code></td><td>93</td><td>safe indentation</td></tr>
+<tr><td><code>src/drawings.py</code></td><td>164</td><td>TikZ and friends to PDF</td></tr>
+<tr><td><code>src/source_check.py</code></td><td>124</td><td>SOURCE_ERROR detection</td></tr>
+<tr><td><code>src/integrity.py</code></td><td>5,133</td><td>integrity checks CHK-xx: source and XML word streams, allowlist, <a class="gl" href="#g-excuse">excuses</a></td></tr>
+<tr><td><code>src/pdf_labels.py</code>, <code>pdf_outline.py</code></td><td>320, 74</td><td>evidence from the arXiv PDF</td></tr>
+<tr><td><code>src/pdf_text.py</code>, <code>pdf_sizes.py</code>, <code>pdf_prepare.py</code>, <code>pdf_packages.py</code></td><td>139, 97, 717, 287</td><td>the PDF text index of the find bar; image sizes; the XML copy prepared for <code>article.pdf</code> (with the Lua filter <code>src/pdf_filter.lua</code>); the packages taken from the paper&rsquo;s own preamble</td></tr>
+<tr><td><code>src/jats_html.py</code>, <code>preview_data.py</code>, <code>preview_assets.py</code></td><td>502, 155, 647</td><td>the preview renderer, its data and assets</td></tr>
+<tr><td><code>src/xmlpretty.py</code></td><td>131</td><td>safe indentation</td></tr>
+<tr><td><code>digest_facts.py</code></td><td>844</td><td>model role of every command and environment name the body uses; verification, drop, reuse (model: facts)</td></tr>
+<tr><td><code>digest_counters.py</code></td><td>1,320</td><td>model decisions on counter formats, resets and conditional values; verification (model: counters)</td></tr>
+<tr><td><code>sim_build.py</code></td><td>497</td><td>builds the simulation papers (<code>LATEX_JATS_SIM_OUT</code>); not an argparse script</td></tr>
+<tr><td><code>src/facts.py</code></td><td>695</td><td>registry and accessors for the verified roles (<code>role_of</code>, <code>cite_commands</code>, <code>fixed_texts</code>, <code>role_hint_lines</code>, &hellip;)</td></tr>
+<tr><td><code>src/counters.py</code></td><td>615</td><td>registry, safe format expander and probe, accessors for the verified counter rows and conditionals</td></tr>
+<tr><td><code>src/conditionals.py</code></td><td>136</td><td>resolves the conditionals with a known value to the typeset branch (called by <code>texutil.live_text</code>)</td></tr>
+<tr><td><code>src/class_maketitle.py</code></td><td>438</td><td>evaluates a class file&rsquo;s <code>\maketitle</code> structure (<code>\if@titlepage</code>) for the title-note labels</td></tr>
+<tr><td><code>src/title_marks.py</code></td><td>164</td><td>measures the title-note mark the arXiv PDF prints (the arbiter of the class and model reading)</td></tr>
+<tr><td><code>src/typeset.py</code></td><td>456</td><td>the source as a typesetter prints it: paper-defined macros and environments expanded for the readers</td></tr>
+<tr><td><code>src/digest_forms.py</code></td><td>422</td><td>verified readers of <code>latex_digest.json</code> rows, and registration of the digest, facts and counters tables for a paper</td></tr>
+<tr><td><code>src/pdf_words.py</code></td><td>122</td><td>the advisory PDF-words-missing-from-the-XML check</td></tr>
+<tr><td><code>src/headings.py</code></td><td>443</td><td>shared heading finder (standard and author heading commands)</td></tr>
+<tr><td><code>src/heading_pages.py</code></td><td>668</td><td>PDF heading recall: page images, verification (model: heading_pages)</td></tr>
+<tr><td><code>src/affparts.py</code></td><td>627</td><td>gate for the structured affiliation parts of <code>front</code> and <code>assemble</code></td></tr>
+<tr><td><code>src/refmath.py</code></td><td>68</td><td>TeX math inside bibliography fields, shared by <code>formulas</code> and the reference stages</td></tr>
+<tr><td><code>src/refnames.py</code></td><td>151</td><td>the name <code>\autoref</code> prints before a number (&ldquo;Table&rdquo;, &ldquo;Section&rdquo;)</td></tr>
+<tr><td><code>src/script_marks.py</code></td><td>90</td><td>a raised or lowered mark in a formula is text, not mathematics</td></tr>
+<tr><td><code>src/tex_docker.py</code></td><td>370</td><td>runs untrusted TeX (drawings, the preview PDF) in Docker only</td></tr>
 </table></div>
 
 <h3 id="dev-conventions">Conventions (the rules of the code)</h3>
@@ -6548,10 +6571,13 @@ except ModelFailed as error:
 <dt id="g-callid">call_id</dt><dd>A 12-hex-digit id for one <code>ask()</code>, shared by all its attempts. <code>status</code> follows each call's chain by it.</dd>
 <dt id="g-calllog">call log</dt><dd>The folder <code>00_api_call_logs/&lt;ts&gt;_&lt;item&gt;_&lt;call_id&gt;-a&lt;n&gt;_&lt;step&gt;/</code> written for every attempt. See <a href="#m-log">Anatomy of a call log</a>.</dd>
 <dt id="g-chk">CHK-nn</dt><dd>Numbered integrity checks inside <code>fidelity</code> (for example CHK-01 words_extras, CHK-02 order, CHK-11 sec_membership, CHK-14 funding_ack), implemented in <code>src/integrity.py</code>.</dd>
+<dt id="g-conditional">conditional</dt><dd>A TeX test whose branch is typeset or dropped: <code>\ifanon</code> of a <code>\newif</code>, a class-option switch, an etoolbox toggle, a comment environment, <code>\ifdefined</code>. The <a class="gl" href="#g-counters">counters</a> step records its value at <code>\begin{document}</code> (<code>true</code>, <code>false</code> or <code>unknown</code>); <a class="gl" href="#g-livetext">live text</a> keeps only the typeset branch. See <a href="#st-counters">stage 03b</a>.</dd>
+<dt id="g-counters">counters (step)</dt><dd>The sub-step of <code>latex_digest</code> that writes <code>03_latex_digest/counters.json</code>: how every counter prints (<code>\theequation</code> = <code>S\arabic{equation}</code>), what resets it, and the value of each <a class="gl" href="#g-conditional">conditional</a>. See <a href="#st-counters">stage 03b</a>.</dd>
 <dt id="g-crossref">Crossref</dt><dd>The DOI registration agency whose public API the <code>doi</code> stage queried until it was removed on 14 Dec 2026.</dd>
 <dt id="g-dtd">DTD</dt><dd>Document Type Definition: the classic grammar of an XML format. <code>validate</code> checks the article against the official JATS 1.4 DTD.</dd>
 <dt id="g-doi">DOI</dt><dd>Digital Object Identifier, such as <code>10.1109/72.279181</code>: a permanent id for a publication. arXiv papers have <code>10.48550/arXiv.&lt;id&gt;</code>.</dd>
 <dt id="g-excuse">excuse</dt><dd>A recorded, reasoned exception in <code>fidelity</code>: content dropped on purpose (a printed table of contents, layout commands) that is therefore not counted as lost.</dd>
+<dt id="g-facts">facts (step)</dt><dd>The sub-step of <code>latex_digest</code> that writes <code>03_latex_digest/facts.json</code>: the model&rsquo;s verified <a class="gl" href="#g-role">role</a> of every command and environment name the body uses. See <a href="#st-facts">stage 03a</a>.</dd>
 <dt id="g-fidelity">fidelity</dt><dd>Stage 13: the proof that the XML holds everything the source has, by counting both sides.</dd>
 <dt id="g-fingerprint">fingerprint</dt><dd>The words, tex-math, ids and order of a block. <code>validate</code> accepts a model fix only when the fingerprint is unchanged.</dd>
 <dt id="g-float">float</dt><dd>A figure or table that LaTeX places freely (<code>figure</code>, <code>table</code> environments). In JATS: <code>&lt;fig&gt;</code>, <code>&lt;table-wrap&gt;</code>.</dd>
@@ -6562,6 +6588,7 @@ except ModelFailed as error:
 <dt id="g-kill">kill switch</dt><dd><code>LATEX_JATS_NO_MODEL=1</code>: every model call is refused before anything is sent.</dd>
 <dt id="g-latexml">LaTeXML</dt><dd>A LaTeX-to-XML converter from NIST. Its <code>latexmlmath</code> tool is the second MathML engine in <code>formulas</code>.</dd>
 <dt id="g-ledger">ledger</dt><dd><code>cost_ledger.jsonl</code>: the append-only record of every model request of a paper (start and done lines). The money truth.</dd>
+<dt id="g-livetext">live text</dt><dd><code>texutil.live_text()</code>: the source as LaTeX typesets it. Dead code and comment environments are gone and, for a <a class="gl" href="#g-conditional">conditional</a> with a verified value, only the selected branch is kept. Every stage reads the source through it. See <a href="#st-typeset">the shared readers</a>.</dd>
 <dt id="g-mathml">MathML</dt><dd>Mathematical Markup Language (version 3 here): XML for formulas, prefixed <code>mml:</code> in JATS.</dd>
 <dt id="g-mixed">mixed-citation / element-citation</dt><dd>JATS reference forms. <code>&lt;mixed-citation&gt;</code> keeps the printed text with tags around its fields (used for printed bibliographies); <code>&lt;element-citation&gt;</code> holds fields only (used for .bib data).</dd>
 <dt id="g-mutation">mutation test</dt><dd>A test that damages correct output on purpose and requires the checks to notice. <code>tests/test_mutations.py</code> requires fidelity to catch 100%.</dd>
@@ -6581,9 +6608,11 @@ except ModelFailed as error:
 <dt id="g-quarantined">QUARANTINED</dt><dd>The verdict for a paper that failed or lacks at least one gate. It needs a human before publication.</dd>
 <dt id="g-raw">raw node</dt><dd>A piece of LaTeX that pandoc could not interpret and kept verbatim (<code>RawInline</code>/<code>RawBlock</code>). Decided by rule (layout dropped; a box or letter-spacing wrapper such as <code>\textls</code> unwrapped to its content) or by the body_raw step; otherwise it ships as an <code>unconverted-latex</code> marker.</dd>
 <dt id="g-replay">replay</dt><dd>Reusing an earlier accepted reply to an identical request (same step, prompt and payload hash) for $0. See <a href="#c-cache">Caching</a>.</dd>
+<dt id="g-role">role</dt><dd>What a command or environment does in the printed paper (citation, reference, front, float, math_display, verbatim, &hellip;), as stated by the model in <code>facts.json</code> and verified by code. See <a href="#st-facts">stage 03a</a>.</dd>
 <dt id="g-runid">run id</dt><dd><code>LATEX_JATS_RUN_ID</code>: a name for a batch of runs that turns on the spend report (<code>data/spend/&lt;run id&gt;/</code>). It used to switch on the run caps too; there are none now, so it only reports.</dd>
 <dt id="g-schema">schema</dt><dd>Either the XML grammar (DTD/XSD) the article must satisfy, or the JSON shape (pydantic) a model reply must have.</dd>
 <dt id="g-sha">SHA-256</dt><dd>A cryptographic hash. It ties results to the exact XML they checked, ties source checks to the exact flat source, identifies payloads, and verifies the package.</dd>
+<dt id="g-sim">simulation paper</dt><dd>An existing arXiv archive with one probe construct injected by <code>scripts/sim_build.py</code> and compiled to its own PDF (for example <code>1406.2661v1_simnum</code>). It is stored in <code>data/input/</code> like any paper. See <a href="#t-sims">Simulation papers</a>.</dd>
 <dt id="g-sourceerror">SOURCE_ERROR</dt><dd>The verdict for a paper whose LaTeX source is itself broken. No model stage runs and nothing is spent.</dd>
 <dt id="g-stage">stage</dt><dd>One step of the pipeline: one script and one numbered output folder.</dd>
 <dt id="g-step">step</dt><dd>One kind of model conversation (macros, structure, front, references, formulas, body_raw, links, validate_fix), with its own prompt folder.</dd>
@@ -6592,6 +6621,7 @@ except ModelFailed as error:
 <dt id="g-thinking">thinking</dt><dd>Gemini's internal reasoning before it answers; levels minimal, low, medium, high. Each step's level is in <code>config.json</code> <code>thinking.per_call</code> (medium for every step except validate_fix, which is high) and rises to high after 2 rejected replies. Thinking tokens are billed at the output rate.</dd>
 <dt id="g-tikz">TikZ</dt><dd>A LaTeX drawing language (with pgfplots, circuitikz, tikz-cd, chemfig). <code>sources</code> compiles such drawings to images.</dd>
 <dt id="g-token">token</dt><dd>(1) A placeholder word such as <code>XJATSINL0005X</code> that protects content from pandoc; see <a href="#c-tokens">Tokens</a>. (2) A unit of model text that the API counts and bills.</dd>
+<dt id="g-typeset">typeset source view</dt><dd><code>src/typeset.py</code>: the paper&rsquo;s own macros and environments that print words, formulas, images, notes or floats expanded at their call sites for the readers that count the source, so the readers and the XML agree. See <a href="#st-typeset-view">the typeset source view</a>.</dd>
 <dt id="g-walker">walker</dt><dd><code>src/jats_walk.py</code>: the code that visits every pandoc AST node and writes JATS.</dd>
 <dt id="g-warnings">warnings</dt><dd>The optional <code>warnings</code> list in <code>status.json</code>: things to know that do not make a paper wrong (a missing arXiv license, a local paper's placeholder pub-date). Printed as <code>WARNING:</code> lines; they never change the verdict.</dd>
 <dt id="g-xml">XML</dt><dd>Extensible Markup Language: the format of JATS.</dd>
@@ -6635,6 +6665,20 @@ except ModelFailed as error:
 <li><b>Status wording</b> (<a href="#st-status">stage 16</a>): a failed model call reports the real number of attempts, calls and fix rounds.</li>
 <li><b>Crossref retries</b> (stage <a href="#st-doi"><code>doi</code>, removed 14 Dec 2026</a>): 429, 5xx, timeouts and connection errors are retried with exponential backoff and <code>Retry-After</code>.</li>
 <li><b><code>--update</code> keeps call logs</b> (<a href="#c-cache">caching</a>): the old logs of a re-asked stage move to <code>00_api_call_logs_archive/</code>; nothing is deleted.</li>
+</ul>
+<h3 id="app-changes-1222">Changes of 14&ndash;22 December 2026</h3>
+<p>Made after the manual&rsquo;s first version and described in the stages they touch. The paid runs behind the quoted files are those of 16 Dec 2026 (the simulation papers) unless said otherwise; the rest was proved offline.</p>
+<ul>
+<li><b>No spending cap at any level</b> (decided 17 Dec, done 20 Dec): see <a href="#c-money">Money</a>. Cost is recorded, never limited; <code>--max-usd</code> is accepted and ignored; the only cost-related refusal is an unpriced model (<code>UNPRICED MODEL</code>, exit 3).</li>
+<li><b>Stage 07 <code>doi</code> removed</b> (14 Dec): later folders renumbered by one (<code>LEGACY_DIRS</code>).</li>
+<li><b>The digest redesign, phases 2&ndash;4</b> (<code>DIGEST_V5_DESIGN.md</code>): verified readers of the digest rows (<code>src/digest_forms.py</code>); the <a href="#st-facts"><code>facts</code></a> sub-step (roles of every command and environment name, 16 Dec); the <a href="#st-counters"><code>counters</code></a> sub-step (counter formats, resets, conditionals; 16&ndash;22 Dec); the roles that stages now read (22 Dec: <code>math_display</code>, <code>back_block</code>, <code>generated_list</code>, <code>fixed_text</code>, <code>verbatim</code>, <code>bibliography</code>, <code>list</code>, <code>proof</code>, <code>no_print</code>). Phase 5 (<code>style</code>) is in progress and not merged (<a href="#st-style">stage 03c</a>).</li>
+<li><b>Shared source readers</b> (<a href="#st-typeset">stage 03d</a>): the typeset source view, <code>live_text</code> with verified conditionals, arguments that print nothing, link numbering of paper-defined floats (20 Dec).</li>
+<li><b>Floats</b>: region-aware float plans (body and appendix), chapter resets, <code>\ContinuedFloat</code> and its panel letters, custom floats with <code>within</code>, table panels as a <code>table-wrap-group</code>, appendix floats and typed &ldquo;A.1&rdquo;/&ldquo;S2&rdquo; links (20&ndash;22 Dec).</li>
+<li><b>Title-note marks</b>: the class&rsquo;s <code>\maketitle</code> structure is evaluated (<code>src/class_maketitle.py</code>) and the PDF arbitrates (<code>src/title_marks.py</code>): a report-class paper no longer gets stars where the PDF prints digits.</li>
+<li><b>Fidelity</b>: <code>panel_markers</code> (CHK-04b), <code>xref_numbers</code>, the advisory <code>pdf_words</code> (a note in <code>status.json</code>), and the R15 excuse for <code>\citeauthor*</code> in numeric mode (<a href="#fid-new-checks">details</a>). The table of checks also lists the seven that had not been named before.</li>
+<li><b>Simulation papers and the mutation harness</b> (<a href="#t-sims">Simulation papers</a>, <a href="#t-mutation">mutation test</a>): fourteen variants in <code>sim_build.py</code>; 58 mutation kinds, three of which (<em>panel markers swapped / removed / duplicated</em>) must be caught by <code>panel_markers</code>.</li>
+<li><b>status.json</b> <code>notes</code> (information, never a reason) and <code>resolved_calls</code> for a later valid <code>facts.json</code> / <code>counters.json</code>.</li>
+<li><b>Tests</b>: 2,221 tests in 191 files (<code>pytest --collect-only</code>, 22 Dec 2026), a fourth opt-in switch (<code>LATEX_JATS_DOCKER_TESTS=1</code>), and the per-file tables of <a href="#ch-tests">chapter 7</a>.</li>
 </ul>
 <p><b>Demo papers</b> (written for this manual): the complete sources are quoted in this manual: <a href="#inst-paid">manualdemo_a</a> (<code>main.tex</code> + <code>fig1.png</code>), <a href="#st-body">manualdemo_b</a> and <a href="#st-inventory">manualdemo_c</a> (one <code>main.tex</code> each). For the runs, each archive was passed with <code>--tar</code>; the table shows it as <code>data/input/&lt;id&gt;.tar.gz</code>. Console output is quoted in full where it is used. <b>Sample papers</b> (the converted arXiv papers shipped with the release): <code>data/output/1406.2661v1</code>, <code>1406.2661v1_authorheads</code>, <code>1409.0473v7</code>, <code>1801.00862v3</code>, <code>2106.09685v2</code>, <code>2610.35037v1</code>, <code>2610.35187v1</code> in the tool folder. The validate_fix example is from paper 1910.10683v4 (an earlier run, 29 Oct 2026); its call log is quoted in full in <a href="#m-validate_fix">Model conversations: validate_fix</a>.</p>
 </section>
