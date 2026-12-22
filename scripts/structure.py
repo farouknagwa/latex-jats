@@ -61,9 +61,15 @@ def other_markers(digest: dict | None):
     from src import facts  # the model's verified `generated_list` commands from packages/classes (none without facts.json)
     names = tuple(dict.fromkeys(digest_forms.generated_list_commands(digest or {}) + facts.generated_list_commands()))
     names = tuple(n for n in names if not OTHER_MARKERS.fullmatch("\\" + n))  # \tableofcontents is already a marker
-    if not names:
+    # a heading-less acknowledgements / funding environment (the model's verified `back_block`, a package's or
+    # class's, or the paper's own once code verified it: src/ackblocks.py) is a marker like \begin{acknowledgments}
+    from src import ackblocks  # noqa: PLC0415
+    envs = tuple(dict.fromkeys(n for n in facts.back_block_names()["environment"] + ackblocks.verified_envs()
+                               if not OTHER_MARKERS.fullmatch("\\begin{" + n + "}")))
+    if not names and not envs:
         return OTHER_MARKERS
-    extra = "|".join(re.escape(n) + r"(?![A-Za-z@])" for n in names)
+    extra = "|".join([re.escape(n) + r"(?![A-Za-z@])" for n in names]
+                     + ([r"begin\s*\{(?:" + "|".join(re.escape(n) for n in envs) + r")\}"] if envs else []))
     return re.compile(OTHER_MARKERS.pattern[:-1] + "|" + extra + ")")
 
 

@@ -35,7 +35,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from src.common import rel, INPUT_DIR, PROJECT_ROOT, is_arxiv_id, stage_dir, write_json, write_text  # noqa: E402
 from src.pubdate import local_publication_dates, placeholder_message  # noqa: E402
 from src.texutil import drop_dead_code, read_arg, resolve_toggles, strip_comments  # noqa: E402
-from src.drawings import render_drawings  # noqa: E402
+from src.drawings import PRE_FLAT, render_drawings  # noqa: E402
 from src.tex_docker import DOCKER_EXIT, DockerRequired, clear_pending  # noqa: E402
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".eps", ".svg", ".tif", ".tiff", ".ps"}
@@ -532,6 +532,7 @@ def main() -> int:
         return DOCKER_EXIT
     names += drawn
     write_text(out / "main_flat.tex", flat)
+    (out / PRE_FLAT).unlink(missing_ok=True)  # a copy left by the second drawings pass (digest_drawings.py) is of an older flat file
 
     readme = files_dir / "00README.json"
     compiler = None

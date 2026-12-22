@@ -610,8 +610,11 @@ def _finder_rows_for_body(flat: str, body: str, heading_commands: list | None) -
     return [r for r in rows if "command" in r]
 
 
-def ack_spans(flat: str, structure: dict | None = None, heading_commands: list | None = None) -> tuple[str, list[tuple[int, int]]]:
-    """(body, [(start, end), ...]) of the acknowledgements text in the body of split_document(flat)."""
+def ack_spans(flat: str, structure: dict | None = None, heading_commands: list | None = None,
+              local_blocks: bool = True) -> tuple[str, list[tuple[int, int]]]:
+    """(body, [(start, end), ...]) of the acknowledgements text in the body of split_document(flat).
+    `local_blocks`: also the calls of a heading-less environment of the paper's own that code verified
+    (src/ackblocks.py); off, the text `front` read before that existed."""
     _, body, _ = split_document(flat)
     rows = _finder_rows_for_body(flat, body, heading_commands)
     spans = []
@@ -629,6 +632,10 @@ def ack_spans(flat: str, structure: dict | None = None, heading_commands: list |
     if not spans:
         for m in ack_runin_re().finditer(body):
             spans.append((m.end(), _ack_end(body, m.end(), 2, run_in=True, heading_rows=rows)))
+    if local_blocks:
+        from src import ackblocks  # a heading-less environment of the paper's own that code verified (src/ackblocks.py)
+        for blk in ackblocks.blocks(body):
+            spans.append((blk.inner_start, blk.inner_end))
     merged: list[tuple[int, int]] = []
     for a, b in sorted(spans):
         if merged and a < merged[-1][1]:
@@ -638,9 +645,10 @@ def ack_spans(flat: str, structure: dict | None = None, heading_commands: list |
     return body, merged
 
 
-def ack_source(flat: str, structure: dict | None = None, heading_commands: list | None = None) -> str:
+def ack_source(flat: str, structure: dict | None = None, heading_commands: list | None = None,
+               local_blocks: bool = True) -> str:
     """The acknowledgements text (funding is often stated there), or ''."""
-    body, spans = ack_spans(flat, structure, heading_commands=heading_commands)
+    body, spans = ack_spans(flat, structure, heading_commands=heading_commands, local_blocks=local_blocks)
     parts = [trim_layout(body[a:b]) for a, b in spans]
     return "\n\n".join(p for p in parts if p)
 
@@ -1155,6 +1163,29 @@ def front_cache_reusable(cached: dict, src_latex: str, ack_words: int, ack: str 
     return bool(same_src and same_ack)
 
 
+def read_ack(flat: str, structure: dict | None, heading_commands: list | None, stored: dict | None,
+             src_latex: str) -> tuple[str, int, list[str], str]:
+    """(acknowledgements text, its word count, the verified local blocks it holds, a note) as `front` reads them.
+
+    Heading-less acknowledgements environments of the paper's own that code verified (src/ackblocks.py) feed the funding
+    reading too; front.json records the names it read (`ack_blocks`), which is what activates them for the walker, normalize
+    and the order check. A STORED reply that never saw them (and is current without them) is kept: no paid call is made
+    here, the text is the one it read, `consumed` is empty and the note says that `front --update` reads the block."""
+    from src import ackblocks  # noqa: PLC0415
+    ack = ack_source(flat, structure, heading_commands=heading_commands)
+    ack_words = sum(tex_words(ack).values()) if ack else 0
+    ack_base = ack_source(flat, structure, heading_commands=heading_commands, local_blocks=False)
+    consumed = list(ackblocks.verified_envs()) if ack != ack_base else []
+    if stored is not None and consumed:
+        base_words = sum(tex_words(ack_base).values()) if ack_base else 0
+        if (not front_cache_reusable(stored, src_latex, ack_words, ack)
+                and front_cache_reusable(stored, src_latex, base_words, ack_base)):
+            return ack_base, base_words, [], (
+                f"note: verified acknowledgements block(s) {', '.join(consumed)} are not in the stored front reply; "
+                "kept as it is (`front --update` reads them, one paid call)")
+    return ack, ack_words, consumed, ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paper_id")
@@ -1172,8 +1203,10 @@ def main() -> int:
     src_latex = "\n".join(src["preamble_commands"]) + "\n" + src["region"]
     from latex_digest import load_heading_commands  # noqa: PLC0415
     heading_commands = load_heading_commands(args.paper_id)
-    ack = ack_source(flat, structure, heading_commands=heading_commands)
-    ack_words = sum(tex_words(ack).values()) if ack else 0
+    stored = read_json(out) if out.exists() and not args.update else None
+    ack, ack_words, consumed, note = read_ack(flat, structure, heading_commands, stored, src_latex)
+    if note:
+        print(note)
     if out.exists() and not args.update:
         cached = read_json(out)
         # the front matter is unchanged (same bytes): keep the reply, refresh where the body starts
@@ -1195,6 +1228,9 @@ def main() -> int:
                 changed = True
             if cached.get("ack_sha256") != ack_sha:
                 cached["ack_sha256"] = ack_sha
+                changed = True
+            if (cached.get("ack_blocks") or []) != consumed:   # only written for a paper that has such blocks
+                cached["ack_blocks"] = consumed
                 changed = True
             if changed:
                 write_json(out, cached)
@@ -1226,7 +1262,8 @@ def main() -> int:
               "source_words": sum(tex_words(src_latex).values()),
               "source_sha256": hashlib.sha256(src_latex.encode("utf-8")).hexdigest(),
               "ack_words": ack_words, "ack_sha256": hashlib.sha256((ack or "").encode("utf-8")).hexdigest(),
-              "title_notes": [{"text": n["text"]} for n in title_notes]}
+              "title_notes": [{"text": n["text"]} for n in title_notes],
+              **({"ack_blocks": consumed} if consumed else {})}
     reused = reused_reply(args.paper_id, STEP)
     if reused:  # which logged reply this is ($0); status.py accepts a rejected-then reply on this proof
         record["reply_from"] = reused

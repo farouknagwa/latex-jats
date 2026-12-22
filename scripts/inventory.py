@@ -275,7 +275,9 @@ def count_subfigures(body: str) -> int:
 def register_facts(paper_id: str) -> None:
     """The model's verified cite commands (03_latex_digest/facts.json) count as citations here too, when the
     digest and facts already exist (a rerun, or digest_facts.py rebuilding this stage). No facts: the static
-    table only. The verbatim registry is not set here: this stage never read the digest."""
+    table only. The verbatim and generated-list registries are set by `digest_forms.register_registries`, the
+    very function `digest_forms.register_for_paper` uses (digest rows UNION verified facts rows), so this stage
+    reads the same registry as every later one. A first run has no digest yet: nothing to add."""
     import json  # noqa: PLC0415
     from src import facts  # noqa: PLC0415
     path = stage_dir(paper_id, "latex_digest", create=False) / "latex_digest.json"
@@ -286,10 +288,21 @@ def register_facts(paper_id: str) -> None:
         except (OSError, ValueError):
             digest = None
     facts.register_for_paper(paper_id, digest if isinstance(digest, dict) else None)
+    from src import digest_forms  # noqa: PLC0415
+    digest_forms.register_registries(digest if isinstance(digest, dict) else None)
     # the digest's macro rules decide which macros the source view expands (src/typeset.py)
     typeset.register_digest(digest if isinstance(digest, dict) else None)
     from src import counters  # noqa: PLC0415  (known conditional values decide which branch is counted)
     counters.register_for_paper(paper_id, digest if isinstance(digest, dict) else None)
+
+
+def facts_registries() -> dict:
+    """{verbatim: [...], generated_lists: [...]}: the model's verified names (src/facts.py) that widen the
+    verbatim and generated-list registries; empty without such rows. Stored in the inventory so a rerun after the
+    facts stage can tell whether this count was made with the same registries."""
+    from src import facts  # noqa: PLC0415
+    out = {"verbatim": sorted(facts.verbatim_envs()), "generated_lists": sorted(facts.generated_list_commands())}
+    return {k: v for k, v in out.items() if v}
 
 
 def paper_macros(paper_id: str, flat: str) -> tuple[dict, dict]:
@@ -377,9 +390,12 @@ def build(paper_id: str) -> dict:
     extra_cites = [n for n in _facts.cite_commands() if n not in CITE_COMMANDS]
     from src import conditionals as _cond  # noqa: PLC0415
     cond_sig = sorted(f"{g}:{n}={'true' if v else 'false'}" for g, d in _cond.values().items() for n, v in d.items())
+    # the verified verbatim / generated-list names this count read (digest_facts.refresh_inventory compares them)
+    registries = facts_registries()
     return {
         "paper_id": paper_id,
         **({"facts_cite_commands": extra_cites} if extra_cites else {}),  # only with facts: no change without them
+        **({"facts_registries": registries} if registries else {}),
         **({"counters_conditionals": cond_sig} if cond_sig else {}),  # only with known conditional values
         "words_total": sum(words.values()),
         "words": dict(sorted(words.items())),

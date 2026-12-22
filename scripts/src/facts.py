@@ -99,6 +99,58 @@ def static_float_kind(env: str) -> str | None:
 _ROWS: dict[tuple[str, str], dict] = {}
 _VERSION = 0  # bumped on every set, so cached sets never outlive the registry they came from
 _LOGGED: set[str] = set()
+RUN_ENV = "LATEX_JATS_PIPELINE_RUN"   # set by pipeline.py: every stage of one run shares it
+NOTES_FILE = "facts_notes.jsonl"       # 03_latex_digest/: the `facts:` lines of the paper's latest run, by stage
+
+
+def log_once(line: str) -> None:
+    """Print one `facts:` disagreement line to stderr, each distinct line ONCE per paper per run.
+
+    A pipeline run is many processes (`normalize`, `body`, `links`, `integrity` ... each registers the same facts and
+    meets the same disagreement), so a per-process set was not enough: the lines repeated on every stage. The
+    run's id (pipeline.py sets LATEX_JATS_PIPELINE_RUN; a stage run alone is its own run, keyed by its process)
+    and the line are looked up in 03_latex_digest/facts_notes.jsonl; the stage that meets a line first prints it,
+    the later stages do not. Every stage that meets a line is still recorded there (run, stage, line), so
+    the stage log keeps what each stage saw; the file keeps the latest run only. No paper folder (a unit test, a
+    stage before the digest): only the per-process set."""
+    if line in _LOGGED:
+        return
+    _LOGGED.add(line)
+    if _note(line):
+        print(line, file=sys.stderr)
+
+
+def _note(line: str) -> bool:
+    """Record (run, stage, line) in the paper's notes file; True when no other stage of this run printed the line."""
+    import os
+    if not _PAPER_ID:
+        return True
+    try:
+        from src.common import stage_dir
+        folder = stage_dir(_PAPER_ID, "latex_digest", create=False)
+        if not folder.is_dir():
+            return True
+        run = os.environ.get(RUN_ENV) or f"process-{os.getpid()}"
+        stage = Path(sys.argv[0] or "stage").stem or "stage"
+        path = folder / NOTES_FILE
+        records = []
+        if path.is_file():
+            for raw in path.read_text(encoding="utf-8").splitlines():
+                try:
+                    rec = json.loads(raw)
+                except ValueError:
+                    continue
+                if isinstance(rec, dict) and rec.get("run") == run:   # an older run's notes are replaced
+                    records.append(rec)
+        first = not any(r.get("line") == line for r in records)
+        if not any(r.get("line") == line and r.get("stage") == stage for r in records):
+            records.append({"run": run, "stage": stage, "line": line})
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
+            tmp.replace(path)
+        return first
+    except OSError:
+        return True
 
 
 def clear() -> None:
@@ -129,6 +181,11 @@ def rows() -> list[dict]:
     return list(_ROWS.values())
 
 
+def paper_id() -> str | None:
+    """The paper whose facts this process registered (None before register_for_paper)."""
+    return _PAPER_ID
+
+
 def has_facts() -> bool:
     return bool(_ROWS)
 
@@ -151,10 +208,7 @@ def _log_disagreements() -> None:
         static = static_role(name, what)
         if static is None or static == r["role"]:
             continue
-        line = f"facts: {name} model={r['role']} static={static}"
-        if line not in _LOGGED:
-            _LOGGED.add(line)
-            print(line, file=sys.stderr)
+        log_once(f"facts: {name} model={r['role']} static={static}")
 
 
 def role_of(name: str, what: str | None = None) -> str | None:
@@ -274,10 +328,7 @@ def model_float_kind(env: str) -> str | None:
     kind = r["float_kind"]
     guess = static_float_kind(env)
     if guess and guess != kind:
-        line = f"facts: {base} model=float:{kind} static=float:{guess}"
-        if line not in _LOGGED:
-            _LOGGED.add(line)
-            print(line, file=sys.stderr)
+        log_once(f"facts: {base} model=float:{kind} static=float:{guess}")
     return kind
 
 
@@ -414,6 +465,17 @@ def drawing_names() -> dict[str, tuple[str, ...]]:
     return {"environment": names_with("drawing", "environment"), "command": names_with("drawing", "command")}
 
 
+def drawing_candidates() -> dict[str, tuple[str, ...]]:
+    """The verified `drawing` names the SECOND drawings pass (scripts/digest_drawings.py) may compile: package / class
+    / kernel names only (a name the archive defines is read from its definition by code, never from the model's
+    word) and not the ones the first pass (src/drawings.py, before the digest exists) already renders from the
+    static table: tikzpicture, circuitikz, tikzcd, chemfig. Whether a candidate is used is code's to decide
+    (digest_drawings: it compiles, and measures the result)."""
+    from src.drawings import STATIC_COMMANDS, STATIC_ENVS
+    return {"environment": tuple(n for n in _foreign("drawing", "environment") if n.rstrip("*") not in STATIC_ENVS),
+            "command": tuple(n for n in _foreign("drawing", "command") if n not in STATIC_COMMANDS + ("schemestop",))}
+
+
 def fixed_texts() -> dict[str, str]:
     """{command: printed words} for verified `fixed_text` commands the archive does not define (a package's
     \\etal, \\ie), WITHOUT the TeX logos texutil.LOGOS already prints and only the ones the paper's own PDF
@@ -470,10 +532,7 @@ def _unprinted_cached(_version: int, paper_id: str | None) -> frozenset[str]:
         if groups and not bad:
             out.add(n)
         elif bad:
-            line = f"facts: {n} model=no_print not used (its argument words are printed in the paper's PDF)"
-            if line not in _LOGGED:
-                _LOGGED.add(line)
-                print(line, file=sys.stderr)
+            log_once(f"facts: {n} model=no_print not used (its argument words are printed in the paper's PDF)")
     return frozenset(out)
 
 
@@ -495,10 +554,7 @@ def _fixed_cached(_version: int, paper_id: str | None) -> dict[str, str]:
             out[n] = text
         else:
             why = "no PDF to prove it" if stream is None else "the paper's PDF does not print those words"
-            line = f"facts: {n} model=fixed_text {text!r} not used ({why})"
-            if line not in _LOGGED:
-                _LOGGED.add(line)
-                print(line, file=sys.stderr)
+            log_once(f"facts: {n} model=fixed_text {text!r} not used ({why})")
     return out
 
 
@@ -685,10 +741,7 @@ def register_for_paper(paper_id: str, digest: dict | None) -> dict | None:
     facts, why = load_valid(paper_id, digest)
     if facts is None:
         if why not in ("no facts.json", "no latex_digest.json"):
-            line = f"facts: ignored ({why}); re-ask with `python3 -B scripts/digest_facts.py {paper_id} --update`"
-            if line not in _LOGGED:
-                _LOGGED.add(line)
-                print(line, file=sys.stderr)
+            log_once(f"facts: ignored ({why}); re-ask with `python3 -B scripts/digest_facts.py {paper_id} --update`")
         clear()
         return None
     set_rows(facts.get("roles") or [])

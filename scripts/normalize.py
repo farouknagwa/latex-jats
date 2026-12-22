@@ -36,7 +36,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from src.common import rel, PROJECT_ROOT, need, read_json, stage_dir, write_json, write_text  # noqa: E402
 from src.citestyle import CiteStyle, cite_alias_texts, detect as detect_cite_style, render_group, token_form_for  # noqa: E402
 from src.frontclean import printed_date_from_pdf, replace_today, strip_wrapping_font  # noqa: E402
-from src import digest_forms, facts  # noqa: E402
+from src import ackblocks, digest_forms, facts  # noqa: E402
 from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa: E402
 from src.latexfix import rename_model_proofs, verified_model_lists, after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
@@ -854,6 +854,9 @@ def main() -> int:
             + (text[body_start:] if body_start <= len(text) else ""))
     # code (verbatim, lstlisting, minted, \verb) stays as typed through every rewrite below
     text, unmask = mask_verbatim(text)
+    # a heading-less acknowledgements / funding environment the facts stage verified (src/ackblocks.py): its call is
+    # wrapped in \begin{jatsack} BEFORE the environment is expanded; pandoc reads it as Div.jatsack, the walker as <ack>
+    text = ackblocks.wrap(text)
     text = expand_environments(text, mac.get("environments", []))  # after the offset-based edits
     text = longtable_heads(text, drops)
     # a float kept in a macro body (\newcommand{\fids}{\begin{table}..}) must be expanded before the

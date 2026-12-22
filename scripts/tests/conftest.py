@@ -12,6 +12,7 @@ import warnings
 import pytest
 
 os.environ.pop("LATEX_JATS_RUN_ID", None)
+os.environ.pop("LATEX_JATS_PIPELINE_RUN", None)
 _SESSION_SPEND = tempfile.mkdtemp(prefix="latex_jats_test_spend_")
 os.environ["LATEX_JATS_SPEND_DIR"] = _SESSION_SPEND
 atexit.register(shutil.rmtree, _SESSION_SPEND, True)  # the session's spend folder is removed at exit
@@ -31,6 +32,7 @@ _SWIG_MSG = r"builtin type swigvarlink has no __module__ attribute"
 @pytest.fixture(autouse=True)
 def _isolate_spend(tmp_path, monkeypatch):
     monkeypatch.delenv("LATEX_JATS_RUN_ID", raising=False)
+    monkeypatch.delenv("LATEX_JATS_PIPELINE_RUN", raising=False)
     monkeypatch.setenv("LATEX_JATS_SPEND_DIR", str(tmp_path / "spend"))
 
 
