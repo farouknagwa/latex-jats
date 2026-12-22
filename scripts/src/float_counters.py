@@ -21,13 +21,14 @@ which kind each caption belongs to, and numbers only the matching XML floats.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import sys
 from dataclasses import dataclass, field
 
 from src.class_maketitle import Reading, macro_body as _macro_body, maketitle_reading
 from src.latexfix import footnote_parts
-from src.texutil import drop_dead_code, match_brace, read_arg, strip_comments
+from src.texutil import appendices_end, drop_dead_code, match_brace, read_arg, strip_comments
 
 TABLE_ENVS = {"table", "table*", "wraptable", "sidewaystable", "sidewaystable*"}
 FIGURE_ENVS = {"figure", "figure*", "wrapfigure", "sidewaysfigure", "sidewaysfigure*", "SCfigure", "SCfigure*"}
@@ -142,9 +143,10 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
     start = m.end() if m else 0
     out = Counters()
     app_at = appendix_start(src, start)
+    app_end = appendices_end(src, app_at)   # `\end{appendices}`: what follows is body text again
 
     def region_at(pos: int) -> str:
-        return "appendix" if app_at is not None and pos >= app_at else "body"
+        return "appendix" if app_at is not None and pos >= app_at and (app_end is None or pos < app_end) else "body"
     val = {"table": 0, "figure": 0}
     cval: dict[str, int] = {}
     stack: list[str] = []
@@ -255,6 +257,24 @@ def source_counters(flat: str, custom: dict[str, dict] | None = None) -> Counter
             cur_num = out.table_numbers[-1]
         out.captions.append(Caption(t.start(), kind, counted, caption_words(text), number=cur_num, env=custom_env,
                                     region=region_at(t.start()), continued=continued))
+    return out
+
+
+def xml_order(c: Counters) -> Counters:
+    r"""The counters with each kind's per-float lists (numbers, regions, continuations) in the order the XML holds the
+    floats. The XML puts the appendix in `<back>`, after the whole body, so a body float that follows an
+    `\\end{appendices}` stands BEFORE the appendix floats there while the source has it after them: the body floats come
+    first (stable within each region), the appendix ones after. The same object when no body float follows an appendix one
+    (every paper with `\\appendix`, or without an appendix)."""
+    out = c
+    for kind in ("figure", "table"):
+        regions = getattr(c, f"{kind}_regions")
+        if "appendix" not in regions or "body" not in regions[regions.index("appendix"):]:
+            continue
+        order = [i for i, r in enumerate(regions) if r == "body"] + [i for i, r in enumerate(regions) if r != "body"]
+        out = dataclasses.replace(out, **{f"{kind}_{field_}": [getattr(c, f"{kind}_{field_}")[i] for i in order]
+                                          for field_ in ("numbers", "regions", "continued")
+                                          if len(getattr(c, f"{kind}_{field_}")) == len(regions)})
     return out
 
 
@@ -653,7 +673,7 @@ def thefloat_plans(flat: str, kind: str) -> dict | None:
 
 def _thefloat_plan_source(flat: str, kind: str, region: str | None = None):
     """How this paper prints figure/table numbers, for the whole document (region None) or for the floats of one
-    region: "body" (before \\appendix: settings after it are not read) or "appendix" (every setting up to the end;
+    region: "body" (before \\appendix: settings after it are not read, but the ones after \\end{appendices} are) or "appendix" (every setting up to the end, or up to \\end{appendices};
     only the floats after \\appendix count as "the first float", so \\renewcommand{\\thefigure}{A.\\arabic{figure}}
     right after \\appendix is a plain setting, not a late one).
 
@@ -676,9 +696,12 @@ def _thefloat_plan_source(flat: str, kind: str, region: str | None = None):
     if region == "appendix" and app is None:
         return "default"
     first = _FIRST_FLOAT[kind].search(src, app if region == "appendix" else doc_end)  # a float, not a preamble definition
+    app_end = appendices_end(src, app)   # \end{appendices}: the environment is a group, its settings end with it
     fmt, reset = "default", None
     for m in _THEFLOAT_RE.finditer(src):
-        if region == "body" and app is not None and m.start() >= app:
+        if region == "body" and app is not None and m.start() >= app and (app_end is None or m.start() < app_end):
+            continue    # a setting inside the appendix is the appendix region's (the ones after \end{appendices} are body's again)
+        if region == "appendix" and app_end is not None and m.start() >= app_end:
             break
         if m.group(1):
             if m.group(1) != kind:

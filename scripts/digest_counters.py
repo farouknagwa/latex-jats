@@ -69,7 +69,7 @@ from src import counters as C  # noqa: E402
 from src.common import DEFAULT_MODEL, THINKING_LEVELS, need, read_json, rel, stage_dir, write_json  # noqa: E402
 from src.config import thinking_for  # noqa: E402
 from src.float_counters import class_maketitle_reading, documentclass_of, title_scope_positions  # noqa: E402
-from src.texutil import ARG_CONDITIONALS, drop_dead_code, match_brace, read_arg, split_document  # noqa: E402
+from src.texutil import ARG_CONDITIONALS, appendices_end, drop_dead_code, match_brace, read_arg, split_document  # noqa: E402
 
 STEP = "counters"
 PROMPT_STAGE = "latex_digest/counters"
@@ -218,6 +218,7 @@ class Paper:
     has_appendix: bool
     labelformat: list[str]
     title_notes: int = 0                       # \thanks / \footnote in \title, \author before \maketitle (code measured)
+    app_end: int | None = None                 # `\end{appendices}` of a `\begin{appendices}` appendix: body text again after it
 
 
 def collapse(text: str) -> str:
@@ -311,7 +312,8 @@ def is_anchor_name(counter: str) -> bool:
 
 
 def apply_events(counter: str, region: str, events: list[Event], app_pos: int | None, title_pos: int | None,
-                 init: tuple[str, set[str]] | None = None, labelformats: list[str] | None = None) -> Measured:
+                 init: tuple[str, set[str]] | None = None, labelformats: list[str] | None = None,
+                 app_end: int | None = None) -> Measured:
     """What the paper's own text says `\\the<counter>` prints in this region and what resets it."""
     fmt = C.default_format(counter, region)
     resets: set[str] = set(init[1]) if init else set()
@@ -321,7 +323,9 @@ def apply_events(counter: str, region: str, events: list[Event], app_pos: int | 
     for e in events:
         if e.op == "cap":
             continue
-        if region == "body" and app_pos is not None and e.pos > app_pos:
+        if region == "body" and app_pos is not None and e.pos > app_pos and (app_end is None or e.pos < app_end):
+            continue    # an appendix setting is the appendix row's (after \end{appendices} the body text is back)
+        if region == "appendix" and app_end is not None and e.pos >= app_end:
             continue
         if region == "title" and title_pos is not None and e.pos > title_pos:
             continue
@@ -435,6 +439,7 @@ def build_paper(pid: str) -> tuple[Paper, dict, str, Path | None, dict[str, str]
         theorem_init.setdefault(counter, (r"\the" + within + r".\arabic{" + counter + "}" if within else r"\arabic{" + counter + "}",
                                           {within} if within else set()))
     paper = Paper(flat=flat, text=text, body_at=body_at, events=events, app_pos=app.start() if app else None,
+                  app_end=appendices_end(text, app.start()) if app else None,
                   title_pos=mt.start() if mt else None, counters={}, conds={}, corpus=corpus, load_names=load_names,
                   doc_class_line=collapse(dm.group(0)) if dm else "", doc_options=options,
                   theorem_init=theorem_init, known_counters=set(), has_appendix=app is not None,
@@ -660,7 +665,7 @@ def region_allowed(paper: Paper, counter: str, region: str) -> str:
 
 def measured_for(paper: Paper, counter: str, region: str) -> Measured:
     m = apply_events(counter, region, paper.events, paper.app_pos, paper.title_pos,
-                     paper.theorem_init.get(counter), paper.labelformat)
+                     paper.theorem_init.get(counter), paper.labelformat, app_end=paper.app_end)
     if counter == "footnote" and region == "title" and m.status == "default":
         # what \maketitle prints is the CLASS's: read from the compiled branch of its \maketitle (report and book
         # print 1, article prints *), never the kernel's \fnsymbol default; unreadable -> the row needs its own witness

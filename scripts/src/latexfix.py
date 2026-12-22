@@ -1125,3 +1125,20 @@ def table_panels(text: str) -> str:
         pos = end[1]
     out.append(text[pos:])
     return "".join(out)
+
+
+APPENDICES_END_MARK = "\\jatsendappendices"   # the marker the walker reads as "the appendix region ends here"
+
+
+def appendices_env(text: str) -> str:
+    r"""`\begin{appendices} .. \end{appendices}` (the appendix package) in a shape pandoc can read.
+
+    pandoc (latex+raw_tex) keeps an unknown environment whole as ONE raw block: the headings and floats inside it never
+    reach the walker (a model decision per raw node would have to rewrite the whole appendix). The environment is only a
+    region marker (the headings inside say what each is: structure roles), so `\begin` goes and `\end` becomes a marker
+    paragraph the walker reads (`jats_walk.Walker._unwrap_appendices`): the appendix sections end there and the body goes
+    on, not as the back's post-appendix sections. The same string comes back when the text has no such environment."""
+    if "appendices" not in text:
+        return text
+    out = re.sub(r"\\begin\s*\{appendices\}", "", text)
+    return re.sub(r"\\end\s*\{appendices\}", lambda _m: "\n\n" + APPENDICES_END_MARK + "\n\n", out)

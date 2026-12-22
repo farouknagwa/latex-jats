@@ -26,6 +26,7 @@ from typing import Iterable
 from xml.sax.saxutils import escape, quoteattr
 
 from src.float_counters import format_panel_letter
+from src.latexfix import APPENDICES_END_MARK
 from src.layout import canonical_panel, is_panel_marker, layout_only, panel_plain
 from src.script_marks import script_only_mark
 from src.refnames import autoref_name, cref_counter, cref_forms
@@ -51,6 +52,17 @@ def fold_dotless(text: str) -> str:
 
 def attr(value: str) -> str:
     return quoteattr(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", value))
+
+
+def _appendices_end_text(block: dict) -> str:
+    """The text of a block that is only latexfix's `\\end{appendices}` marker (a raw block, or a paragraph of one raw
+    inline), else ""."""
+    c = block.get("c")
+    if block.get("t") == "RawBlock":
+        return (c[1] if isinstance(c, list) and len(c) > 1 and isinstance(c[1], str) else "").strip()
+    if isinstance(c, list) and len(c) == 1 and isinstance(c[0], dict) and c[0].get("t") == "RawInline":
+        return (c[0].get("c") or ["", ""])[1].strip()
+    return ""
 
 
 def _raw_text_norm(text: str) -> str:
@@ -492,8 +504,22 @@ class Walker:
         return out
 
 
+    @staticmethod
+    def _unwrap_appendices(blocks: list) -> list:
+        r"""latexfix.appendices_env turned `\end{appendices}` (the appendix package) into a marker paragraph: here it becomes
+        an `_AppendicesEnd` block, the end of the appendix region (what follows is body text again, not the back's
+        post-appendix sections). The very same list when the document has no such marker."""
+        if not any(Walker._is_appendices_end(b) for b in blocks):
+            return blocks
+        return [{"t": "_AppendicesEnd"} if Walker._is_appendices_end(b) else b for b in blocks]
+
+    @staticmethod
+    def _is_appendices_end(block: dict) -> bool:
+        return block.get("t") in ("RawBlock", "Para", "Plain") and _appendices_end_text(block) == APPENDICES_END_MARK
+
     def body(self, blocks: list) -> str:
         """Top-level blocks with section nesting; ack/appendix go to the back."""
+        blocks = self._unwrap_appendices(blocks)
         blocks = self._attach_float_labels(blocks, self.ctx.label_in_table)
         blocks = self._attach_table_feet(blocks)
         out_main: list[str] = []
@@ -516,6 +542,12 @@ class Walker:
                     out_main.append(xml)
 
         for block in blocks:
+            if block.get("t") == "_AppendicesEnd":   # \end{appendices}: the appendix sections end, the body goes on
+                first = min((x["level"] for x in stack if x["role"] == "appendix"), default=None)
+                if first is not None:
+                    close_to(first)
+                seen_appendix = False
+                continue
             if block.get("t") == "Header":
                 level, attrs, inlines = block["c"]
                 info, title_inlines = self._head_info(inlines)
@@ -1735,7 +1767,7 @@ class Walker:
         return n > 0
 
     def _raw(self, kind: str, fmt: str, text: str) -> str:
-        if self._consume_thm_cnt(text):
+        if self._consume_thm_cnt(text) or text.strip() == APPENDICES_END_MARK:   # the marker is no content, no model decision
             return ""
         key = raw_key(kind, fmt, text)
         decision = self.ctx.raw_decisions.get(key)

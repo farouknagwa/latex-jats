@@ -91,6 +91,7 @@ PRE_REPLACE = [
 
 
 APPENDIX_MARK = re.compile(r"\\appendix(?![A-Za-z@])|\\begin\s*\{appendices\}")
+APPENDIX_END = re.compile(r"\\end\s*\{appendices\}")
 THEEQ_RE = re.compile(r"\\renewcommand\s*\{?\\theequation\}?\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
 EQ_TRACK_RE = re.compile(
     r"\x00SUBEQ[<>]\x00|XJATSHEAD\d+X|" + THEEQ_RE.pattern
@@ -278,8 +279,10 @@ class Tokens:
 
     def track(self, chunk: str) -> None:
         """Follow subequations markers, headings (numberwithin) and equation counter commands."""
-        if self.model_eq and "appendix" in chunk and APPENDIX_MARK.search(chunk):
-            self.in_appendix = True
+        if self.model_eq and ("appendix" in chunk or "appendices" in chunk):
+            for mark in sorted([(m.start(), True) for m in APPENDIX_MARK.finditer(chunk)]
+                               + [(m.start(), False) for m in APPENDIX_END.finditer(chunk)]):
+                self.in_appendix = mark[1]     # \appendix / \begin{appendices} start the appendix, \end{appendices} ends it
         for m in EQ_TRACK_RE.finditer(chunk):
             mark = m.group(0)
             if mark.startswith("\\renewcommand"):
