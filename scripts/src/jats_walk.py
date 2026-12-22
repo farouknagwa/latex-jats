@@ -25,7 +25,10 @@ from dataclasses import dataclass, field
 from typing import Iterable
 from xml.sax.saxutils import escape, quoteattr
 
+from lxml import etree
+
 from src.float_counters import format_panel_letter
+from src.latexfix import APPENDICES_END_MARK
 from src.layout import canonical_panel, is_panel_marker, layout_only, panel_plain
 from src.script_marks import script_only_mark
 from src.refnames import autoref_name, cref_counter, cref_forms
@@ -54,6 +57,17 @@ def fold_dotless(text: str) -> str:
 
 def attr(value: str) -> str:
     return quoteattr(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", value))
+
+
+def _appendices_end_text(block: dict) -> str:
+    """The text of a block that is only latexfix's `\\end{appendices}` marker (a raw block, or a paragraph of one raw
+    inline), else ""."""
+    c = block.get("c")
+    if block.get("t") == "RawBlock":
+        return (c[1] if isinstance(c, list) and len(c) > 1 and isinstance(c[1], str) else "").strip()
+    if isinstance(c, list) and len(c) == 1 and isinstance(c[0], dict) and c[0].get("t") == "RawInline":
+        return (c[0].get("c") or ["", ""])[1].strip()
+    return ""
 
 
 def _raw_text_norm(text: str) -> str:
@@ -495,8 +509,22 @@ class Walker:
         return out
 
 
+    @staticmethod
+    def _unwrap_appendices(blocks: list) -> list:
+        r"""latexfix.appendices_env turned `\end{appendices}` (the appendix package) into a marker paragraph: here it becomes
+        an `_AppendicesEnd` block, the end of the appendix region (what follows is body text again, not the back's
+        post-appendix sections). The very same list when the document has no such marker."""
+        if not any(Walker._is_appendices_end(b) for b in blocks):
+            return blocks
+        return [{"t": "_AppendicesEnd"} if Walker._is_appendices_end(b) else b for b in blocks]
+
+    @staticmethod
+    def _is_appendices_end(block: dict) -> bool:
+        return block.get("t") in ("RawBlock", "Para", "Plain") and _appendices_end_text(block) == APPENDICES_END_MARK
+
     def body(self, blocks: list) -> str:
         """Top-level blocks with section nesting; ack/appendix go to the back."""
+        blocks = self._unwrap_appendices(blocks)
         blocks = self._attach_float_labels(blocks, self.ctx.label_in_table)
         blocks = self._attach_table_feet(blocks)
         out_main: list[str] = []
@@ -519,6 +547,12 @@ class Walker:
                     out_main.append(xml)
 
         for block in blocks:
+            if block.get("t") == "_AppendicesEnd":   # \end{appendices}: the appendix sections end, the body goes on
+                first = min((x["level"] for x in stack if x["role"] == "appendix"), default=None)
+                if first is not None:
+                    close_to(first)
+                seen_appendix = False
+                continue
             if block.get("t") == "Header":
                 level, attrs, inlines = block["c"]
                 info, title_inlines = self._head_info(inlines)
@@ -1460,6 +1494,37 @@ class Walker:
         \\begin{figure}[jatstable], which pandoc keeps as the Figure's latex-placement."""
         return any(k == "latex-placement" and v == "jatstable" for k, v in (attrs[2] if len(attrs) > 2 else []))
 
+    @staticmethod
+    def _panel_parts(body: str) -> tuple[str, str]:
+        """The XML of a table panel that holds no tabular, split for a <table-wrap>: (its graphics, the rest). A paragraph that
+        only shows pictures (`<p><inline-graphic/></p>`) gives <graphic> children (an <inline-graphic> is not a table's
+        content, and a <table-wrap> takes no <p>); every other block stays as the words of the panel's <table-wrap-foot>."""
+        if not body.strip():
+            return "", ""
+        try:
+            root = etree.fromstring(f'<r xmlns:xlink="http://www.w3.org/1999/xlink">{body}</r>')
+        except etree.XMLSyntaxError:
+            return "", body
+        graphics, rest = [], []
+        for el in root:
+            kids = [k for k in el if isinstance(k.tag, str)]
+            if el.tag == "p" and kids and not (el.text or "").strip() and all(k.tag == "inline-graphic" and not (k.tail or "").strip()
+                                                                          for k in kids):
+                graphics.extend(kids)
+            elif el.tag in ("graphic", "alternatives"):
+                graphics.append(el)
+            else:
+                rest.append(el)
+
+        def xml(el) -> str:
+            return etree.tostring(el, encoding="unicode", with_tail=False).replace(' xmlns:xlink="http://www.w3.org/1999/xlink"', "")
+        out = []
+        for g in graphics:
+            if g.tag == "inline-graphic":
+                g.tag = "graphic"
+            out.append(xml(g))
+        return "".join(out), "".join(xml(e) for e in rest)
+
     def _table_group(self, c) -> str:
         """A table float whose panels are `subtable` environments: <table-wrap-group> (label?, caption?, table-wrap+),
         every captioned panel a nested <table-wrap> with the letter the caption package prints in front of its caption
@@ -1497,17 +1562,26 @@ class Walker:
                 self.panel_run_tab += 1
                 label = format_panel_letter(self.panel_run_tab, self.ctx.subtab_style or "unknown")
             rest = [x for x in s_content if x not in tabs and not (x.get("t") == "Div" and self._find_tables([x]))]
-            if not tabs:   # a subtable without a tabular (an image, text): the panel is its words
+            if not tabs:   # a subtable without a tabular (an image, text): the panel is its graphics and words
                 self.container.append({"type": "table-wrap", "id": sub_id, "labels": []})
                 s_xml = " ".join(self.inlines(x["c"]) for x in s_cap if x.get("t") in ("Para", "Plain"))
-                body = self.blocks(rest)
+                graphics, foot = self._panel_parts(self.blocks(rest))
                 frame = self.container.pop()
-                for key in frame["labels"] + ([s_attrs[0]] if s_attrs[0] else []):
-                    self._register(key, "table", sub_id, "", title=s_xml)
                 lab = f"<label>{esc(label)}</label>" if label else ""
                 capx = f"<caption><p>{s_xml}</p></caption>" if s_xml.strip() else ""
-                subs.append(f"<table-wrap id={attr(sub_id)}>{lab}{capx}<table-wrap-foot>{self._wrap_p(body)}</table-wrap-foot></table-wrap>"
-                            if body.strip() else f"<table-wrap id={attr(sub_id)}>{lab}{capx}</table-wrap>")
+                keys = frame["labels"] + ([s_attrs[0]] if s_attrs[0] else [])
+                if not (lab or capx or graphics or foot.strip()):
+                    # nothing to show (no letter, no caption, no content): no empty <table-wrap> (PMC: "cannot be empty");
+                    # its labels name the group
+                    for key in keys:
+                        self._register(key, "table", group_id, "", title=cap)
+                    k -= 1   # the id letters stay a, b, c ...
+                    continue
+                for key in keys:
+                    self._register(key, "table", sub_id, "", title=s_xml)
+                # JATS: a <table-wrap> holds a table, graphics or alternatives, and notes only in <table-wrap-foot>
+                subs.append(f"<table-wrap id={attr(sub_id)}>{lab}{capx}{graphics}"
+                            + (f"<table-wrap-foot>{self._wrap_p(foot)}</table-wrap-foot>" if foot.strip() else "") + "</table-wrap>")
                 continue
             first = tabs[0]   # a panel with several tabulars is one <table-wrap> with several <table>s (shared caption)
             subs.append(self._table(first["c"], (first.get("_more") or []) + tabs[1:], first.get("_foot"),
@@ -1777,7 +1851,7 @@ class Walker:
         return n > 0
 
     def _raw(self, kind: str, fmt: str, text: str) -> str:
-        if self._consume_thm_cnt(text):
+        if self._consume_thm_cnt(text) or text.strip() == APPENDICES_END_MARK:   # the marker is no content, no model decision
             return ""
         key = raw_key(kind, fmt, text)
         decision = self.ctx.raw_decisions.get(key)

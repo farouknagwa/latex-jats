@@ -51,7 +51,8 @@ from src.config import thinking_for  # noqa: E402
 STEP = "structure"
 DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
 HEADING_RE = re.compile(r"\\(" + "|".join(HEADING_COMMANDS) + r")(\*?)(?![A-Za-z])")
-OTHER_MARKERS = re.compile(r"\\(appendix|maketitle|tableofcontents|listoffigures|listoftables|@starttoc|begin\s*\{(?:abstract|thebibliography|acknowledg\w*)\})")
+OTHER_MARKERS = re.compile(r"\\(appendix|maketitle|tableofcontents|listoffigures|listoftables|@starttoc"
+                           r"|begin\s*\{(?:abstract|thebibliography|acknowledg\w*)\}|(?:begin|end)\s*\{appendices\})")
 
 
 def other_markers(digest: dict | None):

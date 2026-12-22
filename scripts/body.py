@@ -46,7 +46,7 @@ from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan, subfloat_continues, subfloat_style  # noqa: E402
 from src.layout import LAYOUT, LAYOUT_ARGS, REGISTER_RE, SPACING_SYMBOL_RE, layout_only, strip_layout_args  # noqa: E402
-from src.latexfix import table_panels  # noqa: E402
+from src.latexfix import appendices_env, table_panels  # noqa: E402
 from src.pandoc_ast import parse_latex  # noqa: E402
 from src.texutil import read_arg, render_fixed_text, tex_text, tex_words, words  # noqa: E402
 
@@ -560,7 +560,7 @@ def walk_all(pid: str, ctx: Context) -> tuple[dict, WalkResult, list[str]]:
         else:
             pieces[name] = " ".join(sub.inlines(b["c"]) for b in ast["blocks"] if b.get("t") in ("Para", "Plain")).strip()
     walker = Walker(ctx, result)
-    ast = parse_latex(table_panels(source))   # a table float with subtables, written so pandoc reads the panels
+    ast = parse_latex(table_panels(appendices_env(source)))   # a table float with subtables, an appendices environment: written so pandoc reads them
     warnings += ast["_warnings"]
     pieces["body"] = walker.body(ast["blocks"])
     return pieces, result, warnings

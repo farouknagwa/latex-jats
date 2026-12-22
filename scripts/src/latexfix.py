@@ -1096,20 +1096,125 @@ def _outer_caption(inside: str) -> bool:
     return False
 
 
-def table_panels(text: str) -> str:
-    r"""A table float that holds `subtable` environments, in a shape pandoc can read.
+_PANEL_CALL = re.compile(r"\\(subfloat|subcaptionbox)(\*?)(?![A-Za-z@])")
+_PANEL_TOKEN = re.compile(r"\\begin\s*\{subtable\}|\\subfloat(?![A-Za-z@])|\\subcaptionbox(?![A-Za-z@])|\\subcaption(?![A-Za-z@])")
+_LABELS = re.compile(r"\\label\s*\{[^{}]*\}")
 
-    pandoc has no `subtable`: it keeps each as a raw block and drops the outer `\caption` and `\label` (a `table`
-    with no tabular of its own), so the float's caption, its label and every panel's table were lost to the walker.
-    pandoc does read `figure` / `subfigure` as a Figure with nested Figures, and a `tabular` inside one as a Table. The
-    float is therefore written for pandoc only, as
+
+def _panel_env(content: str, caption: str | None, plain: str = "") -> str:
+    r"""One panel as the environment pandoc reads: the content, then the caption and the labels the caption carried
+    (`\subfloat[Cap\label{x}]`: the label names the panel, as it does after `\caption` in a subtable). `plain`: caption
+    words of a panel that prints no letter (`\subcaptionbox*`): kept as text after the content, never dropped."""
+    if caption is None:
+        return "\\begin{subfigure}{\\linewidth}" + content + (("\\par " + plain) if plain else "") + "\\end{subfigure}"
+    labels = "".join(_LABELS.findall(caption))
+    return ("\\begin{subfigure}{\\linewidth}" + content + "\\caption{" + _LABELS.sub("", caption).strip() + "}" + labels
+            + "\\end{subfigure}")
+
+
+def panel_calls(inside: str) -> str:
+    r"""`\subfloat[list][caption]{content}` (subfig) and `\subcaptionbox[list]{caption}[width][ipos][pos]{content}`
+    (subcaption) of a table float, written as the `subfigure` environment pandoc reads (it keeps both commands raw and
+    loses the float's own caption with them). A panel is captioned when it has an optional caption argument
+    (`\subfloat[..]`, also an empty one) or is not starred (`\subcaptionbox`): only a captioned panel prints a letter, as
+    `integrity._captioned_panel_kinds` reads it. A call whose arguments cannot be read is left as written."""
+    out, pos = [], 0
+
+    def braced(i: int) -> bool:   # read_arg takes a bare token for an argument: a panel's are always braced
+        return inside[i:].lstrip().startswith("{")
+    for m in _PANEL_CALL.finditer(inside):
+        if m.start() < pos:
+            continue
+        i = m.end()
+        if m.group(1) == "subfloat":
+            opts = []
+            for _ in range(2):
+                o, j = read_arg(inside, i, optional=True)
+                if o is None:
+                    break
+                opts.append(o)
+                i = j
+            if not braced(i):
+                continue
+            content, j = read_arg(inside, i)
+            caption = (opts[-1] if opts else None)
+        else:
+            _short, i = read_arg(inside, i, optional=True)
+            if not braced(i):
+                continue
+            cap, i = read_arg(inside, i)
+            if cap is None:
+                continue
+            for _ in range(3):
+                o, j = read_arg(inside, i, optional=True)
+                if o is None:
+                    break
+                i = j
+            if not braced(i):
+                continue
+            content, j = read_arg(inside, i)
+            caption = None if m.group(2) else cap
+        if content is None:
+            continue
+        out.append(inside[pos:m.start()] + _panel_env(content, caption, plain=cap if m.group(1) == "subcaptionbox" and m.group(2) else ""))
+        pos = j
+    out.append(inside[pos:])
+    return "".join(out)
+
+
+def _minipage_panels(inside: str) -> str:
+    r"""`\begin{minipage}{w} ... \subcaption{cap} ... \end{minipage}` in a table float: the subcaption package makes it a
+    panel of the `subtable` counter exactly as `\begin{subtable}` is, so it is written as one (`subfigure` with a `\caption`).
+    A minipage without `\subcaption` (typed `(a)` / `(b)` text, a layout box) stays as it is: typed markers are the paper's text,
+    not a counter the walker could number. pandoc reads `\subcaption` as the float's own caption and loses the words of
+    all but the last."""
+    if "\\subcaption" not in inside:
+        return inside
+    out, pos = [], 0
+    for m in re.finditer(r"\\begin\s*\{minipage\}(?:\s*\[[^\]]*\])?(?:\s*\{[^{}]*\})?", inside):
+        if m.start() < pos:
+            continue
+        depth, end = 1, None
+        for e in re.finditer(r"\\(begin|end)\s*\{minipage\}", inside[m.end():]):
+            depth += 1 if e.group(1) == "begin" else -1
+            if depth == 0:
+                end = (m.end() + e.start(), m.end() + e.end())
+                break
+        if end is None:
+            continue
+        body = inside[m.end():end[0]]
+        caps = list(re.finditer(r"\\subcaption(?![A-Za-z@*])", body))
+        if len(caps) != 1 or re.search(r"\\begin\s*\{minipage\}", body):
+            continue
+        c = caps[0]
+        _short, i = read_arg(body, c.end(), optional=True)
+        cap, i = read_arg(body, i)
+        if cap is None:
+            continue
+        out.append(inside[pos:m.start()])
+        rest = body[:c.start()] + body[i:]
+        out.append(_panel_env(_LABELS.sub("", rest), cap + "".join(_LABELS.findall(rest))))   # a \label after \subcaption names the panel
+        pos = end[1]
+    out.append(inside[pos:])
+    return "".join(out)
+
+
+def table_panels(text: str) -> str:
+    r"""A table float that holds panels, in a shape pandoc can read.
+
+    The panels are `subtable` environments, `\subfloat[..]{..}` (subfig), `\subcaptionbox{..}{..}` (subcaption) or a
+    minipage that holds a `\subcaption` (subcaption). pandoc has none of them: it keeps each as a raw block (or reads a
+    `\subcaption` as the float's own caption) and drops the outer `\caption` and `\label` (a `table` with no tabular of its
+    own), so the float's caption, its label and every panel's table were lost to the walker. pandoc does read `figure` /
+    `subfigure` as a Figure with nested Figures, and a `tabular` inside one as a Table. The float is therefore written for
+    pandoc only, as
 
         \begin{figure}[jatstable] ... \begin{subfigure}{w} \begin{tabular} .. \caption{..} \end{subfigure} ... \end{figure}
 
     and the walker (jats_walk `_table_group`) reads the marker option and writes a <table-wrap-group> whose nested
-    <table-wrap> panels carry the caption package's letters, as a <fig-group> does for figures. A `table` without a
-    `subtable` is not touched: the same string comes back."""
-    if "subtable" not in text:
+    <table-wrap> panels carry the caption package's letters, as a <fig-group> does for figures. A `table` without panels
+    is not touched: the same string comes back."""
+    if not _PANEL_TOKEN.search(text):
         return text
     out, pos = [], 0
     for m in re.finditer(r"\\begin\s*\{(table\*?)\}(?:\s*\[[^\]]*\])?", text):
@@ -1124,12 +1229,32 @@ def table_panels(text: str) -> str:
         if end is None:
             continue
         inside = text[m.end():end[0]]
-        if not re.search(r"\\begin\s*\{subtable\}", inside):
+        if not _PANEL_TOKEN.search(inside):
             continue
         inside = re.sub(r"\\(begin|end)(\s*)\{subtable\}", r"\\\1\2{subfigure}", inside)
+        inside = _minipage_panels(panel_calls(inside))
+        if not re.search(r"\\begin\s*\{subfigure\}", inside):   # a \subcaption that stayed outside a minipage: not a panel
+            continue
         if not _outer_caption(inside):   # pandoc lends a lone panel's caption to a float that has none: say it is empty
             inside += "\\caption{}"
         out.append(text[pos:m.start()] + "\\begin{figure}[" + TABLE_PANELS_MARK + "]" + inside + "\\end{figure}")
         pos = end[1]
     out.append(text[pos:])
     return "".join(out)
+
+
+APPENDICES_END_MARK = "\\jatsendappendices"   # the marker the walker reads as "the appendix region ends here"
+
+
+def appendices_env(text: str) -> str:
+    r"""`\begin{appendices} .. \end{appendices}` (the appendix package) in a shape pandoc can read.
+
+    pandoc (latex+raw_tex) keeps an unknown environment whole as ONE raw block: the headings and floats inside it never
+    reach the walker (a model decision per raw node would have to rewrite the whole appendix). The environment is only a
+    region marker (the headings inside say what each is: structure roles), so `\begin` goes and `\end` becomes a marker
+    paragraph the walker reads (`jats_walk.Walker._unwrap_appendices`): the appendix sections end there and the body goes
+    on, not as the back's post-appendix sections. The same string comes back when the text has no such environment."""
+    if "appendices" not in text:
+        return text
+    out = re.sub(r"\\begin\s*\{appendices\}", "", text)
+    return re.sub(r"\\end\s*\{appendices\}", lambda _m: "\n\n" + APPENDICES_END_MARK + "\n\n", out)

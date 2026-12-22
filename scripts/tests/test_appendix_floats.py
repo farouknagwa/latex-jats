@@ -18,8 +18,10 @@ All offline: pandoc for the walker, the model asked is a stub that fails the tes
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -35,6 +37,7 @@ from src import counters as C  # noqa: E402
 from src import facts, typeset  # noqa: E402
 from src.float_counters import appendix_start, source_counters, subfloat_continues, subfloat_style  # noqa: E402
 from src.jats_walk import Context, WalkResult, Walker  # noqa: E402
+from src.latexfix import appendices_env  # noqa: E402
 
 HAVE_PANDOC = bool(shutil.which("pandoc"))
 FIX = Path(__file__).resolve().parent / "fixtures" / "appendix_floats"
@@ -50,9 +53,10 @@ def rows(body_fmt: str, app_fmt: str, kind: str = "figure") -> list[dict]:
             {"counter": kind, "region": "appendix", "format": app_fmt, "reset_by": []}]
 
 
-def stub_normalize(tex: str, heads: list[tuple[str, str]], eq_tags: list[str]) -> tuple[str, dict]:
+def stub_normalize(tex: str, heads: list[tuple[str, str]], eq_tags: list[str], keep_env: bool = False) -> tuple[str, dict]:
     """What normalize hands pandoc, reduced to what the walker needs: every heading carries an XJATSHEAD token (role and
-    printed label as the structure stage decided), `\\appendix` / the appendices environment are gone (the roles say it),
+    printed label as the structure stage decided), `\\appendix` / the appendices environment are gone (the roles say it;
+    `keep_env` leaves `\\begin{appendices}` .. `\\end{appendices}` as normalize does, pandoc then makes a Div of it),
     every displayed equation is a XJATSDISP token with its printed tag."""
     toks: dict[str, dict] = {}
     it = iter(heads)
@@ -66,7 +70,7 @@ def stub_normalize(tex: str, heads: list[tuple[str, str]], eq_tags: list[str]) -
                      "command": m.group(1) + "section"}
         return "\\" + m.group(1) + "section{" + tok + " "
     text = re.sub(r"\\((?:sub)*)section\*?\{", head, tex)
-    text = re.sub(r"\\appendix\b|\\begin\{appendices\}|\\end\{appendices\}", "", text)
+    text = re.sub(r"\\appendix\b" if keep_env else r"\\appendix\b|\\begin\{appendices\}|\\end\{appendices\}", "", text)
     labels = iter(eq_tags)
     k = [0]
 
@@ -80,7 +84,7 @@ def stub_normalize(tex: str, heads: list[tuple[str, str]], eq_tags: list[str]) -
     return text, toks
 
 
-def walk_paper(name: str, heads: list[tuple[str, str]], eq_tags: list[str] = ()) -> tuple[str, str, WalkResult]:
+def walk_paper(name: str, heads: list[tuple[str, str]], eq_tags: list[str] = (), keep_env: bool = False) -> tuple[str, str, WalkResult]:
     """(the written source, the body XML, the walk result with back_app / back_ack) of one fixture."""
     from src.pandoc_ast import parse_latex
 
@@ -88,7 +92,8 @@ def walk_paper(name: str, heads: list[tuple[str, str]], eq_tags: list[str] = ())
         def get(self, key, default=None):
             return {"action": "drop", "value": ""}
     tex = (FIX / name).read_text(encoding="utf-8")
-    body_tex, toks = stub_normalize(tex, heads, list(eq_tags))
+    body_tex, toks = stub_normalize(tex, heads, list(eq_tags), keep_env)
+    body_tex = appendices_env(body_tex)       # what body.py hands pandoc
     ctx = Context(tokens=toks, formulas={}, ref_ids={}, image_names={}, raw_decisions=DropAll(),
                   subfig_style=subfloat_style(tex), subfig_continue=subfloat_continues(tex))
     result = WalkResult()
@@ -299,6 +304,108 @@ class Linking(Cleared):
         self.assertEqual(data["figure_numbers"], {"fig1": "1", "fig2": "A1", "fig3": "A2"})   # regions from the source, counts agree
 
 
+class AppendicesEnd(Cleared):
+    r"""`\end{appendices}` (the appendix package) ends the appendix region (REVIEW section 13, b7): the floats after it are
+    body floats again, in the source counters, the float plans, the walker's containers, links and the equation format."""
+    HEADS = [("section", "1"), ("appendix", "A"), ("appendix", "B"), ("section", "2")]
+
+    def tex(self):
+        return (FIX / "appendices_end.tex").read_text(encoding="utf-8")
+
+    def test_pandoc_gets_the_environment_opened_with_a_marker_at_its_end(self):
+        from src.latexfix import APPENDICES_END_MARK
+        t = "a\\begin{appendices}\\section{A} x\\end{appendices}\\section{B}"
+        out = appendices_env(t)
+        self.assertEqual(out, "a\\section{A} x\n\n" + APPENDICES_END_MARK + "\n\n\\section{B}")
+        self.assertIs(appendices_env("no environment here"), "no environment here")
+        self.assertIs(appendices_env("\\appendix and \\begin{appendix}x\\end{appendix}"), "\\appendix and \\begin{appendix}x\\end{appendix}")
+
+    def test_the_end_of_the_environment(self):
+        from src.texutil import appendices_end
+        t = r"a\begin{appendices}b\begin{appendices}c\end{appendices}d\end{appendices}e"
+        at = t.index(r"\begin{appendices}")
+        self.assertEqual(appendices_end(t, at), t.rindex(r"\end{appendices}"))      # nested ones pair up
+        self.assertIsNone(appendices_end(t, None))
+        self.assertIsNone(appendices_end(r"\appendix text", 0))                       # \appendix has no end
+        self.assertIsNone(appendices_end(r"\begin{appendices} never closed", 0))
+
+    def test_source_regions_end_with_the_environment(self):
+        c = source_counters(self.tex())
+        self.assertEqual(c.figure_regions, ["body", "appendix", "appendix", "body"])
+        self.assertEqual(c.figure_numbers, ["1", "1", "2", "3"])   # \setcounter is global: the counter goes on after the group
+
+    def test_the_plans_of_the_two_regions(self):
+        from src.float_counters import _thefloat_plan_source
+        self.assertEqual(_thefloat_plan_source(self.tex(), "figure", "body"), "default")
+        self.assertEqual(_thefloat_plan_source(self.tex(), "figure", "appendix"), "unknown")   # the dotless S1: a verified row's
+        # a setting made after the environment belongs to the body again (and a late one defers); inside it never does
+        late = self.tex().replace(r"\end{appendices}", r"\end{appendices}\renewcommand{\thefigure}{Z.\arabic{figure}}")
+        self.assertEqual(_thefloat_plan_source(late, "figure", "body"), "unknown")
+        inside = self.tex().replace(r"\setcounter{figure}{0}", r"\renewcommand{\thefigure}{Z.\arabic{figure}}")
+        self.assertEqual(_thefloat_plan_source(inside, "figure", "body"), "default")
+        self.assertEqual(_thefloat_plan_source(inside, "figure", "appendix"), ("prefix", "Z"))
+
+    @unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+    def test_the_walker_puts_the_floats_after_the_environment_in_the_body(self):
+        _tex, body, r = walk_paper("appendices_end.tex", self.HEADS, keep_env=True)
+        root = tree(body, {"app": r.back_app, "sec": r.back_sec})
+        self.assertEqual(len(r.back_app), 2)
+        self.assertEqual(r.back_sec, [])                      # not a post-appendix declaration: the body goes on
+        self.assertEqual([e.get("id") for e in root.xpath("//part[@name='body']//fig")], ["fig1", "fig4"])
+        self.assertEqual(sorted(e.get("id") for e in root.xpath("//app//fig")), ["fig2", "fig3"])
+        self.assertEqual([t.text for t in root.xpath("//part[@name='body']/sec/title")], ["Introduction", "Discussion"])
+
+    @unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+    def test_the_walker_reads_the_environment_as_it_read_the_stripped_one(self):
+        # pandoc (raw_tex) keeps the whole environment as one raw block: latexfix.appendices_env opens it, the containers
+        # are those of the stub that removes the markers
+        for keep in (False, True):
+            _tex, body, r = walk_paper("appendices_env.tex", [("section", "1"), ("appendix", "A"), ("appendix", "B")], keep_env=keep)
+            root = tree(body, {"app": r.back_app})
+            self.assertEqual([e.get("id") for e in root.xpath("//part[@name='body']//fig")], ["fig1"], keep)
+            self.assertEqual(sorted(e.get("id") for e in root.xpath("//app//fig | //app//table-wrap")), ["fig2", "fig3", "tab1"], keep)
+        _tex, body, r = walk_paper("appendix_cmd.tex", [("section", "1"), ("section", "2"), ("appendix", "A"), ("appendix", "A.1"),
+                                                        ("appendix", "B")], ["(1)", "(A.1)"])
+        self.assertEqual(len(r.back_app), 2)                    # \appendix has no end: unchanged
+
+    @unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+    def test_links_numbers_each_region_by_its_plan(self):
+        flat, body, r = walk_paper("appendices_end.tex", self.HEADS, keep_env=True)
+        C.set_rows(rows(r"\arabic{figure}", r"S\arabic{figure}"), [])
+        data, out, _b, asked = run_links(flat, body, {"app": r.back_app})
+        self.assertEqual(asked, [])
+        self.assertEqual(data["figure_numbers"], {"fig1": "1", "fig2": "S1", "fig3": "S2", "fig4": "3"})
+        self.assertEqual(data["float_numbering"]["appendix_prints_differently"]["figure"]["decided_by"], "code")
+        refs = {(x.get("ref-type"), x.get("rid"), x.text) for x in parse_out(out).iter("xref")}
+        self.assertIn(("fig", "fig2", "S1"), refs)              # "Figure S1" in the introduction
+        self.assertIn(("fig", "fig4", "3"), refs)               # "Figure 3": after the appendices, a body number again
+
+    def test_the_equation_format_follows_the_region(self):
+        import normalize
+        C.set_rows([{"counter": "equation", "region": "body", "format": r"\arabic{equation}", "reset_by": []},
+                    {"counter": "equation", "region": "appendix", "format": r"A.\arabic{equation}", "reset_by": []}], [])
+        t = normalize.Tokens()
+        t.use_counters()
+        self.assertEqual(t.eq_number(1), "1")
+        t.track(r"\begin{appendices}\section{A}")
+        self.assertEqual(t.eq_number(1), "A.1")
+        t.track(r"x\end{appendices}\section{After}")
+        self.assertEqual(t.eq_number(1), "1")                   # the environment ended: the body's format again
+        t.track(r"\appendix")
+        self.assertEqual(t.eq_number(1), "A.1")                 # \appendix has no end
+
+    def test_the_counters_digest_measures_each_region_without_the_other(self):
+        import digest_counters as D
+        ev = lambda pos, fmt: D.Event(pos=pos, counter="figure", op="the", fmt=fmt, text=f"at {pos}")   # noqa: E731
+        try:
+            events = [ev(10, r"\arabic{figure}"), ev(30, r"S\arabic{figure}"), ev(60, r"Z\arabic{figure}")]
+        except TypeError:
+            self.skipTest("Event signature changed")
+        body = D.apply_events("figure", "body", events, app_pos=20, title_pos=None, app_end=50)
+        app = D.apply_events("figure", "appendix", events, app_pos=20, title_pos=None, app_end=50)
+        self.assertEqual((body.fmt, app.fmt), (r"Z\arabic{figure}", r"S\arabic{figure}"))
+
+
 class Static(Cleared):
     def test_the_static_reading_leaves_a_dotless_prefix_to_the_verified_row(self):
         from src.float_counters import thefloat_plan
@@ -324,6 +431,31 @@ class Static(Cleared):
         for text, nums in (("see (A.1) and (S2).", ["A.1", "S2"]), ("see (3.2a) and (4)", ["3.2a", "4"]), ("the (A) case", []),
                            ("in (B1)", ["B1"])):
             self.assertEqual([m.group(1) for m in links.EQ_RE.finditer(text)], nums, text)
+
+
+@unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
+                     "set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1 and pdftotext) to compile the fixture")
+class AppendicesEndDockerProof(unittest.TestCase):
+    def test_the_counter_after_end_appendices_is_arabic_and_goes_on(self):
+        """LaTeX itself: S1, S2 inside `appendices`, then Figure 3 (the group ended, \\thefigure is arabic, \\setcounter is global)."""
+        doc = ("\\documentclass{article}\\usepackage[toc,page]{appendix}\\usepackage{graphicx}\\begin{document}\n"
+               "\\section{Body}\\begin{figure}[h]\\fbox{a}\\caption{Body fig words}\\end{figure}\n"
+               "\\begin{appendices}\\renewcommand{\\thefigure}{S\\arabic{figure}}\\setcounter{figure}{0}\n"
+               "\\section{One}\\begin{figure}[h]\\fbox{b}\\caption{First appendix fig words}\\end{figure}\n"
+               "\\section{Two}\\begin{figure}[h]\\fbox{c}\\caption{Second appendix fig words}\\end{figure}\n"
+               "\\end{appendices}\n\\section{After}\\begin{figure}[h]\\fbox{d}\\caption{After fig words}\\end{figure}\\end{document}\n")
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / "t.tex").write_text(doc, encoding="utf-8")
+            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", "latex-jats-tex:1", "sh", "-c",
+                            "pdflatex -interaction=nonstopmode t.tex >/dev/null; pdflatex -interaction=nonstopmode t.tex >/dev/null"],
+                           capture_output=True, timeout=300)
+            text = re.sub(r"\s+", " ", subprocess.run(["pdftotext", str(tmp / "t.pdf"), "-"], capture_output=True, text=True).stdout)
+            self.assertEqual(re.findall(r"Figure (S?\d+):", text), ["1", "S1", "S2", "3"], text)
+            region = source_counters(doc)
+            self.assertEqual(list(region.figure_regions), ["body", "appendix", "appendix", "body"])
+        finally:
+            shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":

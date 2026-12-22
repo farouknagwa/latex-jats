@@ -135,8 +135,9 @@ class Expansion(unittest.TestCase):
         self.assertEqual(inv["words"].get("note"), 2)
         self.assertEqual(inv["words"].get("default"), 1)
         self.assertEqual(inv["words"].get("title"), 1)
-        # an environment with arguments is not expanded by normalize either (env_is_simple): its argument stays a call-site word
-        self.assertNotIn("heading", inv["words"])
+        # an environment with arguments is expanded by the readers (pandoc expands it too: the XML holds "Heading T."):
+        # the begin code prints "Heading", its argument is the word the call site gives
+        self.assertEqual(inv["words"].get("heading"), 1)
         self.assertEqual(inv["words"].get("t"), 1)
 
     def test_renew_is_not_expanded(self):
@@ -276,7 +277,9 @@ class FactsRows(unittest.TestCase):
         err = io.StringIO()
         with redirect_stderr(err):
             inv = build(doc(defs=defs, body=r"\xfig{.5}{x.png}"), keep_facts=True)
-        self.assertEqual(inv["graphics"], [])
+        # code reads the definition itself (xparse commands are expanded): the image is the file the DEFINITION shows (#2),
+        # the row's file_arg=1 is a disagreement that is logged, never the model's word for what is an image
+        self.assertEqual(inv["graphics"], ["x.png"])
         self.assertIn("shows the file as #2", err.getvalue())
 
     def test_native_graphics_command_row_changes_nothing(self):

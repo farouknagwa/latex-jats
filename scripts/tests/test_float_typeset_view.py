@@ -137,14 +137,22 @@ class SourceCounters(unittest.TestCase):
                r"\begin{document}\pair{Panel words}\end{document}")
         self.assertEqual(subfloat_style(doc, "figure"), "Alph")
 
-    def test_an_xparse_environment_is_not_expanded_so_the_written_count_stands(self):
-        # \NewDocumentEnvironment has no reading in code (nor in normalize): it is the model's / a person's call, so the
-        # float counters stay short of the XML and links defers (unknown defers), nothing is guessed
+    def test_an_xparse_environment_is_a_float_the_counters_count(self):
+        # \NewDocumentEnvironment is read by code (src/typeset.py, REVIEW section 13 b1) like \newenvironment: the float
+        # counters see the float pandoc expands, so the XML floats and the source floats are the same two
         doc = (r"\documentclass{article}\usepackage{xparse}\NewDocumentEnvironment{xfig}{}{\begin{figure}}{\end{figure}}"
                r"\begin{document}\begin{xfig}\caption{Hidden in xparse}\end{xfig}"
                r"\begin{figure}\caption{Plain one}\end{figure}\end{document}")
+        self.assertNotEqual(float_source(doc), drop_dead_code(strip_comments(doc)))
+        c = source_counters(doc)
+        self.assertEqual((c.figure_steps, c.figure_numbers), (2, ["1", "2"]))
+        self.assertEqual(match_caption(c, "Hidden in xparse").number, "1")
+
+    def test_an_xparse_spec_code_does_not_read_is_left_as_written(self):
+        doc = (r"\documentclass{article}\NewDocumentEnvironment{efig}{e{^_}}{\begin{figure}}{\end{figure}}"
+               r"\begin{document}\begin{efig}\caption{Embellished one}\end{efig}\end{document}")
         self.assertEqual(float_source(doc), drop_dead_code(strip_comments(doc)))
-        self.assertEqual(source_counters(doc).figure_steps, 1)    # only the written float: the xparse one is unknown to code
+        self.assertEqual(source_counters(doc).figure_steps, 0)    # unknown defers: the written source stands
 
 
 class LinksNumbering(unittest.TestCase):

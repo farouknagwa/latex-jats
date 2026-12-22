@@ -448,6 +448,105 @@ def v_simsubtab(t: str) -> str:
     return t
 
 
+def v_simxparse(t: str) -> str:
+    """Floats the paper defines with arguments: an xparse environment and command, and `\\newenvironment` with an optional argument."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: floats defined with arguments ----\n"
+            "\\usepackage{xparse}\n"
+            "\\NewDocumentEnvironment{xfig}{O{h} m}{\\begin{figure}[#1]\\centering}{\\caption{#2}\\end{figure}}\n"
+            "\\NewDocumentCommand{\\xfigbox}{s m m m}{\\begin{figure}[h]\\centering\\includegraphics[width=4cm]{#2}"
+            "\\caption{#3}\\label{#4}\\end{figure}}\n"
+            "\\newenvironment{argfig}[1][h]{\\begin{figure}[#1]\\centering}{\\end{figure}}\n"
+            "% -------------------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe floats: Figure~\\ref{fig:sim-xp1} is an xparse environment, Figures~\\ref{fig:sim-xp2} and \\ref{fig:sim-xp3}"
+            " come from one xparse command, Figure~\\ref{fig:sim-xp4} is an environment with an optional argument.\n\n"
+            "\\begin{xfig}{Probe figure from the xparse environment.}\n\\includegraphics[width=4cm]{trans.png}\\label{fig:sim-xp1}\n\\end{xfig}\n"
+            "\\xfigbox{mnist_samples.png}{Probe figure from the xparse command, first call.}{fig:sim-xp2}\n"
+            "\\xfigbox*{tfd_samples.png}{Probe figure from the xparse command, second call.}{fig:sim-xp3}\n"
+            "\\begin{argfig}\n\\includegraphics[width=4cm]{cifar_full_samples.png}\n"
+            "\\caption{Probe figure from an environment with an optional argument.}\\label{fig:sim-xp4}\n\\end{argfig}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
+def v_simsubbox(t: str) -> str:
+    """Table panels written with subcaption's `\\subcaptionbox` and a minipage `\\subcaption`, typed (a)/(b) minipages, a picture-only panel."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: table panels from package commands ----\n"
+            "\\usepackage{caption}\n\\usepackage{subcaption}\n"
+            "% ------------------------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe table panels: Table~\\ref{tab:sim-sb1} uses \\texttt{\\textbackslash subcaptionbox}, Table~\\ref{tab:sim-sb2}"
+            " a \\texttt{\\textbackslash subcaption} in each minipage, Table~\\ref{tab:sim-sb3} types its panel letters and"
+            " Table~\\ref{tab:sim-sb4} has a panel that is a picture.\n\n"
+            "\\begin{table}[h]\n\\centering\n"
+            "\\subcaptionbox{Panel on error}{\\begin{tabular}{cc}0.1 & 0.2 \\\\ 0.3 & 0.4\\end{tabular}}\\hfill\n"
+            "\\subcaptionbox{Panel on loss}{\\begin{tabular}{cc}1.1 & 1.2 \\\\ 1.3 & 1.4\\end{tabular}}\n"
+            "\\caption{Probe table, subcaptionbox panels.}\\label{tab:sim-sb1}\n\\end{table}\n"
+            "\\begin{table}[h]\n\\centering\n"
+            "\\begin{minipage}{.45\\linewidth}\\centering\\begin{tabular}{cc}2.1 & 2.2\\end{tabular}"
+            "\\subcaption{Left minipage panel}\\label{tab:sim-sb2-a}\\end{minipage}\n"
+            "\\begin{minipage}{.45\\linewidth}\\centering\\begin{tabular}{cc}3.1 & 3.2\\end{tabular}"
+            "\\subcaption{Right minipage panel}\\label{tab:sim-sb2-b}\\end{minipage}\n"
+            "\\caption{Probe table, minipage panels.}\\label{tab:sim-sb2}\n\\end{table}\n"
+            "\\begin{table}[h]\n\\centering\n"
+            "\\begin{minipage}{.45\\linewidth}\\centering (a)\\\\ \\begin{tabular}{cc}4.1 & 4.2\\end{tabular}\\end{minipage}\n"
+            "\\begin{minipage}{.45\\linewidth}\\centering (b)\\\\ \\begin{tabular}{cc}5.1 & 5.2\\end{tabular}\\end{minipage}\n"
+            "\\caption{Probe table, typed panel letters.}\\label{tab:sim-sb3}\n\\end{table}\n"
+            "\\begin{table}[h]\n\\centering\n"
+            "\\begin{subtable}{.45\\linewidth}\\centering\\includegraphics[width=.9\\linewidth]{mnist_samples.png}"
+            "\\caption{Picture panel}\\end{subtable}\n"
+            "\\begin{subtable}{.45\\linewidth}\\centering\\begin{tabular}{cc}6.1 & 6.2\\end{tabular}\\caption{Table panel}\\end{subtable}\n"
+            "\\caption{Probe table, a picture panel.}\\label{tab:sim-sb4}\n\\end{table}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
+def v_simsubfl(t: str) -> str:
+    """Table panels written with subfig's `\\subfloat`: two captioned panels and an uncaptioned one."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: table panels with subfloat ----\n"
+            "\\usepackage{caption}\n\\usepackage{subfig}\n"
+            "% ----------------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "Probe table panels: Table~\\ref{tab:sim-sf1} has two captioned \\texttt{\\textbackslash subfloat} panels and one with no caption.\n\n"
+            "\\begin{table}[h]\n\\centering\n"
+            "\\subfloat[Panel on error\\label{tab:sim-sf1-a}]{\\begin{tabular}{cc}0.1 & 0.2 \\\\ 0.3 & 0.4\\end{tabular}}\\quad\n"
+            "\\subfloat[Panel on loss\\label{tab:sim-sf1-b}]{\\begin{tabular}{cc}1.1 & 1.2 \\\\ 1.3 & 1.4\\end{tabular}}\\quad\n"
+            "\\subfloat{\\begin{tabular}{cc}2.1 & 2.2\\end{tabular}}\n"
+            "\\caption{Probe table, subfloat panels.}\\label{tab:sim-sf1}\n\\end{table}\n\n"
+            "\\section{Advantages and disadvantages}")
+    return t
+
+
+def v_simappend(t: str) -> str:
+    """An `appendices` environment (appendix package) that renumbers its figures as S1, S2, then a body section with one more figure."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: appendices environment ----\n"
+            "\\usepackage[toc,page]{appendix}\n"
+            "% ------------------------------------------------\n")
+    t = rep(t, "\\section{Advantages and disadvantages}",
+            "\\begin{appendices}\n\\renewcommand{\\thefigure}{S\\arabic{figure}}\\setcounter{figure}{0}\n"
+            "\\section{Extra samples}\n"
+            "\\begin{figure}[h]\n\\centering\\includegraphics[width=4cm]{mnist_samples.png}\n"
+            "\\caption{Probe first appendix figure.}\\label{fig:sim-ap1}\n\\end{figure}\n"
+            "\\section{More samples}\n"
+            "\\begin{figure}[h]\n\\centering\\includegraphics[width=4cm]{tfd_samples.png}\n"
+            "\\caption{Probe second appendix figure.}\\label{fig:sim-ap2}\n\\end{figure}\n"
+            "\\end{appendices}\n\n"
+            "\\section{Advantages and disadvantages}\n"
+            "Probe figures: Figures~\\ref{fig:sim-ap1} and~\\ref{fig:sim-ap2} are in the appendix, Figure~\\ref{fig:sim-ap3}"
+            " comes after it and goes on with the arabic counter.\n"
+            "\\begin{figure}[h]\n\\centering\\includegraphics[width=4cm]{cifar_full_samples.png}\n"
+            "\\caption{Probe figure after the appendices environment.}\\label{fig:sim-ap3}\n\\end{figure}\n")
+    return t
+
+
 VARIANTS = {
     "1406.2661v1_simnum": ("1406.2661v1", "adversarial.tex", v_simnum, {}),
     "1406.2661v1_simfacts": ("1406.2661v1", "adversarial.tex", v_simfacts, {"simfront.sty": SIMFRONT_STY}),
@@ -464,6 +563,10 @@ VARIANTS = {
     "1406.2661v1_subfig": ("1406.2661v1", "adversarial.tex", v_subfig, {}),
     "1406.2661v1_simmyfig": ("1406.2661v1", "adversarial.tex", v_simmyfig, {}),
     "1406.2661v1_simsubtab": ("1406.2661v1", "adversarial.tex", v_simsubtab, {}),
+    "1406.2661v1_simxparse": ("1406.2661v1", "adversarial.tex", v_simxparse, {}),
+    "1406.2661v1_simsubbox": ("1406.2661v1", "adversarial.tex", v_simsubbox, {}),
+    "1406.2661v1_simsubfl": ("1406.2661v1", "adversarial.tex", v_simsubfl, {}),
+    "1406.2661v1_simappend": ("1406.2661v1", "adversarial.tex", v_simappend, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 

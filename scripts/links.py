@@ -40,7 +40,7 @@ from src import style as style_registry  # noqa: E402  (the words the paper prin
 
 from src.config import thinking_for  # noqa: E402
 from src.float_counters import (Counters, align_custom_captions, custom_float_plan, match_caption, source_counters,  # noqa: E402
-                                thefloat_plan, thefloat_plans)
+                                thefloat_plan, thefloat_plans, xml_order)
 from src.xmlpretty import pretty_fragment  # noqa: E402
 STEP = "links"
 DEFAULT_THINKING = thinking_for(STEP)  # scripts/config.json
@@ -806,7 +806,7 @@ def main() -> int:
               if not (t.tag == "table-wrap" and t.getparent() is not None and t.getparent().tag == "table-wrap-group")]
 
     custom_envs = digest_forms.float_envs(digest or {})
-    sc = source_counters(flat, custom_envs)
+    sc = xml_order(source_counters(flat, custom_envs))   # the XML holds the appendix after the body (\end{appendices}: see xml_order)
     figs_all, tables_all = figs, tables
     top_command = top_level_command(pid)
     custom_plans: dict[str, str] = {}

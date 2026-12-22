@@ -560,13 +560,32 @@ def _flatten_fig_groups(doc) -> None:
                 row.append(ig)
         if len(row):
             fig.append(row)
+        at = list(parent).index(g)
+        for k, el in enumerate(_anchor_paragraphs([s.get("id") for s in g if local(s) == "fig" and s.get("id")])):
+            parent.insert(at + k, el)   # a reference to a panel (`Figure 1a`) lands on the folded figure
         parent.replace(g, fig)
+
+
+def _anchor_paragraphs(ids: list[str]) -> list:
+    """One marker paragraph (`LJHT:<id>`, which src/pdf_filter.lua turns into a \\hypertarget) for each id. A float that is
+    folded into one keeps its own id on the float itself (pandoc gives the Table / Figure an identifier); the ids of its
+    panels would be dropped with the panels, and a reference to a panel (`Table 1a`) then points nowhere in the PDF. The
+    markers stand in their own paragraphs in front of the folded float, never in a caption (a \\hypertarget in a moving
+    argument crashes hyperref)."""
+    out = []
+    for i in ids:
+        p = etree.Element("p")
+        p.text = HT + i
+        out.append(p)
+    return out
 
 
 def _flatten_table_groups(doc) -> None:
     """Pandoc's JATS reader does not know <table-wrap-group> (it drops the group's label and the panels' labels); fold it
-    into one <table-wrap>: the group's label and caption, each panel's "(a) caption" as a caption paragraph, all the
-    panels' tables in order."""
+    into one <table-wrap>: the group's label and caption, each panel's "(a) caption" as a caption paragraph (a panel's own
+    footer words after it), all the panels' tables in order. The panels' ids stay as anchors in front of the float
+    (`_anchor_paragraphs`) and a panel that shows pictures instead of a table keeps them, as a paragraph of pictures in
+    front of the float."""
     for g in list(doc.iter("table-wrap-group")):
         parent = g.getparent()
         if parent is None:
@@ -581,15 +600,35 @@ def _flatten_table_groups(doc) -> None:
         gcap = g.find("caption")
         for p in (list(gcap) if gcap is not None else []):
             cap.append(copy.deepcopy(p))
-        for sub in [c for c in g if local(c) == "table-wrap"]:
+        panels = [c for c in g if local(c) == "table-wrap"]
+        for sub in panels:
             sl, sc = sub.find("label"), sub.find("caption")
             para = etree.SubElement(cap, "p")
             para.text = (_text(sl) + " " if sl is not None and _text(sl) else "")
             if sc is not None:
                 _append_mixed(para, sc.find("p") if sc.find("p") is not None else sc)
-        for sub in [c for c in g if local(c) == "table-wrap"]:
+            foot = sub.find("table-wrap-foot")
+            for fp in (foot.findall("p") if foot is not None else []):
+                if len(para):
+                    para[-1].tail = (para[-1].tail or "") + " "
+                else:
+                    para.text = (para.text or "") + " "
+                _append_mixed(para, fp)
+        for sub in panels:
             for t in sub.iter("table"):
                 tw.append(copy.deepcopy(t))
+        before = _anchor_paragraphs([s.get("id") for s in panels if s.get("id")])
+        pics = [gr for sub in panels if sub.find(".//table") is None for gr in list(sub.iter("graphic")) + list(sub.iter("inline-graphic"))]
+        if pics:
+            row = etree.Element("p")
+            for gr in pics:
+                ig = etree.SubElement(row, "inline-graphic")
+                for k, v in gr.attrib.items():
+                    ig.set(k, v)
+            before.append(row)
+        at = list(parent).index(g)
+        for k, el in enumerate(before):
+            parent.insert(at + k, el)
         parent.replace(g, tw)
 
 

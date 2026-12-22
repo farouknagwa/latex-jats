@@ -355,11 +355,243 @@ class Readers(Cleared):
         self.assertEqual(["".join(p.itertext()) for p in tw[0].find("caption")], ["Outer words", "(a) One", "(b) Two"])
         self.assertEqual(len(tw[0].findall("table")), 2)
 
+    def test_the_pdf_preview_keeps_the_panel_anchors_before_the_folded_float(self):
+        """b10: a reference to a panel (`Table 1a`) must find its anchor in the preview PDF: one `LJHT:<id>` paragraph per
+        panel id, in front of the folded table-wrap and never in its caption."""
+        from src import pdf_prepare
+        root = etree.fromstring(self.XML)
+        pdf_prepare._flatten_table_groups(root)
+        body = root.find("body")
+        self.assertEqual([c.tag for c in body], ["p", "p", "table-wrap"])
+        self.assertEqual([c.text for c in body.findall("p")], ["LJHT:tab1-a", "LJHT:tab1-b"])
+        self.assertNotIn("LJHT", "".join(body.find("table-wrap/caption").itertext()))
+
+    def test_a_panel_with_pictures_and_words_keeps_both_in_the_preview(self):
+        from src import pdf_prepare
+        xml = ("<article xmlns:xlink='http://www.w3.org/1999/xlink'><body><sec><table-wrap-group id='tab1'><label>Table 1</label>"
+               "<caption><p>Outer</p></caption><table-wrap id='tab1-a'><label>(a)</label><caption><p>Pic</p></caption>"
+               "<graphic xlink:href='a.png'/></table-wrap><table-wrap id='tab1-b'><label>(b)</label><caption><p>Txt</p></caption>"
+               "<table-wrap-foot><p>footer words</p></table-wrap-foot></table-wrap></table-wrap-group></sec></article>")
+        xml = xml.replace("</article>", "</body></article>")
+        root = etree.fromstring(xml)
+        pdf_prepare._flatten_table_groups(root)
+        sec = root.find(".//sec")
+        self.assertEqual([c.tag for c in sec], ["p", "p", "p", "table-wrap"])
+        self.assertEqual(sec[2].find("inline-graphic").get("{http://www.w3.org/1999/xlink}href"), "a.png")
+        caps = ["".join(p.itertext()) for p in sec.find("table-wrap/caption")]
+        self.assertEqual(caps, ["Outer", "(a) Pic", "(b) Txt footer words"])
+
+    @unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+    def test_pandoc_turns_the_panel_anchors_into_link_targets(self):
+        """The filter of the preview PDF writes a \\ljdest target for each marker, so a link to `tab1-b` has somewhere to land."""
+        from src import pdf_prepare
+        root = etree.fromstring(self.XML)
+        pdf_prepare._flatten_table_groups(root)
+        tex = subprocess.run(["pandoc", "-f", "jats", "-t", "latex", "--lua-filter", str(Path(pdf_prepare.__file__).parent / "pdf_filter.lua")],
+                             input=etree.tostring(root, encoding="unicode"), capture_output=True, text=True).stdout
+        self.assertIn("\\ljdest{tab1-a}", tex)
+        self.assertIn("\\ljdest{tab1-b}", tex)
+        self.assertEqual(tex.count("\\ljdest{tab1}"), 1)    # the group's own id, as before
+
+    def test_a_figure_group_keeps_its_panel_anchors_too(self):
+        from src import pdf_prepare
+        root = etree.fromstring(
+            "<article xmlns:xlink='http://www.w3.org/1999/xlink'><body><fig-group id='fig1'><label>Figure 1</label>"
+            "<caption><p>Outer</p></caption><fig id='fig1-a'><label>(a)</label><graphic xlink:href='a.png'/></fig>"
+            "<fig id='fig1-b'><label>(b)</label><graphic xlink:href='b.png'/></fig></fig-group></body></article>")
+        pdf_prepare._flatten_fig_groups(root)
+        body = root.find("body")
+        self.assertEqual([(c.tag, c.text) for c in body][:2], [("p", "LJHT:fig1-a"), ("p", "LJHT:fig1-b")])
+        self.assertEqual(body[-1].tag, "fig")
+        self.assertEqual(body[-1].get("id"), "fig1")
+
 
 class Notes(Cleared):
     def test_a_continued_table_float_is_noted_as_followed(self):
         text = "\n".join(subfloat_notes(DOC))
         self.assertIn("follow that", text)
+
+
+SUBFIG = r"\documentclass{article}\usepackage{caption}\usepackage{subfig}" "\n"
+BOXES = (PRE + "\\begin{document}\n"
+         "\\begin{table}\\centering\n"
+         "\\subfloat[First panel words\\label{tab:fa}]{\\begin{tabular}{cc}a&b\\end{tabular}}\\quad\n"
+         "\\subfloat[][Second panel words]{\\begin{tabular}{cc}c&d\\end{tabular}}\n"
+         "\\caption{Subfloat outer words}\\label{tab:fo}\\end{table}\n"
+         "\\begin{table}\n"
+         "\\subcaptionbox{Box one words}{\\begin{tabular}{c}x\\end{tabular}}\n"
+         "\\subcaptionbox[short]{Box two words}[.4\\linewidth][c]{\\begin{tabular}{c}y\\end{tabular}}\n"
+         "\\caption{Box outer words}\\end{table}\n"
+         "\\begin{table}\\begin{minipage}[t]{.45\\linewidth}\\begin{tabular}{c}m\\end{tabular}"
+         "\\subcaption{Left mini words}\\label{tab:ml}\\end{minipage}\n"
+         "\\begin{minipage}{.45\\linewidth}\\begin{tabular}{c}n\\end{tabular}\\subcaption{Right mini words}\\end{minipage}"
+         "\\caption{Minipage outer words}\\end{table}\n\\end{document}\n")
+
+
+class PackageCommands(Cleared):
+    r"""b4: `\subfloat` / `\subcaptionbox` / a minipage's `\subcaption` inside a table float are subtable panels
+    (the same <table-wrap-group> as `\begin{subtable}`): the counter and letters are the caption package's."""
+
+    def test_subfloat_and_subcaptionbox_become_subfigure_panels_for_pandoc(self):
+        out = table_panels(BOXES)
+        self.assertEqual(out.count(r"\begin{figure}[jatstable]"), 3)
+        self.assertEqual(out.count(r"\begin{subfigure}"), 6)
+        self.assertNotIn(r"\subfloat", out)
+        self.assertNotIn(r"\subcaptionbox", out)
+        self.assertNotIn(r"\subcaption{", out)
+        self.assertIn(r"\caption{First panel words}\label{tab:fa}", out)   # the label leaves the caption, stays on the panel
+        self.assertIn(r"\caption{Second panel words}", out)               # [list][caption]: the last optional is the caption
+        self.assertIn(r"\caption{Box two words}", out)                    # [short]{caption}[width][ipos][pos]{content}
+
+    def test_a_starred_or_uncaptioned_panel_prints_no_letter(self):
+        doc = (r"\begin{table}\subfloat{\begin{tabular}{c}a\end{tabular}}\subcaptionbox*{Starred words}{\begin{tabular}{c}b\end{tabular}}"
+               r"\subfloat[Real]{\begin{tabular}{c}c\end{tabular}}\caption{Outer}\end{table}")
+        out = table_panels(doc)
+        self.assertEqual(out.count(r"\caption{Real}"), 1)
+        self.assertEqual(out.count(r"\caption{"), 2)       # Real + Outer: the other two panels have none
+        self.assertIn("Starred words", out)                 # the words of a starred box stay as text, never dropped
+
+    def test_an_unreadable_call_is_left_as_written(self):
+        doc = r"\begin{table}\subfloat[Cap{\begin{tabular}{c}a\end{tabular}}\caption{Outer}\end{table}"
+        self.assertEqual(table_panels(doc), doc)
+
+    def test_a_subcaption_outside_a_minipage_is_not_a_panel(self):
+        doc = r"\begin{table}\begin{tabular}{c}a\end{tabular}\subcaption{Loose}\caption{Outer}\end{table}"
+        self.assertEqual(table_panels(doc), doc)
+
+    def test_a_figure_float_with_subfloat_is_not_touched(self):
+        doc = r"\begin{figure}\subfloat[A]{\includegraphics{a}}\caption{B}\end{figure}"
+        self.assertEqual(table_panels(doc), doc)
+
+    def test_the_identity_rule_a_paper_without_such_panels_reads_as_before(self):
+        for doc in (DOC.replace(r"\begin{subtable}", r"\begin{subtable}"), PRE + r"\begin{table}\caption{x}\begin{tabular}{c}a\end{tabular}\end{table}"):
+            self.assertEqual(table_panels(table_panels(doc)), table_panels(doc))
+
+
+@unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+class PackageCommandGroups(Cleared):
+    def test_every_form_is_a_group_with_the_package_letters(self):
+        root, result = walk(BOXES)
+        self.assertEqual(labels(root), [["(a)", "(b)"]] * 3)
+        panels = [[" ".join("".join(t.find("{*}caption").itertext()).split()) for t in g.findall("{*}table-wrap")]
+                  for g in root.iter("{*}table-wrap-group")]
+        self.assertEqual(panels, [["First panel words", "Second panel words"], ["Box one words", "Box two words"],
+                                  ["Left mini words", "Right mini words"]])
+        outer = ["".join(g.find("{*}caption").itertext()).strip() for g in root.iter("{*}table-wrap-group")]
+        self.assertEqual(outer, ["Subfloat outer words", "Box outer words", "Minipage outer words"])
+        self.assertEqual(result.labels["tab:fa"]["id"], "tab1-a")
+        self.assertEqual(result.labels["tab:fo"]["id"], "tab1")
+        self.assertEqual(result.labels["tab:ml"]["id"], "tab3-a")
+
+    def test_the_cells_of_every_panel_are_kept(self):
+        root, _ = walk(BOXES)
+        cells = ["".join(c.itertext()) for c in root.iter("{*}td")]
+        self.assertEqual(cells, ["a", "b", "c", "d", "x", "y", "m", "n"])
+
+    def test_the_source_reader_agrees_with_the_walker_and_the_checks_pass(self):
+        root, _ = walk(BOXES)
+        self.assertEqual(I.check_panel_markers(root, BOXES)["detail"], "CHK-04b panel_markers groups=3 markers=6 failed=0")
+        self.assertTrue(I.check_float_units(root, BOXES, cells_as_error=True)["ok"])
+
+    def test_a_wrong_letter_fails_the_panel_markers_check(self):
+        root, _ = walk(BOXES)
+        root.findall(".//{*}table-wrap-group")[1].findall("{*}table-wrap")[0].find("{*}label").text = "(b)"
+        out = I.check_panel_markers(root, BOXES)
+        self.assertFalse(out["ok"], out)
+
+    def test_the_subfig_package_reads_the_same(self):
+        doc = (SUBFIG + "\\begin{document}\\begin{table}\\subfloat[Alpha words]{\\begin{tabular}{c}a\\end{tabular}}"
+               "\\subfloat[Beta words]{\\begin{tabular}{c}b\\end{tabular}}\\caption{Outer words}\\end{table}\\end{document}")
+        root, _ = walk(doc)
+        self.assertEqual(labels(root), [["(a)", "(b)"]])
+
+    def test_the_source_labels_of_a_table_float_use_the_floats_own_counter(self):
+        body = r"\subfloat[A]{x}\subcaptionbox{B}{y}\subfloat{z}\subcaptionbox*{C}{w}"
+        self.assertEqual(I._source_panel_labels(body, "table", style={"figure": "alph", "table": "Roman"}), ["(I)", "(II)"])
+        self.assertEqual(I._source_panel_labels(body, "figure", style={"figure": "alph", "table": "Roman"}), ["(a)", "(b)"])
+        mini = r"\begin{minipage}{1em}x\subcaption{A}\end{minipage}\begin{minipage}{1em}y\subcaption{B}\end{minipage}"
+        self.assertEqual(I._source_panel_labels(mini, "table", style={"table": "alph"}), ["(a)", "(b)"])
+        self.assertEqual(I._source_panel_labels(mini, "figure", style={"figure": "alph"}), [])
+
+
+@unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+class TypedPanelMarkers(Cleared):
+    """b9: two minipages with a tabular and typed `(a)` / `(b)` text are the paper's own words, not a counter:
+    each table keeps its text marker, and `panel_markers` does not flag the float (no group, nothing to compare)."""
+    TYPED = (PRE + "\\begin{document}\\begin{table}\\centering\n"
+             "\\begin{minipage}{.45\\linewidth}\\centering (a)\\\\ \\begin{tabular}{cc}a&b\\end{tabular}\\end{minipage}\n"
+             "\\begin{minipage}{.45\\linewidth}\\centering (b)\\\\ \\begin{tabular}{cc}c&d\\end{tabular}\\end{minipage}\n"
+             "\\caption{Typed panel outer caption}\\end{table}\\end{document}")
+
+    def test_typed_markers_are_left_as_the_papers_text_and_not_flagged(self):
+        self.assertEqual(table_panels(self.TYPED), self.TYPED)
+        root, _ = walk(self.TYPED)
+        self.assertEqual(len(root.findall(".//{*}table-wrap-group")), 0)
+        self.assertEqual([p.text for p in root.findall("{*}body/{*}p")], ["(a)", "(b)"])
+        self.assertEqual(["".join(c.itertext()) for c in root.iter("{*}td")], ["a", "b", "c", "d"])
+        out = I.check_panel_markers(root, self.TYPED)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["data"]["failed"], [])
+
+    def test_the_source_reader_gives_no_counter_letters_for_typed_text(self):
+        body = self.TYPED.split("\\begin{table}", 1)[1]
+        self.assertEqual(I._source_panel_labels(body, "table", style={"table": "alph"}), [])   # typed text is not the package's counter
+
+@unittest.skipUnless(HAVE_PANDOC, "pandoc not installed")
+class PanelWithoutTabular(Cleared):
+    """b8: a panel with no tabular (a picture, words, nothing). JATS: a <table-wrap> holds a table, <graphic>s or
+    <alternatives>, and words only as <table-wrap-foot>; PMC style: a <table-wrap> cannot be empty. So a picture is a
+    <graphic> (never an <inline-graphic> in a footer), words are the panel's footer, and a panel with no letter, no caption
+    and no content is not written (its labels name the group)."""
+    DOC = (PRE + "\\begin{document}\\begin{table}\n"
+           "\\begin{subtable}{.4\\linewidth}\\includegraphics{pic1.png}\\caption{Image panel}\\label{tab:img}\\end{subtable}\n"
+           "\\begin{subtable}{.4\\linewidth}Only words here\\caption{Words panel}\\end{subtable}\n"
+           "\\begin{subtable}{.4\\linewidth}\\label{tab:void}\\end{subtable}\n"
+           "\\begin{subtable}{.4\\linewidth}\\includegraphics{pic2.png} note words\\caption{Mixed}\\end{subtable}\n"
+           "\\caption{Outer caption}\\end{table}\\end{document}")
+
+    def test_a_picture_is_a_graphic_words_are_the_footer_and_an_empty_panel_is_skipped(self):
+        root, result = walk(self.DOC)
+        panels = root.findall(".//{*}table-wrap-group/{*}table-wrap")
+        self.assertEqual([p.findtext("{*}label") for p in panels], ["(a)", "(b)", "(c)"])
+        self.assertEqual([p.get("id") for p in panels], ["tab1-a", "tab1-b", "tab1-c"])
+        first, second, third = panels
+        self.assertEqual([g.get("{http://www.w3.org/1999/xlink}href") for g in first.findall("{*}graphic")], ["pic1.png"])
+        self.assertEqual(first.find("{*}table-wrap-foot"), None)
+        self.assertEqual("".join(second.find("{*}table-wrap-foot").itertext()).strip(), "Only words here")
+        self.assertEqual(second.find("{*}graphic"), None)
+        self.assertEqual("".join(third.find("{*}table-wrap-foot").itertext()).split(), "note words".split())
+        self.assertEqual(root.findall(".//{*}table-wrap//{*}table-wrap/{*}p"), [])
+        self.assertEqual(result.labels["tab:void"]["id"], "tab1")     # the skipped panel's label names the group
+        self.assertEqual(result.labels["tab:img"]["id"], "tab1-a")
+
+    def test_no_table_wrap_is_empty_and_none_holds_a_paragraph_directly(self):
+        root, _ = walk(self.DOC)
+        for tw in root.iter("{*}table-wrap"):
+            self.assertTrue(len(tw) > 0)
+            self.assertEqual([c.tag for c in tw if c.tag == "{*}p" or c.tag.endswith("}p")], [])
+
+    def test_the_group_validates_against_the_jats_schema(self):
+        import validate
+        dtd, xsd = validate.schemas()
+        body = etree.tostring(walk(self.DOC)[0].find("{*}body"), encoding="unicode")
+        inner = body[len("<body>"):-len("</body>")] if body.startswith("<body>") else re.sub(r"^<body[^>]*>|</body>$", "", body)
+        doc = etree.fromstring(
+            '<article article-type="research-article" xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta><title-group>'
+            "<article-title>T</article-title></title-group></article-meta></front><body><sec><title>S</title>"
+            + inner + "</sec></body></article>").getroottree()
+        bad = [e["message"] for e in validate.errors(doc, dtd, xsd)
+               if not any(k in e["message"] for k in ("pub-date", "journal-meta", "article-meta", "contrib"))]
+        self.assertEqual(bad, [])
+
+    def test_a_float_whose_panels_are_all_empty_still_has_its_caption(self):
+        doc = (PRE + "\\begin{document}\\begin{table}\\begin{subtable}{1em}\\end{subtable}\\begin{subtable}{1em}\\end{subtable}"
+               "\\caption{Lonely outer caption}\\end{table}\\end{document}")
+        root, _ = walk(doc)
+        self.assertEqual(len(root.findall(".//{*}table-wrap")), 0)
+        group = root.find(".//{*}table-wrap-group")
+        self.assertIsNotNone(group)
+        self.assertEqual("".join(group.find("{*}caption").itertext()).strip(), "Lonely outer caption")
 
 
 @unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
@@ -379,6 +611,35 @@ class DockerProof(unittest.TestCase):
             self.assertEqual(re.findall(r"Table (\d+):", flat), ["1", "1", "2"])
         finally:
             shutil.rmtree(tmp)
+
+    def _compile(self, doc: str) -> str:
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / "t.tex").write_text(doc, encoding="utf-8")
+            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", "latex-jats-tex:1",
+                            "sh", "-c", "pdflatex -interaction=nonstopmode t.tex >/dev/null; pdflatex -interaction=nonstopmode t.tex >/dev/null"],
+                           capture_output=True, timeout=300)
+            return re.sub(r"\s+", " ", subprocess.run(["pdftotext", str(tmp / "t.pdf"), "-"], capture_output=True, text=True).stdout)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_subcaptionbox_and_a_minipage_subcaption_print_the_table_letters(self):
+        doc = (PRE + "\\begin{document}\n" + BOXES.split("\\begin{document}\n", 1)[1].split("\\end{document}")[0]
+               .replace("\\subfloat[First panel words\\label{tab:fa}]{\\begin{tabular}{cc}a&b\\end{tabular}}\\quad\n"
+                        "\\subfloat[][Second panel words]{\\begin{tabular}{cc}c&d\\end{tabular}}\n",
+                        "\\subcaptionbox{First panel words}{\\begin{tabular}{cc}a&b\\end{tabular}}\n"
+                        "\\subcaptionbox{Second panel words}{\\begin{tabular}{cc}c&d\\end{tabular}}\n")
+               + "\\end{document}\n")
+        flat = self._compile(doc)
+        self.assertEqual(sorted(re.findall(r"\(([a-z])\)", flat)), ["a", "a", "a", "b", "b", "b"], flat)   # text order of side-by-side boxes varies
+        self.assertEqual(re.findall(r"Table (\d+):", flat), ["1", "2", "3"])
+
+    def test_subfloat_prints_the_table_letters(self):
+        doc = (SUBFIG + "\\begin{document}\\begin{table}\\subfloat[Alpha words]{\\begin{tabular}{c}a\\end{tabular}}"
+               "\\subfloat[Beta words]{\\begin{tabular}{c}b\\end{tabular}}\\caption{Outer words}\\end{table}\\end{document}")
+        flat = self._compile(doc)
+        self.assertEqual(re.findall(r"\(([a-z])\)", flat), ["a", "b"], flat)
+        self.assertEqual(re.findall(r"Table (\d+):", flat), ["1"])
 
 
 if __name__ == "__main__":

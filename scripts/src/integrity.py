@@ -2075,15 +2075,20 @@ def _parbox_bodies(text: str) -> list[tuple[int, str]]:
 
 _SUBFLOAT_TOKEN_RE = re.compile(
     r"\\begin\s*\{(sub(?:figure|table))\}|\\subfloat(?![A-Za-z@])|\\subcaptionbox(?![A-Za-z@])(\*?)")
+# a table float: a `\subcaption` of a minipage is a panel of the `subtable` counter as well (latexfix._minipage_panels)
+_SUBFLOAT_TOKEN_TABLE_RE = re.compile(_SUBFLOAT_TOKEN_RE.pattern + r"|(?P<minisub>\\subcaption(?![A-Za-z@*]))")
 
 
-def _captioned_panel_kinds(unit_body: str) -> list[str]:
+def _captioned_panel_kinds(unit_body: str, default_kind: str = "figure") -> list[str]:
     """The kind (figure / table) of each captioned panel of a float unit, source order. Only a captioned panel prints
     a letter and steps its own counter: subfigure / subtable environment with a \\caption (also an empty one; not
-    \\caption*), \\subfloat[..]{..} (no optional argument: no label), \\subcaptionbox (not *)."""
+    \\caption*), \\subfloat[..]{..} (no optional argument: no label), \\subcaptionbox (not *). The package commands
+    step the counter of the float they stand in (`default_kind`: a `\\subfloat` in a table float is a subtable); in a
+    table float a `\\subcaption` is a panel too."""
     kinds, i = [], 0
+    token_re = _SUBFLOAT_TOKEN_TABLE_RE if default_kind == "table" else _SUBFLOAT_TOKEN_RE
     while True:
-        m = _SUBFLOAT_TOKEN_RE.search(unit_body, i)
+        m = token_re.search(unit_body, i)
         if not m:
             return kinds
         i = m.end()
@@ -2096,15 +2101,17 @@ def _captioned_panel_kinds(unit_body: str) -> list[str]:
                     i = m.end() + e.end()
                     break
             captioned = bool(re.search(r"\\caption(?![A-Za-z@])(?!\s*\*)", unit_body[m.end():j]))
+        elif m.groupdict().get("minisub"):
+            kind, captioned = "table", True
         else:
-            kind = "figure"
+            kind = default_kind
             captioned = (m.group(2) == "" if m.group(2) is not None
                          else unit_body[skip_ws(unit_body, m.end()):].startswith("["))
         if captioned:
             kinds.append(kind)
 
 
-def _source_subfloat_labels(unit_body: str, styles: dict, start: dict | None = None) -> list[str]:
+def _source_subfloat_labels(unit_body: str, styles: dict, start: dict | None = None, default_kind: str = "figure") -> list[str]:
     """Letters the sub-caption packages print in a figure unit, read from the source here (not the
     walker's rule, which counts captions in the pandoc tree). `start` is how many captioned panels of each kind
     the counter has already stepped when the unit begins: 0, or the previous floats' panels when the unit holds
@@ -2112,7 +2119,7 @@ def _source_subfloat_labels(unit_body: str, styles: dict, start: dict | None = N
     `_panel_chain_starts`. [] when a needed style is unknown: the walker leaves those labels out too."""
     from src.float_counters import format_panel_letter
     labels, count = [], {"figure": 0, "table": 0, **(start or {})}
-    for kind in _captioned_panel_kinds(unit_body):
+    for kind in _captioned_panel_kinds(unit_body, default_kind):
         count[kind] += 1
         lab = format_panel_letter(count[kind], styles.get(kind, "unknown"))
         if not lab:
@@ -2142,9 +2149,13 @@ def _panel_chain_starts(units: list[dict], continues: dict | None) -> list[dict]
             if not continued:
                 run[fkind] = 0
         starts.append(dict(run))
-        for kind in _captioned_panel_kinds(u.get("body") or ""):
+        for kind in _captioned_panel_kinds(u.get("body") or "", fkind or "figure"):
             run[kind] += 1
     return starts
+
+
+# what makes a table float a group of panels (latexfix.table_panels): subtable, \\subfloat, \\subcaptionbox, a minipage's \\subcaption
+_TABLE_PANEL_RE = re.compile(r"\\begin\s*\{subtable\}|\\subfloat(?![A-Za-z@])|\\subcaptionbox(?![A-Za-z@])|\\subcaption(?![A-Za-z@*])")
 
 
 def _source_panel_labels(unit_body: str, env: str = "", style: str | dict = "alph", start: dict | None = None) -> list[str]:
@@ -2158,9 +2169,9 @@ def _source_panel_labels(unit_body: str, env: str = "", style: str | dict = "alp
 
     if _TABLE_PANEL_ENV_RE.fullmatch(env or ""):   # a table float: only the caption package's letters of its subtables
         styles = style if isinstance(style, dict) else {"figure": style, "table": style}
-        if "subtable" not in unit_body:
+        if not _TABLE_PANEL_RE.search(unit_body):
             return []
-        return _source_subfloat_labels(unit_body, styles, start)
+        return _source_subfloat_labels(unit_body, styles, start, "table")
     if not _FIGURE_PANEL_ENV_RE.fullmatch(env or ""):
         return []
     cands = _minipage_bodies(unit_body) + _parbox_bodies(unit_body)

@@ -612,6 +612,24 @@ def expand_environments(body: str, envs: list[dict]) -> str:
     return body
 
 
+_APPENDICES_TOKEN = re.compile(r"\\(begin|end)\s*\{appendices\}")
+
+
+def appendices_end(text: str, at: int | None) -> int | None:
+    r"""Offset of the `\end{appendices}` that closes the `\begin{appendices}` (appendix package) starting at `at`, or None:
+    when `at` is None or is not that environment (a plain `\appendix` has no end: it runs to the end of the document), or
+    when the environment is never closed. Nested `appendices` environments pair up. The appendix region is
+    `[at, appendices_end)`; what follows it is body text again (the environment is a group: its counter settings end with it)."""
+    if at is None or not re.match(r"\\begin\s*\{appendices\}", text[at:at + 40]):
+        return None
+    depth = 0
+    for m in _APPENDICES_TOKEN.finditer(text, at):
+        depth += 1 if m.group(1) == "begin" else -1
+        if depth == 0:
+            return m.start()
+    return None
+
+
 PARAM_RE = re.compile(r"#([1-9])")
 CONTROL_WORD_END = re.compile(r"\\[A-Za-z@]+$")
 
