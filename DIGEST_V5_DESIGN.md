@@ -359,4 +359,4 @@ image, and is stored like `1406.2661v1_authorheads` (`data/input/<id>_<tag>.tar.
 | `_marks` | `$^{12}$`, `$^{1,2}$`, `${}^{13}$C`, `CO$_2$` in a title | script marks (N6–N8) |
 | `_refs` | bib titles with `$\alpha$`, Cyrillic title, ADS-bibcode keys | R1, R9, R11 |
 
-Names in this table are the design's; the built variants are the keys of `VARIANTS` in `scripts/sim_build.py`: `_numbers` = `simnum`, `_cond` = `simfacts`, `_cites` = `simcites`, `_front` = `simfront`, `_refs` = `simrefs`, `_subfig`/`_envs`/`_simmyfig`/`_simsubtab` as named; `_alg` is built by the phase 5 branch; `_marks` (title script marks N6-N8) is NOT built yet (planned, round 3).
+Names in this table are the design's; the built variants are the keys of `VARIANTS` in `scripts/sim_build.py`: `_numbers` = `simnum`, `_cond` = `simfacts`, `_cites` = `simcites`, `_front` = `simfront`, `_refs` = `simrefs`, `_subfig`/`_envs`/`_simmyfig`/`_simsubtab` as named; `_alg` = `1406.2661v1_alg` (built in phase 5, key `v_simalg`); `_marks` (title script marks N6-N8) is NOT built yet (planned, round 3).
