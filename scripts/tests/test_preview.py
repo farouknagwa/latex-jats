@@ -50,7 +50,7 @@ PAPERS = {
     # alg (Phase 5, counted from its XML 2026-12-22): the base's 200 formulas + the $k$ of the injected \REQUIRE
     "1406.2661v1_alg": {"math": 201, "fig": 9, "table": 2},
     # the sims of rounds 2-4 (first paid runs 2026-12-22 and 2026-12-24, counted from their XML); alg2/alg2p replace the base algorithm
-    # by one with fewer formulas ($k$, $m$ only); alg2 is QUARANTINED by design (algorithm2e fails loud) but its XML exists
+    # by one with fewer formulas ($k$, $m$ only); alg2's algorithm2e body converts since r3-2 (same 187 formulas before and after)
     "1406.2661v1_alg2": {"math": 187, "fig": 9, "table": 2},
     "1406.2661v1_alg2p": {"math": 185, "fig": 9, "table": 2},
     "1406.2661v1_drawing": {"math": 200, "fig": 12, "table": 2},

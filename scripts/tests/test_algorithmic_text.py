@@ -72,8 +72,11 @@ class AlgorithmicNestingAndNumbering(unittest.TestCase):
         self.assertEqual(outline["max_depth"], 2)
 
     def test_algorithm2e_flagged(self):
-        self.assertTrue(detect_unsupported_pseudocode("\\usepackage[ruled]{algorithm2e}\\begin{document}x\\end{document}"))
-        self.assertTrue(detect_unsupported_pseudocode("\\begin{document}\\begin{algorithm}\\KwIn{$x$}\\end{algorithm}\\end{document}"))
+        """Since r3-2 the simple algorithm2e forms convert (tests/test_algorithm2e.py): what stays flagged is what is not read."""
+        self.assertEqual(detect_unsupported_pseudocode("\\usepackage[ruled]{algorithm2e}\\begin{document}x\\end{document}"), [])
+        self.assertEqual(detect_unsupported_pseudocode("\\begin{document}\\begin{algorithm}\\KwIn{$x$}\\end{algorithm}\\end{document}"), [])
+        self.assertTrue(detect_unsupported_pseudocode(
+            "\\usepackage{algorithm2e}\\SetKwFor{Fr}{for}{do}{end}\\begin{document}\\begin{algorithm}\\Fr{a}{b\\;}\\end{algorithm}\\end{document}"))
         self.assertEqual(detect_unsupported_pseudocode("\\begin{document}\\begin{algorithmic}\\STATE x\\end{algorithmic}\\end{document}"), [])
 
     def test_token_order_unchanged(self):

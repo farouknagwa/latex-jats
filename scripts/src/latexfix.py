@@ -29,11 +29,6 @@ _ALGO_ENV = re.compile(r"\\begin\{(algorithmic)\}(\[[^\]]*\])?(.*?)\\end\{algori
 ALG_LINE = "\\jatsalgline"
 _UNNUMBERED_ALG = {"require", "ensure", "input", "output", "statex"}
 _CLOSERS = {"endif", "endfor", "endwhile", "until", "endloop", "endfunction", "endprocedure"}
-_ALGO2E_PKG_RE = re.compile(r"\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{[^}]*\balgorithm2e\b[^}]*\}")
-_ALGO2E_CMD_RE = re.compile(
-    r"\\(?:KwIn|KwOut|KwData|KwResult|SetAlgoLined|SetKwInOut|SetKwFunction|SetKwBlock|SetKwData|SetKw|"
-    r"DontPrintSemicolon|PrintSemicolon|eIf|uIf|lIf|lElse|lFor)(?![A-Za-z])"
-)
 
 
 def _bold(s: str) -> str:
@@ -143,20 +138,18 @@ def algorithmic_outline(inner: str, opt: str | int | None = None) -> dict:
 
 
 def detect_unsupported_pseudocode(tex: str) -> list[str]:
-    """Detect algorithm2e or unsupported pseudocode constructs so fidelity can fail loud."""
-    from src.texutil import drop_dead_code, split_document, strip_comments
-    clean = drop_dead_code(strip_comments(tex))
-    problems: list[str] = []
-    if _ALGO2E_PKG_RE.search(clean):
-        problems.append("algorithm2e package loaded")
-    body = split_document(clean)[1] if re.search(r"\\begin\s*\{document\}", clean) else clean
-    for m in _ALGO2E_CMD_RE.finditer(body):
-        problems.append(f"algorithm2e command {m.group(0)}")
-    return sorted(set(problems))
+    """What the paper uses of algorithm2e that is not converted (src/algo2e.py: the simple forms are), each naming the
+    command, so fidelity can fail loud. [] when there is none."""
+    from src import algo2e
+    return algo2e.unsupported(tex)
 
 
 def algorithmic_to_list(inner: str, every: int | str | None = None) -> str:
-    parsed = _parse_algorithmic(inner, _parse_every(every))
+    return steps_to_list(_parse_algorithmic(inner, _parse_every(every)), inner)
+
+
+def steps_to_list(parsed: dict, inner: str = "") -> str:
+    """The nested itemize of parsed steps ({depth, label, tex}); `inner` is what stays when there are none."""
     steps = parsed["steps"]
     if not steps:
         return inner
@@ -187,10 +180,21 @@ def algorithmic_to_list(inner: str, every: int | str | None = None) -> str:
     return res
 
 
-def algorithms(body: str) -> str:
-    """\\begin{algorithm}..\\caption{C}\\label{L}.. -> \\begin{algorithm}[C]\\label{L}..; algorithmic -> nested list."""
+def algorithms(body: str, flat: str | None = None) -> str:
+    """\\begin{algorithm}..\\caption{C}\\label{L}.. -> \\begin{algorithm}[C]\\label{L}..; algorithmic -> nested list.
+    A float written with algorithm2e (`flat` is the flattened source: its options, its \\SetKw names) becomes the same nested
+    list (src/algo2e.py); one it cannot read is left as it is and `detect_unsupported_pseudocode` names why."""
+    from dataclasses import replace
+    from src import algo2e
+    setup = algo2e.Setup.from_flat(flat)
+    state = replace(setup.state)
+
     def float_(m: re.Match) -> str:
-        inner = m.group(2)
+        nonlocal state
+        if m.group("tog"):    # \SetAlgoLined \DontPrintSemicolon ... between two floats: the next float reads the new state
+            state.toggle(m.group(0)[1:])
+            return ""
+        inner = m.group("inner")
         cap = re.search(r"\\caption\s*", inner)
         title = ""
         if cap:
@@ -201,8 +205,12 @@ def algorithms(body: str) -> str:
         labels = re.findall(r"\\label\{[^}]*\}", inner)
         for lab in labels:
             inner = inner.replace(lab, "", 1)
+        if setup.is_algorithm2e(inner):
+            conv, state = algo2e.convert(inner, setup, state)
+            if conv is not None:
+                inner = conv
         return f"\\begin{{algorithm}}{title}{''.join(labels)}{inner}\\end{{algorithm}}"
-    body = re.sub(r"\\begin\{algorithm\}(\[[^\]]*\])?(.*?)\\end\{algorithm\}", float_, body, flags=re.S)
+    body = algo2e.ANY_RE.sub(float_, body)
     return _ALGO_ENV.sub(lambda m: algorithmic_to_list(m.group(3), m.group(2)), body)
 
 

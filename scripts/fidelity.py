@@ -799,8 +799,11 @@ def check_algorithm(flat_tex: str, root, drops_data: dict | None = None) -> dict
     from src.texutil import drop_dead_code, split_document, strip_comments
     clean = drop_dead_code(strip_comments(split_document(flat_tex)[1] if re.search(r"\\begin\s*\{document\}", flat_tex) else flat_tex))
     unsupported = list((drops_data or {}).get("unsupported_pseudocode") or detect_unsupported_pseudocode(flat_tex))
-    src_algos = [algorithmic_outline(m.group(3), m.group(2)) for m in _ALGO_ENV.finditer(clean)]
-    src_algos = [a for a in src_algos if a["items"] > 0]
+    from src import algo2e
+    found = [(m.start(), algorithmic_outline(m.group(3), m.group(2))) for m in _ALGO_ENV.finditer(clean)]
+    # the floats written with algorithm2e (src/algo2e.py reads the simple forms): their steps, nesting and numbering too
+    found += [(f["start"], f["outline"]) for f in algo2e.floats(clean, algo2e.Setup.from_flat(flat_tex))[0] if not f["problems"]]
+    src_algos = [a for _pos, a in sorted(found, key=lambda t: t[0]) if a["items"] > 0]
     top_lists = [
         el for el in root.findall(".//list[@list-content='algorithm']")
         if not any(a.tag == "list" and a.get("list-content") == "algorithm" for a in el.iterancestors())

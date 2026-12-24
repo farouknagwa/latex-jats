@@ -362,9 +362,9 @@ def build(paper_id: str) -> dict:
     body = head + includesvg(body[cut:bib_end]) + tail
     cut, bib_end = len(head), len(body) - len(tail)
     # formulas in the references are the references stage's (normalize drops thebibliography)
-    spans = scan_math(algorithms(body[:cut]))  # algorithm steps get $...$ around conditions, as normalize writes them
+    spans = scan_math(algorithms(body[:cut], flat))  # algorithm steps get $...$ around conditions, as normalize writes them
     if bib_end < len(body):
-        spans += scan_math(algorithms(body[bib_end:]))
+        spans += scan_math(algorithms(body[bib_end:], flat))
     display = [s for s in spans if s.display]
     inline = [s for s in spans if not s.display]
     headings = []

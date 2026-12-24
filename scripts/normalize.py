@@ -884,7 +884,7 @@ def main() -> int:
     # table/box fixes below, or its adjustbox/parbox wrappers reach pandoc and the caption is lost
     text = expand_float_macros(text, macros)
     text = expand_xparse_float_macros(text)
-    text = mhchem(algorithms(includesvg(text)))  # pseudocode -> numbered list; \ce{} -> text
+    text = mhchem(algorithms(includesvg(text), flat))  # pseudocode -> numbered list; \ce{} -> text
     digest_lists = digest_forms.list_envs(mac)  # enumitem \newlist environments behave as their base list
     # the model's verified list / proof environments from packages and classes (src/facts.py): the same renames, code-checked
     digest_lists = {**verified_model_lists(text, facts.list_envs()), **digest_lists}
