@@ -1352,6 +1352,10 @@ def consistency_problems(
             mac = table.get(r.name)
             if mac is None:
                 continue
+            if target:
+                # the row's own \let, not another row of the same name (`\let\addcontentsline\sim@acl` in the preamble and the
+                # package's `\def\addcontentsline#1#2#3{}`: the table keeps one of them, and the probe asks about this row)
+                mac = Macro(r.name, r.nargs or 0, r.default, "\\" + target, r.source)
             got = expand_macros(probes[0], {**chain_table, r.name: mac}, max_rounds=8)
             # one round: `\let\sim@acl\addcontentsline ... \let\addcontentsline\sim@acl` (save and restore) cycles back to the
             # first name when the chain is followed to the end, yet the row's own `\let` did land on its target

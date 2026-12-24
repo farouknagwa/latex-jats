@@ -595,3 +595,15 @@ class LetSaveAndRestore(unittest.TestCase):
                            source=r"\let\addcontentsline\sim@acl")]
         cons = d.consistency_problems(macros, [])
         self.assertFalse([p for p in cons if "let probe" in p], cons)
+
+    def test_a_package_definition_of_the_same_name_does_not_hide_the_let(self):
+        """The model lists the preamble's `\\let\\addcontentsline\\sim@acl` before the style's `\\def\\addcontentsline#1#2#3{}`;
+        the table keeps the def, the probe must still judge the let row on its own."""
+        macros = [MacroDef(name="sim@acl", kind="let", let_target="addcontentsline", location="main_flat.tex preamble",
+                           source=r"\let\sim@acl\addcontentsline"),
+                  MacroDef(name="addcontentsline", kind="let", let_target="sim@acl", location="main_flat.tex preamble",
+                           source=r"\let\addcontentsline\sim@acl"),
+                  MacroDef(name="addcontentsline", kind="def", nargs=3, location="nips14submit_e.sty",
+                           source=r"\def\addcontentsline#1#2#3{}")]
+        cons = d.consistency_problems(macros, [])
+        self.assertFalse([p for p in cons if "let probe" in p], cons)
