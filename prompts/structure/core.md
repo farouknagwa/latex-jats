@@ -14,7 +14,8 @@ and the title.
 
 - `role`
   - `section`: an ordinary part of the article body.
-  - `appendix`: a heading after `\appendix`, or one titled as an appendix.
+  - `appendix`: a heading after `\appendix`, inside a `\begin{appendices}` ... `\end{appendices}`
+    environment, or one titled as an appendix. Headings after `\end{appendices}` are ordinary again.
   - `ack`: acknowledgements (any spelling), funding thanks.
   - `drop`: a heading that is not part of the article's structure at all, e.g. a
     hand-made table of contents heading. Give the `reason`. Never drop a heading
