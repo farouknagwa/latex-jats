@@ -235,6 +235,38 @@ def drawing_wrappers(flat: str, files_dir: Path | None = None) -> tuple[list[str
     return list(envs), cmds, in_pre, in_body
 
 
+def local_definitions(flat: str, envs=(), cmds=()) -> tuple[list[str], list[str]]:
+    r"""(definitions made in the preamble, definitions made in the body) of the named environments and commands, as written
+    in the flat file: the same two lists `drawing_wrappers` gives for a wrapper, here for a LOCAL name the model's verified
+    `drawing` row names (a wrapper around non-static drawing code: `pgfpicture`, `pspicture`). The standalone document's
+    cut-down preamble keeps `\usepackage` / `\newcommand`-style lines only, so an environment's `\newenvironment` (and an
+    xparse definition) must be written again there; a definition in a local .sty / .cls comes with its `\usepackage`
+    (the `.cls` is never loaded by the standalone document: a name only a local class defines cannot compile and stays
+    LaTeX). Text order; `\renewenvironment` and the `\Renew...` forms are not read (they restyle another definition)."""
+    from src import typeset  # noqa: PLC0415
+    from src.texutil import collect_environments, collect_macros  # noqa: PLC0415
+    envs, cmds = set(envs or ()), set(cmds or ())
+    if not (envs or cmds) or not flat:
+        return [], []
+    sources: list[str] = []
+    xcmds, xenvs, _spans = typeset.xparse_definitions(flat)
+    for r in collect_environments(flat) + xenvs:
+        if r["name"] in envs and not r["source"].lstrip().startswith(("\\renewenvironment", "\\RenewDocument")):
+            sources.append(r["source"])
+    macros = dict(collect_macros(flat)[0])
+    for name in cmds:
+        if name in macros:
+            sources.append(macros[name].source)
+        elif name in xcmds:
+            sources.append(xcmds[name].source)
+    preamble, _body, _ = split_document(flat)
+    in_pre, in_body = [], []
+    for source in sorted(dict.fromkeys(sources), key=flat.find):
+        if source and source in flat:
+            (in_pre if source in preamble else in_body).append(source)
+    return in_pre, in_body
+
+
 def _copy_files(files_dir: Path, dest: Path) -> None:
     """Copy the paper's files/ tree into the scratch folder, so TeX resolves inputs as it would
     beside main.tex (\\input without .tex, a local .sty, \\includegraphics without extension,
@@ -278,15 +310,21 @@ def _compile(tex: str, workdir: Path, name: str, timeout: float = COMPILE_SECOND
 
 def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Path | None = None, *,
                     extra_envs=(), extra_cmds: dict[str, int] | None = None, name_prefix: str = "drawing-",
-                    check=None, static: bool = True) -> tuple[str, list[str], list[dict]]:
+                    check=None, static: bool = True,
+                    define: tuple[list[str], list[str]] | None = None) -> tuple[str, list[str], list[dict]]:
     """Returns (flat with drawings replaced, new asset names, drawing records).
 
     Second pass (digest_drawings.py): `extra_envs` / `extra_cmds` add the verified `drawing` names, `name_prefix`
     keeps its files apart from the first pass's, `check(pdf) -> reason | None` is the code's witness on each
     compiled PDF (drawing_witness): a reason leaves the call as LaTeX, with one log line. `static=False`: the static
-    table's drawings are left alone (they are `sources`' and already rendered, or failed there)."""
+    table's drawings are left alone (they are `sources`' and already rendered, or failed there).
+    `define` = (preamble, body) definition sources of a LOCAL name a verified `drawing` row adds (`local_definitions`): the
+    cut-down preamble gets them back, like a wrapper's."""
     preamble, body, offset = split_document(flat)
     wrap_envs, wrap_cmds, wrap_pre, wrap_body = drawing_wrappers(flat, files_dir) if static else ([], {}, [], [])
+    if define:
+        wrap_pre = wrap_pre + [d for d in define[0] if d not in wrap_pre]
+        wrap_body = wrap_body + [d for d in define[1] if d not in wrap_body]
     spans = _spans(body, tuple(extra_envs or ()) + tuple(wrap_envs), {**(extra_cmds or {}), **wrap_cmds}, static=static)
     if not spans:
         return flat, [], []
