@@ -102,7 +102,6 @@ def test_what_is_a_drawing_wrapper(definition):
     r"\newenvironment{tikzpicture}{\begin{tikzpicture}}{\end{tikzpicture}}",                     # a static name is the static table's
     r"\newcommand{\w}[1]{\begin{center}#1\end{center}}",
     r"\newcommand{\w}{\begin{tikzpicture}}",                                                      # opened only
-    r"\NewDocumentCommand{\w}{m}{\begin{tikzpicture}#1\end{tikzpicture}}",                        # an xparse command is not read here
 ])
 def test_what_is_not(definition):
     flat = "\\documentclass{article}\n" + definition + "\n\\begin{document}x\\end{document}\n"
@@ -175,7 +174,8 @@ def test_the_cut_down_preamble_gets_the_wrappers_definitions_back(files):
         return None                                                          # every attempt fails: both documents are seen
     with mock.patch.object(drawings, "_compile", compile_):
         drawings.render_drawings(FLAT, files, [])
-    first = [d for d in docs if "\\begin{plotbox}{2}" in d]
+    # (a wrapper's call is also tried in the varwidth class, see test_drawing_tolerance: the plain documents are compared here)
+    first = [d for d in docs if "\\begin{plotbox}{2}" in d and d.startswith("\\documentclass[border=2pt]{standalone}")]
     assert len(first) == 2
     full, lean = first
     assert full.count("\\newenvironment{plotbox}") == 1 and lean.count("\\newenvironment{plotbox}") == 1

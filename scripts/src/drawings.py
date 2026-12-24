@@ -44,8 +44,35 @@ CHEMFIG_RE = re.compile(r"\\(" + "|".join(STATIC_COMMANDS) + r")(?![A-Za-z])")
 # preamble lines a standalone drawing may need when the full preamble does not compile
 KEEP_RE = re.compile(r"^\s*\\(usepackage|RequirePackage|usetikzlibrary|usepgfplotslibrary|pgfplotsset|tikzset|tikzstyle|"
                      r"definecolor|colorlet|newcommand|renewcommand|providecommand|DeclareMathOperator|def|let|setchemfig)\b")
+CLASS_PLAIN = "border=2pt"
+CLASS_VARWIDTH = "border=2pt,varwidth"   # standalone's `varwidth`: the content sits in a varwidth box (vertical mode works)
+_NEWCMD = re.compile(r"^(\s*)\\newcommand(\*?)(?![A-Za-z@])")
+_RENEWCMD = re.compile(r"^(\s*)\\renewcommand\*?\s*\{?\s*(\\(?:[A-Za-z@]+|.))")
+_DECLMATHOP = re.compile(r"^(\s*)\\DeclareMathOperator\*?\s*\{\s*(\\[A-Za-z@]+)\s*\}")
 SKIP_PKG = re.compile(r"\\usepackage\s*(\[[^\]]*\])?\s*\{[^}]*\b(hyperref|geometry|fancyhdr|natbib|biblatex|cleveref|"
                       r"titlesec|caption|subcaption|subfig|lineno|showframe|fullpage|nips_?\d*|neurips_?\d*|icml\d*)\b[^}]*\}")
+
+
+def tolerant_line(line: str) -> str:
+    r"""A line of the lean preamble that TeX cannot refuse. The full preamble is the paper's own; when it does not
+    compile, the lean one is a cut-down copy that a standalone drawing needs to get through (`-halt-on-error`), while
+    the paper itself survives the same lines in nonstopmode (an error there leaves the earlier definition in place):
+      \newcommand{\x}   -> \providecommand{\x}    (a name a package already defines: `\theHalgorithm`; the old one stays,
+                                                  as in the paper's own run; a free name is defined as before)
+      \renewcommand{\x} -> \providecommand{\x}{}  first (a name of a package the lean preamble no longer loads)
+      \DeclareMathOperator{\x}{..} -> only when \x is not defined yet (amsmath's `\Pr`, `\Re`)
+    Any other line is returned as it is."""
+    m = _NEWCMD.match(line)
+    if m:
+        return f"{m.group(1)}\\providecommand{m.group(2)}" + line[m.end():]
+    m = _RENEWCMD.match(line)
+    if m:
+        name = m.group(2)
+        return f"{m.group(1)}\\providecommand{{{name}}}{{}}" + line[len(m.group(1)):]
+    m = _DECLMATHOP.match(line)
+    if m:
+        return f"{m.group(1)}\\ifdefined{m.group(2)}\\else {line[len(m.group(1)):]}\\fi"
+    return line
 
 
 def _matching_end(body: str, env: str, pos: int) -> int | None:
@@ -71,11 +98,20 @@ def _env_re(extra_envs=(), static: bool = True) -> re.Pattern:
     return re.compile(r"\\begin\s*\{(" + "|".join((STATIC_ENVS if static else ()) + tuple(re.escape(n) for n in names)) + r")\}")
 
 
-def _command_spans(body: str, extra_cmds: dict[str, int]) -> list[tuple[int, int, str]]:
+def _command_spans(body: str, extra_cmds: dict) -> list[tuple[int, int, str]]:
     r"""(start, end, name) of each call `\name[opt]{a1}..{ak}` of a command whose verified argument count is k
-    (optional groups between the arguments are part of the call)."""
+    (optional groups between the arguments are part of the call). A command defined with an xparse argument spec
+    (`\NewDocumentCommand`) is given as that parsed spec (typeset.parse_arg_spec) instead of a count: its call is read
+    by the spec (star, optional, delimited and mandatory arguments, in the order the spec says)."""
+    from src import typeset  # noqa: PLC0415
     out = []
     for name, k in extra_cmds.items():
+        if isinstance(k, tuple):
+            for m in re.finditer(r"\\" + re.escape(name) + r"(?![A-Za-z@])", body):
+                got = typeset.read_spec_args(body, m.end(), k)
+                if got is not None:
+                    out.append((m.start(), got[1], name))
+            continue
         for m in re.finditer(r"\\" + re.escape(name) + r"(?![A-Za-z@])\*?", body):
             i, ok = m.end(), True
             for _ in range(k):
@@ -152,12 +188,13 @@ def _archive_definitions(files_dir: Path | None) -> str:
     return "\n".join(parts)
 
 
-def drawing_wrappers(flat: str, files_dir: Path | None = None) -> tuple[list[str], dict[str, int], list[str], list[str]]:
+def drawing_wrappers(flat: str, files_dir: Path | None = None) -> tuple[list[str], dict[str, int | tuple], list[str], list[str]]:
     r"""(environments, {command: mandatory arguments}, definitions made in the preamble, definitions made in the body)
     of the paper's own wrappers around a static drawing, read by code from the definitions in the flat file and in the
     archive's .sty / .cls / .tex files. Environment: `\newenvironment{name}[n]{..\begin{tikzpicture}..}{..\end{tikzpicture}..}`
     (the xparse forms too). Command: `\newcommand{\name}[n]{..\begin{tikzpicture}..\end{tikzpicture}..}` (an optional first
-    argument counts as no mandatory one). A name the file itself defines is read from the file first (as a later
+    argument counts as no mandatory one; the xparse `\NewDocumentCommand` forms too: their value is the parsed argument spec,
+    which reads the call). A name the file itself defines is read from the file first (as a later
     definition of the paper wins). The two lists are the definition sources written in the file, so a standalone document
     whose preamble was cut down can define them again; a definition in an archive file comes with its package."""
     from src import typeset  # noqa: PLC0415
@@ -184,6 +221,13 @@ def drawing_wrappers(flat: str, files_dir: Path | None = None) -> tuple[list[str
                 cmds[name] = m.nargs - (1 if m.default is not None else 0)
                 if is_main:
                     own[name] = m.source
+        for name, xm in typeset.xparse_definitions(text)[0].items():      # \NewDocumentCommand and its siblings
+            if name in cmds or name in STATIC_COMMANDS or "@" in name or name in macros:
+                continue
+            if _holds_drawing(xm.body, xm.body):
+                cmds[name] = xm.spec       # the call is read by the argument spec, not by a count
+                if is_main:
+                    own[name] = xm.source
     preamble, body, _ = split_document(flat)
     in_pre, in_body = [], []
     for source in [v for v in envs.values() if v] + list(own.values()):
@@ -248,7 +292,9 @@ def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Pat
         return flat, [], []
     pre_lines = [ln for ln in preamble.splitlines() if not re.match(r"\s*\\documentclass", ln)]
     full = "\n".join(pre_lines)
-    lean = "\n".join(ln for ln in pre_lines if KEEP_RE.match(ln) and not SKIP_PKG.search(ln))
+    kept = [ln for ln in pre_lines if KEEP_RE.match(ln) and not SKIP_PKG.search(ln)]
+    lean_raw = "\n".join(kept)                       # the kept lines as written (where a wrapper's definition is looked for)
+    lean = "\n".join(tolerant_line(ln) for ln in kept)
     needs = "\\usepackage{tikz}\n\\usepackage{amsmath,amssymb}\n"
     out_dir = files_dir / OUT_DIR
     out_dir.mkdir(exist_ok=True)
@@ -260,16 +306,20 @@ def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Pat
         name = f"{name_prefix}{n}"
         extra = "\\usepackage{chemfig}\n" if kind == "chemfig" else ""
         pdf = None
-        for pre in (full, lean):
+        # a wrapper's own begin code may need vertical mode (`\begin{center}`), which the plain standalone class refuses: the
+        # same call is tried again in standalone's varwidth box. Only a name the paper's wrapper or a verified `drawing` row
+        # adds gets the second try; the static table's own drawings compile as they always did.
+        classes = (CLASS_PLAIN, CLASS_VARWIDTH) if kind not in STATIC_ENVS and kind != "chemfig" else (CLASS_PLAIN,)
+        for pre, opts in ((p, o) for p in (full, lean) for o in classes):
             left = deadline - time.monotonic()
             if left <= 0:
                 log.append(f"drawing time cap ({TOTAL_SECONDS} s per paper) reached at {kind} #{n}")
                 break
             # a wrapper the paper defines in its preamble is gone from the cut-down preamble: defined again; one defined in
             # the body was never in the preamble
-            again = wrap_body + ([d for d in wrap_pre if d not in pre] if pre is lean else [])
+            again = wrap_body + ([d for d in wrap_pre if d not in lean_raw] if pre is lean else [])
             again = "\n".join(again) + "\n" if again else ""
-            doc = (f"\\documentclass[border=2pt]{{standalone}}\n{pre}\n{needs}{extra}{again}\\begin{{document}}\n"
+            doc = (f"\\documentclass[{opts}]{{standalone}}\n{pre}\n{needs}{extra}{again}\\begin{{document}}\n"
                    f"{src}\n\\end{{document}}\n")
             pdf = _compile(doc, out_dir, name, min(COMPILE_SECONDS, left),
                            files_dir=files_dir, pending_dir=pending_dir)
