@@ -49,6 +49,22 @@ PAPERS = {
     "1406.2661v1_simbook": {"math": 3, "fig": 3, "table": 1},
     # alg (Phase 5, counted from its XML 2026-12-22): the base's 200 formulas + the $k$ of the injected \REQUIRE
     "1406.2661v1_alg": {"math": 201, "fig": 9, "table": 2},
+    # the sims of rounds 2-4 (first paid runs 2026-12-22 and 2026-12-24, counted from their XML); alg2/alg2p replace the base algorithm
+    # by one with fewer formulas ($k$, $m$ only); alg2 is QUARANTINED by design (algorithm2e fails loud) but its XML exists
+    "1406.2661v1_alg2": {"math": 187, "fig": 9, "table": 2},
+    "1406.2661v1_alg2p": {"math": 185, "fig": 9, "table": 2},
+    "1406.2661v1_drawing": {"math": 200, "fig": 12, "table": 2},
+    "1406.2661v1_envs": {"math": 203, "fig": 10, "table": 2},
+    "1406.2661v1_lang": {"math": 200, "fig": 9, "table": 2},
+    "1406.2661v1_lists": {"math": 200, "fig": 9, "table": 2},
+    "1406.2661v1_marks": {"math": 200, "fig": 9, "table": 2},
+    "1406.2661v1_simappend": {"math": 200, "fig": 12, "table": 2},
+    "1406.2661v1_simmyfig": {"math": 200, "fig": 12, "table": 2},
+    "1406.2661v1_simsubbox": {"math": 200, "fig": 9, "table": 9},
+    "1406.2661v1_simsubfl": {"math": 200, "fig": 9, "table": 5},
+    "1406.2661v1_simsubtab": {"math": 200, "fig": 9, "table": 8},
+    "1406.2661v1_simxparse": {"math": 200, "fig": 13, "table": 2},
+    "1406.2661v1_subfig": {"math": 200, "fig": 14, "table": 2},
 }
 KEPT = ["{pid}.xml", "13_fidelity/fidelity.json", "14_pmc_style/pmc_style.json"]
 
