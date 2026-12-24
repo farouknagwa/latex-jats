@@ -178,6 +178,19 @@ def tearDownModule():
         else:
             os.environ[key] = val
     shutil.rmtree(_TMP.pop("dir"), ignore_errors=True)
+    _clear_registries()
+
+
+def _clear_registries():
+    """The harness runs the checks on whole papers, and each run sets the process registries from that paper's
+    digest / facts / counters / style (the verified rows). Leaving them set let the rows of the last paper reach later
+    modules (test_qfix_integrity saw a numeric cite row from a stored style.json). Back to the defaults."""
+    from src import counters, digest_forms, facts, style, typeset  # noqa: PLC0415
+    style.clear()
+    facts.clear()
+    counters.clear()
+    digest_forms.register_registries(None)
+    typeset.register_digest(None)
 
 
 def _out() -> Path:
