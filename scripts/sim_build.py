@@ -679,22 +679,22 @@ def v_drawing(t: str) -> str:
 
 
 def v_drawingpgf(t: str) -> str:
-    """Drawings behind a LOCAL wrapper of non-static pgf code (open item e5): the paper's own environment `pgfbox` and command `\\pgfdot` wrap `pgfpicture` (no tikzpicture in their begin code, so no code reads them: only a verified model `drawing` row, proven by the compile and the witness, renders them), plus a text environment `callout` that no row may turn into a picture."""
+    """Drawings behind a LOCAL wrapper of non-static pgf code (open item e5): the paper's own environment `sketchbox` and command `\\sketchdot` wrap `pgfpicture` (no tikzpicture in their begin code, so no code reads them: only a verified model `drawing` row, proven by the compile and the witness, renders them), plus a text environment `callout` that no row may turn into a picture."""
     t = rep(t, "\\usepackage{graphicx}\n",
             "\\usepackage{graphicx}\n"
             "% ---- latex-jats sim: drawings behind local wrappers of pgf code ----\n"
             "\\usepackage{tikz}\n"
-            "\\newenvironment{pgfbox}{\\begin{pgfpicture}\\pgfsetlinewidth{1pt}}{\\pgfusepath{stroke}\\end{pgfpicture}}\n"
-            "\\newcommand{\\pgfdot}[1]{\\begin{pgfpicture}\\pgfpathcircle{\\pgfpoint{0cm}{0cm}}{#1}\\pgfusepath{fill}\\end{pgfpicture}}\n"
+            "\\newenvironment{sketchbox}{\\begin{pgfpicture}\\pgfsetlinewidth{1pt}}{\\pgfusepath{stroke}\\end{pgfpicture}}\n"
+            "\\newcommand{\\sketchdot}[1]{\\begin{pgfpicture}\\pgfpathcircle{\\pgfpoint{0cm}{0cm}}{#1}\\pgfusepath{fill}\\end{pgfpicture}}\n"
             "\\newenvironment{callout}{\\begin{quote}\\itshape}{\\end{quote}}\n"
             "% -------------------------------------------------------------------\n")
     t = rep(t, "\\section{Advantages and disadvantages}",
             "Probe drawings: Figure~\\ref{fig:sim-dp1} is drawn by an environment of the paper around pgf code, a command draws the"
-            " small dot \\pgfdot{2pt} here, and the next sentence sits in a text environment.\n\n"
+            " small dot \\sketchdot{2pt} here, and the next sentence sits in a text environment.\n\n"
             "\\begin{callout}The callout holds only words and must stay text.\\end{callout}\n\n"
-            "\\begin{figure}[h]\n\\centering\n\\begin{pgfbox}\n"
+            "\\begin{figure}[h]\n\\centering\n\\begin{sketchbox}\n"
             "\\pgfpathmoveto{\\pgfpoint{0cm}{0cm}}\\pgfpathlineto{\\pgfpoint{3cm}{1.5cm}}\\pgfpathlineto{\\pgfpoint{4cm}{0cm}}\n"
-            "\\end{pgfbox}\n"
+            "\\end{sketchbox}\n"
             "\\caption{Probe drawing from a local environment around pgf code.}\\label{fig:sim-dp1}\n\\end{figure}\n\n"
             "\\section{Advantages and disadvantages}")
     return t
