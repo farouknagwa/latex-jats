@@ -549,3 +549,34 @@ class CompoundKeywordsArePositive(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_group_label_with_the_papers_float_word_is_a_label_word():
+    """Found on the first paid `_lang` run: `Abbildung 1` on a <fig-group> label was an unexplained extra word (the
+    verified figurename row excused a <fig> label but not a group's)."""
+    from lxml import etree
+    from src import integrity, style
+    xml = ('<article><body><fig-group id="f1"><label>Abbildung 1</label><caption><p>c</p></caption>'
+           '<fig id="f1a"><label>Abbildung 1a</label></fig></fig-group></body></article>')
+    def zones():
+        ex = integrity.allowlist(etree.fromstring(xml), {})
+        return {e.zone for e in ex if e.reason == integrity.ExcuseReason.LABEL_WORD}
+    style.set_rows(None, [], [])
+    assert "label@fig-group" not in zones()                      # no verified row: the German word stays an extra
+    style.set_rows(None, [], [{"name": "figurename", "text": "Abbildung", "witness": "x"}])
+    try:
+        assert "label@fig-group" in zones() and "label@fig" in zones()
+    finally:
+        style.set_rows(None, [], [])
+
+
+def test_renamed_algorithmicend_still_counts_as_the_end_marker():
+    """Found on the first paid `_alg2p` run: the XML prints `Ende` (the paper's \\algorithmicend), the source side has the
+    `end` marker of every \\EndFor: the order check saw 2 deletions."""
+    from src import integrity, style
+    style.set_rows(None, [], [{"name": "algorithmicend", "text": "Ende", "witness": "x"}])
+    try:
+        assert integrity._algo_words(["update", "ende", "the", "generator"]) == ["update", "end", "the", "generator"]
+    finally:
+        style.set_rows(None, [], [])
+    assert integrity._algo_words(["update", "ende"]) == ["update", "ende"]   # without the verified row nothing changes

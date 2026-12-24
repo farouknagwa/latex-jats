@@ -511,6 +511,18 @@ def keyword_words() -> set[str]:
     return out
 
 
+def end_words() -> set[str]:
+    """The first word (lower case) of every verified `algorithmicend*` row that prints another word than the default
+    ("ende" for `\\algrenewcommand\\algorithmicend{\\textbf{Ende}}`): the word the XML shows where the source has `\\EndFor`."""
+    out: set[str] = set()
+    for name, text in keyword_rows().items():
+        if name.startswith("algorithmicend"):
+            w = re.findall(r"\w+", norm_text(text).casefold())
+            if w and w[0] != "end":
+                out.add(w[0])
+    return out
+
+
 def keyword_defaults() -> dict[str, list[tuple[str, str]]]:
     """{default word, case folded: [(name, the word the paper prints)]} for the verified keyword rows that print another
     word than the package default: what a bold keyword of the XML must not still show."""

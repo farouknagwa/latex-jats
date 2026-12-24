@@ -587,8 +587,8 @@ def v_simalg2p(t: str) -> str:
             "\\algrenewcommand\\algorithmicend{\\textbf{Ende}}\n"
             "\\algrenewcommand\\algorithmicreturn{\\textbf{zur\\\"uck}}\n"
             "% ------------------------------------------------------\n")
-    block = ("\\begin{algorithm}[ht]\n" + ALG_CAPTION + "\n"
-             "\\begin{algorithmic}\n\\label{alg:AGF}\n"
+    block = ("\\begin{algorithm}[ht]\n" + ALG_CAPTION + "\n\\label{alg:AGF}\n"   # after the caption: inside algpseudocode's algorithmic the counter is the line counter (prints "Algorithm 0")
+             "\\begin{algorithmic}\n"
              "\\Require{the number of discriminator steps $k$}\n"
              "\\For{number of training iterations}\n"
              "  \\For{$k$ steps}\n"

@@ -1258,7 +1258,7 @@ def allowlist(
         ok = bool(LABEL_WORD_RE.match(text.strip()) or LABEL_SYMBOL_RE.match(text.strip()))
         if not ok and cont == "statement" and text.strip().casefold().rstrip(".") in stmt_names:
             ok = True   # the proof head as the paper prints it (style.json \\proofname)
-        if not ok and cont in ("fig", "table-wrap"):
+        if not ok and cont in ("fig", "table-wrap", "fig-group", "table-wrap-group"):   # a group's label is the float's: the same words
             custom_re = custom_float_label_re()
             ok = bool(custom_re and custom_re.match(text.strip()))
         if re.fullmatch(r"\(\d+[a-z]?\)", text.strip()):
@@ -3027,7 +3027,9 @@ def _algo_words(words: list[str]) -> list[str]:
     """Words compared inside an algorithm: keywords (for, do, then, ...) and line numbers are
     printed by the converter, not written by the author, so they are left out on both sides; only
     "end" stays (every \\EndFor / \\ENDIF closes a block: the steps around it keep their place)."""
-    kw = algorithmic_keywords()
+    from src import style  # noqa: PLC0415
+    kw, ends = algorithmic_keywords(), style.end_words()
+    words = ["end" if w in ends else w for w in words]   # the paper prints "Ende" where the source writes \\EndFor
     return [w for w in words if w == "end" or (w not in kw and not w.isdigit())]
 
 
