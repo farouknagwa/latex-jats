@@ -270,6 +270,17 @@ def apply_held_marking(region: str, notes: list[dict]) -> str:
 
 
 TITLE_COMMANDS = ("title", "subtitle")
+AUTHOR_COMMANDS = ("author",)   # expanded only when the argument calls a macro the paper defines (owner decision 2026-12-24)
+
+
+def _calls_paper_macro(arg: str, flat: str, tables) -> bool:
+    """The argument calls a command the paper itself defines (`\\author{\\auth}`): the only author text the typeset view
+    expands (a plain `\\author{A. Smith\\thanks{..}\\and ..}` is sent as written, as before)."""
+    names = set(re.findall(r"\\([A-Za-z@]+)", arg))
+    if not names:
+        return False
+    table = (tables or typeset.paper_table(flat))[0]
+    return any(n in table for n in names)
 
 
 def front_source(flat: str, structure: dict, keep_nested: bool = False,
@@ -311,7 +322,9 @@ def front_source(flat: str, structure: dict, keep_nested: bool = False,
         if arg is not None:
             n_args = facts.front_content_arg(m.group(1))  # 1 for every static command; a model command may have its text later
             shown = None
-            if expand_title and n_args == 1 and m.group(1).casefold() in TITLE_COMMANDS and "\\" in arg:
+            name_cf = m.group(1).casefold()
+            if expand_title and n_args == 1 and (name_cf in TITLE_COMMANDS and "\\" in arg or name_cf in AUTHOR_COMMANDS
+                                                 and "\\" in arg and _calls_paper_macro(arg, flat, tables)):
                 # a title written through the paper's own macro (\title{\mytitle}, \title{\papertitle\thanks{..}}): the
                 # model reads what the macro prints, the typeset view's expansion of the argument (REVIEW_2026-12-14
                 # e2); the text as written when the argument calls no printing macro / environment
@@ -321,7 +334,8 @@ def front_source(flat: str, structure: dict, keep_nested: bool = False,
                 new = typeset.printed_body(arg, tables[0], tables[1], defs_text=flat)
                 if new != arg and preamble[at:at + 1] == "{":
                     shown = preamble[m.start():at + 1] + new + preamble[j - 1:j]
-                    title_args.append((arg, new))
+                    if name_cf in TITLE_COMMANDS:
+                        title_args.append((arg, new))
             for _ in range(n_args - 1):
                 _opt, i = read_arg(preamble, j, optional=True)
                 nxt, k = read_arg(preamble, i)

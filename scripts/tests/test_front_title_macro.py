@@ -67,10 +67,11 @@ class Request(unittest.TestCase):
         self.assertEqual(cmds[0], "\\title[Short]{Real title\\thanks{Funded.}}")
         self.assertEqual(cmds[1], "\\subtitle{Real \\emph{sub}}")
 
-    def test_authors_and_other_commands_stay_as_written(self):
+    def test_authors_written_through_a_macro_are_expanded_too(self):
+        """(was: authors stay as written; the owner decided on 2026-12-24 to expand them too, see AuthorMacro below)"""
         flat = paper("\\newcommand{\\mytitle}{T}\\newcommand{\\auth}{Ada Example}\n", "\\title{\\mytitle}\\author{\\auth}\n")
         cmds = front.front_source(flat, structure_of(flat))["preamble_commands"]
-        self.assertEqual(cmds, ["\\title{T}", "\\author{\\auth}", "\\author{Ada Example}"])   # the helper's own \\author is the last
+        self.assertEqual(cmds, ["\\title{T}", "\\author{Ada Example}", "\\author{Ada Example}"])
 
     def test_identity_without_a_macro_in_the_title(self):
         for flat in (paper("", "\\title{A \\emph{plain} title}\n"),
@@ -211,3 +212,31 @@ class InventoryMath(TempPaper):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AuthorMacro(unittest.TestCase):
+    """Owner decision 2026-12-24: an `\\author` written through a macro the paper defines is sent as the macro prints it."""
+
+    def setUp(self):
+        facts.clear()
+        typeset.register_digest(None)
+
+    def flat(self, author: str, defs: str = "\\newcommand{\\auth}{Ada Example\\thanks{Funded by X.}}\n") -> str:
+        return ("\\documentclass{article}\n" + defs + "\\title{A title}\n" + author + "\n\\begin{document}\n" + BODY)
+
+    def commands(self, flat, **kw):
+        return front.front_source(flat, structure_of(flat), **kw)["preamble_commands"]
+
+    def test_an_author_macro_is_expanded(self):
+        flat = self.flat("\\author{\\auth}")
+        self.assertIn("\\author{Ada Example\\thanks{Funded by X.}}", self.commands(flat))
+        self.assertIn("\\author{\\auth}", self.commands(flat, expand_title=False))
+        self.assertNotIn("title_args", front.front_source(flat, structure_of(flat)))   # not a title
+
+    def test_a_plain_author_is_sent_as_written(self):
+        flat = self.flat("\\author{Ada Example\\thanks{Funded by X.} \\and Bo Other\\\\Some Institute}")
+        self.assertEqual(self.commands(flat), self.commands(flat, expand_title=False))
+
+    def test_an_author_calling_only_kernel_commands_is_not_touched(self):
+        flat = self.flat("\\author{Ada \\textsc{Example}}", defs="\\newcommand{\\unused}{x}\n")
+        self.assertEqual(self.commands(flat), self.commands(flat, expand_title=False))
