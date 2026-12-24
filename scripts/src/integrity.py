@@ -605,7 +605,8 @@ GENERATED_HEADINGS = {
 ALGORITHMIC_KEYWORDS = frozenset(
     "require ensure input output for forall all do end while if then else elseif "
     "elsif return repeat until loop procedure function call each to in parallel "
-    "downto and or not true false break continue goto assert".split()
+    "downto and or not true false break continue goto assert "
+    "foreach forpar data result".split()     # algorithm2e: \\ForEach, \\ForPar, \\KwData, \\KwResult
 )
 
 def generated_headings() -> set:
@@ -3023,23 +3024,30 @@ def xref_ids_for(refs: list[dict] | None, labels: dict | None) -> dict:
     }
 
 
-def _algo_words(words: list[str]) -> list[str]:
+def _algo_words(words: list[str], drop_end: bool = False) -> list[str]:
     """Words compared inside an algorithm: keywords (for, do, then, ...) and line numbers are
     printed by the converter, not written by the author, so they are left out on both sides; only
-    "end" stays (every \\EndFor / \\ENDIF closes a block: the steps around it keep their place)."""
+    "end" stays (every \\EndFor / \\ENDIF closes a block: the steps around it keep their place).
+    An algorithm2e float has no \\EndFor in its source (its blocks close with a brace, and the package prints `end`, `end if` or
+    nothing by its options), so "end" is left out on both sides there too (`drop_end`)."""
     from src import style  # noqa: PLC0415
     kw, ends = algorithmic_keywords(), style.end_words()
     words = ["end" if w in ends else w for w in words]   # the paper prints "Ende" where the source writes \\EndFor
+    if drop_end:
+        return [w for w in words if w != "end" and w not in kw and not w.isdigit()]
     return [w for w in words if w == "end" or (w not in kw and not w.isdigit())]
 
 
 _ALGO_END_RE = re.compile(r"\\(?:END|End)(?:FOR|For|IF|If|WHILE|While|LOOP|Loop|FUNCTION|Function|PROCEDURE|Procedure|ALL|All)(?![A-Za-z])")
 
 
-def source_algorithm_words(flat_tex: str) -> list[list[str]]:
+def source_algorithm_words(flat_tex: str, flags: list | None = None) -> list[list[str]]:
     """Per \\begin{algorithm} float, in source order: the author's words (caption and steps),
-    formulas and \\label/\\ref keys left out; read from the source with texutil only."""
+    formulas and \\label/\\ref keys left out; read from the source with texutil only. `flags`, when given, receives one bool
+    per float: written with algorithm2e (src/algo2e.py)."""
+    from src import algo2e  # noqa: PLC0415
     from src.texutil import drop_dead_code, scan_math, split_document, strip_comments  # noqa: PLC0415
+    setup = algo2e.Setup.from_flat(flat_tex)
     text = printed_flat(flat_tex or "")
     if re.search(r"\\begin\s*\{document\}", text):
         text = split_document(text)[1]
@@ -3055,11 +3063,16 @@ def source_algorithm_words(flat_tex: str) -> list[list[str]]:
         parts.append(body[pos:])
         body = re.sub(r"\\(?:label|(?:eq|auto|c|C)?ref)\s*\{[^}]*\}", " ", "".join(parts))
         body = _ALGO_END_RE.sub(" end ", body)
-        out.append(_algo_words(word_list(tex_text(body, keep_urls=True))))
+        is_2e = setup.is_algorithm2e(body)
+        if flags is not None:
+            flags.append(is_2e)
+        out.append(_algo_words(word_list(tex_text(body, keep_urls=True)), drop_end=is_2e))
     return out
 
 
-def xml_algorithm_words(root) -> list[list[str]]:
+def xml_algorithm_words(root, drop_end: list | None = None) -> list[list[str]]:
+    """Per algorithm statement of the XML, the words as `source_algorithm_words` makes them; `drop_end[i]`: the i-th float is
+    written with algorithm2e (its `end` words are not compared)."""
     out = []
     if root is None:
         return out
@@ -3073,14 +3086,17 @@ def xml_algorithm_words(root) -> list[list[str]]:
                     lab.remove(ln)  # line numbers
                 continue
             lab.getparent().remove(lab)
-        out.append(_algo_words(_xml_order_tokens(st)))
+        k = len(out)
+        out.append(_algo_words(_xml_order_tokens(st), drop_end=bool(drop_end and k < len(drop_end) and drop_end[k])))
     return out
 
 
 def algorithm_order_deletions(flat_tex: str, root) -> int:
     """REVIEW 2.6: words of each algorithm in source order (both ways: a step moved, dropped or
     added counts). Floats pair in order; different counts compare the concatenation."""
-    src, xml = source_algorithm_words(flat_tex), xml_algorithm_words(root)
+    flags: list = []
+    src = source_algorithm_words(flat_tex, flags)
+    xml = xml_algorithm_words(root, flags)   # floats pair in order; with another count the concatenation is compared below
     if len(src) != len(xml):
         src, xml = [[w for a in src for w in a]], [[w for a in xml for w in a]]
     return sum(_seq_source_deletions(s, x) + _seq_source_deletions(x, s) for s, x in zip(src, xml))
@@ -3295,19 +3311,38 @@ def check_style_words(root, flat_tex: str | None = None) -> dict:
             n += 1
             if norm("".join(title.itertext())) != norm(want):
                 bad.append(f"{name}: reference-list title {norm(''.join(title.itertext()))!r}; the paper prints {want!r}")
-    defaults = style_registry.keyword_defaults()
-    bolds = Counter(norm("".join(b.itertext())).casefold() for b in root.iter("bold"))
+    def kw(text: str) -> str:   # a bold keyword as the rows compare it: case folded, without the colon "Input:" / "Given:" end on
+        return norm(text).casefold().rstrip(": ")
+
+    defaults = {kw(k): v for k, v in style_registry.keyword_defaults().items()}
+    bolds = Counter(kw("".join(b.itertext())) for b in root.iter("bold"))
+    shown = {kw("".join(b.itertext())): norm("".join(b.itertext())).casefold() for b in root.iter("bold")}   # as the XML spells it
+    # algorithm2e: the keyword commands the paper's algorithms call (src/algo2e.py). A word that a command prints legitimately
+    # (`\Return` prints "return" while `\KwRet` is renamed "give back") is allowed as often as the source calls it.
+    from src import algo2e  # noqa: PLC0415
+    rows_kw = style_registry.keyword_rows()
+    a2e_used = algo2e.words_used(flat_tex) if flat_tex else Counter()
+    allowed: Counter = Counter()
+    for name, uses in a2e_used.items():
+        word = rows_kw.get(name) or style_registry.STATIC_ALG2E.get(name)
+        if word:
+            allowed[kw(word)] += uses
     if defaults:
         for text, count in bolds.items():
             for name, want in defaults.get(text, ()):
                 n += count
-                bad.append(f"{name}: bold keyword {text!r} is still the default; the paper prints {want!r}")
+                if count > allowed.get(text, 0):
+                    bad.append(f"{name}: bold keyword {shown.get(text, text)!r} is still the default; the paper prints {want!r}")
     if flat_tex and any(True for _ in root.iterfind(".//list[@list-content='algorithm']")):
-        kw = style_registry.keyword_rows()
-        for word, names in _algorithm_words_used(flat_tex, kw).items():
+        for word, names in _algorithm_words_used(flat_tex, rows_kw).items():
             n += 1
-            if not bolds.get(word):
-                bad.append(f"{names[0]}: the paper's algorithm prints {kw[names[0]]!r} (verified), and no bold {kw[names[0]]!r} stands in the XML")
+            if not bolds.get(word.rstrip(": ")):
+                bad.append(f"{names[0]}: the paper's algorithm prints {rows_kw[names[0]]!r} (verified), and no bold {rows_kw[names[0]]!r} stands in the XML")
+        for name in sorted(a2e_used):
+            if name in rows_kw:
+                n += 1
+                if not bolds.get(kw(rows_kw[name])):
+                    bad.append(f"{name}: the paper's algorithm prints {rows_kw[name]!r} (verified), and no bold {rows_kw[name]!r} stands in the XML")
     return {"check": "style_words", "ok": not bad,
             "detail": f"{len(rows)} verified printed word(s); {n} place(s) compared with the XML; {len(bad)} still show the default or lack the word"
                       + (f": {'; '.join(bad[:4])}" if bad else ""),
