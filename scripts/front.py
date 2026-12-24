@@ -31,8 +31,8 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
 from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json  # noqa: E402
-from src import digest_forms, facts  # noqa: E402
-from src.texutil import FRONT_COMMANDS, match_brace, printed_emails, read_arg, split_document, tex_text, tex_words, words, drop_dead_code  # noqa: E402
+from src import digest_forms, facts, typeset  # noqa: E402
+from src.texutil import FRONT_COMMANDS, match_brace, printed_emails, read_arg, skip_ws, split_document, tex_text, tex_words, words, drop_dead_code  # noqa: E402
 from src.integrity import classify_unused, source_captions  # noqa: E402
 
 from src.config import thinking_for  # noqa: E402
@@ -269,8 +269,11 @@ def apply_held_marking(region: str, notes: list[dict]) -> str:
     return region2 + block
 
 
+TITLE_COMMANDS = ("title", "subtitle")
+
+
 def front_source(flat: str, structure: dict, keep_nested: bool = False,
-                 apply_deadcode: bool = True, apply_held: bool = True) -> dict:
+                 apply_deadcode: bool = True, apply_held: bool = True, expand_title: bool = True) -> dict:
     """Preamble front-matter commands and the body region up to the first heading.
 
     A command whose start sits inside an already captured command is skipped
@@ -279,6 +282,8 @@ def front_source(flat: str, structure: dict, keep_nested: bool = False,
     again; used only to recognise a logged payload built before this skip.
     ``apply_deadcode`` (FIX-10) and ``apply_held`` (N-11) default on for today's
     payload; legacy variants rebuild with them off for the composed adapt.
+    ``expand_title`` (REVIEW_2026-12-14 e2) sends a \\title / \\subtitle written through the paper's own macro
+    as the typeset view prints it; off, the argument is as written (the payload built before, for the adapt).
     """
     preamble, body, body_offset = split_document(flat)
     first = structure.get("first_body_heading")
@@ -294,7 +299,9 @@ def front_source(flat: str, structure: dict, keep_nested: bool = False,
     if apply_held:
         region = apply_held_marking(region, notes)
     commands = []
+    title_args: list[tuple[str, str]] = []   # (the title as written, as the typeset view prints it)
     cursor = 0
+    tables = None
     for m in front_re().finditer(preamble):
         if not keep_nested and m.start() < cursor:
             continue
@@ -303,16 +310,29 @@ def front_source(flat: str, structure: dict, keep_nested: bool = False,
         arg, j = read_arg(preamble, i)
         if arg is not None:
             n_args = facts.front_content_arg(m.group(1))  # 1 for every static command; a model command may have its text later
+            shown = None
+            if expand_title and n_args == 1 and m.group(1).casefold() in TITLE_COMMANDS and "\\" in arg:
+                # a title written through the paper's own macro (\title{\mytitle}, \title{\papertitle\thanks{..}}): the
+                # model reads what the macro prints, the typeset view's expansion of the argument (REVIEW_2026-12-14
+                # e2); the text as written when the argument calls no printing macro / environment
+                if tables is None:
+                    tables = typeset.paper_table(flat)
+                at = skip_ws(preamble, i)
+                new = typeset.printed_body(arg, tables[0], tables[1], defs_text=flat)
+                if new != arg and preamble[at:at + 1] == "{":
+                    shown = preamble[m.start():at + 1] + new + preamble[j - 1:j]
+                    title_args.append((arg, new))
             for _ in range(n_args - 1):
                 _opt, i = read_arg(preamble, j, optional=True)
                 nxt, k = read_arg(preamble, i)
                 if nxt is None:
                     break
                 j = k
-            commands.append(preamble[m.start():j])
+            commands.append(shown if shown is not None else preamble[m.start():j])
             cursor = max(cursor, j)
     return {"region": region, "region_end": end, "preamble_commands": commands,
-            "title_notes": [n for n in notes if n.get("scope") == "title"]}
+            "title_notes": [n for n in notes if n.get("scope") == "title"],
+            **({"title_args": title_args} if title_args else {})}   # only a title written through a macro has them
 
 
 
@@ -416,13 +436,16 @@ def make_composed_front_adapt(paper_id: str, flat: str, structure: dict, ack: st
             # fallback: whole before/after diff not needed; store full before for containment
             removed_by_deadcode = [base["region"]]
 
-    for keep_nested in (False, True):
-        for deadcode in (False, True):
-            for held in (False, True):
-                src = front_source(flat, structure, keep_nested=keep_nested,
-                                   apply_deadcode=deadcode, apply_held=held)
-                payload = front_payload(paper_id, src, ack)
-                variants[payload.rstrip("\n")] = (keep_nested, deadcode, held)
+    # expand_title False first: a payload that is the same with and without the title expansion (no macro in the
+    # title) keeps the entry it always had; a logged request that sent `\\title{\\mytitle}` as written is matched too
+    for expand_title in (False, True):
+        for keep_nested in (False, True):
+            for deadcode in (False, True):
+                for held in (False, True):
+                    src = front_source(flat, structure, keep_nested=keep_nested,
+                                       apply_deadcode=deadcode, apply_held=held, expand_title=expand_title)
+                    payload = front_payload(paper_id, src, ack)
+                    variants[payload.rstrip("\n")] = (keep_nested, deadcode, held)
 
     deadcode_xform = make_front_deadcode_adapt(removed_by_deadcode)
     held_xform = make_front_held_adapt(title_notes)
@@ -924,10 +947,21 @@ def date_problems(date_text: str, date_iso: str) -> list[str]:
     return []
 
 
-def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = "", paper_id: str = ""):
+def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = "", paper_id: str = "",
+               written_latex: str = "", title_args: list | None = None):
+    """`written_latex`: the same front matter with the title as the paper WRITES it (`\\title{\\mytitle}`), when the
+    payload shows the expanded title (e2): a title / abstract copied from either text is a copy of the source.
+    `title_args`: (written, expanded) title arguments of front_source: a reply that copied the title as written
+    (`\\mytitle`, what a reply read before the expansion holds) gets the title the macro prints, the passage the
+    request shows, so the kept title is the paper's printed words and the words check sees them."""
+    title_fix = {normalize_ws(w): e for w, e in (title_args or []) if w.strip()}
     src_text, src_latex = strip_held_header(src_text), strip_held_header(src_latex)  # not the paper's words
     src_norm = normalize_ws(src_latex)
     src_loose = loose_copy(src_latex)
+    if written_latex and written_latex != src_latex:
+        written_latex = strip_held_header(written_latex)
+        src_norm += "\n" + normalize_ws(written_latex)
+        src_loose += "\n" + loose_copy(written_latex)
     src_words = tex_words(AUTHOR_AND_RE.sub(_drop_author_and, AFF_MARK_RE.sub(" ", src_text)))
     # \url{gpe@ast.cam.ac.uk} prints its argument, which tex_words leaves to the urls count
     for u in re.findall(r"\\url\s*\{([^{}]*)\}", src_latex):
@@ -957,6 +991,10 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
         # affiliation placement is judged on the reply as written (clean_reply blanks misfiled parts),
         # but only from printed words: an unprinted part (a country from knowledge) is blanked silently
         _repair_strings(reply)
+        for name in ("title_latex", "subtitle_latex"):
+            fixed = title_fix.get(normalize_ws(getattr(reply, name)))
+            if fixed:
+                setattr(reply, name, fixed)
         printed_parts = [{k: (v if not (set(words(v)) - set(src_words)) else "") if k in AFF_PARTS else v
                           for k, v in f.model_dump().items()} for f in reply.affiliations]
         advice = [a for f in printed_parts for a in placement_advice(f)]
@@ -1148,7 +1186,8 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
     return check
 
 
-def front_cache_reusable(cached: dict, src_latex: str, ack_words: int, ack: str | None = None) -> bool:
+def front_cache_reusable(cached: dict, src_latex: str, ack_words: int, ack: str | None = None,
+                         written_latex: str = "") -> bool:
     """True when the cached front reply is for this exact source (sha), not just its word count.
     The acknowledgements are compared by sha too when the reply recorded it (review 5.7); a reply
     from before the sha is judged once by word counts, then gets the sha."""
@@ -1158,13 +1197,15 @@ def front_cache_reusable(cached: dict, src_latex: str, ack_words: int, ack: str 
     src_sha = hashlib.sha256(src_latex.encode("utf-8")).hexdigest()
     nwords = sum(tex_words(src_latex).values())
     same_src = cached.get("source_sha256") == src_sha
+    if written_latex and written_latex != src_latex:   # a reply read with the title as written (before e2) stays current
+        same_src = same_src or cached.get("source_sha256") == hashlib.sha256(written_latex.encode("utf-8")).hexdigest()
     if not cached.get("source_sha256") and cached.get("source_words") in (None, nwords):
         same_src = True
     return bool(same_src and same_ack)
 
 
 def read_ack(flat: str, structure: dict | None, heading_commands: list | None, stored: dict | None,
-             src_latex: str) -> tuple[str, int, list[str], str]:
+             src_latex: str, written_latex: str = "") -> tuple[str, int, list[str], str]:
     """(acknowledgements text, its word count, the verified local blocks it holds, a note) as `front` reads them.
 
     Heading-less acknowledgements environments of the paper's own that code verified (src/ackblocks.py) feed the funding
@@ -1178,8 +1219,8 @@ def read_ack(flat: str, structure: dict | None, heading_commands: list | None, s
     consumed = list(ackblocks.verified_envs()) if ack != ack_base else []
     if stored is not None and consumed:
         base_words = sum(tex_words(ack_base).values()) if ack_base else 0
-        if (not front_cache_reusable(stored, src_latex, ack_words, ack)
-                and front_cache_reusable(stored, src_latex, base_words, ack_base)):
+        if (not front_cache_reusable(stored, src_latex, ack_words, ack, written_latex)
+                and front_cache_reusable(stored, src_latex, base_words, ack_base, written_latex)):
             return ack_base, base_words, [], (
                 f"note: verified acknowledgements block(s) {', '.join(consumed)} are not in the stored front reply; "
                 "kept as it is (`front --update` reads them, one paid call)")
@@ -1201,10 +1242,13 @@ def main() -> int:
     src = front_source(flat, structure)  # deadcode+held on (FIX-10, N-11)
     nested_src = front_source(flat, structure, keep_nested=True)
     src_latex = "\n".join(src["preamble_commands"]) + "\n" + src["region"]
+    # the same front matter with the title as the paper writes it (`\title{\mytitle}`): what a reply read before the title was
+    # expanded copied from; the same text (and no extra work) when the title calls no macro
+    written_latex = "\n".join(front_source(flat, structure, expand_title=False)["preamble_commands"]) + "\n" + src["region"]
     from latex_digest import load_heading_commands  # noqa: PLC0415
     heading_commands = load_heading_commands(args.paper_id)
     stored = read_json(out) if out.exists() and not args.update else None
-    ack, ack_words, consumed, note = read_ack(flat, structure, heading_commands, stored, src_latex)
+    ack, ack_words, consumed, note = read_ack(flat, structure, heading_commands, stored, src_latex, written_latex)
     if note:
         print(note)
     if out.exists() and not args.update:
@@ -1214,7 +1258,7 @@ def main() -> int:
         # and so are the acknowledgements it read funding from (older replies did not record them)
         src_sha = hashlib.sha256(src_latex.encode("utf-8")).hexdigest()
         ack_sha = hashlib.sha256((ack or "").encode("utf-8")).hexdigest()
-        if front_cache_reusable(cached, src_latex, ack_words, ack or ""):
+        if front_cache_reusable(cached, src_latex, ack_words, ack or "", written_latex):
             changed = False
             if cached.get("region_end") != src["region_end"]:
                 cached["region_end"] = src["region_end"]
@@ -1223,7 +1267,7 @@ def main() -> int:
             if cached.get("title_notes") != notes:
                 cached["title_notes"] = notes
                 changed = True
-            if cached.get("source_sha256") != src_sha:
+            if cached.get("source_sha256") not in (src_sha, hashlib.sha256(written_latex.encode("utf-8")).hexdigest()):
                 cached["source_sha256"] = src_sha
                 changed = True
             if cached.get("ack_sha256") != ack_sha:
@@ -1245,7 +1289,8 @@ def main() -> int:
     try:
         reply = ask(
             args.paper_id, item="paper", step=STEP, prompt_stage="front",
-            payload=text, schema=FrontReply, check=make_check(src_latex, src_latex, ack, flat=flat, paper_id=args.paper_id),
+            payload=text, schema=FrontReply, check=make_check(src_latex, src_latex, ack, flat=flat, paper_id=args.paper_id, written_latex=written_latex,
+                               title_args=src.get("title_args")),
             model=args.model, thinking=args.thinking_level,
             # a reply rejected only by an older, stricter check is reused when today's checks pass it
             reuse_rejected=True,
