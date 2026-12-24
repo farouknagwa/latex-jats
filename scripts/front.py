@@ -973,6 +973,10 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
     src_unescaped = TEX_ESCAPED_RE.sub(r"\1", src_latex)
     src_emails = printed_emails(src_latex)
     fund_plain = normalize_ws(tex_text(src_latex + "\n" + ack_text)).casefold()
+    # the arguments of a generated-list call (`\\listof{suppfigure}{List of Supplementary Figures}`: the float's name and the
+    # list's title) are not text of the front matter, the command prints the list: allowed in `unused`, never required
+    from src.layout import strip_generated_list_args  # noqa: PLC0415
+    list_args = tex_words(src_latex) - tex_words(strip_generated_list_args(src_latex))
 
     def wseq(t: str) -> str:  # word sequence: spacing and punctuation ignored ("Korea(NRF)" = "Korea (NRF)")
         return " " + " ".join(re.findall(r"\w+", normalize_ws(t).casefold())) + " "
@@ -981,6 +985,14 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
     def printed_in(part: str, plain: str, sequence: str) -> bool:
         part = normalize_ws(part).casefold()
         return part in plain or (wseq(part).strip() != "" and wseq(part) in sequence)
+
+    def funding_printed(statement: str) -> bool:
+        """One passage of the source, or several whole sentences each copied exactly (a funding statement written in two
+        places: the thanks paragraph and a funding note). Nothing is invented either way."""
+        if printed_in(statement, fund_plain, fund_seq):
+            return True
+        sentences = [x for x in re.split(r"(?<=[.!?])\s+", statement) if wseq(x).strip()]
+        return len(sentences) > 1 and all(printed_in(x, fund_plain, fund_seq) for x in sentences)
 
     def subset(label: str, value: str, latex: bool = False) -> list[str]:
         # which words, not how often: a note may repeat a word the source prints once
@@ -1024,8 +1036,9 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
         for k in reply.keywords:
             problems += subset("keyword", k)
         fs = normalize_ws(reply.funding.statement).casefold()
-        if fs and not printed_in(fs, fund_plain, fund_seq):
-            problems.append(f"funding statement {reply.funding.statement[:120]!r} is not printed in the front matter or acknowledgements; copy it as plain text")
+        if fs and not funding_printed(fs):
+            problems.append(f"funding statement {reply.funding.statement[:120]!r} is not printed in the front matter or acknowledgements; "
+                            "copy it as plain text (one passage, or whole sentences each copied exactly: no word of your own)")
         for aw in reply.funding.awards:
             for part in [aw.funder, *aw.award_ids]:
                 if not printed_in(part, fs or fund_plain, wseq(fs) if fs else fund_seq):
@@ -1095,6 +1108,8 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
         problems += date_problems(reply.date_text, reply.date_iso)
         # FIX-14a: every unused entry must classify; anything else is a hard problem
         for u in reply.unused:
+            if u.text.strip() and set(words(u.text)) <= set(list_args):
+                continue   # the words of a generated-list call's arguments (any reason): code excuses them itself
             cls = classify_unused(
                 u.text, u.reason or "", region=src_latex,
                 held_texts=held_texts, captions=caps,
@@ -1174,7 +1189,7 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
         for u in reply.unused + reply.other_metadata + reply.permissions:
             got += words(u.text)
         got += words(reply.funding.statement)
-        missing = src_words - got
+        missing = src_words - got - list_args
         if missing:
             problems.append(
                 "these words of the front matter are in no field and not in `unused`: "

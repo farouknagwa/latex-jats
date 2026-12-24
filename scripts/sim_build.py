@@ -656,9 +656,6 @@ MYPLOT_STY = r"""% latex-jats sim: a local package whose environment wraps a tik
 
 def v_drawing(t: str) -> str:
     """Drawings behind a wrapper: a local package environment, the paper's own environment and command that wrap tikz, and a package circuit (quantikz)."""
-    # the base paper's `\newcommand{\theHalgorithm}` clashes with the algorithm package (an error TeX survives in nonstopmode but a
-    # standalone drawing compile, which halts on the first error, does not): a \providecommand keeps the text and lets drawings compile
-    t = rep(t, "\\newcommand{\\theHalgorithm}", "\\providecommand{\\theHalgorithm}")
     t = rep(t, "\\usepackage{graphicx}\n",
             "\\usepackage{graphicx}\n"
             "% ---- latex-jats sim: drawings behind wrappers ----\n"

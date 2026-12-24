@@ -12,6 +12,7 @@ from lxml import etree
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import links  # noqa: E402
 from src import digest_forms, integrity  # noqa: E402
+from src import style as S  # noqa: E402
 from src.float_counters import source_counters  # noqa: E402
 
 SUPP = {"suppfigure": {"label": "Supplementary Figure", "counter": "suppfigure", "within": "",
@@ -148,6 +149,57 @@ class LinksMain(unittest.TestCase):
         self.assertIn("<label>Figure 2</label>", xml.replace("\n", "").replace("  ", ""))
         self.assertIn('<xref ref-type="fig" rid="sf">1</xref>, Supplementary Figure <xref ref-type="fig" rid="sf">1</xref>'
                       ' and Figure <xref ref-type="fig" rid="f2">2</xref>', xml)
+
+    def test_label_xref_and_typed_mention_use_the_printed_name(self):
+        S.set_rows(None, [], NAME_ROW)
+        self.addCleanup(S.clear)
+        digest = {"other_definitions": [{"names": ["suppfigure"], "what": "environment", "form": "DeclareFloatingEnvironment",
+                                         "file": "main_flat.tex", "source": "\\DeclareFloatingEnvironment{suppfigure}"}]}
+        flat = ("\\begin{document}\\begin{figure}\\caption{First regular figure caption words}\\end{figure}"
+                "\\begin{suppfigure}\\caption{Supplementary probe figure}\\end{suppfigure}\\end{document}")
+        body = ("<fig id='f1'><caption><p>First regular figure caption words</p></caption></fig>"
+                "<fig id='sf'><caption><p>Supplementary probe figure</p></caption></fig>"
+                "<p>As in Supplementary Figure 1 and Figure 1.</p>")
+        xml, data = self.run_links(flat, body, digest)
+        flatxml = xml.replace("\n", "").replace("  ", "")
+        self.assertEqual(data["custom_floats"]["sf"]["label"], "Supplementary Figure")
+        self.assertIn("<label>Supplementary Figure 1</label>", flatxml)
+        self.assertIn('Supplementary Figure <xref ref-type="fig" rid="sf">1</xref> and Figure <xref ref-type="fig" rid="f1">1</xref>', xml)
+
+
+# r3-1: the label word of a custom float is the verified `<env>name` style row, the registered float env's label the fallback
+NAMELESS = {"suppfigure": {"label": "Suppfigure", "counter": "suppfigure", "within": "",
+                           "form": "DeclareFloatingEnvironment", "label_from": "default"}}
+NAME_ROW = [{"name": "suppfigurename", "text": "Supplementary Figure", "kind": "float_name", "env": "suppfigure"}]
+
+
+class LabelWordFromStyleRows(unittest.TestCase):
+    def setUp(self):
+        S.clear()
+
+    def tearDown(self):
+        S.clear()
+
+    def split(self, custom):
+        root = article("<fig id='f1'><caption><p>First regular figure caption words</p></caption></fig>"
+                       "<fig id='raw-s1'><caption><p>Supplementary probe figure</p></caption></fig>")
+        return links.split_custom_floats(list(root.iter("fig")), [], source_counters(SRC, custom), custom)[2]
+
+    def test_the_style_row_names_the_label_when_the_registered_label_is_the_capitalised_env_name(self):
+        S.set_rows(None, [], NAME_ROW)
+        self.assertEqual(self.split(NAMELESS)["raw-s1"]["label"], "Supplementary Figure")
+
+    def test_the_style_row_wins_over_a_declared_name_that_the_paper_does_not_print(self):
+        S.set_rows(None, [], [{**NAME_ROW[0], "text": "Abb. S"}])
+        self.assertEqual(self.split(SUPP)["raw-s1"]["label"], "Abb. S")
+
+    def test_without_a_row_the_registered_label_stays(self):
+        self.assertEqual(self.split(NAMELESS)["raw-s1"]["label"], "Suppfigure")
+        self.assertEqual(self.split(SUPP)["raw-s1"]["label"], "Supplementary Figure")
+
+    def test_a_row_of_another_environment_does_not_rename_this_one(self):
+        S.set_rows(None, [], [{**NAME_ROW[0], "name": "othername", "env": "otherfig"}])
+        self.assertEqual(self.split(NAMELESS)["raw-s1"]["label"], "Suppfigure")
 
 
 if __name__ == "__main__":

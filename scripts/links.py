@@ -507,6 +507,13 @@ def unnumbered_custom_floats(custom_floats: dict, custom_envs: dict, custom_plan
     return out
 
 
+def float_label(env: str, info: dict | None) -> str:
+    """The word a custom float's label starts with: the verified `<env>name` style row (what the PDF prints: "Supplementary
+    Figure" for a float the paper declared as `suppfigure`), else the label of the registered float environment (the
+    declared `name=`, `\\floatname`, or the capitalised environment name)."""
+    return style_registry.float_name_rows().get(env) or (info or {}).get("label", "")
+
+
 def split_custom_floats(figs: list, tables: list, counters: Counters, custom: dict, flat: str = "",
                         top_command: str | None = None, report: dict | None = None) -> tuple[list, list, dict]:
     """(figs, tables) without the floats of the document's own float environments, and {xml id:
@@ -531,7 +538,7 @@ def split_custom_floats(figs: list, tables: list, counters: Counters, custom: di
             continue
         matched.add(id(cap))
         info = custom.get(cap.env) or {}
-        found[el.get("id")] = {"env": cap.env, "label": info.get("label", ""), "number": cap.number or "",
+        found[el.get("id")] = {"env": cap.env, "label": float_label(cap.env, info), "number": cap.number or "",
                                "tag": local(el)}
     if len(found) < sum(1 for c in counters.captions if c.kind == "custom") and els:
         root = els[0].getroottree().getroot()
@@ -544,7 +551,7 @@ def split_custom_floats(figs: list, tables: list, counters: Counters, custom: di
             if fid in found or id(cap) in matched:
                 continue
             info = custom.get(cap.env) or {}
-            found[fid] = {"env": cap.env, "label": info.get("label", ""), "number": cap.number or "",
+            found[fid] = {"env": cap.env, "label": float_label(cap.env, info), "number": cap.number or "",
                           "tag": local(by_id[fid]), "matched_by": "position"}
     if found:
         sub = {e.get("id"): e for e in els}
