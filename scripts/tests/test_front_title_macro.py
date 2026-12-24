@@ -240,3 +240,42 @@ class AuthorMacro(unittest.TestCase):
     def test_an_author_calling_only_kernel_commands_is_not_touched(self):
         flat = self.flat("\\author{Ada \\textsc{Example}}", defs="\\newcommand{\\unused}{x}\n")
         self.assertEqual(self.commands(flat), self.commands(flat, expand_title=False))
+
+
+class DigestSetsTheMacroAside(unittest.TestCase):
+    """Found on the first paid `_simtitle` run: the digest sets `\\papertitle` aside as "name does not occur in the document
+    body" (only the preamble's \\title uses it), so the shared table did not hold it and the model got `\\title{\\papertitle}` as
+    written; the title came back as `\\papertitle` and normalize stopped. A macro defined with a front command inside it
+    (`\\thanks` in `\\leadauthors`) was also sent as a front command of its own."""
+
+    def setUp(self):
+        facts.clear()
+        typeset.register_digest({"not_expanded": [{"name": "papertitle", "reason": "name does not occur in the document body"},
+                                                  {"name": "leadauthors", "reason": "name does not occur in the document body"}]})
+
+    def tearDown(self):
+        typeset.register_digest(None)
+
+    DEFS = ("\\newcommand{\\papertitle}{Generative \\emph{Adversarial} Nets}\n"
+            "\\newcommand{\\leadauthors}{Ian Goodfellow\\thanks{Visiting.}}\n")
+
+    def flat(self):
+        return ("\\documentclass{article}\n" + self.DEFS + "\\title{\\papertitle}\n\\author{\\leadauthors, Bo Other}\n"
+                "\\begin{document}\n" + BODY)
+
+    def test_unused_in_body_macros_are_still_expanded_in_the_front_matter(self):
+        flat = self.flat()
+        cmds = front.front_source(flat, structure_of(flat))["preamble_commands"]
+        self.assertIn("\\title{Generative \\emph{Adversarial} Nets}", cmds)
+        self.assertIn("\\author{Ian Goodfellow\\thanks{Visiting.}, Bo Other}", cmds)
+
+    def test_a_front_command_inside_a_definition_is_not_sent_alone(self):
+        flat = self.flat()
+        cmds = front.front_source(flat, structure_of(flat))["preamble_commands"]
+        self.assertNotIn("\\thanks{Visiting.}", cmds)
+        self.assertEqual(len(cmds), 2)
+
+    def test_the_body_table_is_unchanged(self):
+        """normalize and the readers keep the digest's rule: the macro is not in paper_table."""
+        self.assertNotIn("papertitle", typeset.paper_table(self.flat())[0])
+        self.assertIn("papertitle", typeset.front_table(self.flat())[0])

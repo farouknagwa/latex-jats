@@ -279,8 +279,33 @@ def _calls_paper_macro(arg: str, flat: str, tables) -> bool:
     names = set(re.findall(r"\\([A-Za-z@]+)", arg))
     if not names:
         return False
-    table = (tables or typeset.paper_table(flat))[0]
+    table = (tables or typeset.front_table(flat))[0]
     return any(n in table for n in names)
+
+
+_DEFINITION_RE = re.compile(r"\\(?:re)?newcommand\*?\s*\{?\\[A-Za-z@]+\}?|\\(?:Declare|New|Provide)(?:Robust|Document|ExpandableDocument)Command\*?\s*\{?\\[A-Za-z@]+\}?|\\def\s*\\[A-Za-z@]+")
+
+
+def _definition_spans(preamble: str) -> list[tuple[int, int]]:
+    """Where the preamble's macro definitions run (`\\newcommand{\\leadauthors}{.. \\thanks{..}}`): a front command written
+    inside one is part of the macro's text, not a front command of the paper (the call site carries it)."""
+    spans = []
+    for m in _DEFINITION_RE.finditer(preamble):
+        i, end = m.end(), m.end()
+        while i < len(preamble):
+            k = skip_ws(preamble, i)
+            if k >= len(preamble) or preamble[k] not in "[{#":
+                break
+            if preamble[k] == "#":                    # \def\x#1#2{..}
+                i = k + 2
+                continue
+            arg, e = read_arg(preamble, k, optional=preamble[k] == "[")
+            if arg is None:
+                break
+            i = e
+            end = e
+        spans.append((m.start(), end))
+    return spans
 
 
 def front_source(flat: str, structure: dict, keep_nested: bool = False,
@@ -313,8 +338,11 @@ def front_source(flat: str, structure: dict, keep_nested: bool = False,
     title_args: list[tuple[str, str]] = []   # (the title as written, as the typeset view prints it)
     cursor = 0
     tables = None
+    in_definitions = _definition_spans(preamble)
     for m in front_re().finditer(preamble):
         if not keep_nested and m.start() < cursor:
+            continue
+        if any(a <= m.start() < b for a, b in in_definitions):
             continue
         i = m.end()
         opt, i = read_arg(preamble, i, optional=True)
@@ -329,7 +357,7 @@ def front_source(flat: str, structure: dict, keep_nested: bool = False,
                 # model reads what the macro prints, the typeset view's expansion of the argument (REVIEW_2026-12-14
                 # e2); the text as written when the argument calls no printing macro / environment
                 if tables is None:
-                    tables = typeset.paper_table(flat)
+                    tables = typeset.front_table(flat)
                 at = skip_ws(preamble, i)
                 new = typeset.printed_body(arg, tables[0], tables[1], defs_text=flat)
                 if new != arg and preamble[at:at + 1] == "{":

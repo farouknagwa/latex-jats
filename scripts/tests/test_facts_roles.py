@@ -354,3 +354,18 @@ def test_tex_math_tokens_skip_display_env_setup_arguments():
         assert "r" not in got and "C" not in got and "l" not in got and got["a"] == 1
     finally:
         facts.set_rows([])
+
+
+def test_generated_list_title_is_not_unused_text():
+    """Found on the `_envs` front re-ask (2026-12-24): the model listed "List of Figures" (the title `\\listoffigures` prints) as
+    unused text; fidelity's unused_excuses could not classify it."""
+    from src import integrity, style
+    region = "\\listoffigures\n\\listof{suppfigure}{List of Supplementary Figures}\n"
+    assert integrity.classify_unused("List of Figures", "list of figures heading", region) == integrity.ExcuseReason.COMMAND
+    assert integrity.classify_unused("List of Tables", "x", region) is None          # no \\listoftables call: still unclassified
+    style.set_rows(None, [], [{"name": "listfigurename", "text": "Abbildungsverzeichnis", "witness": "x"}])
+    try:
+        assert integrity.classify_unused("Abbildungsverzeichnis", "x", region) == integrity.ExcuseReason.COMMAND
+        assert integrity.classify_unused("List of Figures", "x", region) is None     # the paper prints another title
+    finally:
+        style.set_rows(None, [], [])

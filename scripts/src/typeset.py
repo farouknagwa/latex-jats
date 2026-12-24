@@ -812,6 +812,24 @@ def _table_cached(_sha: str, _digest_key: str, flat: str) -> tuple[dict[str, Mac
     return macros, environments_of(flat)
 
 
+UNUSED_IN_BODY = "name does not occur in the document body"
+
+
+def front_table(flat: str) -> tuple[dict[str, Macro], list[dict]]:
+    """`paper_table` for the FRONT MATTER readers (front.py: a title or author written through the paper's own macro). The digest
+    sets a macro aside as "name does not occur in the document body" when only the preamble uses it (`\\title{\\papertitle}`),
+    which is right for normalize (the body) and wrong here: such a name is kept in this table. Every other digest rule applies."""
+    mac = _DIGEST
+    if mac and any(isinstance(x, dict) and x.get("reason") == UNUSED_IN_BODY for x in (mac.get("not_expanded") or [])):
+        mac = {**mac, "not_expanded": [x for x in mac.get("not_expanded") or []
+                                       if not (isinstance(x, dict) and x.get("reason") == UNUSED_IN_BODY)]}
+        macros = dict(collect_macros(flat)[0])
+        for name, xm in xparse_definitions(flat)[0].items():
+            macros.setdefault(name, xm)
+        return apply_digest_macros(macros, mac), environments_of(flat)
+    return paper_table(flat)
+
+
 _FLOATISH_DEF = re.compile(r"\\(?:begin|end)\s*\{[A-Za-z@]*(?:figure|table|float|wrap|sideways|algorithm)[A-Za-z@*]*\}", re.I)
 
 

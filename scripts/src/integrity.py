@@ -122,6 +122,20 @@ def _generated_list_argument(plain_cf: str, region: str) -> bool:
     return False
 
 
+_LIST_TITLE_NAMES = {"tableofcontents": "contentsname", "listoffigures": "listfigurename", "listoftables": "listtablename"}
+
+
+def _generated_list_title(plain_cf: str, region: str) -> bool:
+    """True when `plain_cf` is the title that a generated-list command called in `region` prints."""
+    from src import style  # noqa: PLC0415
+    for cmd, name in _LIST_TITLE_NAMES.items():
+        if re.search(r"\\" + cmd + r"(?![A-Za-z@])", region):
+            title = _norm_ws(style.printed(name) or "").casefold()
+            if title and plain_cf == title:
+                return True
+    return False
+
+
 def classify_unused(text: str, reason: str = "", region: str = "",
                     structure: dict | None = None, xml_texts: Iterable[str] | None = None,
                     *, held_texts: Iterable[str] | None = None,
@@ -172,6 +186,11 @@ def classify_unused(text: str, reason: str = "", region: str = "",
     # a verified generated list's own arguments (`\listof{suppfigure}{List of Supplementary Figures}`): the command prints
     # the list, its arguments name the float and the list's title: not text the paper holds (the model's `generated_list` row)
     if region_s and plain and _generated_list_argument(plain_cf, region_s):
+        return ExcuseReason.COMMAND
+
+    # the title a generated list prints (`\\listoffigures` -> "List of Figures", `\\tableofcontents` -> "Contents"): words of
+    # the command, not text the paper holds; the paper's own words come from the verified style rows (\\listfigurename ...)
+    if region_s and plain and _generated_list_title(plain_cf, region_s):
         return ExcuseReason.COMMAND
 
     # dead-code: text only in drop_dead_code-removed spans
