@@ -646,6 +646,29 @@ def v_simlists(t: str) -> str:
     return t
 
 
+def v_simtitle(t: str) -> str:
+    """Title and first authors written through the paper's own macros: \\title{\\papertitle} (an emphasised word and a formula) and \\author{\\leadauthors ...}."""
+    t = rep(t, "\\title{Generative Adversarial Nets}",
+            "% ---- latex-jats sim: front-matter macros ----\n"
+            "\\newcommand{\\papertitle}{Generative \\emph{Adversarial} Nets for $\\mathcal{G}$ and $\\mathcal{D}$}\n"
+            "\\newcommand{\\leadauthors}{Ian J. Goodfellow, \\ \\ Jean Pouget-Abadie\\thanks{Visiting from Ecole Polytechnique.}}\n"
+            "% ---------------------------------------------\n"
+            "\\title{\\papertitle}")
+    t = rep(t, "\\author{\nIan J. Goodfellow,\n\\ \\  Jean Pouget-Abadie\\thanks{Jean Pouget-Abadie is visiting Universit\\'e de Montr\\'eal from Ecole Polytechnique.\n},\\ \\  Mehdi Mirza,",
+            "\\author{\n\\leadauthors,\\ \\  Mehdi Mirza,")
+    return t
+
+
+def v_simdotless(t: str) -> str:
+    """Figure numbers printed without a dot or a section: S1, S2, ... (\\renewcommand{\\thefigure}{S\\arabic{figure}}), and tables T1, T2."""
+    t = rep(t, "\\usepackage{graphicx}\n",
+            "\\usepackage{graphicx}\n"
+            "% ---- latex-jats sim: dotless numbering probes ----\n"
+            "\\renewcommand{\\thefigure}{S\\arabic{figure}}\n\\renewcommand{\\thetable}{T\\arabic{table}}\n"
+            "% --------------------------------------------------\n")
+    return t
+
+
 MYPLOT_STY = r"""% latex-jats sim: a local package whose environment wraps a tikz drawing
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{myplot}[2026/12/22 sim]
@@ -704,6 +727,8 @@ VARIANTS = {
     "1406.2661v1_marks": ("1406.2661v1", "adversarial.tex", v_simmarks, {}),
     "1406.2661v1_lists": ("1406.2661v1", "adversarial.tex", v_simlists, {}),
     "1406.2661v1_drawing": ("1406.2661v1", "adversarial.tex", v_drawing, {"myplot.sty": MYPLOT_STY}),
+    "1406.2661v1_simtitle": ("1406.2661v1", "adversarial.tex", v_simtitle, {}),
+    "1406.2661v1_simdotless": ("1406.2661v1", "adversarial.tex", v_simdotless, {}),
 }
 BIB_EDITS = {"2610.35187v1_simrefs": ("ref.bib", v_simrefs_bib)}
 
