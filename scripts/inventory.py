@@ -331,7 +331,7 @@ def paper_macros(paper_id: str, flat: str) -> tuple[dict, dict]:
 def build(paper_id: str) -> dict:
     register_facts(paper_id)
     flat = need(stage_dir(paper_id, "sources", create=False) / "main_flat.tex", "sources").read_text(encoding="utf-8")
-    preamble, body, _ = split_document(flat)
+    _, body, _ = split_document(flat)
     bbl_macros = bbl_fallback_macros(body)
     # a \newcommand in the body ({\etalchar}[1]{$^{#1}$} in a .bbl) defines, prints nothing: normalize drops it
     for start, end in reversed(merge_spans(collect_macros(body)[2])):
@@ -376,17 +376,14 @@ def build(paper_id: str) -> dict:
     # a \\footnote inside \\title is a real printed note (2610.35187: \\footnote{\\today})
     preamble_math = 0
     title_fn_texts: list[str] = []
-    for m in re.finditer(r"\\(?:title|subtitle)(?![A-Za-z])", preamble):
-        _, i = read_arg(preamble, m.end(), optional=True)
-        arg, _ = read_arg(preamble, i)
-        preamble_math += len(scan_math(arg or ""))
-    # the notes a title prints, read from the typeset view of the title block: `\title{\mytitle}` with
-    # `\newcommand{\mytitle}{T\footnote{..}}` prints a note the written argument does not show (src/typeset.py; the
-    # same text as written when the title calls no printing macro)
+    # the title as the typeset view prints it, read from the typeset view of the title block: `\title{\mytitle}` with
+    # `\newcommand{\mytitle}{A $\alpha$ title\footnote{..}}` prints a formula and a note the written argument does not
+    # show (src/typeset.py; the same text as written when the title calls no printing macro, REVIEW_2026-12-14 e2)
     title_pre = split_document(typeset.printed_title_block(flat, macros=printing_macros, envs=printing_envs))[0]
     for m in re.finditer(r"\\(?:title|subtitle)(?![A-Za-z])", title_pre):
         _, i = read_arg(title_pre, m.end(), optional=True)
         arg, _ = read_arg(title_pre, i)
+        preamble_math += len(scan_math(arg or ""))
         title_fn_texts.extend(footnote_texts(arg or ""))
     # a .bbl's set-up lines before the first \bibitem (\providecommand, \ifx\csname urlstyle...) print nothing
     # ... but their fallback definitions (\def\burlalt#1#2{\href{#2}{#1}}, read above before the
