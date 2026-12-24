@@ -182,6 +182,8 @@ def steps_to_list(parsed: dict, inner: str = "") -> str:
 
 def algorithms(body: str, flat: str | None = None) -> str:
     """\\begin{algorithm}..\\caption{C}\\label{L}.. -> \\begin{algorithm}[C]\\label{L}..; algorithmic -> nested list.
+    `algorithm*` (the two-column float) is the same float: it is written back as `algorithm`, the environment the theorem table,
+    the walker and every check know.
     A float written with algorithm2e (`flat` is the flattened source: its options, its \\SetKw names) becomes the same nested
     list (src/algo2e.py); one it cannot read is left as it is and `detect_unsupported_pseudocode` names why."""
     from dataclasses import replace

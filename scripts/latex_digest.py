@@ -1875,7 +1875,7 @@ def external_theorems(externals: list[ExternalName], have: set[str], used_envs: 
     The style is a rendering choice (upright text, as for a definition)."""
     out = []
     for x in externals:
-        name = _strip_name(x.name)
+        name = _env_base(_strip_name(x.name))    # a row naming `algorithm*` is the theorem `algorithm` (the star is the PDF's columns)
         if x.what != "environment" or not x.numbered_block or name in have:
             continue
         if name not in used_envs and (name + "*") not in used_envs:
