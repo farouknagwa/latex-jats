@@ -379,7 +379,7 @@ def build(paper_id: str) -> dict:
     # the title as the typeset view prints it, read from the typeset view of the title block: `\title{\mytitle}` with
     # `\newcommand{\mytitle}{A $\alpha$ title\footnote{..}}` prints a formula and a note the written argument does not
     # show (src/typeset.py; the same text as written when the title calls no printing macro, REVIEW_2026-12-14 e2)
-    title_pre = split_document(typeset.printed_title_block(flat, macros=printing_macros, envs=printing_envs))[0]
+    title_pre = split_document(typeset.printed_title_block(flat))[0]   # front_table: a macro only the preamble uses is expanded too
     for m in re.finditer(r"\\(?:title|subtitle)(?![A-Za-z])", title_pre):
         _, i = read_arg(title_pre, m.end(), optional=True)
         arg, _ = read_arg(title_pre, i)

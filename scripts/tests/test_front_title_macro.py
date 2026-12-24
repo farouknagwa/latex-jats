@@ -279,3 +279,16 @@ class DigestSetsTheMacroAside(unittest.TestCase):
         """normalize and the readers keep the digest's rule: the macro is not in paper_table."""
         self.assertNotIn("papertitle", typeset.paper_table(self.flat())[0])
         self.assertIn("papertitle", typeset.front_table(self.flat())[0])
+
+    def test_title_block_readers_see_the_macro_too(self):
+        """fidelity front_order and the inventory's title formulas read the title block with front_table (found on `_simtitle`)."""
+        from lxml import etree
+        from src import integrity
+        flat = ("\\documentclass{article}\n\\newcommand{\\papertitle}{Real $\\alpha$ Title}\n\\title{\\papertitle}\n"
+                "\\begin{document}\n" + BODY)
+        self.assertIn("Real $\\alpha$ Title", typeset.printed_title_block(flat))
+        root = etree.fromstring("<article><front><article-meta><title-group><article-title>Real "
+                                "<inline-formula><tex-math>\\alpha</tex-math></inline-formula> Title</article-title></title-group>"
+                                "</article-meta></front></article>")
+        res = integrity.check_front_order(root, {"title_latex": "Real $\\alpha$ Title"}, flat)
+        self.assertTrue(res["ok"], res["detail"])

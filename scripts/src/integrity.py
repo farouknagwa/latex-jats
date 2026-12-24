@@ -4632,6 +4632,11 @@ def check_front_order(root, front: dict, flat_tex: str) -> dict:
     from src.texutil import drop_dead_code, split_document, strip_comments  # noqa: PLC0415
     text = flat_tex or ""
     flat_seq = " " + " ".join(front_source_words(drop_dead_code(strip_comments(text)))) + " "
+    # the title block as the typeset view prints it (`\\title{\\papertitle}`): the front stage copies the words the macro prints
+    from src import typeset  # noqa: PLC0415
+    printed = split_document(typeset.printed_title_block(text))[0]
+    if printed != split_document(text)[0]:
+        flat_seq += " ".join(front_source_words(drop_dead_code(strip_comments(printed)))) + " "
     problems: list[str] = []
     compared = []
     for key, name, xp in FRONT_PROSE:

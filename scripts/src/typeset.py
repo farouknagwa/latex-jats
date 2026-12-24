@@ -887,7 +887,7 @@ def printed_title_block(flat: str, *, counters: bool = False, macros: dict | Non
     if not pre or not _TITLE_CMD.search(pre):
         return flat
     if macros is None or envs is None:
-        macros, envs = paper_table(flat)
+        macros, envs = front_table(flat)   # a title block reader: a macro only the preamble uses is not set aside (front_table)
     if not macros and not envs and not facts.names_with("graphic", "command"):
         return flat
     cuts: list[tuple[int, int, str]] = []
