@@ -31,7 +31,7 @@ from pathlib import Path
 from subprocess import TimeoutExpired
 
 from src.tex_docker import engines_for, run_command
-from src.texutil import read_arg, split_document
+from src.texutil import read_arg, skip_ws, split_document
 
 OUT_DIR = "jats-drawings"
 PRE_FLAT = "main_flat_pre_drawings.tex"   # 01_sources: the flat file as the facts were asked about it (second pass)
@@ -42,8 +42,10 @@ STATIC_COMMANDS = ("chemfig", "schemestart")
 ENV_RE = re.compile(r"\\begin\s*\{(" + "|".join(STATIC_ENVS) + r")\}")
 CHEMFIG_RE = re.compile(r"\\(" + "|".join(STATIC_COMMANDS) + r")(?![A-Za-z])")
 # preamble lines a standalone drawing may need when the full preamble does not compile
-KEEP_RE = re.compile(r"^\s*\\(usepackage|RequirePackage|usetikzlibrary|usepgfplotslibrary|pgfplotsset|tikzset|tikzstyle|"
-                     r"definecolor|colorlet|newcommand|renewcommand|providecommand|DeclareMathOperator|def|let|setchemfig)\b")
+KEEP_NAMES = ("usepackage|RequirePackage|usetikzlibrary|usepgfplotslibrary|pgfplotsset|tikzset|tikzstyle|"
+              "definecolor|colorlet|newcommand|renewcommand|providecommand|DeclareMathOperator|def|let|setchemfig")
+KEEP_RE = re.compile(r"^\s*\\(" + KEEP_NAMES + r")\b")
+_KEEP_CMD = re.compile(r"\\(" + KEEP_NAMES + r")\b")
 CLASS_PLAIN = "border=2pt"
 CLASS_VARWIDTH = "border=2pt,varwidth"   # standalone's `varwidth`: the content sits in a varwidth box (vertical mode works)
 _NEWCMD = re.compile(r"^(\s*)\\newcommand(\*?)(?![A-Za-z@])")
@@ -61,7 +63,7 @@ def tolerant_line(line: str) -> str:
                                                   as in the paper's own run; a free name is defined as before)
       \renewcommand{\x} -> \providecommand{\x}{}  first (a name of a package the lean preamble no longer loads)
       \DeclareMathOperator{\x}{..} -> only when \x is not defined yet (amsmath's `\Pr`, `\Re`)
-    Any other line is returned as it is."""
+    Any other line is returned as it is. `line` may be a whole definition of several lines (`lean_blocks`): only its start is read."""
     m = _NEWCMD.match(line)
     if m:
         return f"{m.group(1)}\\providecommand{m.group(2)}" + line[m.end():]
@@ -73,6 +75,153 @@ def tolerant_line(line: str) -> str:
     if m:
         return f"{m.group(1)}\\ifdefined{m.group(2)}\\else {line[len(m.group(1)):]}\\fi"
     return line
+
+
+# ---------------------------------------------------------------------------
+# The lean preamble: whole definitions
+# ---------------------------------------------------------------------------
+
+def _mask_comments(text: str) -> str:
+    """`text` with every `% comment` (to the end of its line) blanked, same length: a brace inside a comment must not count."""
+    out = []
+    for line in text.split("\n"):
+        i, bs = 0, 0
+        while i < len(line):
+            ch = line[i]
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == "%":
+                line = line[:i] + " " * (len(line) - i)
+                break
+            i += 1
+        out.append(line)
+    return "\n".join(out)
+
+
+def _opt_end(text: str, j: int) -> int | None:
+    """End offset of the `[..]` group that starts at (or after the blanks before) `j`; braces inside it are opaque
+    (`[label={[x]}]`). None when there is no such group."""
+    j = skip_ws(text, j)
+    if j >= len(text) or text[j] != "[":
+        return None
+    depth = 0
+    i = j
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif ch == "]" and depth == 0:
+            return i + 1
+        i += 1
+    return None
+
+
+def _definition_end(text: str, name: str, i: int) -> int | None:
+    r"""Offset where the definition `\<name>` (its name ends at `i`) ends, read by the shape of the command's arguments
+    (`text` is comment-free): `\newcommand*{\x}[2][d]{body}` / `\newcommand\x[1]{..}`, `\def\x#1#2{..}`, `\tikzset{..}`,
+    `\tikzstyle{n}=[..]`, `\definecolor{n}{m}{v}`, `\usepackage[o]{p}` ... None when the
+    arguments do not close (the caller then keeps the one line, as before)."""
+    def mandatory(j: int | None, count: int = 1) -> int | None:
+        for _ in range(count):
+            if j is None:
+                return None
+            arg, k = read_arg(text, j)
+            if arg is None:
+                return None
+            j = k
+        return j
+
+    def optionals(j: int, most: int) -> int:
+        for _ in range(most):
+            k = _opt_end(text, j)
+            if k is None:
+                break
+            j = k
+        return j
+
+    if text[i:i + 1] == "*" and name in ("newcommand", "renewcommand", "providecommand", "DeclareMathOperator"):
+        i += 1
+    if name in ("newcommand", "renewcommand", "providecommand"):
+        j = mandatory(i)                                   # {\x} or \x
+        return None if j is None else mandatory(optionals(j, 2))
+    if name == "DeclareMathOperator":
+        return mandatory(i, 2)
+    if name == "def":
+        m = re.compile(r"\s*\\(?:[A-Za-z@]+|.)").match(text, i)
+        if not m:
+            return None
+        k = text.find("{", m.end())                        # the parameter text (#1#2, #1.#2) runs up to the body's brace
+        if k < 0 or "\\" in text[m.end():k] or "\n\n" in text[m.end():k]:
+            return None
+        return mandatory(k)
+    if name in ("usepackage", "RequirePackage"):
+        return mandatory(optionals(i, 1))
+    if name in ("tikzset", "pgfplotsset", "setchemfig", "usetikzlibrary", "usepgfplotslibrary"):
+        return mandatory(optionals(i, 1) if name.startswith("use") else i)
+    if name == "tikzstyle":
+        j = mandatory(i)
+        if j is None:
+            return None
+        k = skip_ws(text, j)
+        if text[k:k + 1] == "=":
+            return _opt_end(text, k + 1)
+        return j
+    if name == "definecolor":
+        return mandatory(optionals(i, 1), 3)
+    if name == "colorlet":
+        j = mandatory(i)
+        return None if j is None else mandatory(optionals(j, 1))
+    return None                                            # `\let\x=\y`: one line
+
+
+def lean_blocks(preamble: str) -> list[str]:
+    r"""The definitions of `preamble` a standalone drawing may need (KEEP_RE: packages, tikz / pgfplots set-up, colours, macros), each with its FULL extent: a `\newcommand{\x}{` whose body runs over ten lines, a `\tikzset{` with
+    its styles on separate lines, Text as written
+    (blocks are joined by a newline; a one-line definition is exactly that line, trailing comment included). A command
+    whose arguments do not close, or one of no known shape (`\let`), is the one line it starts on. Skipped packages
+    (SKIP_PKG) are left out whole."""
+    masked = _mask_comments(preamble)
+
+    def line_end(pos: int) -> int:
+        k = preamble.find("\n", pos)
+        return len(preamble) if k < 0 else k
+
+    out: list[str] = []
+    pos = 0
+    off = 0
+    for ln in preamble.split("\n"):
+        begin, off = off, off + len(ln) + 1
+        if begin < pos:
+            continue                                       # inside the definition that came before
+        m = KEEP_RE.match(ln)
+        if not m:
+            continue
+        q = begin + m.end() - len(m.group(1)) - 1          # the backslash of the command
+        while True:
+            cmd = _KEEP_CMD.match(masked, q)
+            e = _definition_end(masked, cmd.group(1), cmd.end())
+            if e is None or e <= cmd.end():
+                end = line_end(cmd.end())
+                break
+            k = e
+            while k < len(masked) and masked[k] in " \t":
+                k += 1
+            if masked[k:k + 1] == "\\" and _KEEP_CMD.match(masked, k) and "\n" not in masked[e:k]:
+                q = k                                      # `\newcommand{\a}{x}\tikzset{..}`: the next one on the same line
+                continue
+            end = line_end(e)                              # the rest of its last line as written (a comment, \makeatother)
+            break
+        block = preamble[begin:end]
+        pos = end + 1
+        if not SKIP_PKG.search(block):
+            out.append(block)
+    return out
 
 
 def _matching_end(body: str, env: str, pos: int) -> int | None:
@@ -330,9 +479,9 @@ def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Pat
         return flat, [], []
     pre_lines = [ln for ln in preamble.splitlines() if not re.match(r"\s*\\documentclass", ln)]
     full = "\n".join(pre_lines)
-    kept = [ln for ln in pre_lines if KEEP_RE.match(ln) and not SKIP_PKG.search(ln)]
-    lean_raw = "\n".join(kept)                       # the kept lines as written (where a wrapper's definition is looked for)
-    lean = "\n".join(tolerant_line(ln) for ln in kept)
+    kept = lean_blocks(full)                         # whole definitions (a multi-line \newcommand / \tikzset is one block)
+    lean_raw = "\n".join(kept)                       # the kept blocks as written (where a wrapper's definition is looked for)
+    lean = "\n".join(tolerant_line(b) for b in kept)
     needs = "\\usepackage{tikz}\n\\usepackage{amsmath,amssymb}\n"
     out_dir = files_dir / OUT_DIR
     out_dir.mkdir(exist_ok=True)
