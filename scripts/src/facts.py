@@ -476,6 +476,24 @@ def drawing_candidates() -> dict[str, tuple[str, ...]]:
             "command": tuple(n for n in _foreign("drawing", "command") if n not in STATIC_COMMANDS + ("schemestop",))}
 
 
+def local_drawing_candidates() -> dict[str, tuple[str, ...]]:
+    """The verified `drawing` names the archive DEFINES (origin local) that the static table lacks: an environment or command
+    of the paper (or of its own .sty) that wraps drawing code no static table reads (`pgfpicture`, `pspicture`, `\\tikz`).
+    Code cannot tell from the definition that such a name draws, so the model's row is the only claim; unlike a package
+    name it is NOT enough: scripts/digest_drawings.py uses it only for a call whose compile succeeds and whose compiled
+    page passes `drawings.drawing_witness`, otherwise the call stays LaTeX (DIGEST_V5_DESIGN.md, `e5`). The wrappers code
+    reads itself (`drawings.drawing_wrappers`: a begin/end code holding a static drawing environment) are the first pass's
+    and are left out by the caller."""
+    from src.digest_forms import CORE_ENVS
+    from src.drawings import STATIC_COMMANDS, STATIC_ENVS
+    envs = tuple(n for n in names_with("drawing", "environment")
+                 if _ROWS[("environment", n)].get("origin") == "local" and n.rstrip("*") not in STATIC_ENVS
+                 and n.rstrip("*") not in CORE_ENVS)
+    cmds = tuple(n for n in names_with("drawing", "command")
+                 if _ROWS[("command", n)].get("origin") == "local" and n not in STATIC_COMMANDS + ("schemestop",))
+    return {"environment": envs, "command": cmds}
+
+
 def fixed_texts() -> dict[str, str]:
     """{command: printed words} for verified `fixed_text` commands the archive does not define (a package's
     \\etal, \\ie), WITHOUT the TeX logos texutil.LOGOS already prints and only the ones the paper's own PDF

@@ -14,6 +14,10 @@ What the model decides and what code decides (the principle: the model says what
 
   * the model's row says `myplot` is a drawing (role `drawing`); only package / class / kernel names are read
     (`facts.drawing_candidates`: a name the archive defines is read from its definition by code);
+  * a name the ARCHIVE defines that the model calls a drawing (a local wrapper of non-static drawing code such as
+    `pgfpicture`; `facts.local_drawing_candidates`, open item e5) is offered too, with its definition written again in the
+    standalone document, but it is only a claim: code uses it when the compile succeeds AND the witness agrees (the same
+    two checks every candidate passes), else the call stays LaTeX. The wrappers the first pass reads by code are skipped;
   * code finds the calls in the body: an environment by its balanced \\begin / \\end; a command only when every call of it
     has the same number k >= 1 of braced arguments (the call is the command, its optional groups and those k
     groups; a command whose calls differ is not used: where its arguments end would be a guess);
@@ -45,6 +49,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from src.common import rel, read_json, stage_dir, write_json, write_text  # noqa: E402
+from src import drawings  # noqa: E402
 from src.drawings import OUT_DIR, PRE_FLAT, drawing_witness, render_drawings  # noqa: E402
 from src.tex_docker import DOCKER_EXIT, DockerRequired, clear_pending  # noqa: E402
 
@@ -78,12 +83,19 @@ def command_arities(body: str, names) -> tuple[dict[str, int], list[str]]:
     return out, notes
 
 
-def candidates_in(body: str) -> tuple[list[str], dict[str, int], list[str]]:
-    """(environments, {command: k}, notes) of the verified drawing names that the body actually calls."""
+def candidates_in(body: str, skip=()) -> tuple[list[str], dict[str, int], list[str]]:
+    """(environments, {command: k}, notes) of the verified drawing names that the body actually calls: the package / class
+    names first, then the names the archive defines that the model calls drawings (`facts.local_drawing_candidates`, which
+    are used only when the compile and the witness agree; `skip`: the local names the first pass already read by code,
+    `drawings.drawing_wrappers`, a failed one is not compiled again)."""
     from src import facts  # noqa: PLC0415
     cand = facts.drawing_candidates()
-    envs = [n for n in cand["environment"] if re.search(r"\\begin\s*\{" + re.escape(n) + r"\}", body)]
-    cmds, notes = command_arities(body, cand["command"])
+    loc = facts.local_drawing_candidates()
+    skip = set(skip or ())
+    env_names = list(cand["environment"]) + [n for n in loc["environment"] if n not in skip and n not in cand["environment"]]
+    cmd_names = list(cand["command"]) + [n for n in loc["command"] if n not in skip and n not in cand["command"]]
+    envs = [n for n in env_names if re.search(r"\\begin\s*\{" + re.escape(n) + r"\}", body)]
+    cmds, notes = command_arities(body, cmd_names)
     return envs, cmds, notes
 
 
@@ -121,7 +133,11 @@ def run(pid: str, force: bool = False) -> int:
     base = pre_path.read_text(encoding="utf-8") if pre_path.is_file() else current
     from src.texutil import split_document  # noqa: PLC0415
     body = split_document(base)[1]
-    envs, cmds, notes = candidates_in(body)
+    first_pass: set[str] = set()
+    if any(facts.local_drawing_candidates().values()):
+        wrap_envs, wrap_cmds, _p, _b = drawings.drawing_wrappers(base, files_dir)   # read by code in the first pass: not offered again
+        first_pass = set(wrap_envs) | set(wrap_cmds)
+    envs, cmds, notes = candidates_in(body, first_pass)
     for line in notes:
         facts.log_once(line)
     meta = read_json(meta_path) if meta_path.exists() else {}
@@ -139,10 +155,13 @@ def run(pid: str, force: bool = False) -> int:
     new = base
     if envs or cmds:
         clear_pending(src)
+        loc = facts.local_drawing_candidates()      # names the archive defines: their definitions go into the standalone document
+        define = drawings.local_definitions(base, [n for n in envs if n in loc["environment"]],
+                                            [n for n in cmds if n in loc["command"]])
         try:
             new, drawn, records = render_drawings(base, files_dir, log, pending_dir=src, extra_envs=envs,
                                                   extra_cmds=cmds, name_prefix=PREFIX, check=drawing_witness,
-                                                  static=False)
+                                                  static=False, define=define)
         except DockerRequired as err:
             print(f"FAILED: {err}")
             return DOCKER_EXIT

@@ -448,7 +448,7 @@ untouched when the compile fails (the usual failure path). The lean fallback pre
 read: a package's or class's name from a verified `drawing` row. A name the archive defines is local (`digest_facts` forces it), so
 the pipeline never offers it to the second pass; `test_drawing_wrappers` proves the compile with a stubbed package-origin row for a local
 package environment and with a real package (quantikz). Limits: a wrapper whose layout needs vertical mode (`\begin{center}`) fails in the
-standalone class and stays LaTeX; a local environment around non-static pgf code (`pgfpicture`, `pspicture`) is not read; a paper whose
+standalone class and stays LaTeX (e3: now tried again in `varwidth`); a local environment around non-static pgf code (`pgfpicture`, `pspicture`) is the second pass's since e5 (below); a paper whose
 preamble has an error TeX survives in nonstopmode (`\newcommand` of a defined name) gets no drawing compiled (`-halt-on-error`).
 
 **`ackblocks.defined_in` (d3).** The definition test already covered `\NewDocumentEnvironment` / `\DeclareDocumentEnvironment` /
@@ -460,3 +460,16 @@ each mutation finds to change, a top-up for a kind that applies only elsewhere; 
 `LATEX_JATS_MUTATIONS_FULL=1` is the full matrix and the release gate (about 30 minutes). `QuickPlanTest` asserts that no kind with an
 applicable case anywhere loses its quick case.
 
+**A verified LOCAL `drawing` row (e5, owner decision 2026-12-24).** A local environment or command that wraps drawing code the static table does not know
+(`\newenvironment{pgfbox}{\begin{pgfpicture}..}{..\end{pgfpicture}}`) cannot be recognised by code from the definition, and `facts` already asks the
+model about every local name with its definition, so the model may answer role `drawing`, origin `local`. Until e5 no consumer read such a row
+(`_foreign` drops local names: code reads local definitions itself, but here it cannot). Now `facts.local_drawing_candidates()` lists them and the second
+pass offers them after the package names (minus the names the first pass read by code: a wrapper that failed there is not compiled again). The row is a claim, not
+a decision code takes on trust: the call is replaced only when the standalone compile succeeds in Docker AND `drawing_witness` passes (a drawn path or image, at most
+80 words); otherwise the row is dropped and the call is LaTeX, as without the row. The wrapper's definition is written again in the cut-down preamble
+(`drawings.local_definitions`: `\newenvironment`, `\newcommand` / `\def` and the xparse forms of the file; a definition in a local `.sty` comes with its
+`\usepackage`). A row only adds: a paper without a local `drawing` row runs no new code, and stored papers are byte-identical. No prompt change (the `drawing` line of
+`prompts/latex_digest/facts/core.md` already covers it); the optional sentence that would make the model reach for it more often is NOT applied (it would
+invalidate the stored facts prompts): "A local environment or command that only wraps drawing code (`pgfpicture`, `pspicture`, `\tikz`) is `drawing` with origin `local`."
+Sim `1406.2661v1_drawingpgf` (not built into `data/input`) carries the case end to end. Known limit: a short text environment that draws a frame passes the
+witness, so a wrong model row for it would image its words; the guard is the model's row plus the 80-word cap, not a code guess.
