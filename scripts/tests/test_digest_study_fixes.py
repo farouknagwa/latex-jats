@@ -581,3 +581,17 @@ class FixRoundDropsNamelessOther(unittest.TestCase):
         out = ld.drop_answered_other([a, b, c], {0, 1, 2}, {"bar"})
         self.assertEqual([o.names for o in out], [["foo"]])   # b nameless: dropped; c answered by the reply: dropped; a stays and fails again
         self.assertEqual([o.names for o in ld.drop_answered_other([a, b, c], set(), {"bar"})], [["foo"], [], ["bar"]])
+
+
+class LetSaveAndRestore(unittest.TestCase):
+    """Found on the first paid `_lists` run: `\\let\\sim@acl\\addcontentsline` (save) then `\\let\\addcontentsline\\sim@acl`
+    (restore) are both right, but following the chain to its end cycles back to the first name: the let probe failed
+    4 rounds and the digest stopped."""
+
+    def test_save_and_restore_pair_is_consistent(self):
+        macros = [MacroDef(name="sim@acl", kind="let", let_target="addcontentsline", location="main_flat.tex preamble",
+                           source=r"\let\sim@acl\addcontentsline"),
+                  MacroDef(name="addcontentsline", kind="let", let_target="sim@acl", location="main_flat.tex preamble",
+                           source=r"\let\addcontentsline\sim@acl")]
+        cons = d.consistency_problems(macros, [])
+        self.assertFalse([p for p in cons if "let probe" in p], cons)

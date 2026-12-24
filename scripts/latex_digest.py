@@ -1353,7 +1353,10 @@ def consistency_problems(
             if mac is None:
                 continue
             got = expand_macros(probes[0], {**chain_table, r.name: mac}, max_rounds=8)
-            if target and ("\\" + target) not in got and target not in got:
+            # one round: `\let\sim@acl\addcontentsline ... \let\addcontentsline\sim@acl` (save and restore) cycles back to the
+            # first name when the chain is followed to the end, yet the row's own `\let` did land on its target
+            first = expand_macros(probes[0], {**chain_table, r.name: mac}, max_rounds=1)
+            if target and ("\\" + target) not in got and target not in got and ("\\" + target) not in first and target not in first:
                 problems.append(f"\\{r.name}: \\let probe does not land on \\{target}")
     for h in headings:
         if not h.source:
