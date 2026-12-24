@@ -65,6 +65,10 @@ PAPERS = {
     "1406.2661v1_simsubtab": {"math": 200, "fig": 9, "table": 8},
     "1406.2661v1_simxparse": {"math": 200, "fig": 13, "table": 2},
     "1406.2661v1_subfig": {"math": 200, "fig": 14, "table": 2},
+    # 24-25 Dec 2026: title and authors through macros (the two formulas of the macro title count), S1/T1 numbering, local pgfpicture wrapper
+    "1406.2661v1_simtitle": {"math": 202, "fig": 9, "table": 2},
+    "1406.2661v1_simdotless": {"math": 200, "fig": 9, "table": 2},
+    "1406.2661v1_drawingpgf": {"math": 200, "fig": 10, "table": 2},
 }
 KEPT = ["{pid}.xml", "13_fidelity/fidelity.json", "14_pmc_style/pmc_style.json"]
 
