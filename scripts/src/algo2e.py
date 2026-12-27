@@ -487,7 +487,8 @@ def outline(inner: str, setup: Setup, state: State) -> dict:
             "unbalanced": p["unbalanced"], "problems": p["problems"]}
 
 
-_FLOAT = re.compile(r"\\begin\{algorithm\}(?:\[[^\]]*\])?(?P<inner>.*?)\\end\{algorithm\}", re.S)
+# `algorithm*` (the two-column float) is the same float: the star only changes the PDF's column span
+_FLOAT = re.compile(r"\\begin\{algorithm(?P<star>\*?)\}(?:\[[^\]]*\])?(?P<inner>.*?)\\end\{algorithm(?P=star)\}", re.S)
 ANY_RE = re.compile(r"(?P<float>" + _FLOAT.pattern + r")|(?P<tog>" + TOGGLE_RE + r")", re.S)
 
 
