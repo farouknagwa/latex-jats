@@ -69,6 +69,7 @@ PAPERS = {
     "1406.2661v1_simtitle": {"math": 202, "fig": 9, "table": 2},
     "1406.2661v1_simdotless": {"math": 200, "fig": 9, "table": 2},
     "1406.2661v1_drawingpgf": {"math": 200, "fig": 10, "table": 2},
+    "1406.2661v1_algstar": {"math": 201, "fig": 9, "table": 2},   # the `_alg` algorithm as a starred float
 }
 KEPT = ["{pid}.xml", "13_fidelity/fidelity.json", "14_pmc_style/pmc_style.json"]
 
