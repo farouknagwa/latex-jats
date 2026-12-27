@@ -4,6 +4,17 @@ Goal: the model decides what LaTeX *means*; code measures, verifies and assemble
 (CITE_COMMANDS, REF_COMMANDS, FRONT_COMMANDS, env-kind sets, LAYOUT, numbering regexes) stop being the decision
 and become cross-checks. See REVIEW_2026-12-14.md §3–§5 for the evidence.
 
+## Closing state, 27 December 2026
+
+Every phase below is built, proved by paid runs and stored. The "status" sections that say "code done, no paid call made" are the status of their
+date (16 and 22 Dec) and are kept as history; what followed is in REVIEW_2026-12-14.md ("Closing state, 27 December 2026"). In short:
+- Pipeline: `latex_digest` → `facts` → `drawings` (no model) → `counters` → `style` → `structure` → …; 12 model steps; 46 fidelity checks.
+- `data/output` holds 35 papers (six arXiv samples, `_authorheads`, 28 simulation papers), all with `facts.json` (re-asked once on 27 Dec with the
+  `setup_args` prompt: 34 papers, $4.57) and `style.json`; 34 ACCEPTED, `1406.2661v1_simnum` QUARANTINED on a pub-date error (a stored arXiv metadata timeout).
+- Nothing from the 22 December open list is open. Deliberate limits, not defects: multi-word algorithm2e forms (`\SetKwIF`, ...), `procedure` / `function`
+  environments, algorithm2e language options and `pspicture` (needs pstricks) stay loud or LaTeX.
+- Tests on 27 Dec 2026: 2,841 collected in 208 files; full run 2,801 passed, 40 skipped (the four opt-in groups), 0 failed.
+
 ## 0. Rules every new fact follows
 
 1. **Completeness comes from code.** The token census (every body command and environment, after blanking
@@ -161,7 +172,7 @@ prompt `prompts/latex_digest/facts/core.md` (a sub-folder, so call A's prompt te
 
   Tests: `tests/test_facts_math_display.py`, `tests/test_facts_roles.py` (stubbed rows, offline, one group per
   consumer: no row = static object returned unchanged; a mislabelled row changes nothing). Simulation papers for the
-  cases no real paper has: `1406.2661v1_envs`, `1406.2661v1_subfig` (section 6; the paid digest is the owner's call).
+  cases no real paper has: `1406.2661v1_envs`, `1406.2661v1_subfig` (section 6; both have stored paid runs since 22 Dec).
 
 ## 3. Phase 4 — counters and conditionals
 
@@ -262,8 +273,8 @@ Proof: variant `1406.2661v1_simfloat` (`scripts/sim_build.py`; the PDF prints "S
 hand-written digest row, a hand-written raw-node reply (through `body`'s own `check`) and a hand-written counters reply (through
 `digest_counters.verify`): labels `Supplementary Figure 2.1` / `4.1`, the typed `Supplementary Fig. 2.1`, `Suppl. Fig. 4.1`,
 `Supplementary Figures 2.1 and 4.1` linked, `Suppl. Fig. 2`, `Supplementary Fig. 1`, `Suppl. Fig. 9` left as text, regular Figure 1..3
-unshifted, fidelity `figures` and `printed` pass. What a paid run still has to show: the model's own `latex_digest`/`facts`/`counters`/
-`body` replies for this paper. Tests: `scripts/tests/test_custom_float_within.py`.
+unshifted, fidelity `figures` and `printed` pass. The model's own `latex_digest`/`facts`/`counters`/
+`body` replies for this paper are stored since the paid run of `_simfloat`. Tests: `scripts/tests/test_custom_float_within.py`.
 
 ### Source view: macros and environments that print (2026-12-16, code done, $0, no schema change)
 
@@ -333,13 +344,15 @@ call), item `style`, fix rounds are `ask()` attempts (3), `--update`, `--no-mode
 | Consumer: citations | `citestyle.detect` ends in `style.refine_cite_style`: a firm static reading wins (disagreement logged), a soft one is refined by the verified row (mode, brackets, separators; evidence line `style.json: model row verified`); every consumer of `detect` follows; `other` never refines |
 | Consumer: reference names | `refnames.autoref_names` / `cleveref_names` = `style.merge_*` over `static_autoref_names` / `static_cleveref_names` (the old readers, split out unchanged): a verified word replaces the default, an empty field defers |
 | Consumer: printed words | `latexfix` algorithm keywords (`**Require:**` -> `\textbf{Input:}`, composed keywords such as `end if` need every part verified), `integrity` (keyword words, generated headings, custom float label words are no longer reported as lost / extra), `links` label text (`Fig. 1` for `\figurename`), `assemble` reference-list `<title>` (`\refname` / `\bibname`), `fidelity` printed-label word lists and the PDF reference-heading search, `pdf_labels` caption words (the PDF caption of a renamed float is recognised) |
-| New fidelity check | `style_words` (`integrity.check_style_words`): with a `style.json`, the XML must not still show the English default where the paper prints another (float label word, reference-list title, bold algorithm keyword). Gap it closes: no check compared these words with the PDF, an XML saying `Require:` under a PDF saying `Input:` passed every check. Three mutations in `tests/test_mutations.py` (`algorithm keyword reverted to the default`, `caption word reverted to the default`, `reference heading reverted to the default`, each required to be caught by `style_words`); they apply to papers with a `style.json` only (`_alg`) and are `SKIP` elsewhere |
+| New fidelity check | `style_words` (`integrity.check_style_words`): with a `style.json`, the XML must not still show the English default where the paper prints another (float label word, reference-list title, bold algorithm keyword). Gap it closes: no check compared these words with the PDF, an XML saying `Require:` under a PDF saying `Input:` passed every check. Three mutations in `tests/test_mutations.py` (`algorithm keyword reverted to the default`, `caption word reverted to the default`, `reference heading reverted to the default`, each required to be caught by `style_words`); they apply to papers with a `style.json` (all 35 stored papers since 27 Dec 2026; a paper without one prints `SKIP`) |
 | Tests | `scripts/tests/test_digest_style.py`: candidate census, every `verify()` rejection path, stage run / dropped rows / no usable reply / API failure / `ModelBlocked` skip / reuse / changed digest / changed source / update / estimate / slices, every consumer, `style_words`, the mutations, pipeline order, prompt separation, status proof; `test_response_schemas.py` covers `DigestStyle` (no enum with an empty member: `origin`, punctuation fields and texts are plain strings) |
 | Simulation `_alg` | `1406.2661v1_alg` (`sim_build.py` variant `v_simalg`): `\renewcommand{\algorithmicrequire}{\textbf{Input:}}` (the base uses `algorithmic`, not algorithmicx, so `\algrenewcommand` does not compile there; the offline test uses an algorithmicx fixture), `\renewcommand{\figurename}{Fig.}`, `\renewcommand{\refname}{Literature}`, natbib `numbers,sort&compress`. PDF checked: `Input:`, `Fig. 1:`, `Literature`. With a hand-written `style` reply through `digest_style.verify` (no model call) the XML shows `<bold>Input:</bold>`, `<label>Fig. N</label>`, `<title>Literature</title>` |
 | Round 3 (2026-12-22, $0) | `\proofname`: the walker prints the verified word for the proof head pandoc hard-codes ("Proof."), the preview follows the XML label, `style_words` and the label excuses know it. Candidates beyond the algorithmic family: algorithm2e keyword commands (rows marked `kind: keyword` by code; value = the word without the colon; defaults `STATIC_ALG2E`), composed algpseudocode names measured from their parts (`ALG_COMPOSED`), and `<env>name` for the paper's own float environments (`kind: float_name`, `env`). Language: `style.language_reading` (babel / polyglossia / `\selectlanguage`) is shown to the model; the PDF witness folds accents (spacing accents stripped before NFKC); TeX accents in definitions are decoded; the English default under a non-English language must itself stand in the PDF; a plural `\cref` word is witnessed by its own occurrence in the PDF. `refname` vs `bibname`: `src/class_headings.py` reads the heading command through the class and `\LoadClass` chain, the short class list only as a fallback. `style_words` also checks compound keywords positively (with the flattened source). `pdf_labels`: a custom float name is a caption type of its own. Tests: `test_style_round3.py`, `test_sim_round3.py` |
-| Not switched / open | `links.py` label word for custom floats (after round 2b); algorithm2e multi-word forms (`\SetKwIF` ... fail loud by design; the simple forms and bodies convert since r3-2, `src/algo2e.py`); all new rows await the paid style run on the five new sims; `algorithm*` converts like `algorithm` on both paths (round 6: `algo2e._FLOAT` takes the star, `latexfix.algorithms` writes the float back as `algorithm`) |
+| Not switched / open | nothing is open (27 Dec 2026). `links.py` takes the label word of custom floats from the `<env>name` row (`links.float_label`); the paid style runs of all sims are stored. Deliberate limit: algorithm2e multi-word forms (`\SetKwIF` ... fail loud by design; the simple forms and bodies convert since r3-2, `src/algo2e.py`); `algorithm*` converts like `algorithm` on both paths (round 6: `algo2e._FLOAT` takes the star, `latexfix.algorithms` writes the float back as `algorithm`) |
 
 ## 5. Rollout
+
+The plan as written on 14 Dec 2026 (carried out 16-27 Dec; the owner approved the paid calls):
 
 1. Phase 2 code ($0) with tests; 7 papers rerun `--no-model`, must stay ACCEPTED.
 2. Phase 3–5 schema + checks + prompt; stubbed tests; one paid `facts` call per paper (estimated $0.10–0.30
@@ -371,7 +384,8 @@ image, and is stored like `1406.2661v1_authorheads` (`data/input/<id>_<tag>.tar.
 | `_marks` | `$^{12}$`, `$^{1,2}$`, `${}^{13}$C`, `CO$_2$` in a title | script marks (N6–N8) |
 | `_refs` | bib titles with `$\alpha$`, Cyrillic title, ADS-bibcode keys | R1, R9, R11 |
 
-Names in this table are the design's; the built variants are the keys of `VARIANTS` in `scripts/sim_build.py`: `_numbers` = `simnum`, `_cond` = `simfacts`, `_cites` = `simcites`, `_front` = `simfront`, `_refs` = `simrefs`, `_subfig`/`_envs`/`_simmyfig`/`_simsubtab` as named; `_alg` = `1406.2661v1_alg` (built in phase 5, key `v_simalg`); `_marks` (title script marks N6-N8) is NOT built yet (planned, round 3).
+Names in this table are the design's; the built variants are the keys of `VARIANTS` in `scripts/sim_build.py`: `_numbers` = `simnum`, `_cond` = `simfacts`, `_cites` = `simcites`, `_front` = `simfront`, `_refs` = `simrefs`, `_subfig`/`_envs`/`_simmyfig`/`_simsubtab` as named; `_alg` = `1406.2661v1_alg` (built in phase 5, key `v_simalg`); `_marks` (title script marks N6-N8) is built too. Variants added after this table: `_algstar` = `1406.2661v1_algstar` (algorithm* float), `_simtitle` (title and authors through macros), `_simdotless` (S1/T1 numbering), `_drawingpgf` (local pgfpicture wrappers); `sim_build.py` holds 29 variants, 28 of them stored in `data/input` (`_simcont` is not stored).
+
 ## 7. Round 2 closures (2026-12-22): local acknowledgements blocks, second drawings pass, registries, log lines
 
 **Activation follows `front` (a2).** The model's verified `back_block` row for an environment the archive defines is a
@@ -426,7 +440,7 @@ count that decides whether the model is asked about the footnote counter) use it
 Two readings changed with it, both identity on papers without such macros: `title_scope_positions` now also reads a note inside
 `\date{..}` (maketitle prints it, so it is a title note), and a `\thanks` / `\footnote` inside a DEFINITION is not a note at the
 place of the definition (`typeset.definition_spans`; before, the definition site counted once, accidentally right for one use and wrong for
-none or two). The front stage still sends `\title{\mytitle}` to the model as written (not changed).
+none or two). Since 24 Dec 2026 (e2) the front stage sends the model the title as the macro prints it (`front.front_source`, `typeset.printed_body`; the same for an `\author` argument that calls a macro the paper defines).
 
 **`check_placement` (c3).** `fidelity.check_placement` starts at `\appendix` or `\begin{appendices}`; a declaration title that stands in
 the source only after the `\end{appendices}` that closes the environment is body text again (as the walker treats it) and is not asked to
@@ -456,8 +470,8 @@ preamble has an error TeX survives in nonstopmode (`\newcommand` of a defined na
 archive .sty, the printed view of an xparse block with an argument (wrapped and cut as one block) and the walker's `<ack>`.
 
 **Mutation test modes (d5).** `tests/test_mutations.py`: quick mode by default (one seed, a covering subset of the papers chosen from what
-each mutation finds to change, a top-up for a kind that applies only elsewhere; about 200 of 1,735 applicable cases, about 4 minutes),
-`LATEX_JATS_MUTATIONS_FULL=1` is the full matrix and the release gate (about 30 minutes). `QuickPlanTest` asserts that no kind with an
+each mutation finds to change, a top-up for a kind that applies only elsewhere; about 200 of 1,735 applicable cases on 22 Dec, 254 of 4,083 on 27 Dec with 35 papers, about 4 minutes),
+`LATEX_JATS_MUTATIONS_FULL=1` is the full matrix and the release gate (about 30 minutes on 22 Dec, about 65 minutes on 27 Dec). `QuickPlanTest` asserts that no kind with an
 applicable case anywhere loses its quick case.
 
 **A verified LOCAL `drawing` row (e5, owner decision 2026-12-24).** A local environment or command that wraps drawing code the static table does not know
