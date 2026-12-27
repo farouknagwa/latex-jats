@@ -1884,11 +1884,20 @@ class Walker:
     def _raw(self, kind: str, fmt: str, text: str) -> str:
         if self._consume_thm_cnt(text) or text.strip() == APPENDICES_END_MARK:   # the marker is no content, no model decision
             return ""
+        # a verified environment's non-printing set-up arguments (`\begin{tasks}(2)`, src/facts.py setup_args) are no text
+        # a reader sees: the node is read, asked about and checked without them. A decision stored for the node as it was
+        # written (before the facts knew the arguments) is still found, and today's checks decide whether it stays.
+        from src import facts  # noqa: PLC0415
+        written = text
+        text, _removed = facts.strip_setup_args(written) if fmt == "latex" else (written, [])
         key = raw_key(kind, fmt, text)
         decision = self.ctx.raw_decisions.get(key)
         if decision is None:
-            old = raw_key_exact(kind, fmt, text)
-            decision = self.ctx.raw_decisions.get(old)
+            for old in ((raw_key_exact(kind, fmt, text),) + ((raw_key(kind, fmt, written), raw_key_exact(kind, fmt, written))
+                                                             if text != written else ())):
+                decision = self.ctx.raw_decisions.get(old)
+                if decision is not None:
+                    break
             if decision is not None:
                 self.ctx.raw_decisions[key] = decision
         if decision is None:

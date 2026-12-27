@@ -372,3 +372,32 @@ def test_docker_no_usable_row_leaves_the_flat_file_byte_identical(tmp_path, monk
     assert DD.run(PID) == 0
     assert (src / "main_flat.tex").read_text() == MIXED and not (src / drawings.PRE_FLAT).exists()
     assert not list((src / "files" / "jats-drawings").glob("*.pdf"))
+
+
+# ---------------------------------------------------------------- the facts prompt names this case (REVIEW e5 follow-up)
+def test_the_facts_prompt_says_a_local_drawing_wrapper_is_drawing_with_origin_local():
+    prompt = (Path(__file__).resolve().parents[2] / "prompts" / "latex_digest" / "facts" / "core.md").read_text(encoding="utf-8")
+    assert "only wraps drawing code (pgfpicture, pspicture, \\tikz, a tikzpicture) is `drawing` with origin `local`" in prompt
+    assert "one that wraps text is not" in prompt
+
+
+def test_the_verifier_accepts_the_local_drawing_row_and_the_e5_consumer_picks_it_up():
+    import digest_facts as DF
+    infos = {("environment", "pgfwrap"): DF.NameInfo("pgfwrap", "environment", n_calls=1),
+             ("command", "pgfdot"): DF.NameInfo("pgfdot", "command", n_calls=1),
+             ("environment", "note"): DF.NameInfo("note", "environment", n_calls=1)}
+    paper = DF.Paper(names=infos, bib_keys=set(), labels=set(), load_names={}, local_cmds={"pgfdot"},
+                     local_envs={"pgfwrap", "note"}, files=set())
+    rows = [DF.RoleRow(name="pgfwrap", what="environment", role="drawing", origin="local"),
+            DF.RoleRow(name="pgfdot", what="command", role="drawing", origin="local"),
+            DF.RoleRow(name="note", what="environment", role="text", origin="local")]
+    asked = [("environment", "pgfwrap"), ("command", "pgfdot"), ("environment", "note")]
+    assert DF.problems_of(rows, asked, paper) == []
+    good, dropped = DF.accepted_rows(rows, asked, paper)
+    assert dropped == [] and {r["name"]: r["role"] for r in good} == {"pgfwrap": "drawing", "pgfdot": "drawing", "note": "text"}
+    facts.set_rows(good)
+    assert facts.local_drawing_candidates() == {"environment": ("pgfwrap",), "command": ("pgfdot",)}   # `note` wraps text: not offered
+    # a row that calls the local name a package's is corrected to local by the verifier (the archive's own text decides)
+    wrong = DF.RoleRow(name="pgfwrap", what="environment", role="drawing", origin="package", package="tikz")
+    good, _d = DF.accepted_rows([wrong], [("environment", "pgfwrap")], paper)
+    assert good[0]["origin"] == "local"

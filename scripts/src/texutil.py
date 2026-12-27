@@ -1270,6 +1270,8 @@ def tex_text(latex: str, keep_urls: bool = False) -> str:
                             k = skip_ws(text, i)
                             if k < n and text[k] == "{":
                                 _, i = read_arg(text, i)
+                    else:  # the model's verified set-up arguments, `\begin{tasks}(2)` (src/facts.py setup_args)
+                        i = _facts.skip_setup_args(text, i, env.strip())
                 out.append(" ")
                 continue
             if name in ("makebox", "framebox"):
