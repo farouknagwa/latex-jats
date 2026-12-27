@@ -5,6 +5,7 @@ Writes <out>/<variant>.tar.gz and <out>/<variant>.pdf, where <out> is $LATEX_JAT
 copy the pair into data/input/ to use it.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -549,6 +550,16 @@ ALG_CAPTION = (r"\caption{\small Minibatch stochastic gradient descent training 
                r"The number of steps to apply to the discriminator, $k$, is a hyperparameter.}")
 
 
+def v_simalgstar(t: str) -> str:
+    """The base paper's algorithm written as a starred float: \\begin{algorithm*}[ht] ... \\end{algorithm*} (renamed algorithmic keyword as in `_alg`)."""
+    t = v_simalg(t)
+    t, a = re.subn(r"\\begin\{algorithm\}\[ht\]", lambda m: "\\begin{algorithm*}[ht]", t, count=1)
+    t, b = re.subn(r"\\end\{algorithm\}", lambda m: "\\end{algorithm*}", t, count=1)
+    if a != 1 or b != 1:
+        raise SystemExit("algorithm float not found")
+    return t
+
+
 def v_simalg2(t: str) -> str:
     """algorithm2e keywords that print: \\KwIn / \\KwOut / \\KwRet renamed with \\SetKwInOut and \\SetKw, \\For, \\KwData, \\Return left at their defaults."""
     import re
@@ -734,6 +745,7 @@ VARIANTS = {
     "1406.2661v1_simgraph": ("1406.2661v1", "adversarial.tex", v_simgraph, {}),
     "1406.2661v1_simfloat": ("1406.2661v1", "adversarial.tex", v_simfloat, {}),
     "1406.2661v1_alg": ("1406.2661v1", "adversarial.tex", v_simalg, {}),
+    "1406.2661v1_algstar": ("1406.2661v1", "adversarial.tex", v_simalgstar, {}),
     "1406.2661v1_simcont": ("1406.2661v1", "adversarial.tex", v_simcont, {}),
     "1406.2661v1_envs": ("1406.2661v1", "adversarial.tex", v_envs, {}),
     "1406.2661v1_subfig": ("1406.2661v1", "adversarial.tex", v_subfig, {}),
