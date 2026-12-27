@@ -4,6 +4,8 @@
 
 Live `structure.json` caches are unchanged until a paid `structure --update` (gated; not run with this change). Existing papers still short-circuit on the on-disk reply when headings have not changed.
 
+State on 27 Dec 2026: the stored `structure` replies of the six arXiv samples and `_authorheads` are still the ones of 6 Dec 2026 (call logs of that date); the simulation papers built since 22 Dec were asked with the current prompt. No paid `structure --update` has been run on the older seven.
+
 ## What the tool does now
 
 - `structure.collect_heading_number_settings` reads `\renewcommand`/`\def`/`\let`/`\setcounter`/`\numberwithin`/`\titleformat` (and related) when they act on those targets.

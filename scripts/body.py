@@ -13,7 +13,7 @@
    `body_raw_regate_paid` true); close it with `"body_raw_regate_paid": false` in
    config.json, or run with --no-model. With it closed the nodes are quarantined
    (`paid_lock_quarantine.json`); body exits 1 only when it is closed **and** --no-model is not set. With --no-model the node stays an
-   `unconverted-latex` marker that fidelity fails (`:804-806`), and body exits 0. When the lock is open the
+   `unconverted-latex` marker that fidelity fails (its `raw` check), and body exits 0. When the lock is open the
    model answers per node with one of:
      drop  — only allowed when the node has no reader-visible words,
      text  — the words it prints,

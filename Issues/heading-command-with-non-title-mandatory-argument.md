@@ -35,7 +35,7 @@ The finder reads the title as `gan`. `Adversarial nets` stays in the text after 
 
 ## Sample papers affected
 
-None. None of the 6 sample papers, the test paper `1406.2661v1_authorheads` or the 27-paper corpus defines a heading command whose first mandatory argument is not the title.
+None. None of the 6 sample papers, the test paper `1406.2661v1_authorheads` or the 27-paper corpus checked on 7 Dec 2026 (the corpus has not been rechecked for the 28 simulation papers built since; they are generated from the six samples) defines a heading command whose first mandatory argument is not the title.
 
 ## Found
 

@@ -9,7 +9,7 @@
 
 ## Residual
 
-- Prompt text is part of replay identity; a paid `structure --update` is gated and was not run here. On-disk `structure.json` is still reused when headings match.
+- Prompt text is part of replay identity; a paid `structure --update` is gated and was not run here. On-disk `structure.json` is still reused when headings match. State on 27 Dec 2026: the six arXiv samples and `_authorheads` still hold their `structure` replies of 6 Dec 2026 (no paid `structure --update` since); the sims built since 22 Dec were asked with the current prompt.
 
 ## Found
 
