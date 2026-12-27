@@ -28,7 +28,7 @@ model, Docker only when there is something to compile) renders the drawings the 
 lacks (`\\begin{myplot}`), as `sources` does for tikzpicture; exit 5 when Docker is down (resume with `--from drawings`). With --no-model a
 sub-step reuses its file when it is valid and is skipped (one log line, no error) when it is not.
 
-Model stages fall into three groups. latex_digest, facts, structure, front and references skip
+Model stages fall into three groups. latex_digest, facts, counters, style, structure, front and references skip
 work already on disk unless --update is given, which asks (and pays) again. body
 and links always run; --update discards their cached model decisions and asks
 again. formulas, validate and fidelity take no --update: formulas and validate
@@ -196,7 +196,7 @@ def main() -> int:
     parser.add_argument("--only", nargs="+", choices=names_all)
     parser.add_argument("--skip", nargs="+", choices=names_all, default=[])
     parser.add_argument("--update", action="store_true",
-                        help="latex_digest facts structure front references body links: ask the model again even if their output exists; formulas, validate and fidelity ignore it")
+                        help="latex_digest facts counters style structure front references body links: ask the model again even if their output exists; formulas, validate and fidelity ignore it")
     parser.add_argument("--no-model", action="store_true", help="never call the model (stages that can do without)")
     parser.add_argument("--model", help="model for every model stage")
     parser.add_argument("--thinking-level", choices=("minimal", "low", "medium", "high"))
