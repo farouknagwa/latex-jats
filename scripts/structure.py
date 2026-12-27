@@ -39,7 +39,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from pydantic import BaseModel, Field  # noqa: E402
 
-from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json  # noqa: E402
+from src.common import rel, DEFAULT_MODEL, THINKING_LEVELS, need, read_json, stage_dir, write_json
 from src import digest_forms  # noqa: E402
 from src.headings import find_headings as finder_headings  # noqa: E402
 from src.texutil import (  # noqa: E402

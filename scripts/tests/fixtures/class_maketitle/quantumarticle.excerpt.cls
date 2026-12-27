@@ -1,4 +1,4 @@
-% Excerpt of quantumarticle.cls from the Docker image latex-jats-tex:1 (TeX Live 2026), lines kept verbatim:
+% Excerpt of quantumarticle.cls from the the latex-jats-tex Docker image (TeX Live 2026), lines kept verbatim:
 % 30,34 88,93 232,233 420,476
 
 \newtoggle{@restonecol}

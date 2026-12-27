@@ -40,12 +40,12 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
+from src.common import rel, DEFAULT_MODEL, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text
 from src import digest_forms, facts  # noqa: E402
 from src.refnames import autoref_names, cleveref_names  # noqa: E402
 from src.jats_walk import RAW_MARK, TOKEN_RE, Context, WalkResult, Walker, esc, label_scopes, resolve_refs  # noqa: E402
 from src.float_counters import footnote_label_plan, subfloat_continues, subfloat_style  # noqa: E402
-from src.layout import LAYOUT, LAYOUT_ARGS, REGISTER_RE, SPACING_SYMBOL_RE, layout_only, strip_layout_args  # noqa: E402
+from src.layout import LAYOUT, LAYOUT_ARGS, layout_only
 from src.latexfix import appendices_env, table_panels  # noqa: E402
 from src.pandoc_ast import parse_latex  # noqa: E402
 from src.texutil import read_arg, render_fixed_text, tex_text, tex_words, words  # noqa: E402
@@ -513,7 +513,6 @@ def image_alt_flags(tex: str) -> dict[str, bool]:
     """Targets whose source \\includegraphics has alt= or a nearby \\svgdesc (N-15)."""
     flags: dict[str, bool] = {}
     from pathlib import Path as _P
-    from src.texutil import read_arg
 
     def mark(target: str) -> None:
         target = (target or "").strip()

@@ -8,7 +8,6 @@ from lxml import etree
 from src.integrity import (
     ExcuseReason,
     allowlist,
-    bag_from_text,
     check_words_extras,
     citet_author_excuses,
     diff,
@@ -20,10 +19,8 @@ from src.integrity import (
     s4_accepted_sty_macro_words,
     s5_today_printed_date,
     s6_ref_people_words,
-    source_completeness_bag,
     source_stream,
     word_list,
-    xml_stream,
     xml_zone_bags,
 )
 from src.texutil import render_logos, tex_words

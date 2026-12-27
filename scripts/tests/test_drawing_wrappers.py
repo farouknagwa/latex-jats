@@ -12,7 +12,7 @@ d1. The second pass (`digest_drawings.py`) compiles a verified `drawing` name fo
 environment of a local package that wraps pgf code (`myplot`, row stubbed as a package one: the pipeline itself marks a name the
 archive defines as local, which is not a second-pass candidate).
 
-Offline tests stub the compile; the Docker tests (LATEX_JATS_DOCKER_TESTS=1, image latex-jats-tex:1, pdftocairo) compile for real."""
+Offline tests stub the compile; the Docker tests (LATEX_JATS_DOCKER_TESTS=1, the latex-jats-tex image, pdftocairo) compile for real."""
 from __future__ import annotations
 
 import json
@@ -213,7 +213,7 @@ def test_a_flat_file_without_wrappers_compiles_the_document_it_always_did(tmp_pa
 # ------------------------------------------------------------------ real compiles (Docker)
 DOCKER = pytest.mark.skipif(not (os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker")
                                  and shutil.which("pdftotext") and shutil.which("pdftocairo")),
-                            reason="set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1, pdftotext, pdftocairo) to compile for real")
+                            reason="set LATEX_JATS_DOCKER_TESTS=1 (the latex-jats-tex Docker image, pdftotext, pdftocairo) to compile for real")
 
 
 @DOCKER

@@ -1,4 +1,4 @@
-% Excerpt of report.cls from the Docker image latex-jats-tex:1 (TeX Live 2026), lines kept verbatim:
+% Excerpt of report.cls from the the latex-jats-tex Docker image (TeX Live 2026), lines kept verbatim:
 % 47,118 175,260
  Standard LaTeX document class]
 \newcommand\@ptsize{}

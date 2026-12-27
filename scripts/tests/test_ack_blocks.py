@@ -10,7 +10,6 @@ All offline: pandoc for the walker, stub facts rows, a stub PDF word stream."""
 from __future__ import annotations
 
 import json
-import re
 import shutil
 import sys
 from pathlib import Path

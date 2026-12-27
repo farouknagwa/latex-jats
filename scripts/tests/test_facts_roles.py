@@ -3,7 +3,6 @@ generated_list, bibliography, list, proof, verbatim, no_print, fixed_text, and t
 
 Rules every test pins: with no facts the static answer is returned unchanged; a model row only ADDS; a local name is the
 code's own reading (typeset.py / normalize read the definition); a mislabelled row never makes text vanish."""
-import json
 import sys
 from pathlib import Path
 
@@ -170,7 +169,6 @@ def test_model_proof_is_written_as_the_standard_proof():
 
 # ---------------------------------------------------------------- verbatim
 def test_model_verbatim_environment_joins_the_registry(monkeypatch):
-    import types
     facts.set_rows([row("codeblockx", "verbatim"), row("localcode", "verbatim", origin="local"),
                     row("verbatim", "verbatim", origin="latex-kernel")])
     assert facts.verbatim_envs() == ("codeblockx",)

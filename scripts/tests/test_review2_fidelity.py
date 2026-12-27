@@ -10,7 +10,6 @@ import sys
 import tempfile
 import unittest
 import zipfile
-from collections import Counter
 from pathlib import Path
 from unittest import mock
 

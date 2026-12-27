@@ -50,7 +50,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from src.common import rel, read_json, stage_dir, write_json, write_text  # noqa: E402
 from src import drawings  # noqa: E402
-from src.drawings import OUT_DIR, PRE_FLAT, drawing_witness, render_drawings  # noqa: E402
+from src.drawings import PRE_FLAT, drawing_witness, render_drawings
 from src.tex_docker import DOCKER_EXIT, DockerRequired, clear_pending  # noqa: E402
 
 PREFIX = "drawing-v"       # files of this pass: jats-drawings/drawing-v1.pdf ... (the first pass: drawing-1.pdf ...)

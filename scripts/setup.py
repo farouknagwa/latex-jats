@@ -29,7 +29,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from src.common import VENDOR_DIR, pandoc_version  # noqa: E402
 
-from src.config import SCHEMA, SCHEMA_SETS  # noqa: E402  tag set chosen in scripts/config.json
+from src.config import SCHEMA
 
 SCHEMAS = {
     "dtd": {"url": SCHEMA["dtd_zip"], "sha256": SCHEMA.get("dtd_zip_sha256") or ""},

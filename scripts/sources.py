@@ -32,7 +32,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from src.common import rel, INPUT_DIR, PROJECT_ROOT, is_arxiv_id, stage_dir, write_json, write_text  # noqa: E402
+from src.common import rel, INPUT_DIR, is_arxiv_id, stage_dir, write_json, write_text
 from src.pubdate import local_publication_dates, placeholder_message  # noqa: E402
 from src.texutil import drop_dead_code, read_arg, resolve_toggles, strip_comments  # noqa: E402
 from src.drawings import PRE_FLAT, render_drawings  # noqa: E402

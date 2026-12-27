@@ -8,7 +8,7 @@ paper's own preamble, the wrapper's definition written again in the cut-down one
 something, its text is short). Either fails: the call stays LaTeX exactly as before. A verified row only ADDS.
 
 Offline tests stub the compile (the PDFs the real witness reads are made by Ghostscript); the Docker tests
-(LATEX_JATS_DOCKER_TESTS=1, image latex-jats-tex:1, pdftotext, pdftocairo) compile for real with a tiny pgfpicture wrapper."""
+(LATEX_JATS_DOCKER_TESTS=1, the latex-jats-tex image, pdftotext, pdftocairo) compile for real with a tiny pgfpicture wrapper."""
 from __future__ import annotations
 
 import json
@@ -279,7 +279,7 @@ def test_the_stored_signature_of_a_paper_without_local_rows_is_unchanged(paper):
 # ---------------------------------------------------------------- real compiles (Docker)
 DOCKER = pytest.mark.skipif(not (os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker")
                                  and shutil.which("pdftotext") and shutil.which("pdftocairo")),
-                            reason="set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1, pdftotext, pdftocairo) to compile for real")
+                            reason="set LATEX_JATS_DOCKER_TESTS=1 (the latex-jats-tex Docker image, pdftotext, pdftocairo) to compile for real")
 
 PROSE_ENV = r"\newenvironment{lorem}{\begin{quote}}{\end{quote}}"
 BROKEN_ENV = r"\newenvironment{broken}{\begin{pgfpicture}\nosuchcommandatall}{\end{pgfpicture}}"

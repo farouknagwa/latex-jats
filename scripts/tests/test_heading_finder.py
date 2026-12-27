@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import structure  # noqa: E402
-from src.headings import find_heading_calls, find_headings, heading_rows  # noqa: E402
+from src.headings import find_headings, heading_rows
 from src.texutil import split_document  # noqa: E402
 
 

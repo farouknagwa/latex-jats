@@ -38,7 +38,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, run_pandoc, stage_dir, write_json  # noqa: E402
+from src.common import rel, DEFAULT_MODEL, THINKING_LEVELS, need, read_json, run_pandoc, stage_dir, write_json
 
 from src.config import thinking_for, batch_size  # noqa: E402
 from src.texutil import is_display_env  # noqa: E402

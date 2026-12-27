@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import sys
 import unittest
-from collections import Counter
 from pathlib import Path
 
 from lxml import etree

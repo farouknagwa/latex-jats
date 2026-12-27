@@ -14,7 +14,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import front  # noqa: E402
 from front import FrontReply, make_check  # noqa: E402
 from src import layout  # noqa: E402
 

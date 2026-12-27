@@ -1,7 +1,6 @@
 """CP3 gates: FIX-14a/b/d/e/f/g, N-03, paid lock, budget foresight, CHK-03/06/09/10."""
 from __future__ import annotations
 
-import json
 import os
 import tempfile
 import unittest

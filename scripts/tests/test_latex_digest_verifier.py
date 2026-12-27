@@ -7,13 +7,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from latex_digest import (  # noqa: E402
-    HeadingCommand, MacroDef, TheoremDef, Unresolved,
-    admission, check_nargs_default, check_unresolved_row, check_verbatim_containment,
-    consistency_problems, coverage_problems, d2_problems, locate_all, locate_sites,
-    required_sites, trim_and_build_unresolved, unescape_newlines, ws_norm,
+from latex_digest import (
+    HeadingCommand,
+    MacroDef,
+    admission,
+    check_nargs_default,
+    check_verbatim_containment,
+    consistency_problems,
+    coverage_problems,
+    d2_problems,
+    locate_sites,
+    required_sites,
+    trim_and_build_unresolved,
+    unescape_newlines,
+    ws_norm,
 )
-from src.texutil import Macro, collect_macros  # noqa: E402
+from src.texutil import collect_macros
 
 
 def _md(**kw):

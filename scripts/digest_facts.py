@@ -56,7 +56,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from src import facts as F  # noqa: E402
 from src.common import DEFAULT_MODEL, THINKING_LEVELS, need, read_json, rel, stage_dir, write_json  # noqa: E402
 from src.config import thinking_for  # noqa: E402
-from src.texutil import HEADING_COMMANDS, read_arg, scan_math, split_document  # noqa: E402
+from src.texutil import HEADING_COMMANDS, scan_math, split_document
 
 STEP = "facts"
 PROMPT_STAGE = "latex_digest/facts"

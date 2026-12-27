@@ -604,7 +604,6 @@ class Consumers(unittest.TestCase):
         self.assertEqual(t.eq_within, 1)
 
     def test_appendix_equation_row(self):
-        import normalize
         self.rows({"counter": "equation", "region": "body", "format": r"\arabic{equation}"},
                   {"counter": "equation", "region": "appendix", "format": r"A\arabic{equation}"})
         with redirect_stderr(io.StringIO()):

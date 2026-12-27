@@ -22,7 +22,6 @@ Output: 10_links/body.xml, front_parts.json, back_parts.json, links.json
 from __future__ import annotations
 
 import argparse
-import copy
 import hashlib
 import re
 import sys
@@ -34,7 +33,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from lxml import etree  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text  # noqa: E402
+from src.common import rel, DEFAULT_MODEL, THINKING_LEVELS, need, read_json, stage_dir, write_json, write_text
 from src import digest_forms  # noqa: E402
 from src import style as style_registry  # noqa: E402  (the words the paper prints: \figurename, \tablename)
 
@@ -785,7 +784,6 @@ def main() -> int:
     body_xml = need(bdir / "body.xml", "body").read_text(encoding="utf-8")
     front_parts = read_json(bdir / "front_parts.json")
     back_parts = read_json(bdir / "back_parts.json")
-    tokens = read_json(stage_dir(pid, "normalize", create=False) / "tokens.json")
     refs_data = read_json(stage_dir(pid, "references", create=False) / "references.json")
     refs = refs_data["refs"]
     flat = (stage_dir(pid, "sources", create=False) / "main_flat.tex").read_text(encoding="utf-8")

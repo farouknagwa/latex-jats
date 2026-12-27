@@ -69,7 +69,7 @@ from src import counters as C  # noqa: E402
 from src.common import DEFAULT_MODEL, THINKING_LEVELS, need, read_json, rel, stage_dir, write_json  # noqa: E402
 from src.config import thinking_for  # noqa: E402
 from src.float_counters import class_maketitle_reading, documentclass_of, title_scope_positions  # noqa: E402
-from src.texutil import ARG_CONDITIONALS, appendices_end, drop_dead_code, match_brace, read_arg, split_document  # noqa: E402
+from src.texutil import ARG_CONDITIONALS, appendices_end, drop_dead_code, read_arg
 
 STEP = "counters"
 PROMPT_STAGE = "latex_digest/counters"

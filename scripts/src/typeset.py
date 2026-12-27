@@ -50,9 +50,28 @@ from dataclasses import dataclass
 from src import facts
 from src.latexfix import TEX_REGISTER_RE
 from src.texutil import (
-    HEADING_COMMANDS, LOCAL_DEFINING, NEWENV, PARAM_RE, Macro, collect_environments, collect_macros, env_is_simple,
-    expand_delim_macros, expand_environments, expand_macros, mask_verbatim, match_brace, read_arg, scan_environments,
-    find_bibliography, find_env, scan_math, skip_ws, split_document, substitute_args, tex_words, verbatim_span_re,
+    HEADING_COMMANDS,
+    LOCAL_DEFINING,
+    NEWENV,
+    PARAM_RE,
+    Macro,
+    collect_environments,
+    collect_macros,
+    env_is_simple,
+    expand_delim_macros,
+    expand_environments,
+    expand_macros,
+    mask_verbatim,
+    match_brace,
+    read_arg,
+    scan_environments,
+    find_bibliography,
+    scan_math,
+    skip_ws,
+    split_document,
+    substitute_args,
+    tex_words,
+    verbatim_span_re,
 )
 from src.texutil import _escaped_backslash  # noqa: E402  (the one escape rule expand_macros uses)
 

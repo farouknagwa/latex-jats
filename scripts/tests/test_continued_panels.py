@@ -26,6 +26,7 @@ from unittest import mock
 from lxml import etree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.tex_docker import image_name as _tex_image  # noqa: E402  (the pipeline's own image tag)
 import src.common as common  # noqa: E402
 import status  # noqa: E402
 from src import counters as C  # noqa: E402
@@ -426,7 +427,7 @@ class Unnumbered(unittest.TestCase):
 
 
 @unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
-                     "set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1 and pdftotext) to compile the fixture")
+                     "set LATEX_JATS_DOCKER_TESTS=1 (the latex-jats-tex Docker image and pdftotext) to compile the fixture")
 class DockerProof(unittest.TestCase):
     def test_pdflatex_prints_the_letters_the_code_expects(self):
         tmp = Path(tempfile.mkdtemp())
@@ -435,7 +436,7 @@ class DockerProof(unittest.TestCase):
             for n in ("m", "t", "c", "v", "x", "y"):
                 doc = doc.replace(f"{{{n}.png}}", "{example-image-a}")
             (tmp / "t.tex").write_text(doc, encoding="utf-8")
-            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", "latex-jats-tex:1",
+            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", _tex_image(),
                             "sh", "-c", "pdflatex -interaction=nonstopmode t.tex >/dev/null; pdflatex -interaction=nonstopmode t.tex >/dev/null"],
                            capture_output=True, timeout=300)
             text = subprocess.run(["pdftotext", str(tmp / "t.pdf"), "-"], capture_output=True, text=True).stdout

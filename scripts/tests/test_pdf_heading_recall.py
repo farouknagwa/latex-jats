@@ -1,9 +1,6 @@
 """pdf_heading_recall: page selection, matcher, wiring (fake ask, no model)."""
 from __future__ import annotations
 
-import io
-import json
-import os
 import sys
 import unittest
 from pathlib import Path
@@ -14,9 +11,8 @@ from lxml import etree
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src import heading_pages as hp  # noqa: E402
-from src.llm import BudgetStop, ModelBlocked, ModelFailed  # noqa: E402
+from src.llm import BudgetStop, ModelBlocked
 import pipeline  # noqa: E402
-import fidelity  # noqa: E402
 from test_handover_fixes import TempPaper  # noqa: E402
 
 

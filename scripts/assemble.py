@@ -26,7 +26,7 @@ from src.pubdate import placeholder_message  # noqa: E402
 from src.bibtex import strip_tex_residue  # noqa: E402
 from src.jats_walk import attr, esc, resolve_refs  # noqa: E402
 from src.affparts import valid_parts  # noqa: E402
-from src.texutil import TEX_DOC_HEAD, TEX_DOC_TAIL, scan_math, tex_delims  # noqa: E402
+from src.texutil import TEX_DOC_HEAD, TEX_DOC_TAIL, tex_delims
 from src.refmath import REF_MATH_FIELDS, field_math_spans as _field_math_spans, formula_xml, ref_math_inners, ref_mathml_for  # noqa: E402
 from src.xmlpretty import indent  # noqa: E402
 from src.config import JOURNAL, SCHEMA  # noqa: E402

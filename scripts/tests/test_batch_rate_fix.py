@@ -8,7 +8,6 @@ that per-run sums still read the history. No model calls.
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sys
 import tempfile

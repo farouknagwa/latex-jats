@@ -27,7 +27,7 @@ from src import drawings  # noqa: E402
 
 DOCKER = pytest.mark.skipif(not (os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker")
                                  and shutil.which("pdftotext") and shutil.which("pdftocairo")),
-                            reason="set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1, pdftotext, pdftocairo) to compile for real")
+                            reason="set LATEX_JATS_DOCKER_TESTS=1 (the latex-jats-tex Docker image, pdftotext, pdftocairo) to compile for real")
 
 CBOX = r"\newenvironment{cbox}[1]{\begin{center}\begin{tikzpicture}[scale=#1]}{\end{tikzpicture}\end{center}}"
 FLAT_CBOX = ("\\documentclass{article}\n\\usepackage{tikz}\n" + CBOX + "\n\\begin{document}\nText.\n"

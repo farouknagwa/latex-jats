@@ -7,7 +7,6 @@ the split_document body, so start/end are body-relative.
 from __future__ import annotations
 
 import re
-from typing import Any
 
 from src.texutil import HEADING_COMMANDS, drop_dead_code, read_arg, skip_ws, split_document
 

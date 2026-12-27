@@ -9,7 +9,6 @@ graphic, words and a formula that the written call sites never show. Everything 
 from __future__ import annotations
 
 import io
-import re
 import sys
 import tempfile
 import unittest
@@ -24,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import inventory  # noqa: E402
 from src import facts, typeset  # noqa: E402
 from src.integrity import check_graphics, source_graphics, source_numbered_rows, _body_main_order_deletions  # noqa: E402
-from src.texutil import collect_environments, collect_macros, expand_environments, scan_math, tex_words  # noqa: E402
+from src.texutil import collect_environments, collect_macros, expand_environments, tex_words
 
 DEFS = r"""\newcommand{\myfig}[2]{\includegraphics[width=#1\linewidth]{#2}}
 \newenvironment{proofsketch}{\par\noindent\emph{Proof sketch.}\ }{\hfill$\square$\par}

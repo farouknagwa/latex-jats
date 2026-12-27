@@ -33,7 +33,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from src.common import rel, PROJECT_ROOT, need, read_json, stage_dir, write_json, write_text  # noqa: E402
+from src.common import rel, need, read_json, stage_dir, write_json, write_text
 from src.citestyle import CiteStyle, cite_alias_texts, detect as detect_cite_style, render_group, token_form_for  # noqa: E402
 from src.frontclean import printed_date_from_pdf, replace_today, strip_wrapping_font  # noqa: E402
 from src import ackblocks, digest_forms, facts  # noqa: E402
@@ -41,9 +41,28 @@ from src.stymacros import resolve_onedot, sty_macros as load_sty_macros  # noqa:
 from src.latexfix import rename_model_proofs, verified_model_lists, after_expansion, box_options, close_stray_groups, detect_unsupported_pseudocode, item_labels, footnote_text, split_table_floats, page_layout, nested_tabulars, starred_tables, stacked_cells, unwrap_boxes, SUBEQ_BEGIN, SUBEQ_END, algorithms, column_types, includesvg, mhchem, subequations, table_notes  # noqa: E402
 from src.texutil import multirow  # noqa: E402
 from src.typeset import apply_digest_macros, model_macro, xparse_definitions  # noqa: E402,F401 (model_macro: re-exported)
-from src.texutil import (  # noqa: E402
-    CITE_COMMANDS, FLOAT_MACRO, FRONT_COMMANDS, LOCAL_DEFINING, REF_COMMANDS, Macro, clean_formula, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, env_is_simple, expand_delim_macros, expand_environments, expand_macros, find_env,
-    mask_verbatim, read_arg, scan_math, skip_ws, split_document, strip_comments, substitute_args, tex_text, verified_bibliography_span,
+from src.texutil import (
+    CITE_COMMANDS,
+    FLOAT_MACRO,
+    FRONT_COMMANDS,
+    REF_COMMANDS,
+    clean_formula,
+    collect_macros,
+    drop_dead_code,
+    drop_gobbled,
+    drop_unprinted_args,
+    expand_delim_macros,
+    expand_environments,
+    expand_macros,
+    find_env,
+    mask_verbatim,
+    read_arg,
+    scan_math,
+    skip_ws,
+    split_document,
+    strip_comments,
+    tex_text,
+    verified_bibliography_span,
 )
 
 LEVEL_COMMANDS = {1: "section", 2: "subsection", 3: "subsubsection", 4: "paragraph", 5: "subparagraph", 6: "subparagraph"}

@@ -28,9 +28,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.tex_docker import image_name as _tex_image  # noqa: E402  (the pipeline's own image tag)
 from lxml import etree  # noqa: E402
 
-import links  # noqa: E402
 from src import counters as C  # noqa: E402
 from src import facts, typeset  # noqa: E402
 from src import integrity as I  # noqa: E402
@@ -640,13 +640,13 @@ class PanelWithoutTabular(Cleared):
 
 
 @unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
-                     "set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1 and pdftotext) to compile the fixture")
+                     "set LATEX_JATS_DOCKER_TESTS=1 (the latex-jats-tex Docker image and pdftotext) to compile the fixture")
 class DockerProof(unittest.TestCase):
     def test_pdflatex_prints_the_table_letters_and_numbers_the_code_expects(self):
         tmp = Path(tempfile.mkdtemp())
         try:
             (tmp / "t.tex").write_text(DOC, encoding="utf-8")
-            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", "latex-jats-tex:1",
+            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", _tex_image(),
                             "sh", "-c", "pdflatex -interaction=nonstopmode t.tex >/dev/null; pdflatex -interaction=nonstopmode t.tex >/dev/null"],
                            capture_output=True, timeout=300)
             text = subprocess.run(["pdftotext", str(tmp / "t.pdf"), "-"], capture_output=True, text=True).stdout
@@ -661,7 +661,7 @@ class DockerProof(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         try:
             (tmp / "t.tex").write_text(doc, encoding="utf-8")
-            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", "latex-jats-tex:1",
+            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", _tex_image(),
                             "sh", "-c", "pdflatex -interaction=nonstopmode t.tex >/dev/null; pdflatex -interaction=nonstopmode t.tex >/dev/null"],
                            capture_output=True, timeout=300)
             return re.sub(r"\s+", " ", subprocess.run(["pdftotext", str(tmp / "t.pdf"), "-"], capture_output=True, text=True).stdout)
@@ -688,7 +688,7 @@ class DockerProof(unittest.TestCase):
 
 
 @unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
-                     "set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1 and pdftotext) to compile the preview PDF")
+                     "set LATEX_JATS_DOCKER_TESTS=1 (the latex-jats-tex Docker image and pdftotext) to compile the preview PDF")
 class DockerPreviewPdf(unittest.TestCase):
     def test_article_pdf_holds_every_panels_cells(self):
         """c4: the preview PDF is built by pandoc inside the TeX image from the folded float: pdftotext must find the cells of

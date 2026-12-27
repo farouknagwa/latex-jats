@@ -2,7 +2,7 @@
 (src/title_marks.py), and how footnote_label_plan / digest_counters use them.
 
 The class-structure parser is tested against excerpts of the REAL article.cls, report.cls, book.cls and
-quantumarticle.cls of the Docker image latex-jats-tex:1 (tests/fixtures/class_maketitle/), kept verbatim, and,
+quantumarticle.cls of the the latex-jats-tex Docker image (tests/fixtures/class_maketitle/), kept verbatim, and,
 behind LATEX_JATS_DOCKER_TESTS=1, against what LaTeX itself prints when it compiles the same documents.
 """
 

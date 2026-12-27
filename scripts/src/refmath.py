@@ -12,7 +12,6 @@ A span with no MathML (no engine converts it) stays tex-math alone, as in the bo
 
 from __future__ import annotations
 
-import re
 
 from src.texutil import scan_math
 

@@ -11,12 +11,12 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from src.config import thinking_for
-from src.common import DEFAULT_MODEL, INPUT_DIR, stage_dir, write_json
+from src.common import DEFAULT_MODEL, stage_dir, write_json
 
 PAGES_PER_CALL = 8
 UNSURE_PAGE_LIMIT = 24
@@ -194,7 +194,6 @@ def xml_heading_nodes(root) -> list[dict]:
     if root is None:
         return []
     rows = []
-    ns = {"m": "http://www.w3.org/1998/Math/MathML"}
     for tag in ("sec", "app", "ack", "ref-list"):
         for el in root.xpath(f"//*[local-name()='{tag}']"):
             lab_el = el.find("label")

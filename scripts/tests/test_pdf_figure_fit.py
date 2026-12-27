@@ -5,8 +5,6 @@ longtable) ran past the page end. The LuaLaTeX test is opt-in (LATEX_JATS_PDF_TE
 from __future__ import annotations
 
 import os
-import shutil
-import subprocess
 import sys
 import tempfile
 import unittest

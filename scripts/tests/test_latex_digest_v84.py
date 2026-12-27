@@ -12,7 +12,7 @@ from pydantic import ValidationError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import latex_digest as ld  # noqa: E402
-from latex_digest import (  # noqa: E402
+from latex_digest import (
     DigestMacrosReply,
     DigestReply,
     DigestStale,
@@ -23,7 +23,6 @@ from latex_digest import (  # noqa: E402
     Unresolved,
     build_payload,
     check_unresolved_row,
-    consistency_problems,
     coverage_problems,
     heading_coverage_problems,
     required_sites,

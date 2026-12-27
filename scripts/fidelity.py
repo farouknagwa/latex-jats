@@ -1618,7 +1618,6 @@ def main() -> int:
     # ---- label scope vs registered JATS type
     flat_path = stage_dir(pid, "sources", create=False) / "main_flat.tex"
     flat_tex = flat_path.read_text(encoding="utf-8") if flat_path.exists() else ""
-    mac_path = stage_dir(pid, "latex_digest", create=False) / "latex_digest.json"
     mac_json = _macros if _macros else {}
     results.append(check_sty_macros(root, mac_json, flat_tex))
     thm_envs = [t["env"] for t in (mac_json.get("theorems", []) if mac_json else []) if t.get("env")]

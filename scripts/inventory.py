@@ -18,14 +18,26 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from src.common import rel, PROJECT_ROOT, need, stage_dir, write_json  # noqa: E402
+from src.common import rel, need, stage_dir, write_json
 from src.latexfix import algorithms, includesvg, mhchem  # noqa: E402
 from src import typeset  # noqa: E402
 from src.layout import strip_generated_list_args  # noqa: E402
 from src.stymacros import apply_sty_macros, sty_macros as load_sty_macros  # noqa: E402
-from src.texutil import (  # noqa: E402
-    CITE_COMMANDS, HEADING_COMMANDS, collect_macros, drop_dead_code, drop_gobbled, drop_unprinted_args, expand_delim_macros, find_bibliography, find_env, norm_tex, read_arg, scan_math,
-    split_document, tex_words, render_logos,
+from src.texutil import (
+    CITE_COMMANDS,
+    HEADING_COMMANDS,
+    collect_macros,
+    drop_dead_code,
+    drop_gobbled,
+    drop_unprinted_args,
+    expand_delim_macros,
+    find_bibliography,
+    norm_tex,
+    read_arg,
+    scan_math,
+    split_document,
+    tex_words,
+    render_logos,
 )
 
 CITE_RE = re.compile(r"\\(" + "|".join(CITE_COMMANDS) + r")\*?(?![A-Za-z])")

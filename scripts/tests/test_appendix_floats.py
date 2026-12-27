@@ -29,6 +29,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.tex_docker import image_name as _tex_image  # noqa: E402  (the pipeline's own image tag)
 from lxml import etree  # noqa: E402
 
 import links  # noqa: E402
@@ -434,7 +435,7 @@ class Static(Cleared):
 
 
 @unittest.skipUnless(os.environ.get("LATEX_JATS_DOCKER_TESTS") == "1" and shutil.which("docker") and shutil.which("pdftotext"),
-                     "set LATEX_JATS_DOCKER_TESTS=1 (Docker image latex-jats-tex:1 and pdftotext) to compile the fixture")
+                     "set LATEX_JATS_DOCKER_TESTS=1 (the latex-jats-tex Docker image and pdftotext) to compile the fixture")
 class AppendicesEndDockerProof(unittest.TestCase):
     def test_the_counter_after_end_appendices_is_arabic_and_goes_on(self):
         """LaTeX itself: S1, S2 inside `appendices`, then Figure 3 (the group ended, \\thefigure is arabic, \\setcounter is global)."""
@@ -447,7 +448,7 @@ class AppendicesEndDockerProof(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         try:
             (tmp / "t.tex").write_text(doc, encoding="utf-8")
-            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", "latex-jats-tex:1", "sh", "-c",
+            subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{tmp}:/work", "-w", "/work", _tex_image(), "sh", "-c",
                             "pdflatex -interaction=nonstopmode t.tex >/dev/null; pdflatex -interaction=nonstopmode t.tex >/dev/null"],
                            capture_output=True, timeout=300)
             text = re.sub(r"\s+", " ", subprocess.run(["pdftotext", str(tmp / "t.pdf"), "-"], capture_output=True, text=True).stdout)

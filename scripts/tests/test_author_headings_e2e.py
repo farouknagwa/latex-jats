@@ -9,9 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from latex_digest import (  # noqa: E402
-    DigestReply, HeadingCommand, MacroDef, coverage_problems, required_sites,
-)
+from latex_digest import DigestReply, MacroDef, coverage_problems, required_sites
 from src.headings import find_headings  # noqa: E402
 from src.texutil import split_document  # noqa: E402
 import structure  # noqa: E402

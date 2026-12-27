@@ -30,7 +30,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from pydantic import BaseModel, Field  # noqa: E402
 
-from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, stage_dir, write_json  # noqa: E402
+from src.common import rel, DEFAULT_MODEL, THINKING_LEVELS, need, stage_dir, write_json
 from src import digest_forms  # noqa: E402
 from src.citestyle import (  # noqa: E402
     CiteStyle, alpha_label, detect as detect_cite_style, disambiguate_year_labels,
@@ -39,7 +39,7 @@ from src.citestyle import (  # noqa: E402
 from src.frontclean import fold_sort_key  # noqa: E402
 from src.pandoc_ast import parse_latex, stringify  # noqa: E402
 from src.bibtex import ARXIV_IN_TEXT, DOI_IN_TEXT  # noqa: E402
-from src.texutil import CITE_COMMANDS, find_bibliography, find_env, read_arg, split_document  # noqa: E402
+from src.texutil import CITE_COMMANDS, find_bibliography, read_arg, split_document
 
 from src.config import thinking_for, workers_for  # noqa: E402
 STEP = "references"

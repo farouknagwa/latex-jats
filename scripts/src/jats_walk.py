@@ -771,7 +771,6 @@ class Walker:
             return "".join(f"<p>{self.inlines(line)}</p>" for line in c)
         if t == "Div":
             attrs, inner = c
-            ident = attrs[0]
             classes = attrs[1]
             env = next((k for k in classes if k in self.ctx.theorems), None)
             if env or "proof" in classes:

@@ -1,11 +1,9 @@
 """N4: normalize expands a later \\renewcommand of an author macro from the digest row."""
 from __future__ import annotations
 
-import json
 import sys
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 

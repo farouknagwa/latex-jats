@@ -62,7 +62,7 @@ class DockerArgv(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             argv = docker_run_argv(
-                "latex-jats-tex:1",
+                "latex-jats-tex:test",
                 ["lualatex", "-no-shell-escape", "doc.tex"],
                 work,
                 extra_mounts=[(work, "/files")],
@@ -89,7 +89,7 @@ class DockerArgv(unittest.TestCase):
     def test_pdflatex_keeps_paranoid_openout(self):
         with tempfile.TemporaryDirectory() as tmp:
             argv = docker_run_argv(
-                "latex-jats-tex:1",
+                "latex-jats-tex:test",
                 ["pdflatex", "-no-shell-escape", "doc.tex"],
                 Path(tmp),
                 docker="/usr/bin/docker",

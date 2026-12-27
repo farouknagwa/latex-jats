@@ -9,7 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from latex_digest import DigestMacrosReply, DigestReply, MacroDef, ROWS_PER_CALL, Unresolved  # noqa: E402
+from latex_digest import DigestMacrosReply, DigestReply, MacroDef
 from src.llm import ModelFailed, Truncated  # noqa: E402
 from test_handover_fixes import TempPaper  # noqa: E402
 

@@ -3,10 +3,8 @@ from __future__ import annotations
 
 import json
 import sys
-import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -15,10 +13,7 @@ from links import enumerator_rule  # noqa: E402
 import re  # noqa: E402
 from assemble import meta_label, funding_statement_mode  # noqa: E402
 from body import image_alt_flags  # noqa: E402
-from front import (  # noqa: E402
-    front_source, front_payload, make_composed_front_adapt, make_front_held_adapt,
-    extract_title_author_notes, FrontReply, make_check,
-)
+from front import front_source, make_front_held_adapt, extract_title_author_notes
 from inventory import footnote_texts  # noqa: E402
 from src.latexfix import table_notes  # noqa: E402
 from src.jats_walk import Walker, Context, WalkResult  # noqa: E402
@@ -606,8 +601,6 @@ class Chk08LabelWarn(unittest.TestCase):
         """Plan: labels warn; identity/count error. 1406-style arabic vs fnsymbol must not quarantine."""
         import fidelity
         from lxml import etree
-        from pathlib import Path
-        import tempfile, os
         # Build minimal article with matching footnote text but arabic title labels
         xml = """<article><front><author-notes>
           <fn id="an1"><label>1</label><p>CIFAR Senior Fellow</p></fn>

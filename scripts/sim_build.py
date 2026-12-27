@@ -12,6 +12,9 @@ import sys
 import tarfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from src import tex_docker  # noqa: E402  (the image the pipeline itself compiles in: no second, hard-coded name)
+
 HERE = Path(__file__).resolve().parent
 INPUT = HERE.parent / "data" / "input"
 OUT = Path(os.environ.get("LATEX_JATS_SIM_OUT") or "/tmp/latex-jats-sim")
@@ -793,7 +796,7 @@ def build(name: str, do_compile: bool) -> None:
         shutil.rmtree(build_dir, ignore_errors=True)
         shutil.copytree(work, build_dir)
         cmd = ["docker", "run", "--rm", "--network", "none", "-v", f"{build_dir}:/work", "-w", "/work",
-               "latex-jats-tex:1", "sh", "-c",
+               tex_docker.ensure_image(), "sh", "-c",
                f"pdflatex -interaction=nonstopmode {main} >/dev/null; "
                f"if ls *.bib >/dev/null 2>&1; then bibtex {main[:-4]} > bib.log; fi; "
                f"pdflatex -interaction=nonstopmode {main} >/dev/null; "

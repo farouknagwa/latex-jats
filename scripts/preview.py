@@ -45,7 +45,18 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from lxml import etree  # noqa: E402
 
 from src import preview_data  # noqa: E402
-from src.common import STAGE_DIRS, INPUT_DIR, OUTPUT_DIR, OVERVIEW_DIR, VENDOR_DIR, need, pandoc_bin, paper_dir, rel, stage_dir, write_text  # noqa: E402
+from src.common import (
+    STAGE_DIRS,
+    INPUT_DIR,
+    OVERVIEW_DIR,
+    VENDOR_DIR,
+    need,
+    pandoc_bin,
+    paper_dir,
+    rel,
+    stage_dir,
+    write_text,
+)
 from src.jats_html import render  # noqa: E402
 from src.preview_assets import CSS, JS, SEARCH_CORE_JS  # noqa: E402
 from src.pdf_packages import SourcePackages, isolate, source_packages  # noqa: E402

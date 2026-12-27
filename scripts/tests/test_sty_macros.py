@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -20,8 +19,8 @@ import latex_digest as digest_stage  # noqa: E402
 from fidelity import check_sty_macros  # noqa: E402
 from normalize import Tokens, protect  # noqa: E402
 from src import stymacros, texutil  # noqa: E402
-from src.stymacros import apply_sty_macros, loaded_local_styles, sty_macros  # noqa: E402
-from src.texutil import Macro, collect_macros  # noqa: E402
+from src.stymacros import apply_sty_macros, sty_macros
+from src.texutil import Macro
 from test_handover_fixes import TempPaper  # noqa: E402
 
 MYMACROS = r"""

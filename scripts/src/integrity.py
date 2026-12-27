@@ -18,7 +18,7 @@ from typing import Iterable
 
 from src.float_counters import subfloat_continues, subfloat_style
 from src.script_marks import is_jats_script_mark
-from src.texutil import LOGOS, WORD_RE, grouped_emails, render_logos, skip_ws, tex_text, words
+from src.texutil import LOGOS, WORD_RE, grouped_emails, render_logos, skip_ws, tex_text
 from src.typeset import printed_flat
 
 # Fields whose TeX contributes source words for a structured bibliography entry.
@@ -567,7 +567,7 @@ def fold_dotless_chars(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 from dataclasses import dataclass, field
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 MML_NS = "http://www.w3.org/1998/Math/MathML"
 
@@ -842,8 +842,7 @@ def _facts_deny() -> frozenset[str]:
 
 def s4_accepted_sty_macro_words(flat: str, files_dir: Path | None) -> Counter:
     """S-4: literal printed text of ACCEPTED local .sty macros only (stymacros path)."""
-    from src.stymacros import sty_macros, NAME_DENY, BODY_FORBIDDEN, ALLOWED_KINDS
-    from src.texutil import Macro
+    from src.stymacros import sty_macros, NAME_DENY, BODY_FORBIDDEN
 
     accepted, _report = sty_macros(flat or "", files_dir)
     bag: Counter = Counter()
@@ -1055,7 +1054,6 @@ def _zone_for_text_node(t) -> str:
 def xml_zone_bags(root) -> dict[str, Counter]:
     """Per-zone word bags from article XML (tex-math/MathML excluded; refs joined)."""
     from collections import defaultdict
-    from lxml import etree
 
     zw: dict[str, Counter] = defaultdict(Counter)
     # non-ref text nodes
@@ -1123,7 +1121,6 @@ def xml_stream(article) -> list[Tok]:
         tag = _local(el.tag)
         if tag in ("tex-math",):
             fid = el.get("id") or ""
-            parent = el.getparent()
             seg = "main"
             for a in el.iterancestors():
                 if _local(a) == "ref" and a.get("id"):
@@ -1223,7 +1220,6 @@ def allowlist(
     funding_mode: str = "keep",
 ) -> list[Excuse]:
     """Compute Table A excuses with exact equality / closed-list checks."""
-    from lxml import etree
 
     stage_outputs = stage_outputs or {}
     excuses: list[Excuse] = []

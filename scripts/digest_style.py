@@ -411,7 +411,6 @@ def build_paper(pid: str) -> tuple[Paper, dict, str, Path | None, dict[str, str]
     others = D.other_tex_not_inlined(files_dir)
     corpus = [DC.collapse(flat)] + [DC.collapse(t) for t in local_texts.values()] + [DC.collapse(t) for _n, t in others]
     dm = DOCCLASS_RE.search(text)
-    docname = (dm.group(2).strip() if dm else "").lower()
     from src import class_headings  # noqa: PLC0415
     from src.float_counters import documentclass_of  # noqa: PLC0415
     doc_cls, doc_opts = documentclass_of(text)

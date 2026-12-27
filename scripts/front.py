@@ -30,7 +30,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
-from src.common import rel, DEFAULT_MODEL, PROJECT_ROOT, THINKING_LEVELS, need, read_json, stage_dir, write_json  # noqa: E402
+from src.common import rel, DEFAULT_MODEL, THINKING_LEVELS, need, read_json, stage_dir, write_json
 from src import digest_forms, facts, typeset  # noqa: E402
 from src.texutil import FRONT_COMMANDS, match_brace, printed_emails, read_arg, skip_ws, split_document, tex_text, tex_words, words, drop_dead_code  # noqa: E402
 from src.integrity import classify_unused, source_captions  # noqa: E402
@@ -140,7 +140,6 @@ def extract_title_author_notes(region: str) -> list[dict]:
                 mm = re.search(r"\\(thanks|footnote)\s*(?:\[[^\]]*\])?\s*\{", arg[k:])
                 if not mm:
                     break
-                abs_start = i + k + mm.start()  # within region? use region indices carefully
                 # better: search in region[m.start():j]
                 break
             sub = arg
@@ -149,7 +148,6 @@ def extract_title_author_notes(region: str) -> list[dict]:
                 mm = re.search(r"\\(thanks|footnote)\s*(?:\[[^\]]*\])?\s*\{", sub[pos:])
                 if not mm:
                     break
-                start_in_arg = pos + mm.start()
                 brace_at = pos + mm.end() - 1
                 note_arg, end_in_arg = read_arg(sub, brace_at)
                 if note_arg is None:
@@ -1085,7 +1083,6 @@ def make_check(src_text: str, src_latex: str, ack_text: str = "", flat: str = ""
             for part in [aw.funder, *aw.award_ids]:
                 if not printed_in(part, fs or fund_plain, wseq(fs) if fs else fund_seq):
                     problems.append(f"funding: {part!r} is not in the funding statement")
-        noted = " ".join(normalize_ws(x).casefold() for a in reply.authors for x in a.notes)
         held_texts = []
         held_texts.append(reply.title_latex or "")
         held_texts.append(reply.subtitle_latex or "")
