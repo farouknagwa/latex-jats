@@ -10,7 +10,7 @@ Every phase below is built, proved by paid runs and stored. The "status" section
 date (16 and 22 Dec) and are kept as history; what followed is in REVIEW_2026-12-14.md ("Closing state, 27 December 2026"). In short:
 - Pipeline: `latex_digest` → `facts` → `drawings` (no model) → `counters` → `style` → `structure` → …; 12 model steps; 46 fidelity checks.
 - `data/output` holds 35 papers (six arXiv samples, `_authorheads`, 28 simulation papers), all with `facts.json` (re-asked once on 27 Dec with the
-  `setup_args` prompt: 34 papers, $4.57) and `style.json`; 34 ACCEPTED, `1406.2661v1_simnum` QUARANTINED on a pub-date error (a stored arXiv metadata timeout).
+  `setup_args` prompt: 34 papers, $4.57) and `style.json`; all 35 ACCEPTED (`1406.2661v1_simnum` first stored a pub-date error from an arXiv metadata timeout; a $0 `--from sources` rerun fixed it).
 - Nothing from the 22 December open list is open. Deliberate limits, not defects: multi-word algorithm2e forms (`\SetKwIF`, ...), `procedure` / `function`
   environments, algorithm2e language options and `pspicture` (needs pstricks) stay loud or LaTeX.
 - Tests on 27 Dec 2026: 2,841 collected in 208 files; full run 2,801 passed, 40 skipped (the four opt-in groups), 0 failed.
