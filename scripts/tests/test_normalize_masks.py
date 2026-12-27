@@ -12,11 +12,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from normalize import (  # noqa: E402
-    Tokens, env_is_simple, expand_environments, model_macro, protect,
+    Tokens, expand_environments, model_macro, protect,
     rewrite_thm_counters, theorem_counter_names, wrap_document,
 )
 from src.latexfix import mhchem  # noqa: E402
-from src.texutil import collect_macros, mask_verbatim  # noqa: E402
+from src.texutil import collect_macros, env_is_simple, mask_verbatim  # noqa: E402
 
 
 class Verbatim(unittest.TestCase):
