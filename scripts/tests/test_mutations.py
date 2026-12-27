@@ -1202,6 +1202,14 @@ def m_drop_environment_text(root, rnd):
     rnd.shuffle(cands)
     for name, ws in cands:
         target = ws[-1]
+        # A word the XML holds more often than the expanded source (a funding statement that repeats a sentence of the
+        # acknowledgements, an excused duplicate) can lose one copy and still show every source occurrence: no loss to find.
+        xml_n = sum(len(re.findall(r"(?<![A-Za-z])" + re.escape(target) + r"(?![A-Za-z])", t or "", re.I))
+                    for el in root.iter() if isinstance(el.tag, str) for t in (el.text, el.tail))
+        src_n = len(re.findall(r"(?<![A-Za-z])" + re.escape(target) + r"(?![A-Za-z])",
+                               split_document(typeset.printed_flat(flat))[1], re.I))
+        if xml_n > src_n:
+            continue
         nodes = [(el, attr) for el in root.iter() if isinstance(el.tag, str) for attr in ("text", "tail")
                  if getattr(el, attr) and re.search(r"(?<![A-Za-z])" + re.escape(target) + r"(?![A-Za-z])", getattr(el, attr), re.I)]
         if nodes:
