@@ -470,8 +470,8 @@ preamble has an error TeX survives in nonstopmode (`\newcommand` of a defined na
 archive .sty, the printed view of an xparse block with an argument (wrapped and cut as one block) and the walker's `<ack>`.
 
 **Mutation test modes (d5).** `tests/test_mutations.py`: quick mode by default (one seed, a covering subset of the papers chosen from what
-each mutation finds to change, a top-up for a kind that applies only elsewhere; about 200 of 1,735 applicable cases on 22 Dec, 254 of 4,083 on 27 Dec with 35 papers, about 4 minutes),
-`LATEX_JATS_MUTATIONS_FULL=1` is the full matrix and the release gate (about 30 minutes on 22 Dec, about 65 minutes on 27 Dec). `QuickPlanTest` asserts that no kind with an
+each mutation finds to change, a top-up for a kind that applies only elsewhere; about 200 of 1,735 applicable cases on 22 Dec, 254 of 4,081 on 27 Dec with 35 papers, about 4 minutes),
+`LATEX_JATS_MUTATIONS_FULL=1` is the full matrix and the release gate (about 30 minutes on 22 Dec, about 67 minutes on 27 Dec, all 61 kinds 100%). `QuickPlanTest` asserts that no kind with an
 applicable case anywhere loses its quick case.
 
 **A verified LOCAL `drawing` row (e5, owner decision 2026-12-24).** A local environment or command that wraps drawing code the static table does not know
