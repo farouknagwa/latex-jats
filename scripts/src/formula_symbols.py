@@ -52,28 +52,34 @@ CD_ARROW = {">": "→", "<": "←", "A": "↑", "V": "↓"}
 def _drop_display_env_args(tex: str) -> str:
     r"""The set-up arguments after `\begin{env}` of an environment the model verified as `math_display`
     (`\begin{IEEEeqnarray}{rCl}`: a column spec; `\begin{empheq}[box=\fbox]{align}`: an option and the name of the inner
-    environment): settings, not what the formula shows, so their letters are not content (src/facts.py). Unchanged without facts."""
+    environment): settings, not what the formula shows, so their letters are not content (src/facts.py). Any other
+    environment whose row declares non-printing set-up arguments (`setup_args`) loses them the same way, each only while its
+    text is set-up shaped (facts.skip_setup_args). Unchanged without facts."""
     from src import facts  # noqa: PLC0415
     from src.texutil import read_arg  # noqa: PLC0415
     names = facts.names_with("math_display", "environment")
-    if not names or "\\begin" not in tex:
+    setup = facts.setup_arg_envs()
+    if not (names or setup) or "\\begin" not in tex:
         return tex
-    pat = re.compile(r"\\begin\s*\{(" + "|".join(re.escape(n) for n in names) + r")\*?\}")
+    pat = re.compile(r"\\begin\s*\{(" + "|".join(re.escape(n) for n in (*names, *setup)) + r")\*?\}")
     out, pos = [], 0
     for m in pat.finditer(tex):
         if m.start() < pos:
             continue
         j = m.end()
-        for _ in range(3):
-            k = j
-            while k < len(tex) and tex[k] in " \t\n":
-                k += 1
-            if k >= len(tex) or tex[k] not in "[{":
-                break
-            arg, e = read_arg(tex, k, optional=tex[k] == "[")
-            if arg is None:
-                break
-            j = e
+        if m.group(1) in names:
+            for _ in range(3):
+                k = j
+                while k < len(tex) and tex[k] in " \t\n":
+                    k += 1
+                if k >= len(tex) or tex[k] not in "[{":
+                    break
+                arg, e = read_arg(tex, k, optional=tex[k] == "[")
+                if arg is None:
+                    break
+                j = e
+        else:
+            j = facts.skip_setup_args(tex, j, m.group(1))
         out.append(tex[pos:m.end()])
         pos = j
     out.append(tex[pos:])

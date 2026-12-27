@@ -83,6 +83,13 @@ Part = Literal["title", "subtitle", "author", "affiliation", "address", "email",
 FloatKind = Literal["figure", "table", "algorithm", "listing", "scheme", "chart", "other"]
 Origin = Literal["local", "package", "class", "latex-kernel"]
 ENV_ONLY_ROLES = ("float", "proof", "verbatim", "list")
+SetupKind = Literal["optional_brackets", "mandatory_braces", "parens"]
+HEAD_CHARS = 200          # source kept after each \begin{env}: where its set-up arguments are read
+
+
+class SetupArg(BaseModel):
+    kind: SetupKind = Field(description="the form of the argument: [..] optional_brackets, {..} mandatory_braces, (..) parens")
+    prints: bool = Field(description="true when the argument's own text is printed words; false when it only sets the environment up")
 
 
 class RoleRow(BaseModel):
@@ -115,6 +122,10 @@ class RoleRow(BaseModel):
     file_arg: int | None = Field(default=None, ge=1, le=6, description="role graphic: which {argument} names the file")
     text: str = Field(default="", max_length=200, description="role fixed_text: the words the name prints")
     note: str = Field(default="", max_length=200, description="one line; only when the role is other")
+    setup_args: list[SetupArg] = Field(default_factory=list, max_length=4, description=(
+        "environments only, optional: the arguments written right after \\begin{env}, in order, each as kind + prints "
+        "(prints false = a count, a dimension, a column spec, an option list: nothing a reader sees). Leave empty "
+        "unless the calls show such arguments and you are sure what they do"))
 
 
 class DigestFacts(BaseModel):
@@ -141,6 +152,7 @@ class NameInfo:
     calls: list[list[str]] = field(default_factory=list)   # mandatory arguments of each call (up to 6)
     n_calls: int = 0
     examples: list[str] = field(default_factory=list)
+    heads: list[str] = field(default_factory=list)         # environments: the source right after each \\begin{env} (HEAD_CHARS)
     defs: list[str] = field(default_factory=list)          # local definitions, verbatim
     in_preamble: bool = False                              # also called in the preamble (front matter lives there)
 
@@ -266,6 +278,8 @@ def measure_calls(text: str, infos: dict[tuple[str, str], NameInfo]) -> None:
                 continue
             args, end = F.call_args(text, m.end())
             info.calls.append(args)
+            if what == "environment":
+                info.heads.append(text[m.end():m.end() + HEAD_CHARS])
             if len(info.examples) < EXAMPLES_PER_NAME:
                 ex = " ".join(text[m.start():end].split())
                 if ex not in info.examples:
@@ -475,6 +489,47 @@ def row_problems(r: RoleRow, info: NameInfo, paper: Paper) -> tuple[list[str], s
     return probs, witness
 
 
+def setup_check(r: RoleRow, info: NameInfo) -> tuple[list[SetupArg], str]:
+    r"""(the row's `setup_args` as verified, a witness or the reason they were dropped). The model's claim about the arguments
+    after `\begin{env}` is kept only when the paper agrees, whole or not at all (a part that fails is unknown, never guessed):
+
+      * only an environment has set-up arguments;
+      * every declared form follows `\begin{env}` in the paper's calls: a mandatory `{..}` in EVERY call, an optional
+        `[..]` / `(..)` in at least one (reading goes in the declared order);
+      * a `prints: false` argument is set-up shaped (src/facts.is_setup_text: a count, a dimension, a placement, a column
+        specification, an option list; no word a reader could see) in every call the stage kept (at most MAX_CALLS_KEPT).
+    A `prints: true` argument only has to follow. At every use, src/facts.skip_setup_args checks the text of that call again,
+    so a row that is wrong for a call it did not see still drops nothing a reader sees."""
+    if not r.setup_args:
+        return [], ""
+
+    def out(why: str) -> tuple[list[SetupArg], str]:
+        return [], f"setup_args dropped: {why}"
+
+    if r.what != "environment":
+        return out("only an environment has set-up arguments after \\begin")
+    if not info.heads:
+        return out("no call of the environment was measured")
+    kinds = [a.kind for a in r.setup_args]
+    seen = [0] * len(kinds)
+    for head in info.heads:
+        for idx, (a, val) in enumerate(zip(r.setup_args, F.read_setup_args(head, 0, kinds))):
+            if val is None:
+                if a.kind == "mandatory_braces":
+                    return out(f"argument {idx + 1} (mandatory_braces) does not follow \\begin{{{r.name}}} in a call: "
+                               f"{' '.join(head[:50].split())!r}")
+                continue
+            seen[idx] += 1
+            if not a.prints and not F.is_setup_text(val):
+                return out(f"argument {idx + 1} is declared prints false, but {' '.join(val.split())[:40]!r} is not a count, "
+                           f"a dimension, a placement, a column specification or an option list")
+    for idx, n in enumerate(seen):
+        if not n:
+            return out(f"argument {idx + 1} ({kinds[idx]}) never follows \\begin{{{r.name}}} in the paper's calls")
+    shown = ", ".join(f"{a.kind} {'prints' if a.prints else 'sets up'}" for a in r.setup_args)
+    return list(r.setup_args), f"setup_args verified in {len(info.heads)} call(s): {shown}"
+
+
 def verify(rows: list[RoleRow], asked: list[tuple[str, str]], paper: Paper) -> tuple[dict[str, list[str]], list[str], dict[str, str]]:
     """(problems per row key, problems about the reply as a whole, witness per row key)."""
     per: dict[str, list[str]] = {}
@@ -547,10 +602,12 @@ def accepted_rows(rows: list[RoleRow], asked, paper) -> tuple[list[dict], list[d
         if seen[k] > 1 or hard:
             dropped.append({"name": k[1], "what": k[0], "problems": hard or [f"{seen[k]} rows"]})
             continue
-        row = r.model_copy(update={"name": k[1]}).model_dump(exclude_none=True)
-        row = {f: v for f, v in row.items() if v not in ("",)}
-        if key(*k) in wit:
-            row["witness"] = wit[key(*k)]
+        setup, setup_note = setup_check(r, paper.names[k])
+        row = r.model_copy(update={"name": k[1], "setup_args": setup}).model_dump(exclude_none=True)
+        row = {f: v for f, v in row.items() if v not in ("", [])}
+        note = "; ".join(x for x in (wit.get(key(*k), ""), setup_note) if x)
+        if note:
+            row["witness"] = note
         good.append(row)
     for k in asked:
         if k not in seen:

@@ -473,3 +473,38 @@ a decision code takes on trust: the call is replaced only when the standalone co
 invalidate the stored facts prompts): "A local environment or command that only wraps drawing code (`pgfpicture`, `pspicture`, `\tikz`) is `drawing` with origin `local`."
 Sim `1406.2661v1_drawingpgf` (not built into `data/input`) carries the case end to end. Known limit: a short text environment that draws a frame passes the
 witness, so a wrong model row for it would image its words; the guard is the model's row plus the 80-word cap, not a code guess.
+
+## 9. Round 7 (2026-12-27): `setup_args`, the arguments after `\begin{env}` are the model's fact, code measures and verifies
+
+**Why.** `\begin{tasks}(2)` (the `tasks` package: `(2)` is the column count) cost about $0.30 in `body_raw`: the words check counted the `2` as printed, so every reply
+that dropped it was refused and one that kept it printed a stray "(2)" (later linked to equation 2). What an argument does is knowledge about a package, so it is the model's
+to say, and code measures and verifies, like every other role.
+
+**Field.** One optional field on a facts row for an environment (any role): `setup_args`, a list (at most 4) of `{kind, prints}` in the order the arguments are written
+right after `\begin{env}`. `kind` is the closed vocabulary `optional_brackets` (`[..]`), `mandatory_braces` (`{..}`), `parens` (`(..)`); `prints` is a boolean (does this
+argument's own text print words). Default empty: today's reading. `\begin{theorem}[Name]` (prints) and `\begin{abstract}` (no argument) need no claim.
+
+**Verifier** (`digest_facts.setup_check`, run in `accepted_rows`, also on reuse): (1) only an environment; (2) every declared form follows `\begin{env}` in the calls the
+stage measured (`NameInfo.heads`, 200 characters after each `\begin`): a mandatory `{..}` in every call, an optional `[..]` / `(..)` in at least one, read in the declared
+order (`facts.read_setup_args`; a `(..)` must follow directly, a `(1)` that starts a line of text is no argument; a `{..}` must be braced); (3) every `prints: false`
+argument is set-up shaped in every call (`facts.is_setup_text`): at most 60 characters, no `$`, `\begin`, `\end`, `\item`, `\par`, blank line; after removing command
+names, `key=` option names and number+unit, no alphabetic word except a single letter, a float placement (`htbp`, `H`, `F`) or a column specification (letters
+`lcrpmbXCRLSs`, at most 8, not an all-capitals acronym). The whole `setup_args` of a row is kept or dropped (never a guess); the reason goes into the row's `witness`; the row
+and its role stay and there is no fix round (a failing claim costs nothing).
+
+**Use** (`facts.skip_setup_args`, `strip_setup_args`): only environments the archive does not define (code reads a local definition itself), that `texutil.ENV_ARGS` does not
+read and that are not `CORE_ENVS`. The declared arguments are read in order; reading stops at the first one that prints or whose text IN THIS CALL is not set-up shaped. That second
+check is the protection against a model that wrongly says `prints: false`: its words stay in the count whatever the row says. Readers: `texutil.tex_text` (every word reader),
+`formula_symbols._drop_display_env_args` (same list for any declared environment, `math_display` byte-identical), and the walker's raw node (`jats_walk._raw`: the node the model
+and the checks see has no such argument, so the XML never shows it).
+
+**Prompt.** `prompts/latex_digest/facts/core.md`: one paragraph for `setup_args`, one check line, and the e5 sentence for local drawing wrappers (a local environment or command that
+only wraps drawing code is `drawing` with origin `local`; one that wraps text is not). The `latex_digest` paper-call prompt is untouched.
+
+**Tests** `tests/test_setup_args.py` (60): set-up shape, forms in order, verifier (tasks, multicols, minipage, theorem-like, abstract, wrong `{Key Idea}`, missing form, command),
+`accepted_rows` (row kept, field dropped, witness, no fix round), schema closed, readers, `decision_problems` (right reply passes; lost word and stray "(2)" refused), `strip_setup_args`,
+the walker's raw node and the stored-decision fallback; `tests/test_local_drawing_rows.py` (+2) for the e5 sentence and the local `drawing` row.
+
+**Rollout.** Stored `facts.json` files do not carry the field and are not keyed on the prompt: `facts --update` per paper adds it. The stages after `facts` do not hash the facts; see
+the lead's report in REVIEW_2026-12-14.md, Round 7, for which of them ask again.
+

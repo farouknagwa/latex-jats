@@ -51,6 +51,8 @@ REF_EQUIVALENT = {"plain": "ref", "page": "pageref", "name": "nameref", "auto": 
                   "Cref": "Cref", "sub": "ref"}
 FLOAT_WALK_KIND = {"figure": "fig", "scheme": "fig", "chart": "fig", "table": "table", "algorithm": "statement"}
 NAME_RE = re.compile(r"[A-Za-z@]+\*?")
+SETUP_KINDS = ("optional_brackets", "mandatory_braces", "parens")   # what can follow \begin{env}: [..] {..} (..)
+MAX_SETUP_ARGS = 4
 
 
 # ---------------------------------------------------------------------------
@@ -201,6 +203,7 @@ def _cache_clear() -> None:
     _display_math_cached.cache_clear()
     _fixed_cached.cache_clear()
     _unprinted_cached.cache_clear()
+    _setup_cached.cache_clear()
 
 
 def _log_disagreements() -> None:
@@ -492,6 +495,159 @@ def local_drawing_candidates() -> dict[str, tuple[str, ...]]:
     cmds = tuple(n for n in names_with("drawing", "command")
                  if _ROWS[("command", n)].get("origin") == "local" and n not in STATIC_COMMANDS + ("schemestop",))
     return {"environment": envs, "command": cmds}
+
+
+# ---------------------------------------------------------------------------
+# Set-up arguments after \begin{env} (the row field `setup_args`)
+# ---------------------------------------------------------------------------
+#
+# `\begin{tasks}(2)`, `\begin{multicols}{2}`, `\begin{minipage}[t]{0.5\textwidth}`, `\begin{IEEEeqnarray}{rCl}`: arguments that
+# set the environment up and print nothing. The model says, per environment, which argument forms follow `\begin{env}` and
+# whether each prints words (`setup_args`: [{kind, prints}], in order). Code verifies the claim twice and never takes the
+# model's word alone for dropping words from a count (the one direction that could hide a loss):
+#   * at the facts stage (digest_facts.setup_check): the declared form follows `\begin{env}` in the paper's calls, and every
+#     `prints: false` argument is set-up shaped (`is_setup_text`) in every call;
+#   * at every use (`skip_setup_args`): the argument text of THIS call is set-up shaped, whatever the row says.
+# Only environments the archive does not define and that code does not already read (texutil.ENV_ARGS, the structural
+# CORE_ENVS) are used: a local environment's arguments are read from its definition, a static one from the static table.
+
+_COLUMN_LETTERS = frozenset("lcrpmbXCRLSs")
+_PLACEMENT_RE = re.compile(r"[htbp]{1,4}|[HF]")
+_UNIT_RE = re.compile(r"(?<![A-Za-z])(?:pt|cm|mm|in|em|ex|bp|sp|mu|pc|dd|cc|nd|nc)(?![A-Za-z])")
+_SETUP_MAX_CHARS = 60
+_SETUP_BAD_RE = re.compile(r"\\(?:begin|end|par|item|verb|\\)(?![A-Za-z])|\$|\n\s*\n")
+
+
+def is_setup_text(arg: str) -> bool:
+    r"""True when an argument's text is only a count, a dimension, a placement, a column specification or a `key=value` option
+    list: short, atomic and free of words a reader could see. `2`, `t`, `0.5\textwidth`, `rCl`, `box=\fbox`, `htbp`: yes;
+    `Key Idea`, `Name`, `nosep`, `\textbf{Hi}`, `$x$`, anything that spans an environment: no. Command names never count as
+    words (`\textwidth`), their braced text does. Used by the verifier and again at every use."""
+    a = (arg or "").strip()
+    if len(a) > _SETUP_MAX_CHARS or _SETUP_BAD_RE.search(a):
+        return False
+    t = re.sub(r"\\[A-Za-z@]+\*?|\\.", " ", a)           # command names and escaped symbols
+    t = re.sub(r"[A-Za-z][A-Za-z@]*\s*=", " ", t)        # option keys (width=, box=)
+    t = _UNIT_RE.sub(" ", t)                             # 3cm, 1.5em
+    for tok in re.findall(r"[A-Za-z]+", t):
+        if len(tok) == 1 or _PLACEMENT_RE.fullmatch(tok):
+            continue
+        if len(tok) <= 8 and set(tok) <= _COLUMN_LETTERS and not (len(tok) >= 3 and tok.isupper()):
+            continue
+        return False
+    return True
+
+
+def read_setup_arg(text: str, i: int, kind: str) -> tuple[str | None, int]:
+    """One declared argument of `kind` at i: (its inside, the index after it), or (None, i) when that form does not follow.
+    `(..)` must follow directly (a `(1)` that starts a line of text is not an argument); `[..]` and `{..}` may follow after
+    spaces and line breaks, as TeX reads them. A `{..}` is only an argument when written with braces."""
+    from src.texutil import match_brace, skip_ws
+    n = len(text)
+    if kind == "parens":
+        if i < n and text[i] == "(":
+            m = re.compile(r"\(([^()\n]{0,%d})\)" % _SETUP_MAX_CHARS).match(text, i)
+            if m:
+                return m.group(1), m.end()
+        return None, i
+    j = skip_ws(text, i)
+    if j >= n:
+        return None, i
+    if kind == "optional_brackets" and text[j] == "[":
+        end = match_brace(text, j, "[", "]")
+        return (text[j + 1:end], end + 1) if end >= 0 else (None, i)
+    if kind == "mandatory_braces" and text[j] == "{":
+        end = match_brace(text, j)
+        return (text[j + 1:end], end + 1) if end >= 0 else (None, i)
+    return None, i
+
+
+def read_setup_args(text: str, i: int, kinds) -> list[str | None]:
+    """The declared argument forms read in order after position i (right after `\\begin{env}`): the inside of each, or None
+    when that form is not there (an optional one may be absent; reading goes on with the next declared form)."""
+    out: list[str | None] = []
+    for kind in kinds:
+        arg, j = read_setup_arg(text, i, kind)
+        out.append(arg)
+        if arg is not None:
+            i = j
+    return out
+
+
+def _clean_setup(raw) -> tuple[tuple[str, bool], ...]:
+    """The declared `setup_args` of a row as ((kind, prints), ...), or () when it is not well formed."""
+    if not isinstance(raw, (list, tuple)) or not 0 < len(raw) <= MAX_SETUP_ARGS:
+        return ()
+    out = []
+    for a in raw:
+        kind, prints = (a.get("kind"), a.get("prints")) if isinstance(a, dict) else (None, None)
+        if kind not in SETUP_KINDS or not isinstance(prints, bool):
+            return ()
+        out.append((kind, prints))
+    return tuple(out)
+
+
+def setup_arg_envs() -> dict[str, tuple[tuple[str, bool], ...]]:
+    """{environment: ((kind, prints), ...)} for verified rows that declare at least one non-printing set-up argument, of an
+    environment the archive does not define, that texutil.ENV_ARGS does not already read and that is not structural."""
+    return _setup_cached(_VERSION)
+
+
+@functools.lru_cache(maxsize=4)
+def _setup_cached(_version: int) -> dict[str, tuple[tuple[str, bool], ...]]:
+    from src.digest_forms import CORE_ENVS
+    static = _static().ENV_ARGS
+    out = {}
+    for (what, name), r in _ROWS.items():
+        if what != "environment" or r.get("origin") == "local" or name in static or name.rstrip("*") in CORE_ENVS:
+            continue
+        args = _clean_setup(r.get("setup_args"))
+        if any(not prints for _k, prints in args):
+            out[name] = args
+    return out
+
+
+def skip_setup_args(text: str, i: int, env: str) -> int:
+    """The index after the leading non-printing set-up arguments of `\\begin{env}` (i is right after the closing brace of the
+    name). Declared arguments are read in order; one that does not follow is skipped when optional (and ends the reading when
+    mandatory); reading ends at the first argument that prints or whose text here is not set-up shaped (`is_setup_text`),
+    and nothing after it is skipped. No row for `env`: i."""
+    spec = setup_arg_envs().get(env)
+    if not spec:
+        return i
+    for kind, prints in spec:
+        arg, j = read_setup_arg(text, i, kind)
+        if arg is None:
+            if kind == "mandatory_braces":
+                break
+            continue
+        if prints or not is_setup_text(arg):
+            break
+        i = j
+    return i
+
+
+_BEGIN_ENV_RE = re.compile(r"\\begin\s*\{([A-Za-z@]+\*?)\}")
+
+
+def strip_setup_args(text: str) -> tuple[str, list[dict]]:
+    """`text` without the non-printing set-up arguments of the environments the facts verified (`\\begin{tasks}(2)` ->
+    `\\begin{tasks}`), and what was removed ([{env, text}]); the same text and [] when no row applies. Used on the raw LaTeX
+    nodes pandoc could not read: they go to the model and to the word checks without text no reader sees."""
+    names = setup_arg_envs()
+    if not names or "\\begin" not in text:
+        return text, []
+    out, removed, pos = [], [], 0
+    for m in _BEGIN_ENV_RE.finditer(text):
+        if m.start() < pos or m.group(1) not in names:
+            continue
+        j = skip_setup_args(text, m.end(), m.group(1))
+        if j > m.end():
+            out.append(text[pos:m.end()])
+            removed.append({"env": m.group(1), "text": text[m.end():j]})
+            pos = j
+    out.append(text[pos:])
+    return "".join(out), removed
 
 
 def fixed_texts() -> dict[str, str]:

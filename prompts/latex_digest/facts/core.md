@@ -36,13 +36,15 @@ One row of `roles` for every name in `NAMES TO CLASSIFY`, exactly one, and no ro
 - `verbatim`: an environment whose content is code or literal text.
 - `list`: a list environment. Give `base` (`itemize`, `enumerate`, `description`).
 - `graphic`: includes an image or a drawing file. Give `file_arg`.
-- `drawing`: a picture environment (TikZ, xy, pstricks, circuit and quantum-circuit packages).
+- `drawing`: a picture environment (TikZ, xy, pstricks, circuit and quantum-circuit packages). A local environment or command (defined in the archive itself) that only wraps drawing code (pgfpicture, pspicture, \tikz, a tikzpicture) is `drawing` with origin `local`; one that wraps text is not.
 - `bibliography`: bibliography commands and environments (`thebibliography`, `\bibitem`, `\bibliography`).
 - `generated_list`: table of contents, list of figures or tables, index, nomenclature.
 - `fixed_text`: prints fixed words (`\etal` prints "et al."). Give `text`, the words it prints.
 - `other`: none of the above; one line of `note`.
 
 `cite_form`, `key_arg`, `ref_form`, `label_arg`, `part`, `content_arg`, `float_kind`, `parent`, `counter`, `printed_name`, `numbering`, `base`, `file_arg`, `text` belong to the roles named above; leave the others out. `note` is one line of at most 200 characters.
+
+`setup_args` (environments only, optional): the arguments written right after `\begin{env}`, in order, each as `kind` (`optional_brackets` for `[..]`, `mandatory_braces` for `{..}`, `parens` for `(..)`) and `prints`. `prints` is false when the argument only sets the environment up and a reader sees none of its text (`\begin{tasks}(2)`: a column count; `\begin{multicols}{2}`: a count; `\begin{minipage}[t]{0.5\textwidth}`: a position and a width) and true when its text is printed (`\begin{theorem}[Name]`, `\begin{mybox}{Title}`). Leave it out when the environment has no such argument or you are not sure.
 
 Decide each role from the paper itself: the example calls, the local definition, the loaded packages and your knowledge of those packages. When a name is a local macro, read its definition and decide what it finally prints. Do not guess a role from the name alone: `\emph{x}` is `formatting` even though a key might be called x.
 
@@ -56,5 +58,6 @@ Decide each role from the paper itself: the example calls, the local definition,
 - `graphic`: in at least one call `file_arg` names a file of the archive (with a TeX extension search).
 - `float`, `proof`, `verbatim`, `list`: environments only.
 - `fixed_text` for a local name: the words occur in its definition.
+- `setup_args`: each form follows `\begin{env}` in the calls, and a `prints: false` argument is a count, a dimension, a placement, a column specification or an option list in every call; otherwise the arguments are ignored (the row is kept).
 
 A row that fails comes back alone with its problems; return the complete corrected reply (all rows). Every problem not marked `advice:` is hard.
