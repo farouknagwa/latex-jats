@@ -204,7 +204,7 @@ latex-jats/
     spend/<run id>/  spend report of paid calls (spend/<date>/ without LATEX_JATS_RUN_ID), created on the run's first model call; holds start and done lines
 ```
 
-Backups and scratch folders live outside the project folder, never inside it. (`data/output_before_phase6/` is the one exception: the folder `data/output` had before the regeneration of 27 Dec 2026; it is kept only until the owner deletes it.)
+Backups and scratch folders live outside the project folder, never inside it. (The only backup made on 27 Dec 2026, `data/output_before_phase6/`, was deleted by the owner on 28 Dec 2026.)
 
 ## Output
 
