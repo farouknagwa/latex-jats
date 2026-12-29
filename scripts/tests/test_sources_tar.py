@@ -105,7 +105,17 @@ class MacOSMetadata(unittest.TestCase):
             self.assertEqual(on_disk, ["fig.png", "main.tex"])
             self.assertFalse((dest / "__MACOSX").exists())
 
+class UnpackLimitFromConfigTests(unittest.TestCase):
+    def test_limit_comes_from_config_json(self):
+        import json
+        import sources
+        from src.config import CONFIG_PATH
+        mb = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))["max_unpacked_mb"]
+        self.assertEqual(sources.MAX_UNPACKED_BYTES, mb << 20)
+        self.assertEqual(mb, 2048)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 

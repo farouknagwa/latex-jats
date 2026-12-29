@@ -56,6 +56,8 @@
       "validate": 1
     }
   },
+  "max_unpacked_mb": 2048,
+  "_max_unpacked_mb_comment": "sources stage: an archive that unpacks to more than this many MB is refused (zip/gzip bomb guard). A single gzipped .tex is read into memory up to this size, so the value is also the worst-case RAM use.",
   "body_raw_regate_paid": true,
   "_body_raw_regate_paid_comment": "Paid FIX-14d: raw body nodes the rules cannot decide are sent to the model (open by default; there is no spending cap). Close it: set false here, or run with --no-model. --approve-paid-regate is no longer needed and does nothing.",
   "tex": {

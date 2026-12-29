@@ -32,6 +32,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
+from src.config import CONFIG  # noqa: E402
 from src.common import rel, INPUT_DIR, is_arxiv_id, stage_dir, write_json, write_text
 from src.pubdate import local_publication_dates, placeholder_message  # noqa: E402
 from src.texutil import drop_dead_code, read_arg, resolve_toggles, strip_comments  # noqa: E402
@@ -63,7 +64,7 @@ def is_macos_metadata(name: str) -> bool:
     return any(part.startswith("._") or part == "__MACOSX" for part in parts)
 
 
-MAX_UNPACKED_BYTES = 1 << 30  # 1 GiB: an arXiv source is at most a few hundred MB unpacked
+MAX_UNPACKED_BYTES = int(CONFIG.get("max_unpacked_mb", 2048)) << 20  # config.json max_unpacked_mb (default 2 GiB)
 
 
 def _gunzip_capped(data: bytes, limit: int) -> bytes:
