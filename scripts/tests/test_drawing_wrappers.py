@@ -206,7 +206,7 @@ def test_a_flat_file_without_wrappers_compiles_the_document_it_always_did(tmp_pa
     with mock.patch.object(drawings, "_compile", compile_):
         drawings.render_drawings(flat, tmp_path, [])
     assert docs["drawing-1"] == ("\\documentclass[border=2pt]{standalone}\n\\usepackage{tikz}\n\\newcommand{\\x}{y}\n"
-                                 "\\usepackage{tikz}\n\\usepackage{amsmath,amssymb}\n\\begin{document}\n"
+                                 "\\usepackage{tikz}\n\\usepackage{amsmath,amssymb}\n" + drawings.PAGE_RESET + "\\begin{document}\n"
                                  "\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n\\end{document}\n")
 
 

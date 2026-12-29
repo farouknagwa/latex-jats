@@ -162,7 +162,7 @@ def test_the_lean_preamble_of_a_one_line_preamble_is_what_it_was(files):
     with mock.patch.object(drawings, "_compile", compile_):
         drawings.render_drawings(flat, files, [])
     assert docs[1] == ("\\documentclass[border=2pt]{standalone}\n\\usepackage{tikz}\n\\providecommand{\\x}{y} % c\n"
-                       "\\usepackage{tikz}\n\\usepackage{amsmath,amssymb}\n\\begin{document}\n"
+                       "\\usepackage{tikz}\n\\usepackage{amsmath,amssymb}\n" + drawings.PAGE_RESET + "\\begin{document}\n"
                        "\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n\\end{document}\n")
 
 

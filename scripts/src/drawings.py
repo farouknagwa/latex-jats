@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import subprocess
 import tempfile
 import time
 from pathlib import Path
@@ -46,6 +47,13 @@ KEEP_NAMES = ("usepackage|RequirePackage|usetikzlibrary|usepgfplotslibrary|pgfpl
               "definecolor|colorlet|newcommand|renewcommand|providecommand|DeclareMathOperator|def|let|setchemfig")
 KEEP_RE = re.compile(r"^\s*\\(" + KEEP_NAMES + r")\b")
 _KEEP_CMD = re.compile(r"\\(" + KEEP_NAMES + r")\b")
+# Page geometry of the `standalone` class (its own values, set when the class loads). A paper's style (NIPS, ICML, a
+# journal class's .sty) is loaded AFTER the class and sets its own margins (`\\oddsidemargin .5in`, `\\topmargin -0.625in`),
+# so the drawing was shifted off the cropped page: cut at the right and top, or blank (1406.2661v1_drawing). The class's
+# values are put back last, before \\begin{document}, whatever the paper's preamble did.
+PAGE_RESET = ("\\pagestyle{empty}\\hoffset=-72.27pt \\voffset=-72.27pt \\topmargin=0pt \\headheight=0pt \\headsep=0pt "
+              "\\marginparsep=0pt \\marginparwidth=0pt \\footskip=0pt \\marginparpush=0pt \\oddsidemargin=0pt "
+              "\\evensidemargin=0pt \\topskip=0pt \\textheight=\\maxdimen\n")
 CLASS_PLAIN = "border=2pt"
 CLASS_VARWIDTH = "border=2pt,varwidth"   # standalone's `varwidth`: the content sits in a varwidth box (vertical mode works)
 _NEWCMD = re.compile(r"^(\s*)\\newcommand(\*?)(?![A-Za-z@])")
@@ -493,6 +501,7 @@ def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Pat
         name = f"{name_prefix}{n}"
         extra = "\\usepackage{chemfig}\n" if kind == "chemfig" else ""
         pdf = None
+        page_why = None
         # a wrapper's own begin code may need vertical mode (`\begin{center}`), which the plain standalone class refuses: the
         # same call is tried again in standalone's varwidth box. Only a name the paper's wrapper or a verified `drawing` row
         # adds gets the second try; the static table's own drawings compile as they always did.
@@ -506,10 +515,18 @@ def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Pat
             # the body was never in the preamble
             again = wrap_body + ([d for d in wrap_pre if d not in lean_raw] if pre is lean else [])
             again = "\n".join(again) + "\n" if again else ""
-            doc = (f"\\documentclass[{opts}]{{standalone}}\n{pre}\n{needs}{extra}{again}\\begin{{document}}\n"
+            doc = (f"\\documentclass[{opts}]{{standalone}}\n{pre}\n{needs}{extra}{again}{PAGE_RESET}\\begin{{document}}\n"
                    f"{src}\n\\end{{document}}\n")
             pdf = _compile(doc, out_dir, name, min(COMPILE_SECONDS, left),
                            files_dir=files_dir, pending_dir=pending_dir)
+            if pdf:
+                bad = page_problem(pdf)      # measured on the page itself: a compile that "worked" can still be blank or cut
+                if bad:
+                    pdf.unlink(missing_ok=True)
+                    (out_dir / f"{name}.tex").unlink(missing_ok=True)
+                    page_why = bad
+                    pdf = None
+                    continue                 # the next preamble / class gets its try
             if pdf and check is not None:
                 why = check(pdf)
                 if why:
@@ -531,11 +548,52 @@ def render_drawings(flat: str, files_dir: Path, log: list[str], pending_dir: Pat
             (out_dir / f"{name}.tex").unlink(missing_ok=True)
             pieces.append(body[last:e])
             if not any(line.startswith(f"{kind} #{n} not used") for line in log):
-                log.append(f"could not render {kind} #{n}; left as LaTeX")
+                log.append(f"could not render {kind} #{n}" + (f" (its page: {page_why})" if page_why else "") + "; left as LaTeX")
         last = e
         records.append(rec)
     new_body = "".join(pieces) + body[last:]
     return flat[:offset] + new_body + flat[offset + len(body):], assets, records
+
+
+PAGE_DPI = 100         # coarse is enough: the border is 2 pt (2.8 px)
+PAGE_TOUCH_PX = 1      # ink this close to a page edge touches it
+PAGE_BLANK_PX = 8      # a blank band this wide (5.8 pt, the border is 2 pt) on the opposite side
+
+
+def page_problem(pdf: Path) -> str | None:
+    """None when the compiled page holds a whole drawing; else the reason it does not. Measured on the rendered page
+    (pdftoppm, grey): `standalone` crops the page to the drawing plus a 2 pt border, so a whole drawing has about the
+    same thin margin on both sides of each axis. A drawing shifted off its page (a paper style's margins) shows as
+      * no ink at all: a blank page;
+      * ink touching one edge while the opposite side is a wide blank band: the page cut the drawing off there.
+    An arrow tip or a thick line that reaches an edge by itself is not a cut (the opposite margin is still thin).
+    No tool, or a page pdftoppm cannot read: no verdict (None), the compile itself succeeded."""
+    if not shutil.which("pdftoppm"):
+        return None
+    try:
+        raw = subprocess.run(["pdftoppm", "-gray", "-r", str(PAGE_DPI), "-singlefile", "-f", "1", "-l", "1", str(pdf)],
+                             capture_output=True, timeout=60).stdout
+        head = re.match(rb"P5\s+(\d+)\s+(\d+)\s+255\s", raw)
+        if not head:
+            return None
+        w, h = int(head.group(1)), int(head.group(2))
+        px = raw[head.end():]
+        if len(px) < w * h or w < 3 or h < 3:
+            return None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    rows = [i for i in range(h) if min(px[i * w:(i + 1) * w]) < 250]
+    cols = [i for i in range(w) if min(px[i:w * h:w]) < 250]
+    if not rows or not cols:
+        return "blank (no ink on the page)"
+    cut = []
+    for side, near, far in (("left", cols[0], w - 1 - cols[-1]), ("right", w - 1 - cols[-1], cols[0]),
+                            ("top", rows[0], h - 1 - rows[-1]), ("bottom", h - 1 - rows[-1], rows[0])):
+        if near <= PAGE_TOUCH_PX and far >= PAGE_BLANK_PX:
+            cut.append(side)
+    if cut:
+        return f"drawing touches the page edge ({', '.join(cut)}) with blank space on the other side: cut off"
+    return None
 
 
 # ---------------------------------------------------------------------------
