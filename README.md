@@ -10,6 +10,7 @@
 ![46 fidelity checks](https://img.shields.io/badge/fidelity%20checks-46-2f855a)
 ![Tests](https://img.shields.io/badge/tests-2813%20passed-2f855a)
 ![Model](https://img.shields.io/badge/model-Gemini%20(decisions%20only)-8e44ad)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Stage reference](#stage-reference) · [Documentation](#documentation) · [Troubleshooting](#troubleshooting-and-faq)
 
@@ -1656,3 +1657,9 @@ Every abbreviation and term used in this manual. The first use of a term in the 
 ## Appendix: papers and runs used in the manual
 
 The seven papers of the first release, the demo papers `manualdemo_a`, `manualdemo_b`, `manualdemo_c`, every run (R1 to R11) and the dated change lists are in the [appendix](docs/appendix-papers-and-runs.md).
+
+## License
+
+The code, prompts and documentation of this repository are released under the [MIT License](LICENSE), copyright (c) 2026 Muhammad Farouk.
+
+The license covers **our work only**. The arXiv source archives and PDFs in `data/input/`, and the outputs derived from them in `data/output/` (the converted articles, packages, previews and the call logs that quote the papers), belong to the authors of those papers and are distributed under each paper's own arXiv license; they are kept here as the sample corpus the tests and the manual refer to. The third-party software in `scripts/vendor/` (the JATS DTD/XSD, MathJax, pdf.js and the PMC Style Checker) keeps its own licenses.
