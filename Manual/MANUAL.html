@@ -6949,6 +6949,7 @@ except ModelFailed as error:
 
 <h3 id="dev-manual">Keeping this manual current</h3>
 <ul>
+<li>After every edit run <code>python3 -B Manual/to_markdown.py</code> (needs pandoc and beautifulsoup4). It rewrites <code>docs/</code>, the same manual as Markdown (one page per chapter and per stage) that GitHub can display, because GitHub shows <code>MANUAL.html</code> as source. Never edit <code>docs/</code> by hand. The long sections of the README (the stage blocks, the troubleshooting table, the FAQ, the glossary) are copied from the manual, so refresh the README too when these change.</li>
 <li>This file is static HTML with inline CSS and JavaScript and no build step. Edit it in any editor; images live in <code>Manual/assets/</code>.</li>
 <li>Examples are pasted verbatim inside <code>&lt;pre&gt;&lt;code&gt;</code> with <code>&amp;</code>, <code>&lt;</code> and <code>&gt;</code> escaped. When an output format changes, replace the example with a fresh file from a $0 replay.</li>
 <li>New chapters: add <code>&lt;section class="chapter"&gt;</code> with an <code>&lt;h2 id&gt;</code>. The sidebar, anchors and search pick it up automatically.</li>
