@@ -38,7 +38,7 @@ class Verbatim(unittest.TestCase):
         self.assertEqual(out.count(r"\R"), 2)
 
     def test_definitions_shown_in_code_are_not_macros(self):
-        # REVIEW_2026-12-02 / 2026-12-14 section 2: the \def loop skips verbatim like \newcommand
+        # REVIEW_2026-12-14 section 2 (the 2 Dec review's open list): the \def loop skips verbatim like \newcommand
         tex = ("\\def\\real{R}\n\\begin{lstlisting}\n\\def\\baz{Z}\n\\gdef\\qux#1{Q#1}\n"
                "\\newcommand{\\foo}{F}\n\\end{lstlisting}\n\\verb|\\edef\\vv{V}| and "
                "\\begin{verbatim}\\def\\vb{B}\\end{verbatim}")
