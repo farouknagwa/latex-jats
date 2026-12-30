@@ -1,0 +1,75 @@
+{
+  "macros": [
+    {
+      "name": "nipsfinalcopy",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\nipsfinaltrue",
+      "meaning": "set nipsfinal conditional to true",
+      "location": "nips14submit_e.sty",
+      "source": "\\def\\nipsfinalcopy{\\nipsfinaltrue}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "theorems": [],
+  "environments": [
+    {
+      "name": "abstract",
+      "nargs": 0,
+      "begin": "\\vskip.075in\\centerline{\\large\\bf\nAbstract}\\vspace{0.5ex}\\begin{quote}",
+      "end": "\\par\\end{quote}\\vskip 1ex",
+      "source": "\\renewenvironment{abstract}{\\vskip.075in\\centerline{\\large\\bf\nAbstract}\\vspace{0.5ex}\\begin{quote}}{\\par\\end{quote}\\vskip 1ex}"
+    }
+  ],
+  "other_definitions": [
+    {
+      "names": ["ifnipsfinal"],
+      "what": "command",
+      "form": "newif",
+      "file": "nips14submit_e.sty",
+      "source": "\\newif\\ifnipsfinal"
+    }
+  ],
+  "external_names": [
+    {
+      "name": "fi",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "iffalse",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mathbf",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newcolumntype",
+      "what": "command",
+      "origin": "package",
+      "package": "array"
+    },
+    {
+      "name": "raggedright",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textwidth",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "minipage",
+      "what": "environment",
+      "origin": "latex-kernel"
+    }
+  ],
+  "unresolved": []
+}

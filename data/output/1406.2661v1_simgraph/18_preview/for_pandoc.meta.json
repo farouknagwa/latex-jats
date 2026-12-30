@@ -1,0 +1,543 @@
+{
+ "authors": [
+  {
+   "name": "Ian J. Goodfellow",
+   "marks": [],
+   "surname": "Goodfellow"
+  },
+  {
+   "name": "Jean Pouget-Abadie",
+   "marks": [
+    "*"
+   ],
+   "surname": "Pouget-Abadie"
+  },
+  {
+   "name": "Mehdi Mirza",
+   "marks": [],
+   "surname": "Mirza"
+  },
+  {
+   "name": "Bing Xu",
+   "marks": [],
+   "surname": "Xu"
+  },
+  {
+   "name": "David Warde-Farley",
+   "marks": [],
+   "surname": "Warde-Farley"
+  },
+  {
+   "name": "Sherjil Ozair",
+   "marks": [
+    "†"
+   ],
+   "surname": "Ozair"
+  },
+  {
+   "name": "Aaron Courville",
+   "marks": [],
+   "surname": "Courville"
+  },
+  {
+   "name": "Yoshua Bengio",
+   "marks": [
+    "‡"
+   ],
+   "surname": "Bengio"
+  }
+ ],
+ "notes": [
+  {
+   "id": "an1",
+   "label": "*",
+   "text": "Jean Pouget-Abadie is visiting Université de Montréal from Ecole Polytechnique."
+  },
+  {
+   "id": "an2",
+   "label": "†",
+   "text": "Sherjil Ozair is visiting Université de Montréal from Indian Institute of Technology Delhi"
+  },
+  {
+   "id": "an3",
+   "label": "‡",
+   "text": "Yoshua Bengio is a CIFAR Senior Fellow."
+  }
+ ],
+ "affs": [
+  {
+   "id": "aff1",
+   "label": "",
+   "text": "Département d'informatique et de recherche opérationnelle Université de Montréal Montréal, QC H3C 3J7"
+  }
+ ],
+ "labels": {
+  "sec1": "1",
+  "sec2": "2",
+  "sec3": "3",
+  "disp0029": "(1)",
+  "fig1": "Figure 1",
+  "fig1-a": "(a)",
+  "fig1-b": "(b)",
+  "fig1-c": "(c)",
+  "fig1-d": "(d)",
+  "st1": "Algorithm 1",
+  "sec4": "4",
+  "sec5": "4.1",
+  "st2": "Proposition 1",
+  "disp0099": "(2)",
+  "st3": "Proof",
+  "disp0102": "(3)",
+  "disp0116": "(4)",
+  "st4": "Theorem 1",
+  "st5": "Proof",
+  "disp0129": "(5)",
+  "disp0130": "(6)",
+  "sec6": "4.2",
+  "st6": "Proposition 2",
+  "st7": "Proof",
+  "sec7": "5",
+  "tab1": "Table 1",
+  "fig2": "Figure 2",
+  "fig2-a": "a)",
+  "fig2-b": "b)",
+  "fig2-c": "c)",
+  "fig2-d": "d)",
+  "fig3": "Figure 3",
+  "tab2": "Table 2",
+  "sec8": "5.1",
+  "fig4": "Figure 4",
+  "sec10": "6",
+  "sec11": "7",
+  "r1": "1",
+  "r2": "2",
+  "r3": "3",
+  "r4": "4",
+  "r5": "5",
+  "r6": "6",
+  "r7": "7",
+  "r8": "8",
+  "r9": "9",
+  "r10": "10",
+  "r11": "11",
+  "r12": "12",
+  "r13": "13",
+  "r14": "14",
+  "r15": "15",
+  "r16": "16",
+  "r17": "17",
+  "r18": "18",
+  "r19": "19",
+  "r20": "20",
+  "r21": "21",
+  "r22": "22",
+  "r23": "23",
+  "r24": "24",
+  "r25": "25",
+  "r26": "26",
+  "r27": "27",
+  "r28": "28",
+  "r29": "29",
+  "r30": "30",
+  "r31": "31"
+ },
+ "captions": {
+  "fig1": "Generative adversarial nets are trained by simultaneously updating the discriminative distribution (, blue, dashed line) so that it discriminates between samples from the data generating distribution (black, dotted line) from those of the generative distribution (G) (green, solid line). The lower horizontal line is the domain from which is sampled, in this case uniformly. The horizontal line above is part of the domain of . The upward arrows show how the mapping imposes the non-uniform distribution on transformed samples. contracts in regions of high density and expands in regions of low density of . (a) Consider an adversarial pair near convergence: is similar to and is a partially accurate classifier. (b) In the inner loop of the algorithm is trained to discriminate samples from data, converging to . (c) After an update to , gradient of has guided to flow to regions that are more likely to be classified as data. (d) After several steps of training, if and have enough capacity, they will reach a point at which both cannot improve because . The discriminator is unable to differentiate between the two distributions, i.e. .",
+  "tab1": "Parzen window-based log-likelihood estimates. The reported numbers on MNIST are the mean log-likelihood of samples on test set, with the standard error of the mean computed across examples. On TFD, we computed the standard error across folds of the dataset, with a different chosen using the validation set of each fold. On TFD, was cross validated on each fold and mean log-likelihood on each fold were computed. For MNIST we compare against other models of the real-valued (rather than binary) version of dataset.",
+  "fig2": "Visualization of samples from the model. Rightmost column shows the nearest training example of the neighboring sample, in order to demonstrate that the model has not memorized the training set. Samples are fair random draws, not cherry-picked. Unlike most other visualizations of deep generative models, these images show actual samples from the model distributions, not conditional means given samples of hidden units. Moreover, these samples are uncorrelated because the sampling process does not depend on Markov chain mixing. a) MNIST b) TFD c) CIFAR-10 (fully connected model) d) CIFAR-10 (convolutional discriminator and “deconvolutional” generator)",
+  "fig3": "Digits obtained by linearly interpolating between coordinates in space of the full model.",
+  "tab2": "Challenges in generative modeling: a summary of the difficulties encountered by different approaches to deep generative modeling for each of the major operations involving a model.",
+  "fig4": "Probe figure drawn through a custom graphics command."
+ },
+ "caption_items": [
+  {
+   "id": "fig1",
+   "text": "Generative adversarial nets are trained by simultaneously updating the discriminative distribution (, blue, dashed line) so that it discriminates between samples from the data generating distribution (black, dotted line) from those of the generative distribution (G) (green, solid line). The lower horizontal line is the domain from which is sampled, in this case uniformly. The horizontal line above is part of the domain of . The upward arrows show how the mapping imposes the non-uniform distribution on transformed samples. contracts in regions of high density and expands in regions of low density of . (a) Consider an adversarial pair near convergence: is similar to and is a partially accurate classifier. (b) In the inner loop of the algorithm is trained to discriminate samples from data, converging to . (c) After an update to , gradient of has guided to flow to regions that are more likely to be classified as data. (d) After several steps of training, if and have enough capacity, they will reach a point at which both cannot improve because . The discriminator is unable to differentiate between the two distributions, i.e. ."
+  },
+  {
+   "id": "tab1",
+   "text": "Parzen window-based log-likelihood estimates. The reported numbers on MNIST are the mean log-likelihood of samples on test set, with the standard error of the mean computed across examples. On TFD, we computed the standard error across folds of the dataset, with a different chosen using the validation set of each fold. On TFD, was cross validated on each fold and mean log-likelihood on each fold were computed. For MNIST we compare against other models of the real-valued (rather than binary) version of dataset."
+  },
+  {
+   "id": "fig2",
+   "text": "Visualization of samples from the model. Rightmost column shows the nearest training example of the neighboring sample, in order to demonstrate that the model has not memorized the training set. Samples are fair random draws, not cherry-picked. Unlike most other visualizations of deep generative models, these images show actual samples from the model distributions, not conditional means given samples of hidden units. Moreover, these samples are uncorrelated because the sampling process does not depend on Markov chain mixing. a) MNIST b) TFD c) CIFAR-10 (fully connected model) d) CIFAR-10 (convolutional discriminator and “deconvolutional” generator)"
+  },
+  {
+   "id": "fig3",
+   "text": "Digits obtained by linearly interpolating between coordinates in space of the full model."
+  },
+  {
+   "id": "tab2",
+   "text": "Challenges in generative modeling: a summary of the difficulties encountered by different approaches to deep generative modeling for each of the major operations involving a model."
+  },
+  {
+   "id": "fig4",
+   "text": "Probe figure drawn through a custom graphics command."
+  }
+ ],
+ "label_items": [
+  {
+   "id": "sec1",
+   "text": "1"
+  },
+  {
+   "id": "sec2",
+   "text": "2"
+  },
+  {
+   "id": "sec3",
+   "text": "3"
+  },
+  {
+   "id": "disp0029",
+   "text": "(1)"
+  },
+  {
+   "id": "fig1",
+   "text": "Figure 1"
+  },
+  {
+   "id": "fig1-a",
+   "text": "(a)"
+  },
+  {
+   "id": "fig1-b",
+   "text": "(b)"
+  },
+  {
+   "id": "fig1-c",
+   "text": "(c)"
+  },
+  {
+   "id": "fig1-d",
+   "text": "(d)"
+  },
+  {
+   "id": "st1",
+   "text": "Algorithm 1"
+  },
+  {
+   "id": "sec4",
+   "text": "4"
+  },
+  {
+   "id": "sec5",
+   "text": "4.1"
+  },
+  {
+   "id": "st2",
+   "text": "Proposition 1"
+  },
+  {
+   "id": "disp0099",
+   "text": "(2)"
+  },
+  {
+   "id": "st3",
+   "text": "Proof"
+  },
+  {
+   "id": "disp0102",
+   "text": "(3)"
+  },
+  {
+   "id": "disp0116",
+   "text": "(4)"
+  },
+  {
+   "id": "st4",
+   "text": "Theorem 1"
+  },
+  {
+   "id": "st5",
+   "text": "Proof"
+  },
+  {
+   "id": "disp0129",
+   "text": "(5)"
+  },
+  {
+   "id": "disp0130",
+   "text": "(6)"
+  },
+  {
+   "id": "sec6",
+   "text": "4.2"
+  },
+  {
+   "id": "st6",
+   "text": "Proposition 2"
+  },
+  {
+   "id": "st7",
+   "text": "Proof"
+  },
+  {
+   "id": "sec7",
+   "text": "5"
+  },
+  {
+   "id": "tab1",
+   "text": "Table 1"
+  },
+  {
+   "id": "fig2",
+   "text": "Figure 2"
+  },
+  {
+   "id": "fig2-a",
+   "text": "a)"
+  },
+  {
+   "id": "fig2-b",
+   "text": "b)"
+  },
+  {
+   "id": "fig2-c",
+   "text": "c)"
+  },
+  {
+   "id": "fig2-d",
+   "text": "d)"
+  },
+  {
+   "id": "fig3",
+   "text": "Figure 3"
+  },
+  {
+   "id": "tab2",
+   "text": "Table 2"
+  },
+  {
+   "id": "sec8",
+   "text": "5.1"
+  },
+  {
+   "id": "fig4",
+   "text": "Figure 4"
+  },
+  {
+   "id": "sec10",
+   "text": "6"
+  },
+  {
+   "id": "sec11",
+   "text": "7"
+  },
+  {
+   "id": "r1",
+   "text": "1"
+  },
+  {
+   "id": "r2",
+   "text": "2"
+  },
+  {
+   "id": "r3",
+   "text": "3"
+  },
+  {
+   "id": "r4",
+   "text": "4"
+  },
+  {
+   "id": "r5",
+   "text": "5"
+  },
+  {
+   "id": "r6",
+   "text": "6"
+  },
+  {
+   "id": "r7",
+   "text": "7"
+  },
+  {
+   "id": "r8",
+   "text": "8"
+  },
+  {
+   "id": "r9",
+   "text": "9"
+  },
+  {
+   "id": "r10",
+   "text": "10"
+  },
+  {
+   "id": "r11",
+   "text": "11"
+  },
+  {
+   "id": "r12",
+   "text": "12"
+  },
+  {
+   "id": "r13",
+   "text": "13"
+  },
+  {
+   "id": "r14",
+   "text": "14"
+  },
+  {
+   "id": "r15",
+   "text": "15"
+  },
+  {
+   "id": "r16",
+   "text": "16"
+  },
+  {
+   "id": "r17",
+   "text": "17"
+  },
+  {
+   "id": "r18",
+   "text": "18"
+  },
+  {
+   "id": "r19",
+   "text": "19"
+  },
+  {
+   "id": "r20",
+   "text": "20"
+  },
+  {
+   "id": "r21",
+   "text": "21"
+  },
+  {
+   "id": "r22",
+   "text": "22"
+  },
+  {
+   "id": "r23",
+   "text": "23"
+  },
+  {
+   "id": "r24",
+   "text": "24"
+  },
+  {
+   "id": "r25",
+   "text": "25"
+  },
+  {
+   "id": "r26",
+   "text": "26"
+  },
+  {
+   "id": "r27",
+   "text": "27"
+  },
+  {
+   "id": "r28",
+   "text": "28"
+  },
+  {
+   "id": "r29",
+   "text": "29"
+  },
+  {
+   "id": "r30",
+   "text": "30"
+  },
+  {
+   "id": "r31",
+   "text": "31"
+  }
+ ],
+ "statements": {
+  "st1": {
+   "type": "algorithm",
+   "label": "Algorithm 1",
+   "title": "Minibatch stochastic gradient descent training of generative adversarial nets. The number of steps to apply to the discriminator, \\documentclass[12pt]{minimal}\\usepackage{amsmath}\\usepackage{amssymb}\\usepackage{amsfonts}\\usepackage{mathrsfs}\\begin{document}$k$\\end{document}k, is a hyperparameter. We used \\documentclass[12pt]{minimal}\\usepackage{amsmath}\\usepackage{amssymb}\\usepackage{amsfonts}\\usepackage{mathrsfs}\\begin{document}$k=1$\\end{document}k=1, the least expensive option, in our experiments."
+  },
+  "st2": {
+   "type": "proposition",
+   "label": "Proposition 1",
+   "title": ""
+  },
+  "st3": {
+   "type": "proof",
+   "label": "Proof",
+   "title": ""
+  },
+  "st4": {
+   "type": "theorem",
+   "label": "Theorem 1",
+   "title": ""
+  },
+  "st5": {
+   "type": "proof",
+   "label": "Proof",
+   "title": ""
+  },
+  "st6": {
+   "type": "proposition",
+   "label": "Proposition 2",
+   "title": ""
+  },
+  "st7": {
+   "type": "proof",
+   "label": "Proof",
+   "title": ""
+  }
+ },
+ "images": {
+  "fig1": {
+   "width": "3cm",
+   "height": "4cm"
+  },
+  "fig2": {
+   "width": "3cm",
+   "height": "4cm"
+  },
+  "fig3": {
+   "width": "3cm",
+   "height": "4cm"
+  },
+  "fig4": {
+   "width": "3cm",
+   "height": "4cm"
+  },
+  "mnist_samples": {
+   "width": "2.6in"
+  },
+  "tfd_samples": {
+   "width": "2.6in"
+  },
+  "cifar_full_samples": {
+   "width": "2.6in"
+  },
+  "cifar_conv_samples": {
+   "width": "2.6in"
+  },
+  "1dsubspace": {
+   "width": "6cm"
+  },
+  "1dsubspace2": {
+   "width": "6cm"
+  },
+  "trans": {
+   "width": "#1\\linewidth"
+  }
+ },
+ "panels": {
+  "fig1": [
+   "(a)",
+   "(b)",
+   "(c)",
+   "(d)"
+  ],
+  "fig2": [
+   "a)",
+   "b)",
+   "c)",
+   "d)"
+  ]
+ },
+ "resource_path": "/files"
+}

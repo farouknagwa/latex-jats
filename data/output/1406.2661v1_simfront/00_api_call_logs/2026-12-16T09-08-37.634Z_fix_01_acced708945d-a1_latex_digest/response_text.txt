@@ -1,0 +1,148 @@
+{
+  "macros": [
+    {
+      "name": "paragraph",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}",
+      "location": "nips14submit_e.sty",
+      "source": "\\def\\paragraph{\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}"
+    },
+    {
+      "name": "subparagraph",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus .2ex}{-1em}{\\normalsize\\bf}",
+      "location": "nips14submit_e.sty",
+      "source": "\\def\\subparagraph{\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "theorems": [
+    {
+      "env": "proposition",
+      "printed_name": "Proposition",
+      "counter": "proposition",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{proposition}{Proposition}"
+    },
+    {
+      "env": "lemma",
+      "printed_name": "Lemma",
+      "counter": "lemma",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{lemma}{Lemma}"
+    },
+    {
+      "env": "corollary",
+      "printed_name": "Corollary",
+      "counter": "corollary",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{corollary}{Corollary}"
+    },
+    {
+      "env": "theorem",
+      "printed_name": "Theorem",
+      "counter": "theorem",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{theorem}{Theorem}"
+    },
+    {
+      "env": "thmnonumber",
+      "printed_name": "Theorem",
+      "counter": "",
+      "within": "",
+      "numbered": false,
+      "style": "plain",
+      "source": "\\newtheorem*{thmnonumber}{Theorem}"
+    }
+  ],
+  "environments": [
+    {
+      "name": "abstract",
+      "nargs": 0,
+      "begin": "\\vskip.075in\\centerline{\\large\\bf\nAbstract}\\vspace{0.5ex}\\begin{quote}",
+      "end": "\\par\\end{quote}\\vskip 1ex",
+      "source": "\\renewenvironment{abstract}{\\vskip.075in\\centerline{\\large\\bf\nAbstract}\\vspace{0.5ex}\\begin{quote}}{\\par\\end{quote}\\vskip 1ex}"
+    }
+  ],
+  "other_definitions": [
+    {
+      "names": ["ifnipsfinal"],
+      "what": "command",
+      "form": "newif",
+      "file": "nips14submit_e.sty",
+      "source": "\\newif\\ifnipsfinal"
+    }
+  ],
+  "external_names": [
+    {
+      "name": "alpha",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "beta",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bf",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "fi",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "iffalse",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mid",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newcolumntype",
+      "what": "command",
+      "origin": "package",
+      "package": "array"
+    },
+    {
+      "name": "not",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "pm",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textwidth",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "theta",
+      "what": "command",
+      "origin": "latex-kernel"
+    }
+  ],
+  "unresolved": []
+}

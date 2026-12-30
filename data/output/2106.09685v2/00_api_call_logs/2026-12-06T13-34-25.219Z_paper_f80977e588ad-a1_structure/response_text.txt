@@ -1,0 +1,366 @@
+{
+  "headings": [
+    {
+      "id": "h01",
+      "role": "section",
+      "level": 1,
+      "printed_label": "1",
+      "label": "1",
+      "title_latex": "Introduction",
+      "reason": ""
+    },
+    {
+      "id": "h02",
+      "role": "section",
+      "level": 2,
+      "printed_label": "",
+      "label": "",
+      "title_latex": "Terminologies and Conventions",
+      "reason": ""
+    },
+    {
+      "id": "h03",
+      "role": "section",
+      "level": 1,
+      "printed_label": "2",
+      "label": "2",
+      "title_latex": "Problem Statement",
+      "reason": ""
+    },
+    {
+      "id": "h04",
+      "role": "section",
+      "level": 1,
+      "printed_label": "3",
+      "label": "3",
+      "title_latex": "Aren't Existing Solutions Good Enough?",
+      "reason": ""
+    },
+    {
+      "id": "h05",
+      "role": "section",
+      "level": 2,
+      "printed_label": "",
+      "label": "",
+      "title_latex": "Adapter Layers Introduce Inference Latency",
+      "reason": ""
+    },
+    {
+      "id": "h06",
+      "role": "section",
+      "level": 2,
+      "printed_label": "",
+      "label": "",
+      "title_latex": "Directly Optimizing the Prompt is Hard",
+      "reason": ""
+    },
+    {
+      "id": "h07",
+      "role": "section",
+      "level": 1,
+      "printed_label": "4",
+      "label": "4",
+      "title_latex": "Our Method",
+      "reason": ""
+    },
+    {
+      "id": "h08",
+      "role": "section",
+      "level": 2,
+      "printed_label": "4.1",
+      "label": "4.1",
+      "title_latex": "Low-Rank-Parametrized Update Matrices",
+      "reason": ""
+    },
+    {
+      "id": "h09",
+      "role": "section",
+      "level": 2,
+      "printed_label": "4.2",
+      "label": "4.2",
+      "title_latex": "Applying LoRA to Transformer",
+      "reason": ""
+    },
+    {
+      "id": "h10",
+      "role": "section",
+      "level": 1,
+      "printed_label": "5",
+      "label": "5",
+      "title_latex": "Empirical Experiments",
+      "reason": ""
+    },
+    {
+      "id": "h11",
+      "role": "section",
+      "level": 2,
+      "printed_label": "5.1",
+      "label": "5.1",
+      "title_latex": "Baselines",
+      "reason": ""
+    },
+    {
+      "id": "h12",
+      "role": "section",
+      "level": 2,
+      "printed_label": "5.2",
+      "label": "5.2",
+      "title_latex": "RoBERTa base/large",
+      "reason": ""
+    },
+    {
+      "id": "h13",
+      "role": "section",
+      "level": 2,
+      "printed_label": "5.3",
+      "label": "5.3",
+      "title_latex": "DeBERTa XXL",
+      "reason": ""
+    },
+    {
+      "id": "h14",
+      "role": "section",
+      "level": 2,
+      "printed_label": "5.4",
+      "label": "5.4",
+      "title_latex": "GPT-2 medium/large",
+      "reason": ""
+    },
+    {
+      "id": "h15",
+      "role": "section",
+      "level": 2,
+      "printed_label": "5.5",
+      "label": "5.5",
+      "title_latex": "Scaling up to GPT-3 175B",
+      "reason": ""
+    },
+    {
+      "id": "h16",
+      "role": "section",
+      "level": 1,
+      "printed_label": "6",
+      "label": "6",
+      "title_latex": "Related Works",
+      "reason": ""
+    },
+    {
+      "id": "h17",
+      "role": "section",
+      "level": 1,
+      "printed_label": "7",
+      "label": "7",
+      "title_latex": "Understanding the Low-Rank Updates",
+      "reason": ""
+    },
+    {
+      "id": "h18",
+      "role": "section",
+      "level": 2,
+      "printed_label": "7.1",
+      "label": "7.1",
+      "title_latex": "Which Weight Matrices in Transformer Should We Apply LoRA to?",
+      "reason": ""
+    },
+    {
+      "id": "h19",
+      "role": "section",
+      "level": 2,
+      "printed_label": "7.2",
+      "label": "7.2",
+      "title_latex": "What is the Optimal Rank $r$ for LoRA?",
+      "reason": ""
+    },
+    {
+      "id": "h20",
+      "role": "section",
+      "level": 2,
+      "printed_label": "7.3",
+      "label": "7.3",
+      "title_latex": "How Does the Adaptation Matrix $\\Delta W$ Compare to $W$?",
+      "reason": ""
+    },
+    {
+      "id": "h21",
+      "role": "section",
+      "level": 1,
+      "printed_label": "8",
+      "label": "8",
+      "title_latex": "Conclusion and Future Work",
+      "reason": ""
+    },
+    {
+      "id": "h22",
+      "role": "appendix",
+      "level": 1,
+      "printed_label": "A",
+      "label": "A",
+      "title_latex": "Large Language Models Still Need Parameter Updates",
+      "reason": ""
+    },
+    {
+      "id": "h23",
+      "role": "appendix",
+      "level": 1,
+      "printed_label": "B",
+      "label": "B",
+      "title_latex": "Inference Latency Introduced by Adapter Layers",
+      "reason": ""
+    },
+    {
+      "id": "h24",
+      "role": "appendix",
+      "level": 1,
+      "printed_label": "C",
+      "label": "C",
+      "title_latex": "Dataset Details",
+      "reason": ""
+    },
+    {
+      "id": "h25",
+      "role": "appendix",
+      "level": 1,
+      "printed_label": "D",
+      "label": "D",
+      "title_latex": "Hyperparameters Used in Experiments",
+      "reason": ""
+    },
+    {
+      "id": "h26",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "D.1",
+      "label": "D.1",
+      "title_latex": "RoBERTa",
+      "reason": ""
+    },
+    {
+      "id": "h27",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "D.2",
+      "label": "D.2",
+      "title_latex": "DeBERTa",
+      "reason": ""
+    },
+    {
+      "id": "h28",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "D.3",
+      "label": "D.3",
+      "title_latex": "GPT-2",
+      "reason": ""
+    },
+    {
+      "id": "h29",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "D.4",
+      "label": "D.4",
+      "title_latex": "GPT-3",
+      "reason": ""
+    },
+    {
+      "id": "h30",
+      "role": "appendix",
+      "level": 1,
+      "printed_label": "E",
+      "label": "E",
+      "title_latex": "Combining LoRA with Prefix Tuning",
+      "reason": ""
+    },
+    {
+      "id": "h31",
+      "role": "appendix",
+      "level": 1,
+      "printed_label": "F",
+      "label": "F",
+      "title_latex": "Additional Empirical Experiments",
+      "reason": ""
+    },
+    {
+      "id": "h32",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "F.1",
+      "label": "F.1",
+      "title_latex": "Additional Experiments on GPT-2",
+      "reason": ""
+    },
+    {
+      "id": "h33",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "F.2",
+      "label": "F.2",
+      "title_latex": "Additional Experiments on GPT-3",
+      "reason": ""
+    },
+    {
+      "id": "h34",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "F.3",
+      "label": "F.3",
+      "title_latex": "Low-Data Regime",
+      "reason": ""
+    },
+    {
+      "id": "h35",
+      "role": "appendix",
+      "level": 1,
+      "printed_label": "G",
+      "label": "G",
+      "title_latex": "Measuring Similarity Between Subspaces",
+      "reason": ""
+    },
+    {
+      "id": "h36",
+      "role": "appendix",
+      "level": 1,
+      "printed_label": "H",
+      "label": "H",
+      "title_latex": "Additional Experiments on Low-Rank Matrices",
+      "reason": ""
+    },
+    {
+      "id": "h37",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "H.1",
+      "label": "H.1",
+      "title_latex": "Correlation between LoRA Modules",
+      "reason": ""
+    },
+    {
+      "id": "h38",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "H.2",
+      "label": "H.2",
+      "title_latex": "Effect of $r$ on GPT-2",
+      "reason": ""
+    },
+    {
+      "id": "h39",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "H.3",
+      "label": "H.3",
+      "title_latex": "Correlation between $W$ and $\\Delta W$",
+      "reason": ""
+    },
+    {
+      "id": "h40",
+      "role": "appendix",
+      "level": 2,
+      "printed_label": "H.4",
+      "label": "H.4",
+      "title_latex": "Amplification Factor",
+      "reason": ""
+    }
+  ],
+  "first_body_heading": "h01",
+  "notes": ""
+}

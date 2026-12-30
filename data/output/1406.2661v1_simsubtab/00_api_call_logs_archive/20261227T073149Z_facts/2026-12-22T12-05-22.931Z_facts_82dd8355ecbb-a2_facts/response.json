@@ -1,0 +1,656 @@
+{
+  "sdk_http_response": {
+    "headers": {
+      "x-gemini-service-tier": "standard",
+      "content-type": "application/json; charset=UTF-8",
+      "vary": "Origin, X-Origin, Referer",
+      "content-encoding": "gzip",
+      "date": "Tue, 22 Dec 2026 12:05:22 GMT",
+      "server": "scaffolding on HTTPServer2",
+      "x-xss-protection": "0",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "server-timing": "gfet4t7; dur=14365",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"roles\": [\n    {\n      \"name\": \"ContinuedFloat\",\n      \"what\": \"command\",\n      \"role\": \"other\",\n      \"origin\": \"package\",\n      \"package\": \"caption\",\n      \"note\": \"continues numbering of floats across multiple parts\"\n    },\n    {\n      \"name\": \"ENDFOR\",\n      \"what\": \"command\",\n      \"role\": \"other\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\",\n      \"note\": \"ends a for loop in pseudocode\"\n    },\n    {\n      \"name\": \"FOR\",\n      \"what\": \"command\",\n      \"role\": \"other\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\",\n      \"note\": \"begins a for loop in pseudocode\"\n    },\n    {\n      \"name\": \"LaTeX\",\n      \"what\": \"command\",\n      \"role\": \"fixed_text\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"text\": \"LaTeX\"\n    },\n    {\n      \"name\": \"STATE\",\n      \"what\": \"command\",\n      \"role\": \"other\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\",\n      \"note\": \"defines an algorithm statement line\"\n    },\n    {\n      \"name\": \"author\",\n      \"what\": \"command\",\n      \"role\": \"front\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"part\": \"author\",\n      \"content_arg\": 1\n    },\n    {\n      \"name\": \"bf\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"bibitem\",\n      \"what\": \"command\",\n      \"role\": \"bibliography\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"bibliographystyle\",\n      \"what\": \"command\",\n      \"role\": \"bibliography\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"caption\",\n      \"what\": \"command\",\n      \"role\": \"caption\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"content_arg\": 1\n    },\n    {\n      \"name\": \"centering\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"cite\",\n      \"what\": \"command\",\n      \"role\": \"citation\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\",\n      \"cite_form\": \"number\",\n      \"key_arg\": 1\n    },\n    {\n      \"name\": \"citep\",\n      \"what\": \"command\",\n      \"role\": \"citation\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\",\n      \"cite_form\": \"paren\",\n      \"key_arg\": 1\n    },\n    {\n      \"name\": \"citet\",\n      \"what\": \"command\",\n      \"role\": \"citation\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\",\n      \"cite_form\": \"text\",\n      \"key_arg\": 1\n    },\n    {\n      \"name\": \"documentclass\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"dots\",\n      \"what\": \"command\",\n      \"role\": \"text\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"em\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"fi\",\n      \"what\": \"command\",\n      \"role\": \"other\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"note\": \"TeX conditional termination\"\n    },\n    {\n      \"name\": \"footnote\",\n      \"what\": \"command\",\n      \"role\": \"text\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"hline\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"iffalse\",\n      \"what\": \"command\",\n      \"role\": \"other\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"note\": \"TeX false conditional test\"\n    },\n    {\n      \"name\": \"includegraphics\",\n      \"what\": \"command\",\n      \"role\": \"graphic\",\n      \"origin\": \"package\",\n      \"package\": \"graphicx\",\n      \"file_arg\": 1\n    },\n    {\n      \"name\": \"item\",\n      \"what\": \"command\",\n      \"role\": \"other\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"note\": \"starts a list item\"\n    },\n    {\n      \"name\": \"label\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"linewidth\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"maketitle\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"local\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"newblock\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"newcolumntype\",\n      \"what\": \"command\",\n      \"role\": \"other\",\n      \"origin\": \"package\",\n      \"package\": \"array\",\n      \"note\": \"defines a new tabular column specifier\"\n    },\n    {\n      \"name\": \"nipsfinalcopy\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"local\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"normalsize\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"local\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"raggedright\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"ref\",\n      \"what\": \"command\",\n      \"role\": \"reference\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"ref_form\": \"plain\",\n      \"label_arg\": 1\n    },\n    {\n      \"name\": \"small\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"local\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"tabularnewline\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"package\",\n      \"package\": \"array\"\n    },\n    {\n      \"name\": \"textbf\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"textit\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"textwidth\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"thanks\",\n      \"what\": \"command\",\n      \"role\": \"front\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"part\": \"thanks\",\n      \"content_arg\": 1\n    },\n    {\n      \"name\": \"title\",\n      \"what\": \"command\",\n      \"role\": \"front\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"part\": \"title\",\n      \"content_arg\": 1\n    },\n    {\n      \"name\": \"url\",\n      \"what\": \"command\",\n      \"role\": \"text\",\n      \"origin\": \"package\",\n      \"package\": \"url\"\n    },\n    {\n      \"name\": \"usepackage\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"abstract\",\n      \"what\": \"environment\",\n      \"role\": \"front\",\n      \"origin\": \"local\",\n      \"package\": \"\",\n      \"part\": \"abstract\"\n    },\n    {\n      \"name\": \"algorithmic\",\n      \"what\": \"environment\",\n      \"role\": \"other\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\",\n      \"note\": \"algorithm typesetting environment\"\n    },\n    {\n      \"name\": \"align\",\n      \"what\": \"environment\",\n      \"role\": \"math_display\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\",\n      \"numbering\": \"rows\"\n    },\n    {\n      \"name\": \"enumerate\",\n      \"what\": \"environment\",\n      \"role\": \"list\",\n      \"origin\": \"package\",\n      \"package\": \"enumitem\",\n      \"base\": \"enumerate\"\n    },\n    {\n      \"name\": \"equation\",\n      \"what\": \"environment\",\n      \"role\": \"math_display\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"numbering\": \"whole\"\n    },\n    {\n      \"name\": \"figure\",\n      \"what\": \"environment\",\n      \"role\": \"float\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"float_kind\": \"figure\",\n      \"counter\": \"figure\",\n      \"printed_name\": \"Figure\"\n    },\n    {\n      \"name\": \"minipage\",\n      \"what\": \"environment\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"proof\",\n      \"what\": \"environment\",\n      \"role\": \"proof\",\n      \"origin\": \"package\",\n      \"package\": \"amsthm\"\n    },\n    {\n      \"name\": \"subtable\",\n      \"what\": \"environment\",\n      \"role\": \"subfloat\",\n      \"origin\": \"package\",\n      \"package\": \"subcaption\",\n      \"parent\": \"table\",\n      \"counter\": \"subtable\"\n    },\n    {\n      \"name\": \"table\",\n      \"what\": \"environment\",\n      \"role\": \"float\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\",\n      \"float_kind\": \"table\",\n      \"counter\": \"table\",\n      \"printed_name\": \"Table\"\n    },\n    {\n      \"name\": \"tabular\",\n      \"what\": \"environment\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    },\n    {\n      \"name\": \"thebibliography\",\n      \"what\": \"environment\",\n      \"role\": \"bibliography\",\n      \"origin\": \"latex-kernel\",\n      \"package\": \"\"\n    }\n  ]\n}",
+            "thought_signature": "Eq0BCqoBAVjVB3shUpFHCHOyKzW1NJclvbH_tMECH4AHIHByTKHmznbflT5j_P_4Jad4hBPptI9oSjB6MlUspAsZYhElJmjdhvL3Yun8w1nhY3KzQuhajqJwTH1sQruNvOdexDKy8iPZv8wY2OYaDPE5VRPMUdGUen0o4AJc-7VQqz1kruSf2_idR_2cxisABts_-C7Wh7lloa6LXY2NVic2ZjFe6FRZJYtKlVeWZI8="
+          }
+        ],
+        "role": "model"
+      },
+      "finish_reason": "STOP",
+      "index": 0
+    }
+  ],
+  "model_version": "gemini-3.8-flash",
+  "response_id": "dGcqa8GCKPe6vdIP4MKfkAQ",
+  "usage_metadata": {
+    "candidates_token_count": 2851,
+    "prompt_token_count": 19589,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 19589
+      }
+    ],
+    "total_token_count": 22440
+  },
+  "parsed": {
+    "roles": [
+      {
+        "name": "ContinuedFloat",
+        "what": "command",
+        "role": "other",
+        "origin": "package",
+        "package": "caption",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "continues numbering of floats across multiple parts"
+      },
+      {
+        "name": "ENDFOR",
+        "what": "command",
+        "role": "other",
+        "origin": "package",
+        "package": "algorithmic",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "ends a for loop in pseudocode"
+      },
+      {
+        "name": "FOR",
+        "what": "command",
+        "role": "other",
+        "origin": "package",
+        "package": "algorithmic",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "begins a for loop in pseudocode"
+      },
+      {
+        "name": "LaTeX",
+        "what": "command",
+        "role": "fixed_text",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "LaTeX",
+        "note": ""
+      },
+      {
+        "name": "STATE",
+        "what": "command",
+        "role": "other",
+        "origin": "package",
+        "package": "algorithmic",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "defines an algorithm statement line"
+      },
+      {
+        "name": "author",
+        "what": "command",
+        "role": "front",
+        "origin": "latex-kernel",
+        "package": "",
+        "part": "author",
+        "content_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "bf",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "bibitem",
+        "what": "command",
+        "role": "bibliography",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "bibliographystyle",
+        "what": "command",
+        "role": "bibliography",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "caption",
+        "what": "command",
+        "role": "caption",
+        "origin": "latex-kernel",
+        "package": "",
+        "content_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "centering",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "cite",
+        "what": "command",
+        "role": "citation",
+        "origin": "package",
+        "package": "natbib",
+        "cite_form": "number",
+        "key_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "citep",
+        "what": "command",
+        "role": "citation",
+        "origin": "package",
+        "package": "natbib",
+        "cite_form": "paren",
+        "key_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "citet",
+        "what": "command",
+        "role": "citation",
+        "origin": "package",
+        "package": "natbib",
+        "cite_form": "text",
+        "key_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "documentclass",
+        "what": "command",
+        "role": "no_print",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "dots",
+        "what": "command",
+        "role": "text",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "em",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "fi",
+        "what": "command",
+        "role": "other",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "TeX conditional termination"
+      },
+      {
+        "name": "footnote",
+        "what": "command",
+        "role": "text",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "hline",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "iffalse",
+        "what": "command",
+        "role": "other",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "TeX false conditional test"
+      },
+      {
+        "name": "includegraphics",
+        "what": "command",
+        "role": "graphic",
+        "origin": "package",
+        "package": "graphicx",
+        "counter": "",
+        "printed_name": "",
+        "file_arg": 1,
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "item",
+        "what": "command",
+        "role": "other",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "starts a list item"
+      },
+      {
+        "name": "label",
+        "what": "command",
+        "role": "no_print",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "linewidth",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "maketitle",
+        "what": "command",
+        "role": "no_print",
+        "origin": "local",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "newblock",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "newcolumntype",
+        "what": "command",
+        "role": "other",
+        "origin": "package",
+        "package": "array",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "defines a new tabular column specifier"
+      },
+      {
+        "name": "nipsfinalcopy",
+        "what": "command",
+        "role": "no_print",
+        "origin": "local",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "normalsize",
+        "what": "command",
+        "role": "formatting",
+        "origin": "local",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "raggedright",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "ref",
+        "what": "command",
+        "role": "reference",
+        "origin": "latex-kernel",
+        "package": "",
+        "ref_form": "plain",
+        "label_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "small",
+        "what": "command",
+        "role": "formatting",
+        "origin": "local",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "tabularnewline",
+        "what": "command",
+        "role": "formatting",
+        "origin": "package",
+        "package": "array",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "textbf",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "textit",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "textwidth",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "thanks",
+        "what": "command",
+        "role": "front",
+        "origin": "latex-kernel",
+        "package": "",
+        "part": "thanks",
+        "content_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "title",
+        "what": "command",
+        "role": "front",
+        "origin": "latex-kernel",
+        "package": "",
+        "part": "title",
+        "content_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "url",
+        "what": "command",
+        "role": "text",
+        "origin": "package",
+        "package": "url",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "usepackage",
+        "what": "command",
+        "role": "no_print",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "abstract",
+        "what": "environment",
+        "role": "front",
+        "origin": "local",
+        "package": "",
+        "part": "abstract",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "algorithmic",
+        "what": "environment",
+        "role": "other",
+        "origin": "package",
+        "package": "algorithmic",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "algorithm typesetting environment"
+      },
+      {
+        "name": "align",
+        "what": "environment",
+        "role": "math_display",
+        "origin": "package",
+        "package": "amsmath",
+        "counter": "",
+        "printed_name": "",
+        "numbering": "rows",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "enumerate",
+        "what": "environment",
+        "role": "list",
+        "origin": "package",
+        "package": "enumitem",
+        "counter": "",
+        "printed_name": "",
+        "base": "enumerate",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "equation",
+        "what": "environment",
+        "role": "math_display",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "numbering": "whole",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "figure",
+        "what": "environment",
+        "role": "float",
+        "origin": "latex-kernel",
+        "package": "",
+        "float_kind": "figure",
+        "counter": "figure",
+        "printed_name": "Figure",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "minipage",
+        "what": "environment",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "proof",
+        "what": "environment",
+        "role": "proof",
+        "origin": "package",
+        "package": "amsthm",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "subtable",
+        "what": "environment",
+        "role": "subfloat",
+        "origin": "package",
+        "package": "subcaption",
+        "parent": "table",
+        "counter": "subtable",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "table",
+        "what": "environment",
+        "role": "float",
+        "origin": "latex-kernel",
+        "package": "",
+        "float_kind": "table",
+        "counter": "table",
+        "printed_name": "Table",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "tabular",
+        "what": "environment",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      },
+      {
+        "name": "thebibliography",
+        "what": "environment",
+        "role": "bibliography",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": ""
+      }
+    ]
+  }
+}

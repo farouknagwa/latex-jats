@@ -1,0 +1,132 @@
+PREAMBLE LINES THAT AFFECT HEADING NUMBERS:
+(none)
+
+DOCUMENT CLASS: article
+
+OTHER STRUCTURAL MARKERS IN THE BODY (position = character offset):
+- \maketitle at character 2
+- \begin{abstract} at character 14
+- \begin{thebibliography} at character 55899
+- \appendix at character 77812
+
+HEADINGS IN ORDER:
+
+[h01] position 1609: \section{Introduction}
+  first words under it: Our reparametrization. We only train and . Many applications in natural language processing rely on adapting one large-scale, pre-trained language model to multiple downstream applications. Such adaptation is usually don
+
+[h02] position 5433: \paragraph{Terminologies and Conventions}
+  first words under it: We make frequent references to the Transformer architecture and use the conventional terminologies for its dimensions. We call the input and output dimension size of a Transformer layer . We use , , , and to refer to the
+
+[h03] position 6220: \section{Problem Statement}
+  first words under it: While our proposal is agnostic to training objective, we focus on language modeling as our motivating use case. Below is a brief description of the language modeling problem and, in particular, the maximization of condit
+
+[h04] position 8943: \section{Aren't Existing Solutions Good Enough?}
+  first words under it: The problem we set out to tackle is by no means new. Since the inception of transfer learning, dozens of works have sought to make model adaptation more parameter- and compute-efficient. See for a survey of some of the w
+
+[h05] position 9813: \paragraph{Adapter Layers Introduce Inference Latency}
+  first words under it: There are many variants of adapters. We focus on the original design by which has two adapter layers per Transformer block and a more recent one by which has only one per block but with an additional LayerNorm . While on
+
+[h06] position 12782: \paragraph{Directly Optimizing the Prompt is Hard}
+  first words under it: The other direction, as exemplified by prefix tuning , faces a different challenge. We observe that prefix tuning is difficult to optimize and that its performance changes non-monotonically in trainable parameters, confi
+
+[h07] position 13439: \section{Our Method}
+  first words under it: We describe the simple design of LoRA and its practical benefits. The principles outlined here apply to any dense layers in deep learning models, though we only focus on certain weights in Transformer language models in 
+
+[h08] position 13726: \subsection{Low-Rank-Parametrized Update Matrices}
+  first words under it: A neural network contains many dense layers which perform matrix multiplication. The weight matrices in these layers typically have full-rank. When adapting to a specific task, shows that the pre-trained language models 
+
+[h09] position 16957: \subsection{Applying LoRA to Transformer}
+  first words under it: In principle, we can apply LoRA to any subset of weight matrices in a neural network to reduce the number of trainable parameters. In the Transformer architecture, there are four weight matrices in the self-attention mod
+
+[h10] position 19859: \section{Empirical Experiments}
+  first words under it: We evaluate the downstream task performance of LoRA on RoBERTa , DeBERTa , and GPT-2 , before scaling up to GPT-3 175B . Our experiments cover a wide range of tasks, from natural language understanding (NLU) to generatio
+
+[h11] position 20736: \subsection{Baselines}
+  first words under it: To compare with other baselines broadly, we replicate the setups used by prior work and reuse their reported numbers whenever possible. This, however, means that some baselines might only appear in certain experiments. F
+
+[h12] position 24524: \subsection{RoBERTa base/large}
+  first words under it: Model Method Trainable Parameters MNLI SST-2 MRPC CoLA QNLI QQP RTE STS-B Avg. (FT)* 125.0M 87.6 94.8 90.2 63.6 92.8 91.9 78.7 91.2 86.4 (BitFit)* 0.1M 84.7 93.7 92.7 62.0 91.8 84.0 81.5 90.8 85.2 ( )* 0.3M 87.1 .0 94.2 
+
+[h13] position 30865: \subsection{DeBERTa XXL}
+  first words under it: DeBERTa is a more recent variant of BERT that is trained on a much larger scale and performs very competitively on benchmarks such as GLUE and SuperGLUE . We evaluate if LoRA can still match the performance of a fully fi
+
+[h14] position 31383: \subsection{GPT-2 medium/large}
+  first words under it: Having shown that LoRA can be a competitive alternative to full fine-tuning on NLU, we hope to answer if LoRA still prevails on NLG models, such as GPT-2 medium and large . We keep our setup as close as possible to for a
+
+[h15] position 35730: \subsection{Scaling up to GPT-3 175B}
+  first words under it: As a final stress test for LoRA, we scale up to GPT-3 with 175 billion parameters. Due to the high training cost, we only report the typical standard deviation for a given task over random seeds, as opposed to providing 
+
+[h16] position 37331: \section{Related Works}
+  first words under it: Transformer Language Models Transformer is a sequence-to-sequence architecture that makes heavy use of self-attention. applied it to autoregressive language modeling by using a stack of Transformer decoders. Since then, 
+
+[h17] position 42210: \section{Understanding the Low-Rank Updates}
+  first words under it: Given the empirical advantage of LoRA, we hope to further explain the properties of the low-rank adaptation learned from downstream tasks. Note that the low-rank structure not only lowers the hardware barrier to entry wh
+
+[h18] position 43526: \subsection{Which Weight Matrices in Transformer Should We Apply LoRA to?}
+  first words under it: Given a limited parameter budget, which types of weights should we adapt with LoRA to obtain the best performance on downstream tasks? As mentioned in , we only consider weight matrices in the self-attention module. We s
+
+[h19] position 45617: \subsection{What is the Optimal Rank $r$ for LoRA?}
+  first words under it: We turn our attention to the effect of rank on model performance. We adapt , , and just for a comparison. Weight Type WikiSQL( %) 68.8 69.6 70.5 70.4 70.0 73.4 73.3 73.7 73.8 73.5 74.1 73.7 74.0 74.0 73.9 MultiNLI ( %) 9
+
+[h20] position 51849: \subsection{How Does the Adaptation Matrix $\Delta W$ Compare to $W$?}
+  first words under it: We further investigate the relationship between and . In particular, does highly correlate with ? (Or mathematically, is mostly contained in the top singular directions of ?) Also, how ``large'' is comparing to its corre
+
+[h21] position 54570: \section{Conclusion and Future Work}
+  first words under it: Fine-tuning enormous language models is prohibitively expensive in terms of the hardware required and the storage/switching cost for hosting independent instances for different tasks. We propose LoRA, an efficient adapta
+
+[h22] position 77823: \section{Large Language Models Still Need Parameter Updates}
+  first words under it: Few-shot learning, or prompt engineering, is very advantageous when we only have a handful of training samples. However, in practice, we can often afford to curate a few thousand or more training examples for performance
+
+[h23] position 78894: \section{Inference Latency Introduced by Adapter Layers}
+  first words under it: Adapter layers are external modules added to a pre-trained model in a sequential manner, whereas our proposal, LoRA, can be seen as external modules added in a parallel manner. Consequently, adapter layers must be comput
+
+[h24] position 80890: \section{Dataset Details}
+  first words under it: GLUE Benchmark is a wide-ranging collection of natural language understanding tasks. It includes MNLI (inference, ), SST-2 (sentiment analysis, ), MRPC (paraphrase detection, ), CoLA (linguistic acceptability, ), QNLI (i
+
+[h25] position 84104: \section{Hyperparameters Used in Experiments}
+  first words under it: RoBERTa We train using AdamW with a linear learning rate decay schedule. We sweep learning rate, number of training epochs, and batch size for LoRA. Following , we initialize the LoRA modules to our best MNLI checkpoint 
+
+[h26] position 84151: \subsection{RoBERTa}
+  first words under it: We train using AdamW with a linear learning rate decay schedule. We sweep learning rate, number of training epochs, and batch size for LoRA. Following , we initialize the LoRA modules to our best MNLI checkpoint when ada
+
+[h27] position 89674: \subsection{DeBERTa}
+  first words under it: We again train using AdamW with a linear learning rate decay schedule. Following , we tune learning rate, dropout probability, warm-up steps, and batch size. We use the same model sequence length used by to keep our comp
+
+[h28] position 91827: \subsection{GPT-2}
+  first words under it: We train all of our GPT-2 models using AdamW with a linear learning rate schedule for 5 epochs. We use the batch size, learning rate, and beam search beam size described in . Accordingly, we also tune the above hyperpara
+
+[h29] position 93318: \subsection{GPT-3}
+  first words under it: For all GPT-3 experiments, we train using AdamW for 2 epochs with a batch size of 128 samples and a weight decay factor of 0.1. We use a sequence length of 384 for WikiSQL , 768 for MNLI , and 2048 for SAMSum . We tune l
+
+[h30] position 95087: \section{Combining LoRA with Prefix Tuning}
+  first words under it: LoRA can be naturally combined with existing prefix-based approaches. In this section, we evaluate two combinations of LoRA and variants of prefix-tuning on WikiSQL and MNLI. LoRA+PrefixEmbed (LoRA+PE) combines LoRA with
+
+[h31] position 96792: \section{Additional Empirical Experiments}
+  first words under it: Additional Experiments on GPT-2 We also repeat our experiment on DART and WebNLG following the setup of . The result is shown in . Similar to our result on E2E NLG Challenge, reported in , LoRA performs better than or at
+
+[h32] position 96859: \subsection{Additional Experiments on GPT-2}
+  first words under it: We also repeat our experiment on DART and WebNLG following the setup of . The result is shown in . Similar to our result on E2E NLG Challenge, reported in , LoRA performs better than or at least on-par with prefix-based 
+
+[h33] position 102024: \subsection{Additional Experiments on GPT-3}
+  first words under it: We present additional runs on GPT-3 with different adaptation methods in . The focus is on identifying the trade-off between performance and the number of trainable parameters. Method Hyperparameters Trainable Parameters
+
+[h34] position 105177: \subsection{Low-Data Regime}
+  first words under it: To evaluate the performance of different adaptation approaches in the low-data regime. we randomly sample 100, 1k and 10k training examples from the full training set of MNLI to form the low-data MNLI- tasks. In , we sho
+
+[h35] position 108431: \section{Measuring Similarity Between Subspaces}
+  first words under it: In this paper we use the measure to measure the subspace similarity between two column orthonormal matrices and , obtained by taking columns of the left singular matrices of and . We point out that this similarity is sim
+
+[h36] position 109672: \section{Additional Experiments on Low-Rank Matrices}
+  first words under it: We present additional results from our investigation into the low-rank update matrices. Correlation between LoRA Modules See and for how the results presented in and generalize to other layers. Normalized subspace simila
+
+[h37] position 109814: \subsection{Correlation between LoRA Modules}
+  first words under it: See and for how the results presented in and generalize to other layers. Normalized subspace similarity between the column vectors of and for both and from the 1st, 32nd, 64th, and 96th layers in a 96-layer Transformer. 
+
+[h38] position 110878: \subsection{Effect of $r$ on GPT-2}
+  first words under it: We repeat our experiment on the effect of ( ) in GPT-2. Using the E2E NLG Challenge dataset as an example, we report the validation loss and test metrics achieved by different choices of after training for 26,000 steps. 
+
+[h39] position 113523: \subsection{Correlation between $W$ and $\Delta W$}
+  first words under it: See for the normalized subspace similarity between and with varying . Note again that does not contain the top singular directions of , since the similarity between the top 4 directions in and the top-10% of those in bar
+
+[h40] position 114680: \subsection{Amplification Factor}
+  first words under it: One can naturally consider a feature amplification factor as the ratio , where and are the left- and right-singular matrices of the SVD decomposition of . (Recall gives the ``projection'' of onto the subspace spanned by 

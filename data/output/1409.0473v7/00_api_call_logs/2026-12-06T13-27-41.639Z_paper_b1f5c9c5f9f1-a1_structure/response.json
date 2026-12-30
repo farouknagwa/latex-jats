@@ -1,0 +1,332 @@
+{
+  "sdk_http_response": {
+    "headers": {
+      "x-gemini-service-tier": "standard",
+      "content-type": "application/json; charset=UTF-8",
+      "vary": "Origin, X-Origin, Referer",
+      "content-encoding": "gzip",
+      "date": "Sun, 06 Dec 2026 13:27:41 GMT",
+      "server": "scaffolding on HTTPServer2",
+      "x-xss-protection": "0",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "server-timing": "gfet4t7; dur=23766",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"headings\": [\n    {\n      \"id\": \"h01\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"1\",\n      \"label\": \"1\",\n      \"title_latex\": \"Introduction\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h02\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"2\",\n      \"label\": \"2\",\n      \"title_latex\": \"Background: Neural Machine Translation\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h03\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"2.1\",\n      \"label\": \"2.1\",\n      \"title_latex\": \"RNN Encoder--Decoder\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h04\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"3\",\n      \"label\": \"3\",\n      \"title_latex\": \"Learning to Align and Translate\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h05\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"3.1\",\n      \"label\": \"3.1\",\n      \"title_latex\": \"Decoder: General Description\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h06\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"3.2\",\n      \"label\": \"3.2\",\n      \"title_latex\": \"Encoder: Bidirectional RNN for Annotating Sequences\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h07\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"4\",\n      \"label\": \"4\",\n      \"title_latex\": \"Experiment Settings\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h08\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"4.1\",\n      \"label\": \"4.1\",\n      \"title_latex\": \"Dataset\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h09\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"4.2\",\n      \"label\": \"4.2\",\n      \"title_latex\": \"Models\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h10\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"5\",\n      \"label\": \"5\",\n      \"title_latex\": \"Results\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h11\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"5.1\",\n      \"label\": \"5.1\",\n      \"title_latex\": \"Quantitative Results\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h12\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"5.2\",\n      \"label\": \"5.2\",\n      \"title_latex\": \"Qualitative Analysis\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h13\",\n      \"role\": \"section\",\n      \"level\": 3,\n      \"printed_label\": \"5.2.1\",\n      \"label\": \"5.2.1\",\n      \"title_latex\": \"Alignment\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h14\",\n      \"role\": \"section\",\n      \"level\": 3,\n      \"printed_label\": \"5.2.2\",\n      \"label\": \"5.2.2\",\n      \"title_latex\": \"Long Sentences\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h15\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"6\",\n      \"label\": \"6\",\n      \"title_latex\": \"Related Work\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h16\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"6.1\",\n      \"label\": \"6.1\",\n      \"title_latex\": \"Learning to Align\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h17\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"6.2\",\n      \"label\": \"6.2\",\n      \"title_latex\": \"Neural Networks for Machine Translation\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h18\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"7\",\n      \"label\": \"7\",\n      \"title_latex\": \"Conclusion\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h19\",\n      \"role\": \"ack\",\n      \"level\": 1,\n      \"printed_label\": \"\",\n      \"label\": \"\",\n      \"title_latex\": \"Acknowledgments\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h20\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"A\",\n      \"label\": \"A\",\n      \"title_latex\": \"Model Architecture\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h21\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"A.1\",\n      \"label\": \"A.1\",\n      \"title_latex\": \"Architectural Choices\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h22\",\n      \"role\": \"appendix\",\n      \"level\": 3,\n      \"printed_label\": \"A.1.1\",\n      \"label\": \"A.1.1\",\n      \"title_latex\": \"Recurrent Neural Network\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h23\",\n      \"role\": \"appendix\",\n      \"level\": 3,\n      \"printed_label\": \"A.1.2\",\n      \"label\": \"A.1.2\",\n      \"title_latex\": \"Alignment Model\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h24\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"A.2\",\n      \"label\": \"A.2\",\n      \"title_latex\": \"Detailed Description of the Model\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h25\",\n      \"role\": \"appendix\",\n      \"level\": 3,\n      \"printed_label\": \"A.2.1\",\n      \"label\": \"A.2.1\",\n      \"title_latex\": \"Encoder\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h26\",\n      \"role\": \"appendix\",\n      \"level\": 3,\n      \"printed_label\": \"A.2.2\",\n      \"label\": \"A.2.2\",\n      \"title_latex\": \"Decoder\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h27\",\n      \"role\": \"appendix\",\n      \"level\": 3,\n      \"printed_label\": \"A.2.3\",\n      \"label\": \"A.2.3\",\n      \"title_latex\": \"Model Size\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h28\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"B\",\n      \"label\": \"B\",\n      \"title_latex\": \"Training Procedure\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h29\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"B.1\",\n      \"label\": \"B.1\",\n      \"title_latex\": \"Parameter Initialization\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h30\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"B.2\",\n      \"label\": \"B.2\",\n      \"title_latex\": \"Training\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h31\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"C\",\n      \"label\": \"C\",\n      \"title_latex\": \"Translations of Long Sentences\",\n      \"reason\": \"\"\n    }\n  ],\n  \"first_body_heading\": \"h01\",\n  \"notes\": \"\"\n}",
+            "thought_signature": "EpAmCo0mAVjVB3tnz9cFdOhHG4gz_BnW9ABc8x1dEZZ8ef19QHPdDOkXXNHA9HKxdVThF5jwR8nxRNkwgDE-f8-w9gh3D58-dWUNXu_gBzlD6kQgf9ttiool5aERtUuORB_Akyk7cgQVxd7jowRnzr9j12QEPSunfZnSUuoYjHNrMtbEdPnYVTXGjFWtjmCl-PeVhu5Nv79te7IX9gJfVEHm0aE5eMkVI81h2CqDpmQWxK1GSzmTtTEJYVABUcf2v8EukrvLeO8GvRWeEo_36-7hgOqlBNYlnAFrmfrrHREc2D55fkftgCs_0MHvr9UWZa0pTMKGPyqN9bnNuomQ1Ha3m68l4uH0-xMgWov8LwIJYp5VAlcmLCTbSNZpZ97BKiDWbOILL3fWErZxE26E3EYEXhpWTQKrJbD3ZH3UkcB6KXpz6enl_C0JcjRyzXdkKyHXLa0ioeJkgDERsEAlUhhr17pHzxokWTvrjSFcIsDwxPkYjC7nADqvxJKFANBhLU8GZEuwRqsHUoWBzPp3l17rRjNTUBG1xvtHvLqwvTEA4YqA0Kr_6ZupnTx_M_O3zoXi_-sr5oV2H73wEginhKfIti_lVMyvHannZBlliukPtOFyAfneLxpWrg-2ZPClhJI5Ih0BSIigysaIExt1Wm-tF3BtgNbxygWr5FyBymZYdCJhOGgWEtcUdDWXK8OqT9inp5aCYTZtYHO5bDem7w1CJQPF6oSCMY3UrIiIWBsKfQXN5x8Q8LoKqozZ71-Jhh5hgob6bMFuc8ubgK8Z2LgBsTkIQfnONzX7CnzbwQnhqs7gVZSQJvv3AOwItOmGgXwP1xhhfjHziYEwsJjrkVTeVQRFEaO5ras1f2Rwp3Np9PxI-u02gF4AXLuOSwsyQPvyZ2rYqV0xHO48PFbF-v6u6MHfQk37nqKDOYj5pLloW_pRO0ntG1DfXhrh2SO4n1RvaPP3UHIkYTbecrkLPUTv4bOF8Rk4zAiT3-x-8veO4XbzLDdC6YEbtdoqaeOVcnsjGKVNiLau2dUBCGn_Ni4JyoBT2Jq3dTchxHgxMKepdD_RVrZ1fvUbF_Mr6o-tupfSBxJMFK3n5WA4Oub1dAN4kLaISCTSNSN-Vyj3-XEHgDI0pN3LE_BZK0wQARBE-gjFhWSilkpRbTr6ziZmHFxMcK5uZpuou-LGD65Jb6eCQuDNQdisJxM7QEwoefMegIElXdfqXqdD4ZJJdAFRkf5oepJpYiAFENDhOBbu92r2d_iNXjbAJt3qD_N82Hyv4FJ4OJw4ODC8czGYt239pxHu7LSFTkCCM-lD8u0XffrpVr67ozJHdamkay1pVxbw-h9uPp7TaYfji-AGNMeugW5DjIkc14aGYEuqexIA6CljL2CE5vsbwzBGaaqxw_XeQtGXTCtY7nz9VFE1vCBmk8Gj9CSvk72ghFrrhdf5itSGPCBDTllhKx4jQxvjYWSROKJqxV9Sp9HqXpHxv1UaG1a5mV8P5l8hQ2UXsDP3u3UVTSpULlwuHNO9aVBAUTTz1oSXJunA8XhYy6rWR9zoLE-AkYCy8TY4_S9zYCjhPjHXWe7o4vp1UQZzTuSGtP8ZIKF0pLiDCenEgiijvDFMyUzZTQPiMi8wb1MNXQjlkW8choCVDXZOwQRR_HsGKsyiyQ69iHBQiXrLu5CETc1h_AGVIRrZdZZcRCSHhaAkQakXQGlR666_B4H8plSbuj_8Rx9RUi9kLgVlAXs74QIpJf4_l1TFOicMpl-kVcHEJbnGSmI-dVenenY_JaY5bvfJe-HCMPZjsg3zHBrWZAX4Pd61s5vLak0Bd1M-jOzYz_8cPofhaF5XmgOwlYjh8WpzQe6y0g8gD3ViFLLFk_0CVGtowG_YlzpGnwsx7hXnP0mwlxeyjjDMeoH2YcaDsr1Hlb4SSXwgOg8aHOKV9QLY82bv5o6a-mgmbAsTBAyzVgWGleqsKQrhLoZFfcLgUa6MH7W6E72idqSjLL0rGCMckAp5lck5hi3mKGskYNJDn6hGCHVlB4lva7FCD8k14oVQigB18EslajNe4pgOFT8r9SQz95zPOPudLyelu69-HItW2aiuYpFg9Qhz7o9ciKmN9Aqz365vInwp0SY3OfpFTl526riYSDQPutgL5-3idW7kTlf6U-MFlZ2Ovdo-Z9sR8d_K_-3zKFjvTuzjPi1ti-mvxeq-zJF_xtqWKEBDwiT6jepkTEKkmjgdgwvyGVNjtDkCGum79QgNo-R-vPI3a0Gvc9VZXAjg3oqMW6DOEjopScA7ChGIRRrshkTWjqnhd92f5ewojgtLV7-om-gljpjx-4jq4N2F4PXks4L0_3wI0sfi07PyHg48xMWgDFLUN9lsUUzLNcdcmwE8igTFOiRY2lRbBcKWkJuYe1cgSBvG_de13AP6NLbxflbcfWx-BklYq2eGQFNg0wejnqvgqpqzK5O3EPhN1Eb6_PmYFIDZghtytAAe9dhoj7jTWtWLSm7TRWeJbUjW9cGYFDHj9jajXQdu1oJLnaZwRALnkanLK5nTVN290GxT6R-GBC69gJEI6V7nQP3O6Tk-4r1Z5uIR8P8Lk06tD2B3kv8U4cid6lee4_7BjsVZcPNwlGjGbbAoYaGRTd4mPfN48uAcUA1GqrZXVG5f-wOADqokz6cF0QSxlLKW61d7FhndlN7NhRbXns3gWfEYEuVjZim_5t_mAVA-g9ZHZVpdP9DtZk8Qkbs0GPtOi-BAYhihnJ9M18Dv9B2DqQcmn0IMTYCbjMIvIIqikHS-f_jha2OUGYQddwe3mGz4jAh7018EpJ47KxmlF_G9u-xw-s1NtMMNRgDaJZUAniRy58oBBAAcwVGSn8Fxiuxa3ZS7HoImQbgyvtQ3DJCETnP7Kkn_wqUD7SQmdDbooSQ0vAXKCmucmSKIbtk2ePvaR7BRL6iOrpMjdKkT8ISdsZ7L6mXZWTAJG6ClfDTfw7Zybpo6EHVtJV1FpgbKGXliHVdBStzdp9Qe8n8VecLlEp3JbRQ41h4kNIe1ND0EPNhECgGGMmfQsA_oHnVHoPsqlqSENxc2583fhWmzajQJW9v8DQA8xfZ0u8wYGK1Mbtka_KdnQuvMj67wXU8eF3u7WKGz51aajp8IJfMhPIamZ-wWabat03cBvWCra3vv4o6LnAwZdPwY78Co53F4DHQ8WFUVDNL44dKQ7c9k31KwudGs86fY1WyDwbHZDE8EkaWG54bw5qBiiqNHTgWEr-zDTSuZ_44C9klGRMdV0Tz3OgjKsAuv9wkbmMlfAywCz7AWZ6_fbZPdN-4Ug7b_EJ3gkFrZAthp7bOIpL0bQb91ULKjULLgQZQnl_0Kjm-6ShDT1LOgBbIKQRc8xEmh8b_E_P0uY2YsV7pwJ_RWWL-q39xdCuGKrOZ43wcAtURxpP-3GdHvd0X5GFyxnLSDqtbN9ize_S7PKZvXANQGEuScWdERtgwEMPYc_0vGET85ELcLBuPi44icE_7Ccv2L5uDz8DaD7bZl2PRY90QCPh4BZ1TJ9df_hMYWIaOcLoih4Pfsng3oMtdsnxqe0KqKYaxRRZToXHfNPs9nxoFqqNTlC8uPdu1_3XZ2Ok24Lzxeecdj0sK3u3mRzQOvZ8khazpUxsOwoPVBYAgJG6EUcU_7DTexkPsB3YywYK04APvPgsBLNLfBj4Ap3mrE2kbcxdAaFxj2e-q3x4MeFnJiHO749lgIY90rRxvF2ogf2lTKNI9hZQwPkMu8dmc3KAFF7KFQIIW0RVyRCWRyiCAMVtpAvPxMM2MNyDwTc73qV67OCsCDhZx2AUi4zu2CzWeBn-h_qE5jvAlVLEXP-CObtysocbtMxklUYA_wUuqvKmDK4X2wrbOLRcx4psOoJwupaF6XpZK65zkZNbKqAxA-z6r9VV80IcmAku9fNsis0KM9ZunVXXWh5KPTP3LWEQji0Wrx4tdpY3DVyp-6I-w6lNbf-uVYWuwLMAZJBYXnVeQOtqblE3zFQTIptb8yJZYExzRsLTY-A1hs8PNh_gNZLGlklTSlV7T75Pf6gz5B6nc_2aDsDd9uD0lg9mAyxPkLZegwoctdgsTHzQyd85mLPAc4UdV2m6Serh8tXUY_LkeGHpvE7CzP2o5diRZoiWEp16NoLC0AR39T--tthC5TvahTyM8tw-qgvlNg9Vce8GJw1_IZeYU9Q4KHcIHyshk_k8VPDwyjitqO2uRW93WaMReduN8RKL87W-Pw-U30f5dwOxRctBIlqqpFZe8D3U-lzs7ni4h2obwwD8E6ZC8jWlEELNhPRmxvvvWACmoE7OC-v7rQwNVkUWu49RTlW_7zPjii61m6k9Kh_rwD14CJV40PJBUy7XL-MtgG8QRPi2KPFe_UXNf7lnt3JukO9CtMNRdHhaZrJQbdmL7MvUwT-g5nUO0BsaEX6xWeuIpU5qVNbo4flBPrnyI8Pak_W41zJVI7iziuhAw5rK5bcygRuuxGXDiKsjG6iaI91Gdr4moNAmZQn3ki-weSuQhjTV9HJ7sUZi6uWB6FDyhh4luUi_jubxKwSpEmwdKu5qpEh6nceWCAJSenZHYG9yTC_r36aQyax-pcBeZ4Xh9ly_LPhDSAUpX9rsKDwNuCK7dUVKo7BQUgmmZIcjCFGCWraK4UPmfPbKGP-9C7RNC9DAPbvp_iu1QLvZyVl_A6vVyHlFufFtbqdqjXJ4PXLbo4GhBtajyxEMhSm-B-BrwLNNgoqveQ1twCITKM6QLuFYobOUR6JXZdr-M9ugNjELTHn7ZWpEdCZLjIYGEfsjTdlQ-_lYa2q94nDCX8SgQUmyzKSuNzfGiiUHkkjqwmUD8qC163XSinqsA4453nVerwODWmJYuA9due63eKmBGeh8NzFh6T-QqAUsS8V5kBNzeUAX0N-BNolpOklcgiIGSrf6o0pd5TR2hL3qND1JPGU4DD8vxF-Iz8AIJcWDbXoG5NgGI69DLCiq9PJwSCrS8pkWZCM2R7gnYuTuEcyCIIwEle_savDs9WHmZJOUdUe3LwTMmH3OsFx03xmgszXZkkEpvG_9I51PxyLFC2vybX9PbpRm4NbzMHdJD3_cb-LxdlCSBGolKeMDS8R80WZGH61KynlFTdlBbnv-nCw-Xa55m2bc9fzQJHM9FYBpb7FhI0OT5wNLB2q6TqUCn6jejql4lk5ezmr6z4mfueDmj8Fa8EZa3F0t-ATw50ACX26xufNei9QCYAS8tXMkKwbYFjvKXxGfJ3V532qmcJn7XUy5rJjDrxt48OGzXrTe6qHPJvlOJ2xee-RS7bL8DZPIKmNiTY21FpvDCyBYeJdnvfWpa0dbWdFoAgnavs9bV7aBVddyuyp24dmXCEakew9m7AHEOGfjLzj-5wNpgybjFDP14yAFaVTr9ExSKb0X-VzdOs0o6itaZl6BQPm28vVn1k0wDJKLzNbpLRCP5M8W8FWgjR_i65c7dIXqg24PQAP_WfH4mCkSknOLAD_F5O4l1z4YyBRZ0f1n3Ul_xLwbz5S7jGh8ULFHr6i_FFdN4qqOjiGRsZrHhIxHR-FqU7hganeD9C9bV-6gqLJi3gyh_YqoKPxSsgOgsLrcTMzncV4kNeTi_eOC2xwScA8S9EKnNq4_wYepEhoRpujpJ-rojCAdfZcEfCcRIK1OcFlc-eRnvurKcyT4Vq-X0cR9w3nkzp-No7emNGV6V1YyQ1H40d0KivmM3QgQlWXb1ddlBCTkjvsPSf684CeObtys2qzPI47DrABtFbLUcZw6v794PdhmKm9D68Ep1CNbPcRk2-6saynR1pOaBq66Lf3pHWnAZjr8mVjQ1c5t_E18ZutN47V2hqsLFZ_E7nxE3rYG1r1B9xH6eBxPPeaSONIq_eNaVx29C-fpfmdWKdB6OMPuYEMi6Q_VERMrLIIc6AHneO3LzoR8wH5emaZhLFbKUax67WRGX4kgKtqhCSbWxNQM4CNproGM0f2vdBWfg0UIZeUBVt9boydJpp8rKJoQLSQ_qezIrbue-1S4U0zicJbufgUtRWQOLy7g2C4Q9W6Q30DZAC6x5U0K3UuSkFC0_Z27QS8R9CwjU9l0u0ybtFdt9srlm8-rljFJvU6AbGOXsj7Ykq3ZQwWUBWlAf_bEDbgN_DY8Ck4jZgcB82VybuIYyD95xXhXqLG3wSg65zBXWnP8vsMLwvzlStawxw-RFM8siCP3mCIxfjrFWae96H28IGqoRy_s9p2hXPtHsIzwXIlhFLmlfZ35dVzWyWg4jpeFofz7bmAIuel9y19fJ-uENQbYeurz3SISKwaWpzaPPn8hfkcCepvIMP5G_hCjk-h9dGYI6yH04RqyzywoRIsvomdAMwAQeTe0JC8FsGhozHsgWg2qCJavYpWqNS-VgSIofVaVfkS6y-gMNpRG_ShuQ4YUV2QIIBSMqxjpmwdl0gg4pKu5hc6-YyCKf29mDmY3tmZEHIo7dfIv0vOxrS8RIvwiMrmtuI5WE21ceJUbmNI45sAvE="
+          }
+        ],
+        "role": "model"
+      },
+      "finish_reason": "STOP",
+      "index": 0
+    }
+  ],
+  "model_version": "gemini-3.8-flash",
+  "response_id": "tWIVa6ztOKHOnsEPqPuamQM",
+  "usage_metadata": {
+    "candidates_token_count": 2235,
+    "prompt_token_count": 3531,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3531
+      }
+    ],
+    "thoughts_token_count": 1580,
+    "total_token_count": 7346
+  },
+  "parsed": {
+    "headings": [
+      {
+        "id": "h01",
+        "role": "section",
+        "level": 1,
+        "printed_label": "1",
+        "label": "1",
+        "title_latex": "Introduction",
+        "reason": ""
+      },
+      {
+        "id": "h02",
+        "role": "section",
+        "level": 1,
+        "printed_label": "2",
+        "label": "2",
+        "title_latex": "Background: Neural Machine Translation",
+        "reason": ""
+      },
+      {
+        "id": "h03",
+        "role": "section",
+        "level": 2,
+        "printed_label": "2.1",
+        "label": "2.1",
+        "title_latex": "RNN Encoder--Decoder",
+        "reason": ""
+      },
+      {
+        "id": "h04",
+        "role": "section",
+        "level": 1,
+        "printed_label": "3",
+        "label": "3",
+        "title_latex": "Learning to Align and Translate",
+        "reason": ""
+      },
+      {
+        "id": "h05",
+        "role": "section",
+        "level": 2,
+        "printed_label": "3.1",
+        "label": "3.1",
+        "title_latex": "Decoder: General Description",
+        "reason": ""
+      },
+      {
+        "id": "h06",
+        "role": "section",
+        "level": 2,
+        "printed_label": "3.2",
+        "label": "3.2",
+        "title_latex": "Encoder: Bidirectional RNN for Annotating Sequences",
+        "reason": ""
+      },
+      {
+        "id": "h07",
+        "role": "section",
+        "level": 1,
+        "printed_label": "4",
+        "label": "4",
+        "title_latex": "Experiment Settings",
+        "reason": ""
+      },
+      {
+        "id": "h08",
+        "role": "section",
+        "level": 2,
+        "printed_label": "4.1",
+        "label": "4.1",
+        "title_latex": "Dataset",
+        "reason": ""
+      },
+      {
+        "id": "h09",
+        "role": "section",
+        "level": 2,
+        "printed_label": "4.2",
+        "label": "4.2",
+        "title_latex": "Models",
+        "reason": ""
+      },
+      {
+        "id": "h10",
+        "role": "section",
+        "level": 1,
+        "printed_label": "5",
+        "label": "5",
+        "title_latex": "Results",
+        "reason": ""
+      },
+      {
+        "id": "h11",
+        "role": "section",
+        "level": 2,
+        "printed_label": "5.1",
+        "label": "5.1",
+        "title_latex": "Quantitative Results",
+        "reason": ""
+      },
+      {
+        "id": "h12",
+        "role": "section",
+        "level": 2,
+        "printed_label": "5.2",
+        "label": "5.2",
+        "title_latex": "Qualitative Analysis",
+        "reason": ""
+      },
+      {
+        "id": "h13",
+        "role": "section",
+        "level": 3,
+        "printed_label": "5.2.1",
+        "label": "5.2.1",
+        "title_latex": "Alignment",
+        "reason": ""
+      },
+      {
+        "id": "h14",
+        "role": "section",
+        "level": 3,
+        "printed_label": "5.2.2",
+        "label": "5.2.2",
+        "title_latex": "Long Sentences",
+        "reason": ""
+      },
+      {
+        "id": "h15",
+        "role": "section",
+        "level": 1,
+        "printed_label": "6",
+        "label": "6",
+        "title_latex": "Related Work",
+        "reason": ""
+      },
+      {
+        "id": "h16",
+        "role": "section",
+        "level": 2,
+        "printed_label": "6.1",
+        "label": "6.1",
+        "title_latex": "Learning to Align",
+        "reason": ""
+      },
+      {
+        "id": "h17",
+        "role": "section",
+        "level": 2,
+        "printed_label": "6.2",
+        "label": "6.2",
+        "title_latex": "Neural Networks for Machine Translation",
+        "reason": ""
+      },
+      {
+        "id": "h18",
+        "role": "section",
+        "level": 1,
+        "printed_label": "7",
+        "label": "7",
+        "title_latex": "Conclusion",
+        "reason": ""
+      },
+      {
+        "id": "h19",
+        "role": "ack",
+        "level": 1,
+        "printed_label": "",
+        "label": "",
+        "title_latex": "Acknowledgments",
+        "reason": ""
+      },
+      {
+        "id": "h20",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "A",
+        "label": "A",
+        "title_latex": "Model Architecture",
+        "reason": ""
+      },
+      {
+        "id": "h21",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "A.1",
+        "label": "A.1",
+        "title_latex": "Architectural Choices",
+        "reason": ""
+      },
+      {
+        "id": "h22",
+        "role": "appendix",
+        "level": 3,
+        "printed_label": "A.1.1",
+        "label": "A.1.1",
+        "title_latex": "Recurrent Neural Network",
+        "reason": ""
+      },
+      {
+        "id": "h23",
+        "role": "appendix",
+        "level": 3,
+        "printed_label": "A.1.2",
+        "label": "A.1.2",
+        "title_latex": "Alignment Model",
+        "reason": ""
+      },
+      {
+        "id": "h24",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "A.2",
+        "label": "A.2",
+        "title_latex": "Detailed Description of the Model",
+        "reason": ""
+      },
+      {
+        "id": "h25",
+        "role": "appendix",
+        "level": 3,
+        "printed_label": "A.2.1",
+        "label": "A.2.1",
+        "title_latex": "Encoder",
+        "reason": ""
+      },
+      {
+        "id": "h26",
+        "role": "appendix",
+        "level": 3,
+        "printed_label": "A.2.2",
+        "label": "A.2.2",
+        "title_latex": "Decoder",
+        "reason": ""
+      },
+      {
+        "id": "h27",
+        "role": "appendix",
+        "level": 3,
+        "printed_label": "A.2.3",
+        "label": "A.2.3",
+        "title_latex": "Model Size",
+        "reason": ""
+      },
+      {
+        "id": "h28",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "B",
+        "label": "B",
+        "title_latex": "Training Procedure",
+        "reason": ""
+      },
+      {
+        "id": "h29",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "B.1",
+        "label": "B.1",
+        "title_latex": "Parameter Initialization",
+        "reason": ""
+      },
+      {
+        "id": "h30",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "B.2",
+        "label": "B.2",
+        "title_latex": "Training",
+        "reason": ""
+      },
+      {
+        "id": "h31",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "C",
+        "label": "C",
+        "title_latex": "Translations of Long Sentences",
+        "reason": ""
+      }
+    ],
+    "first_body_heading": "h01",
+    "notes": ""
+  }
+}

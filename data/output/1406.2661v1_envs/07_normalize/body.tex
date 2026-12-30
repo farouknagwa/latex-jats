@@ -1,0 +1,527 @@
+\documentclass{article}
+\usepackage{amsthm}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{theorem}{Theorem}
+\theoremstyle{definition}
+\newtheorem{algorithm}{Algorithm}
+\theoremstyle{plain}
+\newtheorem*{thmnonumber}{Theorem}
+\begin{document}
+\section{XJATSHEAD0001X Introduction}
+
+
+The promise of deep learning is to discover rich, hierarchical models~[XJATSCITE0203X] that represent
+probability distributions over the kinds of data encountered in artificial intelligence applications,
+ such as natural images, audio waveforms containing speech, and symbols in natural language corpora.
+So far, the most striking successes in deep learning have involved discriminative models,
+usually those that map a high-dimensional, rich sensory input to a class 
+label~[XJATSCITE0204X, XJATSCITE0205X]. These
+striking successes have primarily been based on the backpropagation and dropout algorithms, using
+piecewise linear units
+~[XJATSCITE0206X, XJATSCITE0207X, XJATSCITE0208X] which have a particularly well-behaved gradient
+. Deep {\em generative} models have had less of an impact, due to the difficulty of approximating
+many intractable probabilistic computations that arise in maximum likelihood estimation and
+related strategies, and due to difficulty of leveraging the benefits of piecewise linear units in
+the generative context. We propose a new generative model estimation procedure that sidesteps these difficulties.
+\footnote{All code and hyperparameters available at \url{http://www.github.com/goodfeli/adversarial}}
+
+In the proposed {\em adversarial nets} framework, the generative model is pitted against an
+adversary: a discriminative model that learns to determine whether a sample is
+from the model distribution or the data distribution. The generative model can be thought of
+as analogous to a team of counterfeiters, trying to produce fake currency and use it without
+detection, while the discriminative model is analogous to the police, trying to detect the
+counterfeit currency. Competition in this game drives both teams to improve their methods until the counterfeits
+are indistiguishable from the genuine articles.
+
+This framework can yield specific training algorithms for many kinds of model and optimization
+algorithm. In this article, we explore the special case when the generative model generates
+samples by passing random noise through a multilayer perceptron, and the discriminative model
+is also a multilayer perceptron. We refer to this special case as {\em adversarial nets}.
+In this case, we can train both models using only
+the highly successful backpropagation and dropout algorithms~[XJATSCITE0209X] 
+and sample from the generative
+model using only forward propagation. No approximate inference or Markov chains are necessary.
+
+
+\section{XJATSHEAD0002X Related work}
+XJATSLABEL0267X
+
+
+
+
+An alternative to directed graphical models with latent variables are undirected graphical models
+with latent variables, such as restricted Boltzmann machines (RBMs)~[XJATSCITE0210X, XJATSCITE0211X], 
+deep Boltzmann machines (DBMs)~[XJATSCITE0212X] and their numerous variants.
+The interactions within such models are represented as the product of
+unnormalized potential functions, normalized by a global
+summation/integration over all states of the random variables.
+This quantity (the \textit{partition function}) and
+its gradient are intractable for all but the most trivial
+instances, although they can be estimated by Markov chain Monte
+Carlo (MCMC) methods. Mixing poses a significant problem for learning
+algorithms that rely on
+MCMC~[XJATSCITE0213X, XJATSCITE0214X].
+
+Deep belief networks (DBNs)~[XJATSCITE0215X] are hybrid models containing a single undirected layer and several directed layers.
+While a fast approximate layer-wise training criterion exists, DBNs incur the computational
+difficulties associated with both undirected and directed models.
+
+Alternative criteria that do not approximate or bound
+the log-likelihood have also been proposed, such as score matching~[XJATSCITE0216X]
+and noise-contrastive estimation (NCE)~[XJATSCITE0217X].
+Both of these require the learned probability density to be analytically specified
+up to a normalization constant. Note that in many interesting generative models with several
+layers of latent variables (such as
+DBNs and DBMs), it is not even possible to derive a tractable unnormalized probability density.
+Some models such as denoising auto-encoders~[XJATSCITE0218X] and contractive
+autoencoders have learning rules very similar to score matching applied to RBMs.
+In NCE, as in this work, a discriminative training criterion is
+employed to fit a generative model. However, rather than fitting a separate discriminative
+model, the generative model itself is used to discriminate generated data from samples
+a fixed noise distribution. Because NCE uses a fixed noise distribution, learning slows
+dramatically after the model has learned even an approximately correct distribution over
+a small subset of the observed variables.
+
+
+Finally, some techniques do not involve defining a probability distribution explicitly,
+but rather train a generative machine to draw samples from the desired distribution.
+This approach has the advantage that such machines can be designed to be trained by
+back-propagation. Prominent recent work in this area includes the generative stochastic network
+(GSN) framework~[XJATSCITE0219X], which extends generalized denoising
+auto-encoders~[XJATSCITE0220X]: both can be seen as defining a
+parameterized Markov chain, i.e., one learns the parameters of a machine that
+performs one step of a generative Markov chain.
+Compared to GSNs, the adversarial nets framework does not require a Markov chain for
+sampling. Because adversarial nets do not require feedback loops during generation,
+they are better able to leverage piecewise linear
+units~[XJATSCITE0221X, XJATSCITE0222X, XJATSCITE0223X],
+which improve the performance of backpropagation but have problems with unbounded activation when used ina feedback loop.
+More recent examples of training a generative machine by back-propagating into it
+include recent work on auto-encoding variational Bayes~[XJATSCITE0224X] 
+and stochastic backpropagation~[XJATSCITE0225X].
+
+\section{XJATSHEAD0003X Adversarial nets}
+
+The adversarial modeling framework is most straightforward to apply when the models are both
+multilayer perceptrons. To learn the generator's distribution XJATSINL0012X over data XJATSINL0013X, we
+define a prior on input noise variables XJATSINL0014X, then represent a
+mapping to data space as XJATSINL0015X, where XJATSINL0016X is a differentiable function
+represented by a multilayer perceptron with parameters XJATSINL0017X. We also define a second
+multilayer perceptron XJATSINL0018X that outputs a single scalar. XJATSINL0019X represents
+the probability that XJATSINL0020X came from the data rather than XJATSINL0021X. We train XJATSINL0022X to maximize the
+probability of assigning the correct label to both training examples and samples from XJATSINL0023X.
+We simultaneously train XJATSINL0024X to minimize XJATSINL0025X:
+
+In other words, XJATSINL0026X and XJATSINL0027X play the following two-player minimax game with value function XJATSINL0028X: 
+
+ XJATSDISP0029X 
+
+In the next section, we present a theoretical analysis of adversarial nets,
+essentially showing that the training criterion allows one to recover the data
+generating distribution as XJATSINL0030X and XJATSINL0031X are given enough capacity, i.e., in the
+non-parametric limit. See Figure~XJATSREF0247X for a less formal, more pedagogical
+explanation of the approach.
+In practice, we must implement the game using an iterative, numerical approach. Optimizing XJATSINL0032X to completion in the
+inner loop of training is computationally prohibitive,
+and on finite datasets would result in overfitting. Instead, we alternate between XJATSINL0033X steps
+of optimizing XJATSINL0034X and one step of optimizing XJATSINL0035X. This results in XJATSINL0036X being maintained
+near its optimal solution, so long as XJATSINL0037X changes slowly enough. This strategy is analogous
+to the way that SML/PCD~[XJATSCITE0226X, XJATSCITE0227X] training maintains samples from a Markov chain from one
+learning step to the next in order to avoid burning in a Markov chain as part of the inner loop
+of learning. The procedure is formally presented
+in Algorithm~XJATSREF0248X.
+
+In practice, equation~XJATSREF0249X may not provide sufficient gradient for XJATSINL0038X to learn
+well. Early in learning, when XJATSINL0039X is poor, XJATSINL0040X can reject samples with high confidence because they are
+clearly different from the training data. In this case, XJATSINL0041X saturates. Rather than
+training XJATSINL0042X to minimize XJATSINL0043X we can train XJATSINL0044X to maximize XJATSINL0045X.
+This objective function results in the same fixed point of the dynamics of XJATSINL0046X and XJATSINL0047X but provides much
+stronger gradients early in learning.
+
+
+
+\begin{figure}[h]
+\begin{tabular}{m{3cm}m{3cm}m{3cm}m{0.1cm}m{3cm}}
+    \includegraphics[width=3cm, height=4cm]{fig1.pdf} 
+    &  
+    \includegraphics[width=3cm, height=4cm]{fig2.pdf}
+    & 
+    \includegraphics[width=3cm, height=4cm]{fig3.pdf}
+    &
+    \dots
+    &
+    \includegraphics[width=3cm, height=4cm]{fig4.pdf}
+    \\
+    \centering (a)
+    & 
+    \centering (b) 
+    & 
+    \centering (c) 
+    &  
+    & 
+    \centering (d)
+\end{tabular}
+
+\caption{\small
+Generative adversarial nets are trained by simultaneously updating the \textbf{d}iscriminative 
+distribution (XJATSINL0048X, blue, dashed line) so that it discriminates between samples from
+the data generating distribution (black, dotted line)
+XJATSINL0049X 
+from those of the \textbf{g}enerative distribution XJATSINL0050X (G) (green, solid line).
+The lower horizontal line is the domain from which XJATSINL0051X is sampled, in this case uniformly.
+The horizontal line above is part of the domain of XJATSINL0052X. The upward arrows show
+how the mapping XJATSINL0053X imposes the non-uniform distribution XJATSINL0054X on transformed samples.
+XJATSINL0055X contracts in regions of high density and expands in regions of low density of XJATSINL0056X.
+(a) Consider an adversarial pair near convergence: XJATSINL0057X is similar to XJATSINL0058X and
+XJATSINL0059X is a partially accurate classifier.
+(b) In the inner loop of the algorithm XJATSINL0060X is trained to discriminate samples from data,
+converging to
+XJATSINL0061X. 
+(c) After an update to XJATSINL0062X, gradient of XJATSINL0063X has guided XJATSINL0064X to flow to regions that are more likely
+to be classified as data.
+(d) After several steps of training, if XJATSINL0065X and XJATSINL0066X have enough capacity, they will reach a point at which
+both cannot improve because XJATSINL0067X.
+The discriminator is unable to differentiate between the two 
+distributions, i.e. XJATSINL0068X.
+}
+XJATSLABEL0268X
+\end{figure}
+
+
+
+\begin{algorithm}[\small Minibatch stochastic gradient descent training of generative adversarial nets.
+The number of steps to apply to the discriminator, XJATSINL0069X, is a hyperparameter. We used XJATSINL0070X, the
+least expensive option, in our experiments.
+]XJATSLABEL0269X
+
+\begin{itemize}
+\item \jatsalgline{} \textbf{for} number of training iterations \textbf{do}
+\begin{itemize}
+\item \jatsalgline{} \textbf{for} XJATSINL0071X steps \textbf{do}
+\begin{itemize}
+\item \jatsalgline{} {XJATSINL0072X Sample minibatch of XJATSINL0073X noise samples XJATSINL0074X from noise prior XJATSINL0075X.}
+\item \jatsalgline{} {XJATSINL0076X Sample minibatch of XJATSINL0077X examples XJATSINL0078X from data generating distribution XJATSINL0079X.}
+\item \jatsalgline{} {XJATSINL0080X Update the discriminator by ascending its stochastic gradient:
+         XJATSDISP0081X }
+\end{itemize}
+\item \jatsalgline{} \textbf{end for}
+\item \jatsalgline{} {XJATSINL0082X Sample minibatch of XJATSINL0083X noise samples XJATSINL0084X from noise prior XJATSINL0085X.}
+\item \jatsalgline{} {XJATSINL0086X Update the generator by descending its stochastic gradient:
+         XJATSDISP0087X }
+\end{itemize}
+\item \jatsalgline{} \textbf{end for}
+\end{itemize}
+
+The gradient-based updates can use any standard gradient-based learning rule. We used momentum in our experiments.
+\end{algorithm}
+
+
+\section{XJATSHEAD0004X Theoretical Results}
+XJATSLABEL0270X
+
+The generator XJATSINL0088X implicitly defines a probability distribution XJATSINL0089X as
+the distribution of the samples XJATSINL0090X obtained when XJATSINL0091X. Therefore, we would like Algorithm~XJATSREF0250X to converge to a
+good estimator of XJATSINL0092X, if given enough capacity and training time. The
+results of this section are done in a non-parametric setting, e.g. we represent a
+model with infinite capacity by studying convergence in the space of probability
+density functions.
+
+
+We will show in section~XJATSREF0251X that this minimax game
+has a global optimum for XJATSINL0093X. We will then show in
+section~XJATSREF0252X that Algorithm~XJATSREF0253X
+optimizes Eq~XJATSREF0254X, thus obtaining the desired
+result.
+
+\subsection{XJATSHEAD0005X Global Optimality of XJATSINL0094X}
+XJATSLABEL0271X
+
+We first consider the optimal discriminator XJATSINL0095X for any given generator XJATSINL0096X.
+
+\begin{proposition}
+For XJATSINL0097X fixed, the optimal discriminator XJATSINL0098X is
+ XJATSDISP0099X 
+\end{proposition}
+
+\begin{proof}
+The training criterion for the discriminator D, given any generator XJATSINL0100X, is to maximize the quantity XJATSINL0101X
+ XJATSDISP0102X 
+
+For any XJATSINL0103X, the function XJATSINL0104X achieves its maximum in XJATSINL0105X at XJATSINL0106X. The discriminator does not need to be defined outside of XJATSINL0107X, concluding the proof.
+\end{proof}
+
+Note that the training objective for XJATSINL0108X can be interpreted as maximizing the log-likelihood for estimating the conditional probability XJATSINL0109X, where XJATSINL0110X indicates whether XJATSINL0111X comes from XJATSINL0112X (with XJATSINL0113X) or from XJATSINL0114X (with XJATSINL0115X). The minimax game in Eq.~XJATSREF0255X can now be reformulated as:
+
+ XJATSDISP0116X 
+
+\begin{theorem}
+XJATSLABEL0272X
+The global minimum of the virtual training criterion XJATSINL0117X is achieved if and only if XJATSINL0118X.
+At that point, XJATSINL0119X achieves the value XJATSINL0120X.
+\end{theorem}
+
+\begin{proof}
+For XJATSINL0121X, XJATSINL0122X, (consider Eq.~XJATSREF0256X). Hence, by inspecting Eq.~XJATSREF0257X at XJATSINL0123X, we find XJATSINL0124X. To see that this is the best possible value of XJATSINL0125X, reached only for XJATSINL0126X, observe that
+ XJATSDISP0127X 
+and that by subtracting this expression from XJATSINL0128X, we obtain:
+
+ XJATSDISP0129X 
+
+where KL is the Kullback--Leibler divergence. We recognize in the previous expression the Jensen--Shannon divergence between the model's distribution and the data generating process:
+
+ XJATSDISP0130X 
+
+Since the Jensen--Shannon divergence between two distributions is always non-negative and zero only
+when they are equal, we have shown that XJATSINL0131X is the global minimum of XJATSINL0132X and
+that the only solution is XJATSINL0133X, i.e., the generative model perfectly replicating the data generating process.
+\end{proof}
+
+\subsection{XJATSHEAD0006X Convergence of Algorithm~XJATSREF0258X}
+XJATSLABEL0273X
+
+
+
+\begin{proposition}
+If XJATSINL0134X and XJATSINL0135X have enough capacity, and at each step of Algorithm~XJATSREF0259X, the discriminator is allowed to reach its optimum given XJATSINL0136X, and XJATSINL0137X is updated so as to improve the criterion  XJATSDISP0138X  then XJATSINL0139X converges to XJATSINL0140X
+\end{proposition}
+
+\begin{proof}
+Consider XJATSINL0141X as a function of XJATSINL0142X as done in the above criterion. Note that XJATSINL0143X is convex in XJATSINL0144X. The subderivatives of a supremum of convex functions include the derivative of the function at the point where the maximum is attained. In other words, if XJATSINL0145X and XJATSINL0146X is convex in XJATSINL0147X for every XJATSINL0148X, then XJATSINL0149X if XJATSINL0150X. This is equivalent to computing a gradient descent update for XJATSINL0151X at the optimal XJATSINL0152X given the corresponding XJATSINL0153X. XJATSINL0154X is convex in XJATSINL0155X with a unique global optima as proven in Thm~XJATSREF0260X, therefore with sufficiently small updates of XJATSINL0156X, XJATSINL0157X converges to XJATSINL0158X, concluding the proof.
+\end{proof}
+
+
+In practice, adversarial nets represent a limited family of XJATSINL0159X distributions via the function XJATSINL0160X,
+and we optimize XJATSINL0161X rather than XJATSINL0162X itself. Using a multilayer perceptron to define XJATSINL0163X introduces multiple
+critical points in parameter space.
+However, the excellent performance of multilayer
+perceptrons in practice suggests that they are a reasonable model to use despite their lack of theoretical guarantees.
+
+
+\section{XJATSHEAD0007X Experiments}
+
+
+We trained adversarial nets an a range of datasets including MNIST[XJATSCITE0228X], the
+Toronto Face Database (TFD)~[XJATSCITE0229X], and CIFAR-10~[XJATSCITE0230X].
+The generator nets used a mixture of rectifier linear
+activations~[XJATSCITE0231X, XJATSCITE0232X] and sigmoid
+activations, while the discriminator net used maxout~[XJATSCITE0233X] activations.
+Dropout~[XJATSCITE0234X] was applied in training the
+discriminator net. While our theoretical framework permits the use of dropout and other noise
+at intermediate layers of the generator, we used noise as the input to only the bottommost layer
+of the generator network.
+
+We estimate probability of the test set data under XJATSINL0164X by fitting a Gaussian Parzen window to the samples
+generated with XJATSINL0165X and reporting the log-likelihood under this distribution.
+The XJATSINL0166X parameter of the Gaussians
+was obtained by cross validation on the validation set. This procedure was introduced in  XJATSCITE0235X
+and used for various generative models for which the exact likelihood is
+not
+tractable~[XJATSCITE0236X, XJATSCITE0237X, XJATSCITE0238X]. Results
+are reported in Table XJATSREF0261X. This method of estimating the likelihood has somewhat high variance
+and does not perform well in high dimensional spaces but it is the best method available to our knowledge.
+Advances in generative models that can sample but not estimate likelihood directly motivate further research
+into how to evaluate such models.
+
+
+\begin{table}
+\centering
+\begin{tabular}{c|c|c}
+Model & MNIST & TFD \\
+\hline
+DBN~[XJATSCITE0239X] & XJATSINL0167X & XJATSINL0168X \\
+Stacked CAE~[XJATSCITE0240X] & XJATSINL0169X & XJATSINL0170X \\
+Deep GSN~[XJATSCITE0241X] & XJATSINL0171X & XJATSINL0172X \\
+Adversarial nets & XJATSINL0173X & XJATSINL0174X
+\end{tabular}
+\caption{\small
+Parzen window-based log-likelihood estimates. The reported numbers on MNIST are the mean log-likelihood of samples on test set,
+with the standard error of the mean computed across examples.
+On TFD, we computed the standard error across folds of the dataset, with a different XJATSINL0175X chosen using the validation set
+of each fold.
+On TFD, XJATSINL0176X was cross validated on each fold and mean log-likelihood on each fold were computed.
+For MNIST we compare against other models of the real-valued (rather than binary) version of dataset.}
+XJATSLABEL0274X
+\end{table}
+
+In Figures XJATSREF0262X and XJATSREF0263X we
+show samples drawn from the generator net after training. 
+While we make no claim that these samples are better than
+samples generated by existing methods, we believe that these samples are at
+least competitive with the better generative models in the literature and
+highlight the potential of the adversarial framework.
+
+\begin{figure}[h]
+\centering
+\begin{tabular}{cc}
+ \includegraphics[width=2.6in]{mnist_samples.png} &
+ \includegraphics[width=2.6in]{tfd_samples.png} \\
+a) & b) \\
+ \includegraphics[width=2.6in]{cifar_full_samples.png} &
+ \includegraphics[width=2.6in]{cifar_conv_samples.png} \\
+ c) & d)
+\end{tabular}
+\caption{
+\small Visualization of samples from the model. Rightmost column shows the
+nearest training example of the neighboring sample, in order to demonstrate
+that the model has not memorized the training set. Samples are fair random
+draws, not cherry-picked. Unlike most other visualizations of deep generative
+models, these images show actual samples from the model distributions, not
+conditional means given samples of hidden units. Moreover, these samples are
+uncorrelated because the sampling process does not depend on Markov chain mixing.
+a) MNIST b) TFD c) CIFAR-10 (fully connected model)
+d) CIFAR-10 (convolutional discriminator and ``deconvolutional'' generator)
+}
+XJATSLABEL0275X
+\end{figure}
+
+
+
+
+\begin{figure}[h]
+\centering
+    \includegraphics[width=6cm]{1dsubspace.png} 
+    \includegraphics[width=6cm]{1dsubspace2.png} 
+    \caption{\small Digits obtained by linearly interpolating between
+      coordinates in XJATSINL0177X space of the full model.}
+XJATSLABEL0276X
+\end{figure}
+
+
+
+
+
+\begin{table}[ht]
+\small
+\begin{tabular}{c|>{\raggedright}m{1in}|>{\raggedright}m{1in}|>{\raggedright}m{1in}|>{\raggedright}m{1in}}
+& Deep directed graphical models & Deep undirected graphical models & Generative autoencoders & Adversarial models \tabularnewline
+\hline
+Training & Inference needed during training.
+         & Inference needed during training. MCMC needed to approximate partition function gradient.
+         & Enforced tradeoff between mixing and power of reconstruction generation
+         & Synchronizing the discriminator with the generator. Helvetica.\tabularnewline
+\hline
+Inference &  Learned approximate inference &  Variational inference &  MCMC-based inference &  Learned approximate inference \tabularnewline
+\hline
+Sampling & No difficulties &  Requires Markov chain & Requires Markov chain & No difficulties \tabularnewline
+\hline
+Evaluating XJATSINL0178X & {  Intractable, may be approximated with AIS} &  Intractable, may be approximated with AIS  &
+Not explicitly represented, may be approximated with Parzen density estimation &  Not explicitly represented, may be approximated with Parzen density estimation\tabularnewline
+\hline
+Model design &  Nearly all models incur extreme difficulty &  Careful design needed to ensure multiple properties
+ &  Any differentiable function is theoretically permitted &  Any differentiable function is theoretically permitted
+\end{tabular}
+\caption{\small Challenges in generative modeling: a summary of the difficulties encountered by different approaches to deep generative modeling for each of
+the major operations involving a model.}
+XJATSLABEL0277X
+\normalsize
+\end{table}
+\subsection{XJATSHEAD0008X Environment probes}
+Typeset with \hologo{XeLaTeX} and set apart by a package proof environment.
+\nomenclature{XJATSINL0179X}{discriminator network}
+ XJATSDISP0180X 
+ XJATSDISP0181X 
+Equations~XJATSREF0264X and~XJATSREF0265X are numbered by their package environments.
+\begin{proof}
+Both sides agree term by term, so the claim holds.
+\end{proof}
+\begin{tasks}(2)
+\task First task
+\task Second task
+\end{tasks}
+\begin{enumerate}
+\item Sample noise.
+\item Update the discriminator.
+\end{enumerate}
+\begin{python}
+def step(x):  # 50% of {the} time
+    return {"d": x}
+\end{python}
+\begin{suppfigure}[h]
+\centering
+\includegraphics[width=4cm]{trans.png}
+\caption{Supplementary probe figure.}XJATSLABEL0278X
+\end{suppfigure}
+
+\section{XJATSHEAD0009X Advantages and disadvantages}
+
+This new framework comes with advantages and disadvantages relative to previous
+modeling frameworks. The disadvantages are primarily that there is no explicit
+representation of XJATSINL0182X, and that XJATSINL0183X must be synchronized well with XJATSINL0184X
+during training (in particular, XJATSINL0185X must not be trained too much without updating
+XJATSINL0186X, in order to avoid ``the Helvetica scenario'' in which XJATSINL0187X collapses too many
+values of XJATSINL0188X to the same value of XJATSINL0189X to have enough diversity
+to model XJATSINL0190X),
+much as the negative chains of a Boltzmann machine must be
+kept up to date between learning steps. The advantages are that Markov chains
+are never needed, only backprop is used to obtain gradients, 
+no inference is needed during learning, and a wide variety of
+functions can be incorporated into the model.
+Table~XJATSREF0266X summarizes the comparison of generative adversarial nets with other 
+generative modeling approaches.
+
+The aforementioned advantages are primarily computational. Adversarial models may
+also gain some statistical advantage from the generator network not being updated
+directly with data examples, but only with gradients flowing through the discriminator.
+This means that components of the input are not copied directly into the generator's
+parameters. Another advantage of adversarial networks is that they can represent
+very sharp, even degenerate distributions, while methods based on Markov chains require
+that the distribution be somewhat blurry in order for the chains to be able to mix
+between modes.
+
+
+
+
+
+
+
+\section{XJATSHEAD0010X Conclusions and future work}
+
+This framework
+admits many straightforward extensions:
+\begin{enumerate}[noitemsep,leftmargin=0.4cm]
+\item A {\em conditional generative} model XJATSINL0191X can be obtained by adding XJATSINL0192X
+as input to both XJATSINL0193X and XJATSINL0194X.
+\item {\em Learned approximate inference} can be performed by training an auxiliary network to predict
+    XJATSINL0195X given XJATSINL0196X. This is similar to the inference net trained by the wake-sleep algorithm ~[XJATSCITE0242X]
+but with the advantage that the inference net may be trained for a fixed generator net after the generator
+net has finished training.
+\item One can approximately model all conditionals XJATSINL0197X where XJATSINL0198X is a subset of
+the indices of XJATSINL0199X
+by training a family of conditional models that share parameters. Essentially, one can use adversarial nets to implement
+ a stochastic extension of the deterministic MP-DBM [XJATSCITE0243X].
+\item {\em Semi-supervised learning}: features from the discriminator or inference net could improve performance
+of classifiers when limited labeled data is available.
+\item {\em Efficiency improvements:} training could be accelerated greatly by divising better methods for
+coordinating XJATSINL0200X and XJATSINL0201X or determining better distributions to sample XJATSINL0202X from during training.
+\end{enumerate}
+This paper has demonstrated the viability of the adversarial modeling framework, suggesting that these research
+directions could prove useful.
+
+
+\section{XJATSHEAD0011X Acknowledgments}
+We would like to acknowledge Patrice Marcotte, Olivier Delalleau, Kyunghyun Cho, Guillaume Alain and Jason Yosinski for helpful discussions.
+Yann Dauphin shared his Parzen window evaluation code with us.
+We would like to thank the developers of
+Pylearn2~[XJATSCITE0244X]
+and
+Theano~[XJATSCITE0245X, XJATSCITE0246X], particularly
+Fr\'ed\'eric Bastien who rushed a Theano feature specifically to benefit this project.
+Arnaud Bergeron provided much-needed support with \LaTeX\ typesetting.
+We would also like to thank CIFAR, and Canada Research Chairs for funding, and Compute Canada, and Calcul Qu\'ebec
+for providing computational resources. Ian Goodfellow is supported by the 2013 Google Fellowship in Deep
+Learning. Finally, we would like to thank Les Trois Brasseurs for stimulating our creativity.
+{\par\noindent\textbf{Funding.}\ 
+This probe work was funded by a grant that does not exist.
+\par}
+
+
+
+{\small
+
+}
+
+
+\end{document}

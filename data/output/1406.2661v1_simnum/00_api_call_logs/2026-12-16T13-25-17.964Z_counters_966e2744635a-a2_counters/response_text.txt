@@ -1,0 +1,92 @@
+{
+  "counters": [
+    {
+      "counter": "equation",
+      "region": "body",
+      "format": "S\\arabic{equation}",
+      "reset_by": [],
+      "source": "\\renewcommand{\\theequation}{S\\arabic{equation}}"
+    },
+    {
+      "counter": "figure",
+      "region": "body",
+      "format": "\\thesection.\\arabic{figure}",
+      "reset_by": [],
+      "source": "\\renewcommand{\\thefigure}{\\thesection.\\arabic{figure}}"
+    },
+    {
+      "counter": "figure",
+      "region": "appendix",
+      "format": "A.\\arabic{figure}",
+      "reset_by": [],
+      "source": "\\renewcommand{\\thefigure}{A.\\arabic{figure}}"
+    },
+    {
+      "counter": "table",
+      "region": "body",
+      "format": "\\arabic{table}",
+      "reset_by": [],
+      "source": ""
+    },
+    {
+      "counter": "footnote",
+      "region": "body",
+      "format": "\\arabic{footnote}",
+      "reset_by": [],
+      "source": ""
+    },
+    {
+      "counter": "footnote",
+      "region": "title",
+      "format": "\\fnsymbol{footnote}",
+      "reset_by": [],
+      "source": "\\def\\thefootnote{\\fnsymbol{footnote}}"
+    },
+    {
+      "counter": "subfigure",
+      "region": "body",
+      "format": "\\alph{subfigure}",
+      "reset_by": ["figure"],
+      "source": "\\captionsetup[sub]{labelformat=simple}",
+      "origin": "package",
+      "package": "subcaption",
+      "reason": "subcaption defines subfigure reset by figure"
+    },
+    {
+      "counter": "algorithm",
+      "region": "body",
+      "format": "\\arabic{algorithm}",
+      "reset_by": [],
+      "source": ""
+    },
+    {
+      "counter": "corollary",
+      "region": "body",
+      "format": "\\arabic{corollary}",
+      "reset_by": [],
+      "source": "\\newtheorem{corollary}{Corollary}"
+    },
+    {
+      "counter": "lemma",
+      "region": "body",
+      "format": "\\arabic{lemma}",
+      "reset_by": [],
+      "source": "\\newtheorem{lemma}{Lemma}"
+    },
+    {
+      "counter": "proposition",
+      "region": "body",
+      "format": "\\arabic{proposition}",
+      "reset_by": [],
+      "source": "\\newtheorem{proposition}{Proposition}"
+    },
+    {
+      "counter": "theorem",
+      "region": "body",
+      "format": "\\arabic{theorem}",
+      "reset_by": [],
+      "source": "\\newtheorem{theorem}{Theorem}"
+    }
+  ],
+  "conditionals": []
+}

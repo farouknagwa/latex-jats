@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "paper_id": "1406.2661v1_simxparse",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "2ccab855b2388aa1084c18db3aafb0fccf61813c1dc24cb8d9efcf39a7c0f71e",
+  "main_flat_sha256": "f74dfbe85dc4eff1daa8fc962d46e0a6f565bf7817010059e5d4404a84d8f33e",
+  "asked": [
+    [
+      "counter",
+      "equation"
+    ],
+    [
+      "counter",
+      "figure"
+    ],
+    [
+      "counter",
+      "table"
+    ],
+    [
+      "counter",
+      "footnote"
+    ],
+    [
+      "counter",
+      "algorithm"
+    ],
+    [
+      "counter",
+      "corollary"
+    ],
+    [
+      "counter",
+      "lemma"
+    ],
+    [
+      "counter",
+      "proposition"
+    ],
+    [
+      "counter",
+      "theorem"
+    ]
+  ],
+  "counters": [
+    {
+      "counter": "equation",
+      "region": "body",
+      "format": "\\arabic{equation}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "figure",
+      "region": "body",
+      "format": "\\arabic{figure}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "table",
+      "region": "body",
+      "format": "\\arabic{table}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "footnote",
+      "region": "body",
+      "format": "\\arabic{footnote}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "footnote",
+      "region": "title",
+      "format": "\\fnsymbol{footnote}",
+      "source": "\\def\\thefootnote{\\fnsymbol{footnote}}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "algorithm",
+      "region": "body",
+      "format": "\\arabic{algorithm}",
+      "origin": "package",
+      "package": "algorithm",
+      "reason": "default counter format in article class",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\arabic{algorithm}"
+    },
+    {
+      "counter": "corollary",
+      "region": "body",
+      "format": "\\arabic{corollary}",
+      "source": "\\newtheorem{corollary}{Corollary}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{corollary}{Corollary}"
+    },
+    {
+      "counter": "lemma",
+      "region": "body",
+      "format": "\\arabic{lemma}",
+      "source": "\\newtheorem{lemma}{Lemma}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{lemma}{Lemma}"
+    },
+    {
+      "counter": "proposition",
+      "region": "body",
+      "format": "\\arabic{proposition}",
+      "source": "\\newtheorem{proposition}{Proposition}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{proposition}{Proposition}"
+    },
+    {
+      "counter": "theorem",
+      "region": "body",
+      "format": "\\arabic{theorem}",
+      "source": "\\newtheorem{theorem}{Theorem}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{theorem}{Theorem}"
+    }
+  ],
+  "conditionals": [],
+  "dropped": [],
+  "written_at": "2026-12-22T12:40:41.445698+00:00",
+  "calls": [
+    {
+      "item": "counters",
+      "outcome": "accepted",
+      "candidates": 9
+    }
+  ]
+}

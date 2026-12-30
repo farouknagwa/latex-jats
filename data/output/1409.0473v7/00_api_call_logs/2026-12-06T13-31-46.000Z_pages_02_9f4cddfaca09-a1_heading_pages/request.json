@@ -1,0 +1,88 @@
+{
+  "model": "gemini-3.8-flash",
+  "thinking_level": "medium",
+  "response_mime_type": "application/json",
+  "response_schema": "HeadingPagesReply",
+  "contents": [
+    {
+      "index": 1,
+      "role": "prompt",
+      "kind": "text",
+      "file": "contents_01_prompt.txt",
+      "chars": 2632
+    },
+    {
+      "index": 2,
+      "role": "payload",
+      "kind": "text",
+      "file": "contents_02_text.txt",
+      "chars": 27670
+    },
+    {
+      "index": 3,
+      "role": "attachment",
+      "kind": "inline",
+      "file": "contents_03_inline.png",
+      "bytes": 542116,
+      "mime": "image/png"
+    },
+    {
+      "index": 4,
+      "role": "attachment",
+      "kind": "inline",
+      "file": "contents_04_inline.png",
+      "bytes": 541523,
+      "mime": "image/png"
+    },
+    {
+      "index": 5,
+      "role": "attachment",
+      "kind": "inline",
+      "file": "contents_05_inline.png",
+      "bytes": 463988,
+      "mime": "image/png"
+    },
+    {
+      "index": 6,
+      "role": "attachment",
+      "kind": "inline",
+      "file": "contents_06_inline.png",
+      "bytes": 445262,
+      "mime": "image/png"
+    },
+    {
+      "index": 7,
+      "role": "attachment",
+      "kind": "inline",
+      "file": "contents_07_inline.png",
+      "bytes": 324340,
+      "mime": "image/png"
+    },
+    {
+      "index": 8,
+      "role": "attachment",
+      "kind": "inline",
+      "file": "contents_08_inline.png",
+      "bytes": 379672,
+      "mime": "image/png"
+    },
+    {
+      "index": 9,
+      "role": "attachment",
+      "kind": "inline",
+      "file": "contents_09_inline.png",
+      "bytes": 533888,
+      "mime": "image/png"
+    }
+  ],
+  "prompt_parts": [
+    {
+      "file": "prompt_parts/core.md",
+      "source": "/Users/user/work/WORK_SCRIPTS/latex-jats/prompts/heading_pages/core.md",
+      "chars": 2633
+    }
+  ],
+  "system_instruction": null,
+  "cached_content": null,
+  "how_to_read": "contents_NN_* files are the generate_content contents array in send order — that is everything the model was billed for. prompt_parts/ are the files assembled into contents_01. Named JSON beside them (english_group.json, arabic_spec.json) is the same payload split for inspection, not a second send."
+}

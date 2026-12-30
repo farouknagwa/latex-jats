@@ -1,0 +1,412 @@
+PAGE 17 OF 33 (image 1)
+                                                 (r,b)
+   Independently generate inner weights wi    ∼ ni Dir(1, . . . , 1) for b = 1, . . . , Bvar .
+                           ∑︁ (r) (r,b)
+The inner weighted loss is j uij wij ℓ(θi ; yij ), with product weights used without
+renormalization. We use this two-stage weighting scheme as a local approximation to
+the sampling variability of the calibration criterion. Since the product weights do not gen-
+erally sum to ni , the inner perturbation also changes the total weight assigned to the loss.
+For reference draws generated at rate η0 with observation weights vi , an unnormalized
+importance weight is
+                                           {︄                                 }︄
+                                                ∑︂                   (s)
+                ri,s (η, ti ; η0 , vi ) = exp −   (ηtij − η0 vij )ℓ(θi ; yij ) .
+                                                j
+
+
+                                                     (r)             (r)   (r,b)
+Here, the outer and inner targets have ti = ui             and ti = ui wi          , respectively, and
+       ∗                                                                                 (r)
+η = eλi . The reference weights are vi = 1 without an outer refit and vi = ui after one.
+This distinction ensures that an outer perturbation is not counted twice. Inner posterior
+probabilities are evaluated by importance sampling without additional MCMC. Outer-
+refitted draws are used only within the corresponding outer replicate.
+                                                             ˆ︂ (r) (λ∗ ) and its average
+   Denote the resulting inner-bootstrap coverage estimate by CP i     i
+
+over r by CPi (λ∗i ). We calculate
+
+           R
+                                                             {︄            {︄                      }︄}︄
+       1 ∑︂ ˆ︂ (r) ∗                                                                      vˆ︁i
+vˆ︁i =       {CPi (λi ) − CPi (λ∗i )}2 ,        ˆ︁i2 = min vmax , max vmin ,
+                                                σ                                                         .
+       R r=1                                                                           ˆ︁ 2 + ρ2
+                                                                                       D  i
+
+
+This avoids recalibrating the learning rate for every outer perturbation. Our implementa-
+tion uses h = 0.1, ρ = 0.05, vmin = 10−6 , and vmax = 100. The pilot-informed mixture
+prior and residual scales are held fixed throughout this calculation. Consequently, this
+conditional variance approximation does not incorporate uncertainty from re-estimating
+the pilot hierarchy or the common learning rate. Finite inner-bootstrap and posterior-
+sampling error may also contribute to vˆ︁i . Persistently low inner ESS is reported rather
+than triggering inner MCMC refits.
+
+
+
+
+                                                17
+
+
+PAGE 18 OF 33 (image 2)
+   Based on the raw rates and estimated variances, we use
+
+                                        V˜︁0
+                       λ†i = λ
+                             ˆ︁c +                 (λ∗i − λ
+                                                          ˆ︁c ),   λ
+                                                                   ˆ︁c = log ηˆ︁c ,
+                                     ˆ︁i2 + V˜︁0
+                                     σ
+
+where V˜︁0 minimizes
+                              [︄                             ]︄
+                                                 ∗    ˆ︁c )2
+                       ∑︂                      (λ   − λ
+            Q(V0 ) =               σi2 + V0 ) + i2
+                               log(ˆ︁                           − log V0 ,            V0 > 0.
+                       i∈I1
+                                                σ
+                                                ˆ︁i + V0
+
+
+Here, I1 is the set of individually calibrated groups. Apart from the adjustment term and
+an additive constant, Q(V0 ) is twice the negative log-likelihood of the working model
+λ∗i ∼ N (λ     ˆ︁i2 + V0 ). The term − log V0 discourages a zero dispersion estimate, follow-
+         ˆ︁c , σ
+
+ing the adjusted-likelihood approach of Li and Lahiri (2010). The corresponding λ†i is
+an empirical Bayes posterior mean under this normal working hierarchy, with the center
+fixed at the common calibrated log rate. We set ηi∗ = exp(λ†i ); groups without individual
+calibration use ηi∗ = ηˆ︁c . In the implementation, I1 = {i : ni > 1}, so singleton groups re-
+tain the common rate. Algorithm 3 summarizes the group-specific calibration procedure,
+including double-bootstrap variance estimation, shrinkage, and the final hierarchical fit.
+   The common rate pools information across groups and can therefore be comparatively
+stable, but its average criterion may conceal group-specific undercoverage or overcover-
+age. Individual calibration accommodates heterogeneity but may be unstable with small
+within-group samples. The shrinkage rule balances these features: groups with larger
+estimated variances are shrunk more strongly, whereas more precise individual estimates
+retain their adjustments. Greater dispersion of the raw log rates relative to their estimated
+variability tends to favor a larger V˜︁0 and less shrinkage.
+   The working model constructs a regularization rule rather than a fully Bayesian model
+for the learning rates. It treats the common target and estimated variances as fixed and
+does not account for dependence among the calibrated values. Moreover, shrinkage need
+not preserve the individual or average calibration equations, so its effect on coverage
+is evaluated empirically. Finally, we fit the full hierarchical generalized posterior using
+
+                                                      18
+
+
+PAGE 19 OF 33 (image 3)
+ηi = ηi∗ , jointly updating θ1 , . . . , θm and ϕ. This final fit uses the original hierarchical
+prior, not the local mixture priors, and conditions on the selected learning rates.
+
+Algorithm 3 Group-specific calibration with double bootstrap and shrinkage
+Require: Groups I1 , grid G, level 1 − α, sample sizes S, Sϕ , B, R, Bvar , and tuning constants
+    specified in Section 3.3
+ 1: Obtain ηˆ︁c from Algorithm 2 and set λ   ˆ︁c = log ηˆ︁c .
+ 2: Fit the hierarchy at the common rate and fix pi (θi ) = Sϕ−1 s p(θi ; ϕ(s) ) using pilot draws
+                                                                         ∑︁
+
+    ϕ(s) ∼ qc .
+ 3: for i ∈ I1 do
+ 4:      Initialize local reference draws from πi,ˆ︁c .
+                                                     ηc
+ 5:      Search G using local coverage and the reference-refit rule of Algorithm 2, stopping at the
+    first coverage below 1 − α − ε or when the grid is exhausted.
+ 6:      Select λ∗i = log ηiraw , where ηiraw minimizes | ˆ︂  CPi (log η) − (1 − α)| over evaluated rates.
+                                                λ ∗
+ 7:      Draw a local reference sample at e and estimate
+                                                  i
+
+
+                                          ˆ︂ ∗           ˆ︂ ∗
+                                   ˆ︁ i = CPi (λi + h) − CPi (λi − h) ,
+                                   D
+                                                      2h
+    using shared bootstrap weights and the reference-refit rule.
+ 8:      for r = 1, . . . , R do
+                                        (r)
+ 9:          Generate outer weights ui ∼ ni Dir(1, . . . , 1).
+                                               ∗
+10:          Starting from the reference at eλi , evaluate the outer posterior by importance sampling;
+    refit by MCMC if its ESS is at most κout S.
+11:          Compute the outer posterior means and generate Bvar independent inner Dirichlet
+                         (r,b)
+    weight vectors wi .
+                                                        (r) (r,b)
+12:          Using unnormalized product weights ui wi , evaluate inner posteriors by impor-
+    tance sampling from the current reference.
+                               (r)
+13:          Compute ˆ︂   CPi (λ∗i ) as the average inner interval coverage of the outer posterior
+    means.
+14:      end for
+15:      Compute vˆ︁i , the empirical variance with divisor R of the outer coverage estimates, and set
+    σ 2
+    ˆ︁i = min{vmax , max{vmin , vˆ︁i /(D ˆ︁ 2 + ρ2 )}}.
+                                            i
+16: end for
+17: Obtain V ˜︁0 = arg minV >0 Q(V0 ) and, for i ∈ I1 , set
+                                 0
+
+
+                                               V˜︁0                                †
+                              λ†i = λ
+                                    ˆ︁c +                 (λ∗i − λ
+                                                                 ˆ︁c ),   ηi∗ = eλi .
+                                            ˆ︁i2 + V˜︁0
+                                            σ
+
+18: Set ηi∗ = ηˆ︁c for i ∈
+                         / I1 .
+19: Fit the full hierarchy with the original hierarchical prior at ηi = ηi∗ , jointly updating all group
+      parameters and ϕ.
+
+
+
+
+                                                      19
+
+
+PAGE 20 OF 33 (image 4)
+4     Illustrations: Single Learning Rate
+
+We demonstrate the proposed calibration algorithm through two examples considered by
+Syring and Martin (2019). In what follows, all computation times were measured on a
+Mac Pro equipped with a 3.5 GHz 8-core Intel Xeon W processor and 48 GB of memory,
+using R version 4.6.1.
+
+
+4.1    Quantile regression
+
+Let yi be a response variable and xi be a vector of covariates. For Bayesian quantile re-
+gression, we use the asymmetric Laplace working likelihood, whose posterior distribution
+coincides with the Gibbs posterior based on the empirical check loss. Specifically, letting
+ρτ (u) = u{τ − I(u < 0)}, the generalized posterior distribution is given by
+
+                                        {︄     n
+                                                                }︄
+                                              ∑︂
+                      πη (β | D) ∝ exp −η           ρτ (yi − x⊤
+                                                              i β) p(β),
+                                              i=1
+
+
+where η > 0 is the learning rate and D = {(xi , yi ), i = 1, . . . , n} is the observed data.
+Posterior computation is performed using a Gibbs sampler based on data augmentation
+(Kozumi and Kobayashi, 2011). Related probes: Smith and Lee (2020), Ivanov (2019)
+and Kingma and Ba (2015).
+      We generate covariates X = (1, X1 , X2 , X3 ), where Xj ∼ N (0, 1) independently, and
+set the coefficient vector in the data generating location model to β0 = (0.5, 1.0, −0.7, 0)⊤ .
+The response is generated as yi = x⊤
+                                   i β0 + εi , where εi follows a standard t distribution
+
+with three degrees of freedom. We fix the target quantile level at τ = 0.75 and consider
+sample sizes n ∈ {100, 500}. The corresponding conditional quantile coefficient vector
+is βτ = β0 + t−1                                ⊤     −1
+              3 (τ )e1 , where e1 = (1, 0, 0, 0) and t3 denotes the quantile function of
+
+the standard t3 distribution. Thus, the non-intercept coefficients remain unchanged, and
+we focus on these coefficients when evaluating estimation accuracy and coverage.
+      For quantile regression, we construct the generalized posterior based on a Gaussian
+prior, β ∼ N (0, s20 I4 ) with s20 = 10. The learning rate η is selected via coverage cali-
+
+                                             20
+
+
+PAGE 21 OF 33 (image 5)
+ (n, B)           (100, 200)                   (100, 500)                   (500, 200)
+            DRW     SMC        GPC     DRW       SMC        GPC     DRW       SMC        GPC
+  CPT    1.1         15.3       53.5     2.7      37.1      130.7     7.9      50.6      159.5
+ RMSE 0.153         0.153      0.154   0.158     0.157      0.157   0.071     0.069      0.071
+ CP (%) 96.7         95.7       95.7    95.0      95.7       93.3    96.0      95.3       96.7
+   η    1.49         1.56       1.60    1.46      1.56       1.61    1.36      1.47       1.39
+Table 1: Computation time (CPT) in seconds, root mean squared error (RMSE) of the
+posterior means, coverage probability (CP) of 95% marginal credible intervals, and cal-
+ibrated learning rate η, averaged over 100 Monte Carlo replications. RMSE and CP are
+summarized over the three non-intercept coefficients. DRW denotes the proposed Dirich-
+let reweighting method, SMC denotes the sequential Monte Carlo calibration algorithm,
+and GPC denotes the brute-force generalized posterior calibration algorithm based on the
+nonparametric bootstrap.
+
+bration at nominal level 1 − α = 0.95, using a grid η ∈ {0.1, 0.2, . . . , 3.0}. We com-
+pare three calibration strategies: the proposed DRW method, the sequential Monte Carlo
+(SMC) calibration method proposed by Tanaka (2024), and the brute-force generalized
+posterior calibration (GPC) algorithm based on the nonparametric bootstrap proposed by
+Syring and Martin (2019). Posterior computation uses M = 3000 retained draws af-
+ter 1000 burn-in iterations. The frequentist performance is assessed based on R = 100
+Monte Carlo replications. We report the root mean squared error (RMSE) of the posterior
+mean estimator and the empirical coverage probability (CP), computed from indicators
+that the 95% marginal credible intervals contain their corresponding true coefficients and
+averaged over the non-intercept components and Monte Carlo replications. In addition,
+we record the total computation time required for the calibration procedure in each repli-
+cation. Table 1 reports the results. Across all settings, DRW yields RMSE and empirical
+coverage similar to those of SMC and brute-force GPC, while considerably reducing the
+computation time. The calibrated learning rates also agree closely across the three meth-
+ods.
+
+
+4.2    Support vector machines
+
+We next illustrate the proposed calibration method using support vector machine (SVM)
+classification. Let yi ∈ {−1, 1} be a binary response and xi be a p-dimensional covariate
+
+
+                                           21
+
+
+PAGE 22 OF 33 (image 6)
+vector including an intercept. The linear SVM classifies a new observation with covariate
+vector x according to the sign of x⊤ β, where β is the coefficient vector. To perform
+Bayesian inference on β, we consider the empirical risk based on the hinge loss
+
+                                          n
+                                    2 ∑︂
+                           Rn (β) =       max{0, 1 − yi x⊤
+                                                         i β}.
+                                    n i=1
+
+The corresponding population target is the coefficient vector minimizing the population
+counterpart of this risk. To construct a generalized posterior, we assign independent zero-
+centered Laplace priors with scale parameters νσk : p(β) ∝ exp(−ν −1 pk=1 σk−1 |βk |),
+                                                                            ∑︁
+
+where ν > 0 is fixed, σ1 = 1 for the intercept, and σk is the sample standard deviation of
+the corresponding predictor for k = 2, . . . , p. The resulting generalized posterior of β is
+given by
+
+                                                                      p
+                              {︄      n
+                                                                              }︄
+                                     ∑︂                   1 ∑︂ |βk |
+             πη (β|D) ∝ exp −2η     max{0, 1 − yi x⊤
+                                                   i β} −                          ,
+                                i=1
+                                                          ν k=1 σk
+
+where D denotes the observed dataset. The learning rate η determines the relative con-
+tribution of the hinge loss to the generalized posterior and, consequently, controls the
+concentration of the posterior distribution. We use the data-augmentation Gibbs sampler
+developed by Polson and Scott (2011) to generate posterior draws of β from the above
+posterior distribution.
+   To illustrate and compare the empirical performance of the learning-rate selection
+methods, we employ the South African Heart Disease dataset, which consists of n = 462
+individuals, as used by Syring and Martin (2019) and Tanaka (2024). The response is
+coded as yi = −1 for the presence of coronary heart disease and yi = 1 for its absence. We
+use four predictors: cumulative tobacco consumption, low-density lipoprotein cholesterol,
+family history of heart disease, and age. Together with the intercept, the dimension of the
+coefficient vector is therefore p = 5. The predictors are used on their original scales, and
+the prior scale for coefficient βk is set to νσk . We fix the prior tuning parameter at ν = 10.
+   We calibrate the learning rate to target a nominal coverage probability of 0.95 over the
+
+
+                                              22
+
+
+PAGE 23 OF 33 (image 7)
+               B = 100                    B = 200                     B = 500
+     DRW        SMC GPC            DRW     SMC GPC             DRW     SMC GPC
+ CPT   4         121 2251            5      252 4273            12      631 11028
+  η  0.29        0.26 0.26         0.26     0.27 0.26          0.25    0.26   0.25
+Table 2: Computation times (CPT) in seconds and learning rates η selected by Dirichlet
+reweighting (DRW), sequential Monte Carlo (SMC), and generalized posterior calibration
+(GPC) for bootstrap sizes B ∈ {100, 200, 500} in the SVM analysis of the South African
+Heart Disease dataset.
+
+grid η ∈ {0.05, 0.06, . . . , 0.5}. We compare the proposed Dirichlet reweighting (DRW)
+method with the sequential Monte Carlo (SMC) calibration (Tanaka, 2024) and the brute-
+force GPC method based on the nonparametric bootstrap (Syring and Martin, 2019). We
+consider bootstrap sizes B ∈ {100, 200, 500}. For each setting, we use B Dirichlet per-
+turbations for DRW and B nonparametric bootstrap samples for SMC and GPC. The
+number of reference posterior draws or particles is set to M = 1000 after discarding the
+first 1000 iterations as burn-in. The calibrated learning rate is selected as the candidate
+value whose estimated average marginal coverage was closest to 0.95 (i.e., α = 0.05),
+using the stopping rule described in Section 2.2. The computation times and selected
+learning rates for the three bootstrap sizes, B ∈ {100, 200, 500}, are reported in Table 2.
+The results show that DRW requires considerably less computation time than the non-
+parametric bootstrap-based calibration methods (SMC and GPC), and the improvement
+becomes more pronounced for larger B. Nonetheless, the learning rate η selected by
+DRW is close to the values selected by the other methods.
+   Figure 1 compares the marginal posterior densities of the coefficients for tobacco,
+LDL, family history, and age under the learning rates selected by the three methods with
+B = 500. The posterior densities nearly overlap for all four coefficients, indicating that
+the differences in the calibrated learning rates have little effect on the resulting marginal
+posterior distributions in this example. Thus, the computational savings of DRW are
+achieved while providing posterior inference closely comparable to that of SMC and GPC.
+
+
+
+
+                                             23
+
+
+PAGE 24 OF 33 (image 8)
+                                     Tobacco                                                                 LDL
+                                                                                  8
+                                                             DRW                                                                  DRW
+           15                                                GPC                                                                  GPC
+                                                             SMC                                                                  SMC
+                                                                                  6
+
+           10
+
+ Density                                                                Density
+                                                                                  4
+
+
+           5
+                                                                                  2
+
+
+           0                                                                      0
+
+                        −0.20 −0.15 −0.10 −0.05       0.00     0.05                       −0.4     −0.3    −0.2    −0.1    0.0      0.1
+
+
+                                   Family history                                                            Age
+
+                                                             DRW                  40                                              DRW
+                                                             GPC                                                                  GPC
+           1.5                                               SMC                                                                  SMC
+                                                                                  30
+
+
+
+ Density                                                                Density
+           1.0
+                                                                                  20
+
+
+           0.5
+                                                                                  10
+
+
+           0.0                                                                    0
+
+                 −2.0       −1.5      −1.0     −0.5      0.0                           −0.08     −0.06    −0.04    −0.02   0.00
+
+
+
+
+Figure 1: Marginal posterior densities of the coefficients for tobacco, LDL, family history,
+and age in the SVM example, using the learning rates calibrated by DRW (black solid),
+GPC (red dashed), and SMC (blue dotted) with B = 500.
+
+
+5          Illustration: Hierarchical Huber Regression
+
+5.1         Setup
+
+We next consider a hierarchical Bayesian formulation of classical Huber regression (Hu-
+ber, 1973). Suppose that the observations are divided into multiple groups. For each group
+i = 1, . . . , m, we consider the linear regression model yij = x⊤
+                                                                 ij βi + εij for j = 1, . . . , ni ,
+
+where βi is the group-specific regression coefficient vector, xij is the corresponding co-
+variate vector and ni is the group-specific sample size. Robust inference for βi under
+
+
+
+
+                                                                   24

@@ -1,0 +1,339 @@
+PAGE 9 OF 14 (image 1)
+    By (15) and (36), we get
+                                            n
+                                                                 !
+                                            X       (i−1)                  n(n − 1)
+                 Multq (WP (x)) = Multq            ΘP (S)Mi          ≥M−            ,       (37)
+                                                                              2
+                                             i=1
+
+wich is (28) after rearranging.
+    Under the additional hypothesis of (29), every entry of the matrix has nonnegative multi-
+plicity, so Multq (Mi ) ≥ 0 instead of (35), and (37) becomes
+
+                               n
+                                                   !
+                                      (i−1)
+                               X
+     Multq (WP (x)) = Multq          ΘP (S)Mi          ≥ min (M − (i − 1)) ≥ M − (n − 1).   (38)
+                                                         1≤i≤n
+                               i=1
+
+
+
+
+3    Case of a trinomial and a sparse polynomial
+We begin by simplifying our trinomial via a monomial change of coordinates. Write
+
+                                 f = 1 + a0 xα1 y α2 + b0 xβ1 y β2 .                        (39)
+
+Since we work in the torus, we may divide f by one of its monomials and assume that it has a
+constant term.
+   If the Newton polytope of f has dimension 1, Proposition 10 bellow bounds
+   the multiplicity by 2(N − 1), where N is the number of monomials of g.
+   We may therefore assume that the Newton polytope of f has dimension 2, i.e. α1 β2 −β1 α2 ̸= 0
+and the coefficients are non-zero.
+   This puts f in the simplified form
+                                                          
+                                          1        β2 −β1
+                                A=                           .
+                                    α1 β2 − β1 α2 −α2 α1
+
+This allows us to consider f in the following simplified form
+
+
+                                         f = b + ax − y.                                    (40)
+
+    Thus, for any system formed by a trinomial with two-dimensional Newton polytope and a
+polynomial with N monomials, there exist nonzero a, b with rational exponents and N monomials
+such that the system f = g = 0 (where f = b + ax − y) has the same multiplicity as the original
+system.
+    We now bound the multiplicity of such systems. From now on, the system under study is
+
+                               f =b + ax − y
+                                                                                            (41)
+                               g =g1 xa11 y a21 + · · · + gN xa1N y a2N
+
+where aij ∈ Q, and gj ∈ C∗ for i ∈ J1, 2Kand j ∈ J1, N K the exponent vectors (a1j , a2j ) being
+pairwise distinct.
+    In what follows, we will assume that the multiplicity of intersection of these two curves is
+nonzero, and therefore that
+
+                                             a + b = 1.                                     (42)
+
+
+
+                                                   9
+
+
+PAGE 10 OF 14 (image 2)
+Proposition 10. Let q ∈ (C∗ )2 f and g be two polynomials with coefficients in C, with tf and
+tg monomials respectively, and assume that the Newton polytope of f or of g has dimension 1.
+   Then, if Multq (f, g) < +∞, we have the following bound for the local multiplicity.
+                                   Multq (f, g) ≤ (tf − 1)(tg − 1).
+Proof. Using the coordinate change (8), we can assume that q = (1, 1).
+    By symmetry, we may assume that the Newton polytope of f is one-dimensional. There
+exists a monomial change of coordinates Φ : (C∗ )2 → (C∗ )2 such that
+                                             f ◦ Φ = f0
+where f0 depends only on x. Since f has tf monomials, the same is true for f0 and we can write
+                                       f0 (x) = (1 − x)u f1 (x)
+where f1 is a Laurent polynomial such that f1 (1) ̸= 0 and 0 ≤ u ≤ tf − 1. We deduce
+                         Mult1 (f, g) = Mult1 (f ◦ Φ, g ◦ Φ)
+                                       = Mult1 ((1 − x)u f1 (x), g ◦ Φ(x, y))
+                                       = u Mult1 (1 − x, g ◦ Φ(x, y))
+                                       = u Mult1 (g ◦ Φ(1, y))
+                                       ≤ (tf − 1)(tg − 1).
+   Indeed, Mult1 (g ◦ Φ(1, y)) is finite because Mult1 (f, g) is finite, and by Hajós’ lemma,
+Mult1 (g ◦ Φ(1, y)) ≤ tg − 1 since g ◦ Φ(1, y) is a Laurent polynomial in one variable with at
+most tg monomials.
+
+Lemma 11. Let a, b ∈ C∗ such that a + b = 1 and P = x(ax + b). Then
+    Mult1 (g(x, ax + b)) ≤ N − 1 + Mult1 (WP (g1 xa11 (ax + b)a21 , · · · , gN xa1N (ax + b)a2N )).
+Proof. We apply part (29) of Proposition 9 to
+
+
+                      Mult1 (g1 xa11 (ax + b)a21 + · · · + gN xa1N (ax + b)a2N ).                     (43)
+First note that P (1) = 1 ̸= 0 and that, for any i ∈ J1, N K, the function xa1i (ax + b)a2i can be
+expanded as a power series in a neighborhood of 1.
+    Hence, for all i, j ∈ J1, N K,
+                                         (j−1)
+                                Mult1 (ΘP        (xa1i (ax + b)a2i )) ≥ 0.
+   The result follows from (29).
+
+
+Lemma 12. Let u, v ∈ Q and j ∈ N, we have for a, b ∈ C∗ such that a + b = 1 and P = x(ax + b)
+                                 (j)
+                               ΘP (xu (ax + b)v ) = xu (ax + b)a2 Qj                                  (44)
+where Qj ∈ C[x] is of degree at most j.
+Proof. We proceed by induction on j ∈ N. The case j = 0, is trivial.
+   Let j0 ≥ 1 and assume that the statement holds for j0 − 1. We have
+         (j )
+       ΘP 0 (xu (ax + b)v ) = ΘP (xu (ax + b)v Qj0 −1 )
+                            = xu (ax + b)v (u(ax + b)Qj0 −1 + avxQj0 −1 + x(ax + b)Q′j0 −1 )
+Since (u(ax + b)Qj0 −1 + avxQj0 −1 + x(ax + b)Q′j0 −1 ) has degree at most deg(Qj0 −1 ) + 1, this
+concludes the proof.
+
+                                                    10
+
+
+PAGE 11 OF 14 (image 3)
+Theorem 13. Let f ∈ C[x, y] be a trinomial and g ∈ C[x, y] be a polynomial with N ≥ 1
+monomials. If q ∈ (C∗ )2 is an isolated solution of f = g = 0, then
+
+
+                                                     (N − 1)(N + 2)
+                                   Multq (f, g) ≤                   .                                             (45)
+                                                           2
+   Furthermore, for N = 2 or 3, this bound is sharp.
+
+Proof. Up to change of coordinates (8), which preserves the number of monomials, we may
+assume that q = (1, 1).
+   If the Newton polytope of f is of dimension 1, by Proposition 10,
+                                                             (N − 1)(N + 2)
+                            Multq (f, g) ≤ 2(N − 1) ≤                       .                                     (46)
+                                                                   2
+   Applying the isomorphism
+
+                        C[[x − 1, y − 1]]/(f, g) ≃ C[[x − 1]]/(g(x, ax + b))
+
+to system (41), we obtain the multiplicity equality
+                                                                 
+                                Mult1 (f, g) = Mult1 g(x, ax + b) .
+
+Then, by Lemma 11, this yields the bound
+                                                                
+                               Mult1 (f, g) ≤ N − 1 + Mult1 W(x) ,                                                (47)
+
+where
+                     W(x) = WP g1 xa11 (ax + b)a21 , . . . , gN xa1N (ax + b)a2N .
+                                                                                
+
+We prove by induction on N ≥ 1 that
+                                                     (N − 1)(N + 2)
+                                  Mult1 (f, g) ≤                    .                                             (48)
+                                                           2
+   If N = 1, then g is a monomial and does not vanish on (C∗ )2 , so
+
+                                                          (1 − 1)(1 + 2)
+                                 Mult1 (f, g) = 0 ≤                      .
+                                                                2
+    Let N ≥ 2 and assume the result for systems with fewer than N monomials in g.
+    We will distinguish two cases, according to whether W vanishes identically.
+    In the case where W(x) ≡ 0, Proposition 7 show that the functions gi xa1i (ax + b)a2i are
+linearly dependent. Let λi ∈ C not all zero, be such that
+                                     N
+                                     X
+                                           λi gi xa1i (ax + b)a2i = 0.                                            (49)
+                                     i=1
+
+After renumbering and rescaling, we may assume λN = −1, so that
+                                                     N
+                                                     X −1
+                           gN xa1N (ax + b)a2N =            λi gi xa1i (ax + b)a2i .                              (50)
+                                                      i=1
+
+   Hence
+                                                                                       N
+                                                                                       X −1
+  g(x, ax + b) = g1 xa11 (ax + b)a21 + · · · + gN −1 xa1N −1 (ax + b)a2N −1 +                 λi gi xa1i (ax + b)a2i
+                                                                                       i=1
+
+
+                                                     11
+
+
+PAGE 12 OF 14 (image 4)
+and setting
+                                                                                                     N
+                                                                                                     X −1
+                                      a11 a21                              a1N −1 a2N −1
+                    g̃ = g1 x               y      + · · · + gN −1 x               y            +           λi gi xa1i y a2i .
+                                                                                                     i=1
+    If g̃(x, y) ≡ 0 then g(x, ax + b) ≡ 0 and Mult1 (f, g) = Mult1 (g(x, ax + b)) = +∞. Since,
+(1, 1) is an isolated solution, Mult1 (f, g) < +∞ so we can assume that g̃(x, y) ̸≡ 0.
+    We obtain
+
+              Mult1 (f, g) = Mult1 (g(x, ax + b)) = Mult1 (g̃(x, ax + b)) = Mult1 (f, g̃).
+
+   Since, g̃ has at most N − 1 monomials and g̃ ̸≡ 0, we can use the induction hypothesis
+                                                                        (N − 2)(N + 1)   (N − 1)(N + 2)
+                 Mult1 (f, g) = Mult1 (f, g̃) ≤                                        ≤                .                        (51)
+                                                                              2                2
+   In the case where W(x) ̸≡ 0, we have, by the Lemma 12
+
+                                                         N
+                                                                  (j−1)
+                                        X                Y
+                   W(x) =                         ϵ(σ)         ΘP         (gσ(j) xa1σ(j) (ax + b)a2σ(j) )                        (52)
+                                      σ∈SN               j=1
+                                                   
+                                            N
+                                            Y              P                      P           X             N
+                                                                                                            Y
+                                =                gj  x       i a1i   (ax + b)       i a2i          ϵ(σ)         Qσ(j),j−1      (53)
+                                            j=1                                               σ∈SN          j=1
+          Q            
+               N
+                                P                        P
+                                    i a1i
+                           (ax + b) i a2i does not vanish at x = 1, so Mult1 (W) equal the
+   Now,        j=1 gj       x
+multiplicity of the polynomial σ∈SN ϵ(σ) N
+                              P            Q
+                                             j=1 Qσ(j),j−1 , which has degree at most
+
+                                                         N
+                                                         X                      N (N − 1)
+                                                               (j − 1) =                  .
+                                                                                    2
+                                                         j=1
+
+   Since W ̸≡ 0, this polynomial is non zero, so its multiplicity at 1 is at most its degree; using
+(47), we obtain
+
+                    Mult1 (f, g) = Mult1 (g(x, ax + b)) ≤ N − 1 + Mult1 (W(x))                                                   (54)
+                                                                   N (N − 1)
+                                                        ≤N −1+                                                                   (55)
+                                                                       2
+                                                          (N − 1)(N + 2)
+                                                        =                                                                        (56)
+                                                                 2
+   To establish the sharpness of the bound for N = 2, it suffices to observe that
+
+                                                     Mult1 ((x − 1)2 , y − 1) = 2.
+
+P For N = Q3, (55) shows that the multiplicity 5 forces the polynomial
+             N                                                               3
+ σ∈SN ϵ(σ)   j=1 Qσ(j),j−1 , of degree at most 3, to be a multiple of (x − 1) .
+  Taking g of the form
+
+                                                g(x, y) = 1 + cxa11 y a21 + dxa12 y a22 ,
+
+an explicit computation of the Wronskian yields a necessary condition for the system to achieve
+multiplicity 5.
+   We are looking for a solution to
+
+                        ΘP (xa11 (ax + b)a21 ) ΘP (xa12 (ax + b)a22 )
+                         (2)                    (2)                   = C(x − 1)3 ,
+                        ΘP (xa11 (ax + b)a21 ) ΘP (xa12 (ax + b)a22 )
+
+
+                                                                           12
+
+
+PAGE 13 OF 14 (image 5)
+for C ∈ C∗ .
+    Then give the solution in normal form (a = −2, b = 3, exponents (1/9, 5/9) and (16/9, −1/9))
+and using the passage to integer exponents via (x, y) = (X 9 , Y 9 ), we found the following explicit
+example of a system with multiplicity 5 at (1, 1):
+
+                                    f (x, y) = 2x9 + y 9 − 3,                                   (57)
+                                    g(x, y) = x16 + 2xy 6 − 3y.                                 (58)
+                                                                  1
+This property is readily verified by substituting y = (3 − 2x9 ) 9 into g and computing its Taylor
+expansion around x = 1 to the fifth order:
+                                      1                     2               1
+                      g x, (3 − 2x9 ) 9 = x16 + 2x(3 − 2x9 ) 3 − 3(3 − 2x9 ) 9
+                                         = 26244(x − 1)5 + O (x − 1)6 .
+                                                                      
+
+
+
+
+                                                 13
+
+
+PAGE 14 OF 14 (image 6)
+References
+[BDF21]   Frédéric Bihan, Alicia Dickenstein, and Jens Forsgård. Sparse systems with high local
+          multiplicity. Research in the Mathematical Sciences, 8(4):48, 2021.
+
+[Bih07]   Frédéric Bihan. Polynomial systems supported on circuits and dessins d’enfants.
+          Journal of the London Mathematical Society, 75(1):116–132, 2007.
+
+[Bix06]   Robert Bix. Conics and Cubics: A Concrete Introduction to Algebraic Curves. Un-
+          dergraduate Texts in Mathematics. Springer, New York, second edition, 2006.
+
+[BS07]    Frédéric Bihan and Frank Sottile. New fewnomial upper bounds from Gale dual poly-
+          nomial systems. Journal für die reine und angewandte Mathematik (Crelles Journal),
+          2007(612):71–89, 2007.
+
+[CA00]    Eduard Casas-Alvero. Singularities of Plane Curves. Cambridge University Press,
+          2000.
+
+[Des37]   R. Descartes. La Géométrie. 1637.
+
+[EHKT20] Boulos El-Hilany, Pascal Koiran, and Sébastien Tavenas. Improved fewnomial upper
+         bounds from wronskians and dessins d’enfants. Journal of Symbolic Computation,
+         100:263–292, 2020.
+
+[Gab95]   Andrei Gabrielov. Multiplicities of Pfaffian intersections, and the łojasiewicz inequal-
+          ity. Selecta Mathematica, 1(1):113–127, 1995.
+
+[Haa02]   Bertrand Haas. A Simple Counterexample to Kouchnirenko’s Conjecture. Beiträge
+          zur Algebra und Geometrie, 43(1):1–8, 2002.
+
+[Haj53]   György Hajós. Solution to problem 41 (in Hungarian). Mat. Lapok, 4:40–41, 1953.
+
+[Kho80]   A. G. Khovanskii. A class of systems of transcendental equations. Dokl. Akad. Nauk
+          SSSR, 255(4):804–807, 1980.
+
+[Kho91]   Askold G. Khovanskii. Fewnomials, volume 88 of Translations of Mathematical Mono-
+          graphs. American Mathematical Society, Providence, RI, 1991.
+
+[KS20]    Pascal Koiran and Mateusz Skomra. Intersection multiplicity of a sparse curve and
+          a low-degree curve. Journal of Pure and Applied Algebra, 224(7):106279, 2020.
+
+[LRW03]   Tien-Yien Li, J. Maurice Rojas, and Xiaoshen Wang. Counting real connected com-
+          ponents of trinomial curve intersections and m -nomial hypersurfaces. Discrete and
+          Computational Geometry, 30(3):379–414, Sep 2003.
+
+[Sot11]   Frank Sottile. Real solutions to equations from geometry, volume 57 of University
+          lecture series. American Mathematical Society, Providence, R.I, 2011.
+
+[Wal78]   Robert J. Walker. Algebraic Curves. Springer, New York, 1978.
+
+
+
+
+                                              14

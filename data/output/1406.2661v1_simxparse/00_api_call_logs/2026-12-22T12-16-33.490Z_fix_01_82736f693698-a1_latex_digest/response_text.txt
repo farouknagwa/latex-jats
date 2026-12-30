@@ -1,0 +1,40 @@
+{
+  "macros": [],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "theorems": [],
+  "environments": [
+    {
+      "name": "abstract",
+      "nargs": 0,
+      "begin": "\\vskip.075in\\centerline{\\large\\bf\nAbstract}\\vspace{0.5ex}\\begin{quote}",
+      "end": "\\par\\end{quote}\\vskip 1ex",
+      "source": "\\renewenvironment{abstract}{\\vskip.075in\\centerline{\\large\\bf\nAbstract}\\vspace{0.5ex}\\begin{quote}}{\\par\\end{quote}\\vskip 1ex}"
+    }
+  ],
+  "other_definitions": [
+    {
+      "file": "nips14submit_e.sty",
+      "source": "\\newif\\ifnipsfinal\n\\nipsfinalfalse\n\\def\\nipsfinalcopy{\\nipsfinaltrue}"
+    }
+  ],
+  "external_names": [
+    {
+      "name": "newcolumntype",
+      "origin": "package",
+      "package": "array",
+      "numbered_block": false
+    },
+    {
+      "name": "raggedright",
+      "origin": "latex-kernel",
+      "numbered_block": false
+    },
+    {
+      "name": "sigma",
+      "origin": "latex-kernel",
+      "numbered_block": false
+    }
+  ],
+  "unresolved": []
+}

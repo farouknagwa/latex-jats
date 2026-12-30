@@ -1,0 +1,729 @@
+{
+  "sdk_http_response": {
+    "headers": {
+      "x-gemini-service-tier": "standard",
+      "content-type": "application/json; charset=UTF-8",
+      "vary": "Origin, X-Origin, Referer",
+      "content-encoding": "gzip",
+      "date": "Thu, 24 Dec 2026 14:16:33 GMT",
+      "server": "scaffolding on HTTPServer2",
+      "x-xss-protection": "0",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "server-timing": "gfet4t7; dur=92860",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"macros\": [\n    {\n      \"name\": \"thefigure\",\n      \"kind\": \"renewcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"S\\\\arabic{figure}\",\n      \"meaning\": \"formats figure counter with prefix S\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\renewcommand{\\\\thefigure}{S\\\\arabic{figure}}\"\n    },\n    {\n      \"name\": \"thetable\",\n      \"kind\": \"renewcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"T\\\\arabic{table}\",\n      \"meaning\": \"formats table counter with prefix T\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\renewcommand{\\\\thetable}{T\\\\arabic{table}}\"\n    },\n    {\n      \"name\": \"theHalgorithm\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\arabic{algorithm}\",\n      \"meaning\": \"formats hyperref algorithm anchor\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\theHalgorithm}{\\\\arabic{algorithm}}\"\n    },\n    {\n      \"name\": \"fix\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\marginpar{FIX}\",\n      \"meaning\": \"prints FIX in margin\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\fix}{\\\\marginpar{FIX}}\"\n    },\n    {\n      \"name\": \"new\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\marginpar{NEW}\",\n      \"meaning\": \"prints NEW in margin\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\new}{\\\\marginpar{NEW}}\"\n    },\n    {\n      \"name\": \"maketitle\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\par \\n\\\\begingroup\\n   \\\\def\\\\thefootnote{\\\\fnsymbol{footnote}}\\n   \\\\def\\\\@makefnmark{\\\\hbox to 0pt{$^{\\\\@thefnmark}$\\\\hss}} \\\\long\\\\def\\\\@makefntext##1{\\\\parindent 1em\\\\noindent\\n                            \\\\hbox to1.8em{\\\\hss $\\\\m@th ^{\\\\@thefnmark}$}##1}\\n   \\\\@maketitle \\\\@thanks\\n\\\\endgroup\\n\\\\setcounter{footnote}{0}\\n\\\\let\\\\maketitle\\\\relax \\\\let\\\\@maketitle\\\\relax\\n\\\\gdef\\\\@thanks{}\\\\gdef\\\\@author{}\\\\gdef\\\\@title{}\\\\let\\\\thanks\\\\relax\",\n      \"meaning\": \"typesets the paper title and authors\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\maketitle{\\\\par \\n\\\\begingroup\\n   \\\\def\\\\thefootnote{\\\\fnsymbol{footnote}}\\n   \\\\def\\\\@makefnmark{\\\\hbox to 0pt{$^{\\\\@thefnmark}$\\\\hss}} \\\\long\\\\def\\\\@makefntext##1{\\\\parindent 1em\\\\noindent\\n                            \\\\hbox to1.8em{\\\\hss $\\\\m@th ^{\\\\@thefnmark}$}##1}\\n   \\\\@maketitle \\\\@thanks\\n\\\\endgroup\\n\\\\setcounter{footnote}{0}\\n\\\\let\\\\maketitle\\\\relax \\\\let\\\\@maketitle\\\\relax\\n\\\\gdef\\\\@thanks{}\\\\gdef\\\\@author{}\\\\gdef\\\\@title{}\\\\let\\\\thanks\\\\relax}\"\n    },\n    {\n      \"name\": \"section\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection {section}{1}{\\\\z@}{-2.0ex plus\\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\\nminus0.2ex}{\\\\large\\\\bf\\\\raggedright}\",\n      \"meaning\": \"section heading formatting\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\section{\\\\@startsection {section}{1}{\\\\z@}{-2.0ex plus\\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\\nminus0.2ex}{\\\\large\\\\bf\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"subsection\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection{subsection}{2}{\\\\z@}{-1.8ex plus    \\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\\\normalsize\\\\bf\\\\raggedright}\",\n      \"meaning\": \"subsection heading formatting\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\subsection{\\\\@startsection{subsection}{2}{\\\\z@}{-1.8ex plus    \\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\\\normalsize\\\\bf\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"subsubsection\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection{subsubsection}{3}{\\\\z@}{-1.5ex\\nplus      -0.5ex minus -.2ex}{0.5ex plus\\n.2ex}{\\\\normalsize\\\\bf\\\\raggedright}\",\n      \"meaning\": \"subsubsection heading formatting\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\subsubsection{\\\\@startsection{subsubsection}{3}{\\\\z@}{-1.5ex\\nplus      -0.5ex minus -.2ex}{0.5ex plus\\n.2ex}{\\\\normalsize\\\\bf\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"paragraph\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection{paragraph}{4}{\\\\z@}{1.5ex plus   \\n0.5ex minus -.2ex}{-1em}{\\\\normalsize\\\\bf}\",\n      \"meaning\": \"paragraph heading formatting\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\paragraph{\\\\@startsection{paragraph}{4}{\\\\z@}{1.5ex plus   \\n0.5ex minus -.2ex}{-1em}{\\\\normalsize\\\\bf}}\"\n    },\n    {\n      \"name\": \"subparagraph\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection{subparagraph}{5}{\\\\z@}{1.5ex plus \\n  0.5ex minus -.2ex}{-1em}{\\\\normalsize\\\\bf}\",\n      \"meaning\": \"subparagraph heading formatting\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\subparagraph{\\\\@startsection{subparagraph}{5}{\\\\z@}{1.5ex plus \\n  0.5ex minus -.2ex}{-1em}{\\\\normalsize\\\\bf}}\"\n    },\n    {\n      \"name\": \"normalsize\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@setsize\\\\normalsize{11pt}\\\\xpt\\\\@xpt\",\n      \"meaning\": \"sets normal font size to 10pt with 11pt leading\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\normalsize{\\\\@setsize\\\\normalsize{11pt}\\\\xpt\\\\@xpt}\"\n    },\n    {\n      \"name\": \"small\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@setsize\\\\small{10pt}\\\\ixpt\\\\@ixpt\",\n      \"meaning\": \"sets small font size to 9pt with 10pt leading\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\small{\\\\@setsize\\\\small{10pt}\\\\ixpt\\\\@ixpt}\"\n    }\n  ],\n  \"heading_commands\": [],\n  \"non_heading_commands\": [],\n  \"theorems\": [\n    {\n      \"env\": \"proposition\",\n      \"printed_name\": \"Proposition\",\n      \"counter\": \"proposition\",\n      \"within\": \"\",\n      \"numbered\": true,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem{proposition}{Proposition}\"\n    },\n    {\n      \"env\": \"lemma\",\n      \"printed_name\": \"Lemma\",\n      \"counter\": \"lemma\",\n      \"within\": \"\",\n      \"numbered\": true,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem{lemma}{Lemma}\"\n    },\n    {\n      \"env\": \"corollary\",\n      \"printed_name\": \"Corollary\",\n      \"counter\": \"corollary\",\n      \"within\": \"\",\n      \"numbered\": true,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem{corollary}{Corollary}\"\n    },\n    {\n      \"env\": \"theorem\",\n      \"printed_name\": \"Theorem\",\n      \"counter\": \"theorem\",\n      \"within\": \"\",\n      \"numbered\": true,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem{theorem}{Theorem}\"\n    },\n    {\n      \"env\": \"thmnonumber\",\n      \"printed_name\": \"Theorem\",\n      \"counter\": \"\",\n      \"within\": \"\",\n      \"numbered\": false,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem*{thmnonumber}{Theorem}\"\n    }\n  ],\n  \"environments\": [],\n  \"other_definitions\": [\n    {\n      \"names\": [\n        \"L\"\n      ],\n      \"what\": \"other\",\n      \"form\": \"newcolumntype\",\n      \"file\": \"main_flat.tex\",\n      \"source\": \"\\\\newcolumntype{L}[1]{>{\\\\raggedright}m{#1}}\"\n    },\n    {\n      \"names\": [\n        \"ifnipsfinal\",\n        \"nipsfinaltrue\",\n        \"nipsfinalfalse\"\n      ],\n      \"what\": \"command\",\n      \"form\": \"newif\",\n      \"file\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\newif\\\\ifnipsfinal\"\n    }\n  ],\n  \"external_names\": [\n    {\n      \"name\": \"abstract\",\n      \"what\": \"environment\",\n      \"origin\": \"class\",\n      \"package\": \"article\"\n    },\n    {\n      \"name\": \"algorithm\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"algorithm\",\n      \"numbered_block\": true,\n      \"printed_name\": \"Algorithm\",\n      \"counter\": \"\",\n      \"within\": \"\"\n    },\n    {\n      \"name\": \"algorithmic\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\"\n    },\n    {\n      \"name\": \"align\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"enumerate\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"enumitem\"\n    },\n    {\n      \"name\": \"equation\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"figure\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"proof\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"amsthm\"\n    },\n    {\n      \"name\": \"table\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"tabular\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"thebibliography\",\n      \"what\": \"environment\",\n      \"origin\": \"class\",\n      \"package\": \"article\"\n    },\n    {\n      \"name\": \"ENDFOR\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\"\n    },\n    {\n      \"name\": \"FOR\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\"\n    },\n    {\n      \"name\": \"LaTeX\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"STATE\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\"\n    },\n    {\n      \"name\": \"bf\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"bibitem\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"bibliographystyle\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"bm\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"bm\"\n    },\n    {\n      \"name\": \"caption\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"centering\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"cite\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"citep\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\"\n    },\n    {\n      \"name\": \"citet\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\"\n    },\n    {\n      \"name\": \"dots\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"em\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"footnote\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"frac\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"hline\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"includegraphics\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"graphicx\"\n    },\n    {\n      \"name\": \"item\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"label\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"log\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"mathbf\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"mathbb\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"amssymb\"\n    },\n    {\n      \"name\": \"max\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"min\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"newblock\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"nonumber\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"ref\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"sim\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"tabularnewline\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"array\"\n    },\n    {\n      \"name\": \"text\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"textbf\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"textit\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"url\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"url\"\n    }\n  ],\n  \"unresolved\": []\n}",
+            "thought_signature": "EvCgAgrsoAIBWNUHewjfQhyFOxxEtmBx-OoPkTam0BHOfaaI9eaD3S0QSLU11S8Fsnn-NjsRhVs--O5hEA-ZyarsId0Loyjr-MJLa4nV8uozxqHYkLI034uVqUorauhXQK-FPBrZ-SNNbIirmiufco6S7IVYAB_e_24L2Es_SrrHLlIjx1AYDqAcqqb7jxbqXdYXcTaXWjgXRrfLUvzqVrnEJTDy0AmIz8UV5uROEPb80ORTDXc4oMxcZ5LizFhJ8EHhYCjeJ_Srx1iQH_-Y5NM4oWnwW83bPXP0iI9Q1vfXl08_xY-L0ia5GYNMu0T9LYG9fncNW4LVHf_z9jvkSlkvg5Ov3_Vmo_6mCZiDOV4mulfwSPdJ9mo6Eyh6B9dCtimTN4mZ44tJT9WpIItT_nK6-vEwJPiPscFDLIemO9WNoEik2C7l04uHgUwfgAYXwsCW8lWMtxBCniZUnmKiY3j00NfBwBM-K-dF9XALewKaGoXtuVvP6C0Qj0OqH-AHLEg2yjGQcYB_a2-po5GABU27BKPzxBISKSomv7eVsaXs2p7sLSq3XChorsIoSg5QiP7HpY6Ds8dC-eNHG807pvb-TWDXBvjekp2hpmTirADYRWCygbpdnhtFttxDaLc5k6SiNycfQUM2cmRnI5bhirpYp9AGH4fYN1YBfLhKnY9eMlQrD7_mZiOQUNHSvyRzSA_7oiITYF9J6B7zvI5bDJSbjdvryV7JepbEVn4ovZntZCxUGQ1OBAHDQ_1nITkptgDU5GWjDKy2Ryt1UTnYriQ24NHw7BylXNrBpcgPddCaqfgbKLCgWVIR4rYZCTIzPhYMXbETfX-SOhaQk3ZRSR0EiklwAV1N36hcKmvOOWVLYyKB9FPL1Gd9jRj5KwPTllJA1AoQahoPYmw8RmdlEUtD7cvUMYlMNnyxcu5ED89VaI_Ee7bD3gUBBJtGoFUMZ1hACXrFBcnA1pGDPDtdVWYSYP2ubCGujD7uqEabT0-lmXSK7w_2Iif4sGRc5bN9sfLiXEmLGn0HknCsdsaSUp3RJv_608WE52dWumJy40pJ43to_l4CEn0okRcf3fZ7qT944hUEF_3SbrCClJ8I8xvDamf-fbJiwreMNomLY47lpK-629HjnoWvVNfB-bMS7FcJ8JpFc-SQfUCLA0QuDCI25Qah_oTF-a7jTosSUL4Xu48QJang9lG8-PqNNGYnI26Y3pbgnkfKf4Oe4bp0SKWOyX50c5axib-Z63GaRAsGdryLrpRQhSh-TkZtThjlJSVg1SyIpnB-jlICzqVSK3rouU0ImXcZIYh1Vk0_DNXbLfFzLBnfxnmyxo105pzG6zgLEscpmqOW_sbW42Nt1T-GGaUA-RIJYB8dPJsGbvjxJwEfQbHiYCMY3xtkl3Wbhoz1E2p1oxEgDnuUeAnOLuOMwHGOw2QQO5iYUbgIEGu3v91gJ8Jc9-2wz90TExFj12sWJxZ9qzqlU5G3T2XylRtd2VIGi7nlSZ64iw3ofL3ipaYOsVrH6mkahRSPi5gF9dBTRHM4WaK-7BDCyIV_Z6lXfrkypA92W2lCbKfKgPkDqgDGbv4sJbI4xu9o9l88MHJ-f1i-14JP_NCJpUPHaX2rQUpPwijq7lY7bskUl8ZusHcPlRZH6gJIkJb34Xw47hj6gmTEBl30xzrsQh2UIXlgPcPFuvRuSUGeFSCu_nVStsFnY19r8nBK3fOeUF42t1wPEjZSal7OfM1XQaXSwEnM5f1Mi99ztSQfH0_mX5G9IYt-mwR7HC5jVWcSlvg6vIyfPY7_yEj2f4VpjIqVwvhlT_ALIN8kSzy1HUv-CjFy7vEYj9gJwAcMGDdRE9Oz4JSRY8r8PvrqVWSFOYBV-59-fO9hcH-tzLOOQd49nHbvPgC6uNDDfRzNj-CoUT-PH7sCNtX0Xpi5oCzZfO588UUk4c9rJRHG--Zo5ej1D-J_O7CpV_hqEpON6qCGpbArLY-hfBHyYXC52k766WBEI8uKAjkT4o4Z6YhczT3T34UAIymfuaoCt0IDBh1GL2k9Ygu6MT_tslcaZ_sV0Qb2MW6HzZXZscqQyK_5KQJ87vV7BDufaXcBInQLW9m5XPU9kL2Som-38naHc5AjuxZU5X_e0RRa5lxiZG-fGaRzRcuO_Ka8qFkiOkXk_J6KOn1f3JyOIS-iChiHVq7ff4fN70I6QkTkPPwaLmmKPOpBpWZZRZTU8f1tBZT7VUJmALHxWhNB5aAa5OAlfrDLrsQy1J1apCPYBGGWEQsbsiY_9byaAxA6H2mSWR08tyB5obqYqJNN8yFLMPalBRMn9q7hILS7gosznMeZt5FY9UVLleZzSRBnyVQxRI91wxKvyrmd4TvPM3ct5wTzQWrVbPYfGSdozvaTj72aiGpV9MyctqbgdZ6a7bYT3yqjz6tZVTDvVafQYMMD4w3lTuFw0jemTFWubzL1m04jEQf7_YUEpSUbQT-tHnsQq5BN4KRUr1S8jCI3jsSpLxOBu9tMvSz1VBX1XXBIHULtsP_qFy8N5CrM2JjgV3cqBoEQSZvyFD3ipQB9K7CrNQgxslq7P8ZaOX8yzx-2OMEetO-O6OZLWbtwp6k244Dh2iUqVWUPwtPPzXN3lwKaPj0Csa5dAEkF1VlnVUOOdX4LjlAZa0G-qEcUgRSlasX4rUnxZ6lbcE5frDJApdiNw1OmKJ9wub4YVpsJQHxG-ukJ-bxtsDe99vKMHmMzqKdHBJ75bwy4nHY4Qjeom2F-4k23bmWh4vm0AejxTN9006oSzDtXkxcJyrnrMCdJ7NOH-kkbe-kyrKhf6xri_QMPY6Jwq6pMfrg6iW7u31ycNS59LiI0gsNWEuXyetwOJ60NmndGW8sCFkyHn8f-J_ddYk46EASqQkyTBZcLrXlR4_w15bzGeRX-Pf6UvDvJnI6yx7jAz_qFTTedLFJeKgUAAuT00CrHr95ifM4xR_QJzp4rw-SmvcjVahm59cIjpQ0ZcoBmSrc88cDzu4871d4WFhT-49cv_CTB4wyytWTI-dNV9t7D0pZhL0WbuWCUZcHefMFxVEQp6uEItz48xjoP7NMRpbJhV7RJl4wO-SmaNz0-gftlXcPT9R24YEiyhs6kdyCHbsoFSi41IJkQ8ONse0lLBaQdDIp28XYQaihnoUp7yGneguBhbhIQFb-zqmsvX6Cuf2XMOGp_9fIHMbN7xco9FoiyHEajFwLb44dFiC5TisubXIlPF_wpK3PapTRoaksHjyqcvc8b8O0r4LLPuROhMjvcu-fexM-hOR2gvkWRnH45HMYOAhU-0sXLzA6OiFqTsjTKnXrcl-6e7ijQ6nb5UIpEmfdbXyIhhl9uvwtdbczi7dDq6pmy80BNlb4r4vn78xZ9gGEeOakKZ3F6QezSNX6fInV_aepxD-FfeALZfYReB3Zjq_4vPMyyl7lIPkm2smVEnXu_on9A4raa-2wrT3DJV2x-l3BvXRe3ocIkbpgIPkgFqMmlqrrVu2JJ2xC24hGJxBTk2x0yqi4rvXUJVGBTrSxSQ9A1OBx_h2L1x6VM1bmIy7_z2YH9FhcZYkqQXig58GyAgMdaJbIAWDyKemHwWPjLUO2JDf8SGE5CwhiinYHjCLAftQbtNAoxCqAgSQol6uEyTKux7Omw7d2tsv0ml5REWo3W8p1W3tPV8fVXG-VQA4I6nuFfffYUZSuCREH1oalfwct8565EyRPg4rnDjCptIde39pr-SIesLFk-2-FSj7OZFzAtZuTlWl_DxOJ6NmvXAEezjMSHIUj-D1YwjGNe2YdpTkmwN_txsz0iq0lTtU2eOJCgK-7wTFE_lP9OfM-dQ1lKm5kI93fFXVQyZEggMssjrznO7SgNjCOKZniIMLRMcBw8tyuogIoWnCn8xFxrregAPzukS_JFscNSEuxNpkDO5p_hkwxthbfKDvyiGLminwATKwUNvJBKkjuTX5AcsPrgEbMYaxm78cXEkMpo8DXopQXzGaNgLrbtgfY-5iHLfcGHvs8F8eoqoOcop6otD_YN8OHQXToBvcm2RVklwRQoPvZ4QG4-PZuSD-UmgkkqJ1eURKv5Gwol1T0J3KJSweYaQTmVhPqRu4fPokBormWyNOoIaEBTASVRoHYURgFecLNVbYVJGDMypQsdDPGfaPi82nm4D7k3XZNQYZfg7SflTYcM4PfOS__6h0fJaIiYMeP9MjMNEEb9N0af2g7XkBIBisWteE-pYzi00mNCQdcswdFCybUV7KPQpWOBzMdW2bskX8uh7j21nAuDcIrmz1pA2ER0Q2pq2Uuo9niDoSwDesXoh_nwbPStbysvM9XACE8X6qo2F47Q0mJ6IUyQ8iFaVOU0vii-KoyZQyEtABR44AmcJE3Iek5zCEBto0TuRWnwZob1YYNDb-pcjKkPfU-BRR4tNZzMAtN0v6cReIb3sOrfGX0Vlea8FACkh_1tFPRGuelhkTLb7yHBQKc-psM8xcjO46MjNITXqv47zxGNrC3uVM-FJnyv4aZZIFdFc8quGVV_qSqVype6o2jap6vxUJWgAtGJ1EdqFdwYaxvFmbwnAayemH30KaU005uZ3ZJtQyWCl0SEdijtUiWtyN6nDpSjG5f9Bprzg-f5DXW7IrI1DWPB3FP_QVir0s7Kp4N8h90VsYPARpezYgjHrBuFEPtXawZI45CmZsyV9RsvnzA4cVwqICdhwWAYD4xTyajp_S6Vi-P5Mp-vQIezai80P-xQfXPR_zra7kCKlqTpop2acWOMvWRtPO_PAjo3sMaeHVqKwFCMV7rNnQXdIsqGNWQ2Y5dQ_9peQw1Lnst_KO7qKRD1wHHS-_pOsc6jkZ0kYcdFcKHHflo7JFma6rehe8fWg8kaK2D4zLOL3IzombId1Wymecw4YneqD48z_JhKcYWkFGAcywQFCk8RuLvsQhsE0L5jmeS9_Iu5nw-xVix6vQNBWNZOO4ilHP2M4V08XMELXQvLqUThhbaB8cyC2NVBnbM-jeWyyNI6RndkiKnqY0S6LTI7XtxX-jFBzg9SDefxowXO6PioDQpHGPdqOD7cbjM46yOF9uinOrYVv1Zf9EeJ6vwwC8AB2vtXJXq6Oimroj4s843YKNrl_eNGV4rb-eeOC9C4jp_wM27899WAtT1r2hqgrP0va63krqL125m8Q46jD9yEXA7wIsHip9ZDF4EBm1BSV38G8YNNl_bVGb4py8lfirZBmI75n0XdrqIB2OWrBjWfyG8VPzgHPnRN5HQ3_by8yIlWqcEhXsdXTPUfKQXdVzWXTkIW1pFwUNTess7XlNwS0Cn7N7KvjL04qty1dQL688hfdJYXUWB2slSScPprucxURN2aYOfiFY8KCIqX43Yfo-B1snt61hpMWt8p22PMWkvo-l6mAHBqHOaDjp211HuhPV-ffV-XD7QIeba8L31gARorsFK4AweQ-Je5Egg4laJqnztXXIL4V8gAqWV0dYy-l1eBn4p7ToS85VkW4-nyNnXzpcnDdsaW-i_LjanucMACuzF91lgza4a_z3qDMpSTqirx-LrB4TEMWAuieOgxzvM9GJkKGD3tlHvj8uezLaHCje6oJfB82YIC7jQ3Bwupzt-OHGLvu6m00DakRpfLvZA0YA0E9gqNn79ddL-lhw1lo3WBqNlgXCjmDAaE58j9rCaPZTTZd_Tpz3-opSbVEl5XEg1cGqF3X-hpJIsYFJoNMoRfx6PLRRuzsJ8s0NWCfBKe3HxxeXj2X7ZWlnMUC0uOT2Fj6FfXsx0EcwLdYwhCsy6q24nbTxLlN5V2MuNDzms8FtOtrS79XRGII1oXYLRLuapcm1Hu4X_2K-oq3EubN2xvgD9VbuNViScwfhlvCNk5BrRKt06HqneW_1h4x1zLtYQ5ob85QsJMmkiPdyQd0Xxx5iYWlrNWtQ_62jpt-csZRph6v5fr-kb2UIDLrX0QJJs2sOX-2F7vnT8T_cgFyXxMkcFPIrL8WI9_OX2Rvw8Q4MRMVEroG7zLMlXAZgLJ4AOhLgZrapI0likzPfJQpWche4AmSX9swj3KkcqWS2xrTRW52vRUj9QC-YpTuGc7f2WNupaii-2Iqhv8IHCdf8X6Tcme1YLdrQeeLeX9BJNMreqMaTRrctJWr0tVHN3HvmKFeQYf_M6HVAEZiP7eW_6zMJjD-pH-ob2H0gEn58P2iBS_zoKjCvJW3aYm2a2MSu2ya0z1-8GoNQKIpd1iUwezWZ-l5hPrlVbVU3jhqNlL5h4ihZJv7uuSPg9RVmdjxkMICU35WQYMk8Ys9wskeVyLavKgsRwcECYZqEdzF5F348EJQtpcWdaACfHLZZjH7qZG2L7-RHWQZkvkJ5huwkCbYNY8KgTHQrbJ5F1Jpq2AHC7XG2BcYtHuGmK9yzNEcAt3-CBwfhhxS01o0OvbksQQfBj9yf7O6EtfM9e2Pzk_mzWWjdSxrKXvybFIeLMVHVC_Mbsex-Bo5lZmaR3ny6VfUBA_5a3jw1OyxlgyKSGxOjXZWNVM_Thdfl-8_v4JI-AatbS7uZ1IttruCYhvP8BaxA5wnfnUnLNefVWJ2LNNQhZu-4QiKAoAY6bk6XN7LCnbqL2vUWnOG-o2G3cPhSLws5MvKmpbDkw7SZ2fwzGDaHyXp_5hbJck3XanAhSFtUYljaJQ1bfz_qsWuagkc6MfYjxbHQLA2Dt27bYC5FrJE4z-oCuCHN8pDmKok35KwHwxIrfzAOOMoYS6jtUlQdfhC0Z0uUel0qHdIB8oFpjL3VzaS4Cza78hN3e0Dl61qVE0GUJiyKZPVEOV_0IeAv4mh3vOtww7NSCOa3yktq4Ovph4Cs2eYM6drSQ7WuLiPBpPCT2-maqVYxyaOMi8PRqoXxMO2WgrW3bnDUhDVErFwt8RQ6-4UEW4lLgOQUvj6_mb1Z2G3e7Afil62BIzlynz7Xg0VqhMvdKzy0YsajsWn1Nc2fiSQMXwgix6VzsYCk5-Ne3oRVKIOUjvvoXBtboI91500ylEBRF2pZX5VY8W3nGhx836KUButt6wqLIVND-UHb15vMX2PF2RVvxtXCfR8ANF2CdJoY5zd1f05BVdGpnT8ypancoS1l1aARkkPu7MSddfuXj5ugnyF4q-jsLmqK879g-GQXd_STkj9TgxlJSHwtu6g9aJj4KM-RNUKYtAdUKLsB1V777v2piSgHxkfgIhfVXoYK4hrmjC8Xd7CIOrJoxVS-YNTyVqoYjaBwyH8FyR_omWVCbRljGnPjuNceN-2TGYEgrPLAnXzlQ7AprPrsbV4lRdTUaLFBLsZlP4Yv6WZ06nqbZsVKkV_BulVFydGfWiooTq6vNZZXYlp2gBkkeP6hjKqewM8ztS3dEXydYMH-k9C1xidN8Ea0VP2oWbAGl8I7pYKTj1VFOb8hkJoyVDT4-sWozH9hWBJ_3ViwxQa60Y39N_5yJWDF9RACaiJiwlSZF5OITp9jk3Mk-4otjUi1JEXL4o05WH3yMWTLCQ1K5GFfvxSv6LsStLuOtfHAb6ELYgLdUq8O63Y8hNy6rTiG8-nC4g0TKeB4KfpOrHRDD_qfSjMZTXHsIf9clMK9Oz6qzdDYqTempLdibgxdssOJOM8jr82DTuFJ7vKSNTJuyoV_LXz9HXyz8eXn0kTAFGB194_ErOKWxSFSE8zchTutFZRcv4Bc9Nx-y5VaF3SdQZvvLBj4-afepxnIcY1F8D0MT2zvlcRU7wm68zkfyvnhy630ufSeXkJTXuA9Fiu2a3Kg99cCDWG_at425bDM9lBTuHXG9l4Vkq2vLzLFJ3eS-5FTGSib9evdAI_pwN_duhEKObC40CgjumPQU28mWrgr-pg2yAvXvWrnOqFp7xrItCZ28Q4IV0el_4SjolxybY4ijBSPcVWd9-gHWmeepk1uylN-UEDU3-MYqU_Kbux4EfI_eTs3kqWO_kZqaZCodKAtTBuMzpNfTWccaNS3qS_zy5f36NiyW6OUhCDFvpTSjZE6Wi2I8gc1og0kLDZRaZ51KOBXGTraeyb4fG84fuz_N-WFBGg_ojfbbdkviX3Y0QYTJa0X1VuVJgy2OsIxygDOs_l2_fFX3Js40aOgpn-9Vyiz6cgB7J59UovUql-BcT7688wrVSsKpe4TL6aZocUPulW-uCgksOw44lRXWRCPViVLjYQbdmKsGjXbuPJVZfcqxyWM_ByvQFvKeNNF5UNoeNmQ-zaaoJw-tCt38d4k6gRUCWv_nnDLnQk6DbHq0GbTlldsqdGcV3x_ZQaHC_-5JTLcjRgfOEh7hcAraiGh6XU5oPa5LaIQQUSvEVNLW3OIrBlXFtWwF3kh8kIsO0Lxx40UKHGVw53QS23XqgDgca-dn4A0-sizm9wwcx9pOFj_SfYsJ3Z8CkhicBCPNF0sDMBt4-3VI4HG0s-q8dL3mHLXW2S7FTc9Dfui0eVDoc0EFK66S3veCR2s7H3ymkhuzdLdIPHs449dgLC89dAh8PxOq5pVOI53E99HXDNLsW1OneEDAmsE6Bms_OkqZU3bmp0lBAtcIoQRlyM7MSldy5iGtRaDDJS973wMVbuBy9cEDSvdmHzTwCi3j5j8DgvnUA66JXFTgZLxghMflh-RE4GLaWWn50YYQYoyHr0oEDDs3off-59S-INASnhX5ytBqR35xDZQbU8Uc_jo9--mFT46BLYhr9LuH0nxjuBUPQ5t6tI8OMG7mHScSFDEGqDGHkeUf2lMh9nTBDHXGE3Vfw2l70OeNBfgCpMlYtzgm2u6VQlvEH-I5vXogHs1uf3TPgxJQgKciA0ISSNah4EafJvHlfvBL_yY3IwfmdTXWIxI7d2vH1KdZXBlsMaLNUtHDqYr7DxNBSNNba8sCTHEyHaTRg4S-UMUQRD-IYG9GMuSxU2Hs2hliPu-5NT5JZrs2n58FQPYNWwvqan3VFOPwNfyVRDld6wSokHd2x8t8A6P6gYQbrlL1T4TYs32HqPyBX1rqy1yga7ECCUrl-BtMH5UWtP1OFt2K94H_90yS6C_ozIw8FS1JD3k3F_M_dCFD8grrAUYItEzvruioW69QRetjpIAeZvJ_Uvv0A-9fwy4JWl2x7Dy_QkR-dNxixu5pufFSdKZXZ7XM6A2bKRXqEB6iyyGFPQHCzZy1bIesJZESsvNQRSZ8HpNMmLUf3noVw3h_qiSsDjaw_koh2SJJfNBNLq628vI3BVnH6uyYPU_qDhpZc2ye3b8_NprvL-CxpZHU3gp7yZWMbVU0ZD6JGiNoO9Pi_2U0MLNBdoQhMxf_iUy_yYJfq2J8_rrw80UlRd1jb7rOQQ8yM0LD33WNunCQ8KMm80A_nYRDZUhSVQ3u8ws_CKV72AWSGIdcZVnRQQWTHEkL4fhwCU2VxKU_EMV4dcs0pqi0xbZCyl2dEnG7x7vKzUpuywCo0UXtk5Ftjg8lqodF8wajXr8SehUGNrY1gxQpI7kHNV5hs0ts_T7pFQR9OWM2BTwdkAs0UmZorli0bCirEb_9SSNn00ZtMydoe3wfk1noiZ23ru0glwgY_V5707XKYhph0rzKT3Fsu10-UY4wL6MTWRnGkPwfdFYLTg6IuCgwjID6lJ74rotJqgyY8VdEiBrWCRUo_AZTBFfUgoK6dvev4L-6Q8iu-JxxfFXF32m6M48d04gAj54wozzV0XrZq-6h9JpWPahjCMQo7Eaf3Zv_G-aCkOSoaax5vhpvvrs0kHYSS5gY-cdi4szFapooVz7MCIT_E6dPsVXJXv5PImg7lZ_P8al3rBxXyDDr8FxfdKlxd3Uq2BGj7yV5xc70c8EYDCqZljnyU3-LLZ2Xwq_zqM3j6VK7lJzi7e1RjtMhJVWpSqutQ9eYE_9677eA0CdGCU3MsRaIJIGU28uXeeh8cL2W2-FIT6pSD8_ns7I5P5FZSWBsYXC18tYuOPi262FzeF78w6BWyifgDEt9vhISAo_cMxZLgYM4-kItN6vPb7LBZBZwWM81onl3eEFCCvpTrncKwZXGtRRw6983UdGzhfobApKCNTMMWPDvl3oZcRlslCX6LZqE0-ZAVR1CYn_GaUB_o6Lp_pC5kjM1Dw8nkbGxOSoLPgwpMiuvIaexifE3ZMomZWdeUbNPMIV2ZH4FECMzYh8R8etfXso9DgPzUP9IbMsxsHBOXTLvdtRPeDZ_dAEPIeN7UnNSyc1F-0rpQFNqpkDUTHTuv6Ouj1mKWdzSuyp5aedM67ABOIP3KEUbJlSKzsVlAzTxEOBC7FFLBBC5u1rVX9ZDxBwAvdnUu5Nthy2REjv9KUJEwXCFZ3ui_hvPDix9cMePYdCO2YgqBjV9aZlK_9oEvvx9qlTCYJQxTFj9NO920buw04Rq2u3ry3LHFsDNHTaT2-BUj37Lifbd-AWYw2LFRAwC0o0LxrHv-jSMroXXIUY7chhXd4VobFdxK_-V1ICeSTo0CsnUVhW3PE-cz7VvFZHyCGdvkiTgH4ZZSMsyP0yi5FClO_oKoOa76VItghScOOse3JwvsxrOJOXUAnBmZrdhfkxVIvQWB_Db_5xkfdoUxKSXcYvDDyw5iLeK6RzSls9twzbS2YyFxvFLTz6Gd5egJ1V7uYHbdBoLwCd6a10q-GsOsrwOWnn_9gbHtRwlehgOxb8kX1esCoCYsYbejo_buhzgo9nJUwYzQWy8dmrBmYPpTbly6UMDqqC_4P_pw8LJmyZR2DKtpkCV6ggc3-RnKf0MORFAFpGGbzgohfZYC505C5YUMJMsUNFHXV5NDFgfFeKcZ3GHCGKe1Pljf_u3jAmErBbjMweJKabSlbTfryqB_RbDdlirOvyG5gPBeyBj21q9xUXXepTleI7Tt-cX7EuO680zZ0cZIq7-ZDFNO-rj02HpZdj1scbLl1x7iVh5mtlvKBYYvmq2b0DCokdyLl5Qq0aRBDNdY4dngaiabtgfgHfILXj0Bs2qpUHAKNOwfOavGR_Tx9NKhwx_6rW7lo68c2Lp_cywopspX9NJDQxM-rj4t5X3mGBF04TL0eIe1lCZv-jdTVBVvirulpz5AzSLWdNavqu3R5frRAixShrpXIHNv-2x6Zh1my4knq9nMs61oCMJYQ0bxVelYq9j38dK7Pa38viUMR8ztko2Nd8sd-sBUoLtkgo0xIOdS6PJwah7T9eW4R-NLCad60h3GmFg40urpHVJNJN1X5FTYo1PUpS9gMf-H8SXEBS_NjGjFgdZg0P5gHi8OQTfj2gGOejOw7csWtbvx94kVc1cXQl_1qqeyG8X0XfnWeZ8FHhIseMnZ60voYHL_YgqYuuSvr5Ow460lLOYSVpXVWBxN4DxZu3IyQnzZxX6v25Ax0h7uz5N17stqxBwFqOJRmzCN8eSJGRGYP0oF9lkphUesLbS2UMgxFzZb68XXba38_gyfQ6IllTbYGj5ZV1_Oz-SffyU334mV0m_P7g50y5KBK6fpjv-yxRhRPwaM4lDl6UpIIrTQaN5aq2uclBVpLuVvZ3p5vgDicWsQVesIOafgKMpUTq5yvkVsrh6LrORHZXtJTYAnh4GmAHNsYnWlbVt01reZnJXf3qaKcvN8Sr-dFagJcoPVxLUGt-MmnW9gIaYCOITQpHt0zOJeVkJSl7F_zxJ74kAY7jQqTYN2LQDOjk8M37uHh_XXBnh2sfK7SuSW5GqY5qQvZ5AGX195fk7hzpi0sti7fmbGAd-CDdDylMNIPQXW6T2WZFKPq_UAGAponsFRhsnVbzCexr-01eUnrCs14C1QMNyzFMbaEc0p11llB8yv-RaM_XKN1WOM_hQVCxUaK_zuMYixe0dV9MO_hUYF16LyRXN9XG2Aj7ZOCK1vH9J2qAHws6Hm3Cl8NVZ1Al_G3ZOxSY060buKILsJn4Vz2urhAb1FGsab95Ddxf3RiUHKoSE-hczwZRxl-7R0GfOcaQPYlesBihkMiCIXDCUISWRz-IpR6X2S9DpBJ9ENYWT1yCtqL8PoUYii0_Sa__hH3_LLsvMP0su4j8_r7_p9pDkhcAqIu5VZfJDb4JT2TlNC7Od-zU2vd8w1eLY3ptnIjUpjRSFoYOEX2-uzYKwJt9U_R-QjvWtk0kR5a0mZS42YDEI2sLK_pzlvyMLwkyCeC6d4VDzyoBS09MLmUP38LQnjPLRny2Kbw7EDXL8pmV1jCfOeDc9CigX1NKSVdYTz4l9f2X-71IRYt3IuUXLYpRRuEiCGnyvELd6i1F1WClMaxGpZKUOKLpfTjM5FjWCCMbOLMIgDZlq3DFaTzor3TOv9x7JdoYyzHAFi8OEQrqHuzZusyOTZdBkbGwoLA6AkB3FqOClaaicW_4MhulQZ9SRmF2FL4S7tA78iK3XR2vbbwGxel3_pDKolNhdqEKl4OQUVcrGwVBjY8LuGQw26wXxSTr_EALmwMvLPKhqsp1amNeLjjVnS7VVcWoIPKyd6ZxrxJWbR37JdfLgTg3UeaE7YMK9hfidOG5Ztbs3Nsbvg6c5lGpv_RyRvTXdhGUWipz6F05wCtwIcX6QaNP2J7AIhP_FblfdsWpURnowrFiH4uUWsoI1rcC-XiLaZ_v-XXAjfeqQXkSpmGqfKosmZESKPoZs-jVrNgZdJDnSprW7XtphBK8TuoptuhlVVXKmfWScOPGr6wXDQchUGbZHBukoLX-5CP7wBhmvEuKIeIaHxFvmlc6ul6x0sP5Bq1w53pVht_nG3y6TE3tK6C3yM6JuDGys-oZU6hQuYOzaeENML0vMataNQjrd1cGqLDRsaoPtXYXtmjsRMU_caJDeAm4e8-X7JB_x4MMyICAJIsYkB57ZE3lDlXYsWlOVUeTe--sjUVg4wpnVYUWnmBb73Rjj06KRoC1aAd6Y9iQzIp-L0N6qyWR4D57uVckl4XWYxhHbyi98ozTClVD7PUIxNy9WH6MZPAqMmbvhAuFfkhNnHtAJQfKElHxAlmlGTSalZgtQ_e2o8t_cjYD2_-cLpg1AuqgLVs24xZsXE7mJciB1cZzQN2p9NZRyHR_xA0GDplJwIiaChHaC2IhLxtVnA1yGORHdmST73eq-1qRsx6Gn2tZZhTFyOx38I22UrjURpuI1Ry9tUaMC05XjlHenHfUAuMLjxSC3UEBsIjutDM3tlirltMh2kXFqfxF35qWmdyg62RHef6-ntPTp1gMBdVK_7DuTMAipfQvGb5VOqq3Hx3Vdyr98jlhYXkNC0iVLNYRi17gZ6PNLQiY6W70HFBbak-YEKoKJ0JQYh2GKOeN7xbiPUzogCvsYT5wy_Kcy_9c2LqXsCJD0qflBU2UeuuyVzJG7kyHB_paEpS_ooUg_EXyBnndfnPRLweDhPMGII6OP_l1uNbWmiO_sBS-V-3jgAA-AN8LuZfnHxQdg5zbPKS3ETiEbyCUfECHPkcyujTt9jdEjdkhq4d9r5ItU9UdBA5QNrwxc17AWf2mAfKMaj8sDQVmVjRykukKTuJGqMVAucS3XkCn9YseR-IXJB7qFtKieRQr7OsNeJmgBf37F58tmwpSMeMalLNSZlXz-lRtCaPQp04O9v6JjZIhpnJttpoGkUsVID26nPGkxlEe0_FnM1sQB1aH59lc4k5GI3prsLKKAWU73m_HazlA1gbn2chf0sMeAz53A2OtrLd2-IEZNWS_vwwYIFrwkVaH4zICu72nm_gznOqJ03Yvb0YWSSs_3jJE6j3Y6oOT8We_1RfNBPNpvxbsRexjk74yCgLa4_zlJE6k9wsWTTf3w95AIpxOX1s7sNzq6GSgxrK4O0i-14C5VvqEpgXeSQGCJNV6bmz3YVoj3g6HanXtcR6hePgV5vSm7KlnqTS7jqpYV_g4bGk_2U8u3ZQDvFe8QOatp4cGf-zr9hL4usbM2GyzT3UNNQJob6SNgr0OXYPOZggUJ9vgJ7HR0MePAQTS0ARSScPvuJCUfq6txiRkJCO2EIUbJy9R2__friDq5nG8ATSts6JFTfSdVWcZoGQWYQdOyFY2RMt3J5I9r0OyYU_voKFnu_HxBOz8eu8wFRHzuK8S0Cvt_ew-KLp9Fvm9Wn9YuCSsB5zSGBJAWB_ay-ZqJfotNlgWEPwaIMR4zvkYIuHptnk8oE4qraP0oBwtAVitpLIv_47JshzzzTlsnHUTp8xHqIbQ4nfki72wpPWDQenwlqg_igYezjmOyZjFDnNYHJKzTY_tu2eo6fkLBrDRMPmSJCglLXl9sOQ4uXWkKaHCesDxILckDJX2IdKmlyPPu10n_vfWSRIbFTN0NDEj42svptAUs444Qd5Dwxk2Zw4X49kHeWAdWNzvd8Zt2ruJ0ON9VBMGLAGdM4SkWYJFCWoDFxbCY5Yvqkb5wYxdbQdGA4P4mfu7hLAOeZTuM6XyiOIvFxpy_BLmMHU6cAbQcHybC0-Y6wk5UErhZO6x-hg2Xepec4lEEQ3KEmHF1Gfb57L8p-4xB5vMzwqEd78G4AnY8f24ejcMqaXddVM1MJd55R4PkRUmyQvUWQ6zzB9PFAslgPWw2yOQOcL6t5tw99X_JXfV98igNw-ruCGpjc0OvFM_SNNbibyIShc_H1X25VnJ-j5_Cb0S9-uceMdx7mwbq988J6ApWvLwoNEUnkXtvnIWqcq14xrtAA6UvtMVOkfnarm7GK5UGLg5jKfMafgt2nWLGycZk2Y8SDYZvsALHDVWcyYdEuJ4F4p_5oKn9wimAmEH6RhEFC2HL0khz5ult_NXr7q1INv9js1JAHixNtTcS3sTlp5Lv7dXz_3SXP4UGW9iCxhO92Vy9GaXbKxD4R1CxyDfOwnkeOhf3fGuW2_L088baS3lHMN2Lh-d1nL5DCGqm9xdYGAos_u9zYG8AEWZ9deJJXtr7lJivZqDaVZ-jFpSmFKNwjZzjcPe_Y0o2WTyUKTkRT2DQOLWnILRxdCqWaT7YPRA53Cq0-y49AqF_eAAg2lw1VWC1IAYM_pDnZvAc2Lbmnqy4YTTrFa6tq1ZdvHNUSvfsXd3i0a7906jBl0BtpOidFivR0UJeAmz4icpAfNQ_05phiQ1MFggmHUzbMEAYcDt9T7avcyVEM4gfmurqLRz_GoqYbPFNFgBIY0tYOE_Gx34m0ttqv1fFJkwA1KP0c67w3FquakJCm5QZzEuiumKBnglV6_OwVc2ftcDDQlvrte2wGPRGFKOZqmqC6py6fLW-DNPkdZSfPRbUYJZ_3n3p9nUcRljv1fOoOih0Y23E4hqobkcMPtonFkezmshboZ2vapJjONkZyQwAzjwfTCLcYaH19SzZOO1UebxywN7j5os2O9GqVkPXloL1Z43I2HKzqfI7JtStov7LW5K_szDnb8Ghsz1mrCh3QqxdYTGxGKUSIQs431vhK1YL2JlUu1HFKfd4GFIvKYqdagEe3vwc8XZo6rucpDj_uWyo9YEHtburdisdvFh_GZh4Fi3RABLNXDjfvdpchdI8Kv7Re19nTaqvcaba47YV662_P72iIMlrrU49gmSE2nbgMgWmgNQEA5CBbgLW_KywCLa4jJy4I3h0QdLiVjCne2Rgs3UeHVUJ_jpfqABV7UB1fvllALA6IUxzbrvgO8BNssiTxq3SSVD6zkAcNRzsw_HpXUtcQWNLUV3T8i060OWPqID6dbMgD6L3QnFpcEpJuLUPBTQjWe1JLqLIVjJKa5TTGD6IXw7PEhxoog_Aufp5RREVMOmu3kBTo3By27V7SMo3NoVx62TyW4DVD6JnDH3y-kzQyRj8lfqE1_h0lzdghKgYWFUr2t5eRzkvbifUQSXOLtjwzfmO64a0McnDzlBEqMT1qWEb6k0ccbpE_CgonB9kx6raKyMVqimVMd3nwDvb8GQd5wroabblZPyuPHEAdd6VNXvoVMdtgtTKGtGK6_DS1mnQHj4LXIfyI500tBlsb0Yrh0UqTa9EAdKXdTFKxWG2kFOrO0RRZFeC50obuNTDR9lRdSJsczUJ05GgJ5bv41gnS32RfHdX5u6cibm3dgLhsCqS7wUF7uV81Pzry8mLRzPDQHKh_w8dum8o4ivpjXGY1FU2I-BW6iHeKENKnWOziPI-PjjqVOwi_Y-8QggwKULXiZiGrJ6CnKHapkyJpbcfrXaXnSj6F-DD1TBbCMT0_kYpGcEL4hHprG6rCSLZ9GjL9EzbbLpDL-NZavkUw2WYXJe8jnQ7A35LNzYlB7VCNlSACep3iJbqOBSNByWmGjm-RUs5pktZfXEbeyea5seGBjNuvoapKPWxk-gp0iGAxmhSGGzmwxGMBA_30SGHT0t6QYgHPESnrkGZbdOJFla501qRH0DRGcU-GPaKmUEqAoLfERzYgnappL16glBw3ZkhJX7XzVUurOGO8EHu6kwEfaSCSNu6S3DPUW7bFAmbYMDsTV2yxI8aT-7iiaZ6JQhD5ZZ1QD0amL6nw_oQJbzkrUqlKB8lwMsMaj5d-rWWnVPsrZ5CVEKptb9cuxQe57-0rtyg3kD50Mcnq5-z-l8X53PP2FsMIFtJLCW39EWzyWY8FVUA9fG96t7lr5xRJqtLVlpKaMNmywN6V0iH7plc151rriB2nbSAwSX5lChBnUUPoJkDnCqvytHAP9bwdzos_NDBPqJBoarCylCfXyyf6subqazby40GpiezLH4WXhZxZmnsPNn0UfY0pliooV3DNldeCnTilotRA6Jos8r0v0KVlQSwPdFzAj5ztkSGm3sozwPCqtBS2f_dgzpLVtPiekLjr7sPLZsrm3d7S8qDzxjVVRdNGizcnpOa-n3x-YS1fxe6p6Z3P7TQwGXCLEPOMwQF_ugJP0m3bds9evrZ5Svh4afz92rwu2vOuP51C2vUOmQXMftUkCkiP4Nn0peD705oZi_8Z0k09n-6owv_kYa_UJcaOSjTHvG1uSEZR23Ptui0DHpAiEr8t65Pi3OASSaNLT6p98SnVtK5oBUTmoGSl7wk29bB29WfncI7MnhVfjTfIzF75boQbn0nuMuSdX2v1D9r-uaAqhSrzD2ikZNUpZt_Y_0TqaSDAQv7hKF4vXdZtuPjt98QJyV5xPu03HauEupib4yaedgWNtBDQQq7D7rxxesctGKPBONHZ8isgXyZAbUC40I7lz0gWRRjhxfUYhvOeqsfOUpSDCpjPDP5f99SFZ5bA5IgvfRVIPQUyfX1S5JuvnboirJSnhf3dLyEdGKq7HgUEky16XXkOU5Q81h3W2Di7s5a7NFsTVsEPLdeXEShkIUBcnqgsUWZCmb_-pu_4eB9t0Jrk1yORn9j_e23jU3N15FhPFbb0C0AAYpQ8_EbuZuhbQEHxlgp1ugjLbEAf-UVsC4qnNvjk4cGD3cxrwkI3EIG9bpSFTbnydnfuX7U_CtVs9g33NEFZSt3tet1nEsWS8DcHVYpOQRxD2rUqTnWpSMOV0rJto8IAATYpIafDy0I4BdZ8IpWWLwWpOruBZPPChPky8l7-PADcGbf-R6jmusKCBNP0uq1DaT-jy11kCevAG9VYK4URE6qewZMotENtqfE-dRTY2dHBThri2yDBNXgOjBS01orm7t-CT2gOAsBpcpJvRuXUAEvbRok--wojwdPUy5uRbUETVkX3NmJpV6H_zS50CF6P72chnu4-izbHYEp2I3IYa9uC2hv5fgpMhqvttjawF7oXUVByr0o1BIVBKbBnYvXQgC3ATEkAof46f-7B0tsgKorwe2JqljFq0NzXT5U1DJQQoRkOy1PBef11bzxdtnclaxbwPDCM0EpfnhBKe-qvylZkN1hwuUqwyUtKFv7cFVlUEccAAWySm_pGEvu9HmNB6TvXokyCcJWVthCMCGtLlQXYKduBrHMwZfyriQnIcVYGVypw6VGTSqIs2q1caSw-FeDmmtxjuEcrMaEsl653yYxGLqTB79hW23aM_xr4aaorJdliAxH9nenxmJBHd6S_XCxFAMsZ1sGVq4qL79FRv4TfNmy0se2GFMrF-IwNUKh-bweSPUC7sGGZqwYsCbvv0w7YCSfiCC9kXKVnebbG8gLnPsVbvxwO6ZQ5vzHXC7pqz4x0ipUikkUUOZZIgoVtH0uUJdCD41bf23MvSWb_-XXgsDSJULH4XivPZmuUHdQc5Vy4cM_6_sSpfV-t_bfH_wvM-ldtWNkzkpZazx9jJb9bBX9WbIzATUqOUembpXTi5RSbdsNe5EKAQyJMTD1_8epZJFvsEnj0hhiN4i_QeNIQrO1F0ZzD3_0KigPuqwn7fJ2uWNVJtF41sNcPgCNWK2Kp-uenw514MviXHIfgiN02J619eZSeq9ARlPGcI8Hjv1RBAvb3hpKrWLmsIeEHCeLciitihprDENYfy9-mIeMwQ47ikKgrtIh14SMlyBwmNMYMBvy_nQuRFEk3gUCRayrwviRpSiEqrYW8v1uCEm1z_caYawPSAZvkX35ukcUzHVcIYTNgZ4P7aXm330bs4yMClKFxuc8Q7XEIoBFS3tNWI_jRpe9rMC6ZSaCechWoMp6cSYWHsjxgRH2CNMX3SpJ3uFGnHcUwtfh8vFtlbgkd_wGjGiAMPS7_XIBonII7bBEk8TwsloQOzSW5Ccu4iXZwivsjBox5n_ORgXS3nAA-jiRwRGJqX4-TTE0c7yLo1KODCCmumBcZqYlxvdy-Xn253dPAtHvxZQxstjUcxints4Z2qMn-1ihL8zErGHnd1Dm4qjaduxsSzwO0GIgG6dnkVd2lWxMEC3Jba4WQ0lyUDOQ8rh5P58mk4JN7iD5qignAkAprlRY-LB6aOPwLjdWa4lFjGPlN8O0xWEW98c_ruQs2kYxxU96G7OP2ni5xWrJCWM_TCWrRQoDw1-XnaWjq3auEYvYsWs-HOVTqWnJMYPNvScTB2xk9c3JS0-L-9cACvSb1YFJhyAWq1rdl1Ks8JbidRLCKNGwnbyHzYMjw_CFAOj42Q4sZDco0Ww4nHmxiydW3ViBpZWpPzuvyr-enI-d077Cup8Jr0CvrPsPmyU5jhBcRb6MIMXk2mc1pdO8EeP2xcDTqKWlYKQWQTbwI912LFYF0xpBrVx2_jQ2jHBj7mfsUvzbsKchrMUhr7sDByWFy3almVCmEO1qfBRZt79oRudIRyLX7DXPD5LKfjXEt3KWFAq81oRPVzGtcniAZYwGcqE4r0bqdDmhLQQ32skL9AFbrtoLDVNHYu46HQt4z51zcOmLVwiQGl8RLnvSkQ_gNOSKezoMJczAtSQsvoHvuiMWXdnMn7fgZ1-pqMPrgWXj64a6C-kgi72SFL0EFfr1Km5Go2FWiZUuHhBpTgb1djFEvcxIcAHhIizFulHYpS7GOivsc_5rp5eI45Aasq_LlHCaIK3brYf6Rpf9eZ10Ton0TE_DUySF6El4-vA8zvBEcIvZbu6BDqJjBJOqQ9OhyVgMNHMO2xMPfGl7gOcdVMMkf4O6FZlzyKOCbDKQnpWZRtHW0DwgquxNvv1WzcFEMFSVY76aK5wqsuDJXiWNbZnMC3lhr3PqBYjnCmo0VtggfGlXooO7z6gFurhRJFL0DT1CWyUx4qq_T_-BuKg8ARA4Orclhb5qIlEOzn-PQuGPwfxQB_M9f00nLYQe5VxZ249jJOeAoVIAQes7AzfjrPYPi-ZlKPgjyK5f6Lu8LEr3HgMsDzKq-f1l1Dl4p6D-NhdTeDyuQ1cR8TYpRNsOGRysel1A7Tp2a_oFuO7u_IIwmL-m1fqhyIm-IEir2TjvMTvTb0i5Xk8-RnxY8dgKS9e5lnFLNiOz5DPHASBMHEuqRUuKYmp2d4FrtLOgXobglRdmj_xr6syPRSJt1c95Bi2b_FhZtMIvxrBmexiWfwraPbYY62yEZ2VFiUdhYbFkyba2VjqZc38SLAQawviaYSwqQMBcgU8RG3znTRqBYOsIjeVTsuvKTbMwYjVD3fPeh6mnTQyryo23qSYEBMSSLs6p28xr3zj56i28EIexSkEh83soiFN5vHDt_1Yccgyq0kM_hJ7jw4iTjIUmhB3_cukDhWHJ7HIXATSVXkiMfNa3C2_DLoD3_ptKttv8kojf9MlFyZUXgpxITv6xGr580oU2qamjdTi4pDJld0Vd6kYrlyli2I9jfr02aVq0KUlmnuU6nxLzYpaBPWgskB8pt8oehU4BQyCxsuVPlq6nMvCM0pOtaf7cSOcthsnrIkqpTgsL5va6awtubnHAlvpDUnEVrAIVhyAMvEN1_7NiVakwFxOhetu4lnZUOzCb8gq3lLkwhefJr5q-AUx9aifcmT28FhQnqrQTBHrbWLV9JfWemfxpXPX2ZfwZH7dkCFu1ffTxFx4l3SeHnqARnlZ_vAbKMQJ0nb-eDuVm_nwaOibasj7TwBi4XfiH1NtBSS47SRqWSwOicrTrj0IEzrDznVDm1Lx4k1wcO8_jDuZnFXJiqwYEQ99ThfImbG3gKfO6XvCRijLrwFTRTVFIVyxkHQxG9G5ZPNqpzEenVvZWgia535iyDIM6KGuFMONbtzZxTetHiPRYPJwPRnYpbNaQO191KSAOQKlztHEL_NLzLhXCsEmSJV2pL8AA5OCSqRaCtz4leG_kLQgudpTr9uP1LmL-EbzchsPqXmE_g625m2X4nxQQqNEikfpylPk9YrQCQJZ1bHseBAccFkTBY6Z_BHsg7rFzJzhau94At4GOX8eEtpWvvobDwGfYreqkcFBcx0pWhIp37DLcNIxWZovmSz_cBupbXPsDygoWQNF8MXsTCOHvyBcYPBpLXePl3OM4Ccx8kw7hd64W6BQ0D6Zx8q4Br_oiYmqfFpsP_2-uhmy9Kl3MutMxkiOokv-vdVM553Rpb8CWpoEkLwo4ChR7i6viOGbD0y1-bXIJMYiczh5MliXFPP7LcQZItbN7KB60gcF-waR4h24NhGjF-v3Kdwx-8fxguKzGelkpMUtOCbRXyxoOg5PRSUpZYzaYzQKwGYNZOpnnkjqgUVvsY12QVRn_xd0W_zAVAAHhdfeK4yMMgm7YgsACII3dHk5KGtFonU051zj7Df64dQykWo_e-L03z5kGaw7jKLhg91pd22X7Lhf0zIGbOiNVDIqdhSGyQ-yD5oimLQwW8Kp5E1St4MkZR2WoCSmgjlbLouLKxVLiIQhvda9fc0RanCEhQV45Ee_zYTjMxTCF70G7P8HaIx6iU5T4e3niA17t_oItmqk473WTz3U9dMdZtlzlh5UL-I0GcQRO92X4OKgLHitlSSai7iUUx00UkhxXIK9VV33h1z7Tm3xShdsNzWB94HaJNtWS8fg5x053ZtQgt1RU3w1Tdj1bT91y5yFSpzUvRC7T4bnt_K3LmkVmskksLYtIU4GbnvuDUURNPa_t6hNTKpCOWYoE3hvcuGe4xWOsQ6qGGq1B_C9Uqy8hwyWGJIibf9rsIdL-t4vKfHdKBPaDTWw128IEB2LI9m52oggLCIAwacQ2ot5Iae4f5zwWgPoJSy0_hCd4_y5VA7L8KgSLIr_J_SrGlod_nefyWF9KVEN-X40KFJa_fLLuv-efLTMD5a1_rWTilC5oDBlPwLOaRE0abdL3gOdq8cgLb1JrQYneHWNcEsFUAVhy32ryxn-jDvmdQJ-ofYAuVCu-C2V0Tw_ZQZmqaJdWZyFutLrOt0fPN8z2MkILtYg6D_uwkUKI4X5DBBGqO_Rp8j-tLWygfNCA0K8hI85azdrRk0AZR6Xo3LDdDzKz9cxMKYN5rXS4Aexs5ZsNj5CjKmMbkLnSu0y35vgp8aWsuMNqkUITsoscDKnHkhx8S3PxrwKKtFS6D4d0F1NQEY28CkaCBniXyCUi8JR7gfq0wMh8-G3-J6OoKsl1AH75jRW06RAXWHJ5aekcVQ_N6F0MG4cZhMeCGMB9MBdjVMlkoP7y4ZfDZd1_NVXFO4VTJcZ3_S0JDcsm-81EdLHvZHraDrukPBk-qLa1-4XAGK_Rr4T5uV5RQF4IlcFTXAa0QOP2a29ymFdYXenJHU8-Yz8-vYcsDlWgub9saAIASLaNn3igTr52jzxaMbILDR-bEPk_0w3TZwF15NybCvxVPcp5HpiGuCbOSjZBmEDjpo9oh0kqrUFbBVEWDqQ8B-mPkpPPVEwAUSM9z9fTlHPMKcsU77OqbgRaaJblqCq_07TTkxnBfEA-XSybEOx-Vhd-oJyq9xDSEXF5JuYMyxaIXP88T81eac8mkWDfCuGFeR4C4ZESRQzzpe3uIpu_bJqSd7Gs-8XHJIujT3_DBvC-m-ckj6iLwu7UOGyGrHISmvjkJighj-RRc4o3OT1vOOB9if4M_jYw4tBgruxhwsA0cy6Md4VWAyezZPBVEx2-f8kf3tCskkAkAzomajK7uU9wksBbbZqyQKZ7P5XHPI_0WpbDQMwmcN7MkG_DhQbBS0DJr6dcJh9eNxs3KoM7-RVHgeiJEe0dJa0k-SS7Orho5-1WWL2RCyZMzxR2Qnw4Orwu9_ymeYD0kscCOgI0Oq6eFYVyHZvNMktgItsvnQnLerv-YocKDYYcWStZqpfYxh0ePBS2j7J0bemw9a2vCY3P4zpmzE2xXb6Yf4WB1FsSoZ8TuTh0xY8wHIMHcTqzsEhkRin57sLFIWX9GZSW-VCL81HCp3Rw7P0A64YgJ5AeqbQWycgfgC8hBKkJ3QPelRJeCsxjanfMOCdL57C6zitHneWRwZD5QeYUWqFdnNpiSbdzplAlt0hHNopPQa8cT1-ZISBZWuVJd8okcbcnOeoKBA8jeswNetpdRrmgGCIYwhXF2wvIDCjoaHAXfEgyCAe_hm8jy90fgPrmwWBEf_XNwmWeH8IR68rq5J-qW0UPG02pgRkJATokXl2GxXP_Wasp2W3ESMb7nTR-vqARqxGrKbRjR_uc7v74kqn6k7azhkjdY72_m_dFqXkW5BT-bKILOq8LknQHlcnOUTAR_vuivkvvzfa5-pMwIIWIxPQfLI41p6K7yJzFssNT948kHDfATof8m22GewgzyYn9owDJixjUZNVwno3JWCUTDqnyEPD1t1pRkOubPh38VXPbYCjjxadoK78pfV49bVZY_uf2LoyoXrmMkC3YXnNmVolrkXVzh_Swdw4WPDNvL_IaWSo9s6Nr_-8MaRuz76WO81rkORhgWCvmb6pz4upL67K4kCf4abt_pHCf--W5IQMZS2-6FqXR5GGOPp2ZbMEFzcDzbXOP6Kn3Mh_5XWAdgEr9L32zocD1BV5K5rPr3WEMGLEPfjjzSn2fas9UW4w6q4KHKvlinx4jW1VM8Ji-JgfF5UlSCIgzxh_kiSUogbFutTu4C0IQz9L3ZKWtMHv5RFHHVyTL09ZchPkMK7a5tNvuM-FdFmdrgNRqf_UfcnHQTuArJFkf5eCf9GHEZHcofJnvcqf5zE_IjWLJxE0oHTiAmwjoUDI640qICpJ_32qhhAQgjdZmX1nUmYKCDyN8-P63NijCvCFQoclbHAv01wSSC7jAsLp3s0RsX4tdDXNv1RDgou2HmmC37bZDHr238LFo6wUbyRhRUsFAxmzmtSzax61i12Et5T58CVcDsGcYFVVR1wfqhzjOqOjzUPFkQ4eALI-J1JtpekECaiezZBi9TMM3xnn_3bXOTjFA5zAUjkO0AAubbAt1AFP2t3lSA8p8LLsiFKxy0Aym5EybgbYKn5ngItFwowPHW5Tm057FY4NunleSoz4h_Waek9d-ZXsNTmdncOXJ2CIM45u26OCj53sISIXgAo94dMjzTKzp4cwYVgHSBbjQ7j19xsGwlQrvdc1Deh_05-oTyf7tDtwVa5As68sUk2bQrjZocF8C3iPs7wMFrhUq9n98K1Pp8jy6HSctJCZxy1gRWB2u3pdEvMPz4AnJ6fcw3LGt9AD7qUORObAH_r4DjQ7IEfZCEcamKCK7SmvaEDP5UvhQDWR21eSjDsRwEo6TRqeiw8ljpcTMXvErXWJ2Lc7YbmFRNmpk5g59f--wjoVC7bRm0sI7eE2oTmzzxjHeVGMzg8_YlmRZ63Zj1dUI-sVhhfGJS-doBG9GBbZ4UTFbdm-5kaGjV1camFxHujFxCt5AFEf1PPnZZNV98d-a1vNIto-JcyfZdReoybTOksOsC-8En5rIUwSFY0Ot2g1_D-FZ8yx8dNoOhr_iZUvajLnTsZjov02-ywvJpYNgJ7gG0cedvGD6s-flfp2H5w6MWNIH02gzYza6EiLIs_NVhb1dMYUtGFbKiQe5ZWJwSf6sOg4euEsD2YC05PZywQ6r7bYzsCC-vh-i2evFDLfuxINGjp0i8wdhK76xD6XaKEzZlwv0W768GEqCgCZg-K14Ftk9CwsKQ9yno4Yxwx3XsQZZBqEugO4ILOJuYvAOPVobRCDG_Lamn4T_5CwRMJ162ndTmfYnm6FhLFoyLa13DGoDIxgGXFAHgpW2wulhC7tKkUopWLsA2esY_7hNO9WmV7beN0vZnrsStLJ9L7NJCWzWlsvVMLo3i7OP_pXT8ElUMKOZpDyYFGxtei8RDNczcsVHLOkasmdDJWvzRhl4HznXhqllEfutB_nCJDA6lBFFEC9pcpe697Z7yjacyZU7dU-rS2rK9XSYwy-xjLCgBhDqNgtkd9M0p1zdQ_B1EIEQT5ckuadRZxItBww1gJpwdKJ2x9GQXkkx0SjY0zTVtR7VHokk8FdGssvMyyYr_vHdt2kN7nNmtkzUd8ITySM9yrHq8I9MY2EpmJ7mnmP5CfgA_eBgsVaq7k02bZ7Kai_BOSiobn3cC9LOYB6TxtELaStbUTMhh0uX_F4dvAG7n8NvFFX3vontfBNWKs5EwkW7Ovxt6UteB_PXQcEY2rT9bjp17quOU1dkHIu0nuLZpQNa1rZrmJpG-FNNWwc3DftAh8YHtZoJZnR5adOe-38ty7nK6E6_NLEJnTW69DY54_vZ5kWOs6dcJyZ3gNT4L86uhpIPI33BlR1tXaMuY1hzNpfdUjcdQPP8VFoEnIK-UvCuNMq9iGfW65V9Uf4Pa_fIxktmf_gIxKHhTjODo5hHtkGrFHbwoR8zI4CEKsIry0zrS4ZXgakwObbhSoIVyQzproIcpyCQsXkXi3qoE8HXwhSvIGDHUbMS7iSjni4enEh5rxDDg6nmKG-D7om-BrVnixr9VsGlHNUPbe4ob_9wtfYsH3LmRmD2g9-74XVrnBv63AQOo8beaWHthQez4GeyyQfZljBTDpB21hRs7TnU1xHky-t1Cxzj1V98phclaJOgl61rBBIM2YSmAnomEXpQT_DLigTcyUW-Z8emOuYo7wngZuP88IPZuwnRLJ9-CXo6VlJQ-GPEZVgqXYL5iV6_MGAuDRM4UwiLTKIGXIYyIWizi8y_4cB0gI7v01V5AB7UekYAcO8p-Ez-Pk2qlhHUIrLiMXDOh7yhh__TKH3rgBfd9M6J_7-4h26X2Vk6WNZCQPylvRo20ePTF9CAMcr8Kxl6188WvtIIWIBxN00ZXgpWExzmwoqHFybdavsFp3nXOUmut9nlNbLSpiAa6MDQb2x9vzPyOacjPRXvtUuFL5VhE93xNpO3qqBLQlVu5CN_-y_PTdZRklU_uhZfwDus7PIRHGdqOY0fm2FnxkPJ_0AB4zFnroSsN_kRj_fXeg8SzS3u-eiyLY5wRMzcaOUcB_N_mRIdnWIRGQxyQydSa3n7nqCB5LtyVlDWsdS07LnFOsZwWISI3W997XtGAdjU8Xu9VwKeLbSAf2uzp5_qxFPQudpi1xAyRhiozBaQHl7btHjF4bbTLEmJ_eKiHw1j_pJGE03DHp3twS6uXoS-SM0Ni7JH7bg9cqBE-429enjmLv1MumTmoA6Xc3-DNav3BIXkiNWkH6WrVkOza5gxCSm9O2J9JF-sC-JhuswHyLADIgVCVBt9NkJc5nMKywNprYl4AgHcxT1rg-O7FgZWcNAFuytnD_eI-X9VQChsY8b4p1cbIhRCf_uqC6PK8vclbb3bFfmSrum0A48r-Imy3Ul31ATZowg0mAgkXy9XGw5aece_PWM7ddkzPVMEdDTO7kaG1Yf-K-ox_pfTMn0UxNUU7DKG7mIa8OSPbavJej65ohs5d80z7E0T82tYEISzDUjBUwBTUS9eBi-FlvJEOhUAeAZiK0N9pDNHt08zQZ3XB0Khwt3Aetl6RDaW79HbCffXqfE1TJ4Sm-_sfgOjaDsosiKQjHLHljQqnJtsNEsgGn6OfWWCv8fOcWJyd-QKsg2xzAPqq7JB4zypQEUzWQxSQ1IGTxQFFs9syOdNtuGa4ZX8pUanmzeOY5sGkR3OdsI9OqfNPt4M8JcLsE3ZLRU7qRzjg-hkhGofjVSmZgniv2sd7LQJEBmT-fjE9V0q3VbtI97n7RGmqUNUvh1xFi9p1odRs7abaHo3ewh_UnDbZ0uOFY4wfWn7IaDVFc6ykoGemEfxUNBzfBCEzvUiOgmb-n-azHY-l0dAb3fMS7WAaCmWy5FPTUliejkZmc5nTFxodLEzVPCTGulXIQBSIpANRHYT6ORygKj5rV3-Cbr_tFznH7JY9srBXJ01OJ2W40gNwPQ94wpKTv_PLhLjm_CA2FzKS49btASvOzJw9waVyBZymswfUxMZeYSdQhdmnS1Bt_0HdJJRhBBQ1irtOjAaDb1nUeJkcLf0ScaNO2AKMjE4PFtG7lmDEqL_RxxVQ-WzbMG3-k4hPrWOkfFJOHMt_89wbXHaQC9n4XCc2RbyZOfGu4oztjG_n-zVDD06V9MzHAANnpvAc29I2s0ydDV2yCu8j-R2hbahvZneTpdxMRBBa6pRPytD_woeG8KRvS1m6j2yz3UbTnkJAIZeZ6mH_4r1amF13kTGnT-Z2zb0EYtrWd0B2B1Z62v2c8g4r6IQ2yUdCKQsqw2QUb9rqk2PTKaN59mP2HW8Bxngi_AN1IHX1lFlF7Hn2UTTZoJMbgQbzaUJq1t_pYbch0Xlj7ttRtoSKBWc449bEtBzSo3fCRRVAmxYsXFwEI29te5DewdSjd3IB_Ev9EOy7fh97mCzOl19-iXtIERZoMQO_Z0WTlbfLGjmqV7nT0PGK4oxuU8HdFtyhuDtD29LryNkJNI99yvJoHlveGRIE-AApeF7DbnjumquiJuzdb7R5X9X0wvoWncYBEm7CjOiszJeCSRTmmSQDQhWoo8CxBsVuY24Ftu2o5A7wyXz0NRNCiQd_IH1Tel7zutYDMidWbqK7bzEI8vY0trH_5SHy5AC8zlMvM7Ggwre3uHIF4be1Ebs2ESqDRJnVrGY4CaFCy3bCSuA0hKYvmDo8XKaO-RvolI3aRSQZdzYYqn7P38zfZk3F0QP4NQr6zq1aWFMYrQZYqOaM8YXm8a-K6wP-0C3BO2B4oMN3dGmIIdgTDSwZM1YUN789GQhXD1ajwHaS7eES6e6HFJv_jVLV3wA8GHF46njcput42-4_FqlsJEUTbdOminAUngExoSqQvuwmgdO5c-L_FDBc5B2QzlDAD9ajibmxp2gRO4tshJkx32B4RP78Tu345UDMLxmt35IAAzQCY3l09WE1sVAfhPxaoZddK4CHTPJNAKVR2y_bFgXwi6UeTTAh0KV6FFyYlAuH6E9l8WtQr1iM4x8eKLGLiSawjgsNefE2LkfTzTK4KEclvr2z4EcCWAUdDrO8R-tYfaLUvLdKd_UnWZVYwP1wg9WfrD-ybtjihGVzSw_kQlT2eHxBbclpP0LAayqy80wGKYaCPm2jTN_AdsYfqQuHJ5ff4-v7VuYm6l4zi9AB8SMJsCJTAkC6LWyrli90mtPYT6LSrtN6DlBGWK2b9Jnf6fN3IwTdYu2MnPQ-FNULFcxqHrXvezfcRsO7xrU1SfuDR0M_bCbCeoQgaXu_y6qmwbgoWWSj0f5wWdS7UbluvSJZX6-ZhWyUpPkqiauhJmtIwRDaLZbNJzdsW3MP810-gpJyHoVd6i6p0c7zzYJHTfniSGQFbPLDjubdrVGIHkCw8aXK0gOU1Oek2FeypIlTuNkx5x6RZOTM-3pC5RD1cHSPYUE2bmQKP1zntJhTJXQssoAorTa3DDfB8-lB3s-zVrCIm3Nqp5ySw409ST-WXDQI2uHVBqN70VdtiQxjoxq1erVDRjW5ojfSGpwUYX83qRKmkQC3p-zhXfr13uHUu7SGMj9Jmw6QiGvS6W4br5HKMwcil4isK4y0S6S8FEVWeq1fxTofUhtYogl8uYLBqGHpLa-gAxQk899TWjfZO9X04JXbn6wiKqjz9yAh0WuvLs3gTVAme3HZol1uWJKE2ohjR2T681WYc1cW8RGW7XFzQQ1V77EpuX0KEi9yF8TlMR-Syp3G1d8zAD9UZE9H0ysbCZ8NHcxaIbUvUhbcBVJ0kgYqTHbVlotMFfiULrd4KpSrglodrahXDqYGKQHnuX7Ekp7SBt7MriO_b0xhRv4nIHEa7tPH4c3IdrABgA-z34CuCIILlrdw12q6_6lBXC6jB4Kj5D2ClbxeDYn-KHZxrdnL7KeCRqxBEfXDdTlVHGcy9XUWjO5p-naFnrNcBXk4Zfk7OwKQyicSYhu8HnSFJHf262_ak-hZpvZMGTYUIpkt0T6UBnnnrl1iCC3nMb-eOJhzcmkNHyDH9U0UF2kKtq1_mdkEti9JIYpyq09z9zIzb9LqrJLVUPMa6Bi-DNwlUwTrEnQteLKEvixhFm5jwJNOFu3lNAizB-8G3GvxShmwICXImFa9HDSSd3fdTxxgtaSj-nt1P5y2cR2D9P3fkcMflbyGFwKxySM9RDJr3bDppN_SmrUVb1-a51__RFgE6HdwRYIbuxrGFoxGQiKg0Y2l5YADJpmnfhJZt2OY9_P0dk24ZL4PvkziupYF9ny-Ii26XefaHBBYtvcptz4l9HGt_0kiXd6zHWB1xTdvXW4x1jz_Hni5iCa27Pl41YTyBTvyYarRYZGup2PGFRkaYdeWpISXmJ1JnvcHfN-W1s7IM0TK5i60DruXpcSOMb876cAoQBvzYF0ccovFOGpLgQQJ2qjkMUts1hyTAFt85pcHg4_i5Ik5-LZQqW_zmoisihLJgRZxAZdXMg0lsff5sv7VCcmWf4K3MK4tAUWILdZ-DZ6uftLVIq_twj8Lk0MCUcfJFM5qqZ6wwwcJZEJ453VZSePhT2D2I4v6Y0KEaxxzKM_qjGNXzXW2qCRFi9VlvidJZXz3s0wA4kUHzh38oLX4PPkvDPluIUM2PAnQTMzBBsMkqp0HlgwrZw7mG8WVFIu49Kftm1KfrB2yCUOgItR_QafzaWchllbrEzPSBmPK8iTinmSLwselYYIUqGfwdfwrgijFWlmv8zuecXlYRpvvNapyjEobkOcs6tEo7yH8y5rPkFBfb1GubPLGTlbJgSWz1CzuMPqIpc61RTlJb8UQHKmhy7Nl77KC1jrjh0t5S9Q2jFKaeFj8f4ayvIjiqmVJqXkqkfuKU8wkGcfXmkBcgNqnz71ZJiPcZaHcLJg5AsM4xQO421WyvYVBytCUFDBEn1SIn2fvTzEBwN8pTR_V-YYBzks9YCSiXBOvArcJL8C_r4-bukpcA0d0mBbjjXAZgF0qvnkd11euw5ytqV3WdXPId5A0cS1-kEus7VX0ByV0DS4xJm9gL29usSw78OQ5TPAQfAryyin-7YYIXBn_Hn5S5Qi1XKPPiY8U65BN5g13Rhs10-DTpwvXA-ADzBqhmxBAa_4CEvCOzBQoHT9xNLg622AThcPCuM19d8tSb-37RFq3l1JWOn05EwiyILYtcCrjaBPEgbX_WhwDLiuUQW7n3zbtZ7r4IAltLvQC9GLr30qOK5rx8TF8EbSVWFXFGb7sHTHFKopsl4PTmDDf8VomL3ppTlo8egaztX7Ca0vxClwkB7Ho3VgUaXFweYbnQn03oJf0kk2PVBBhBniLI_OrvqC_8RHo7JJhf000uoTgVqel071aP0-WmliA1X6TzknfHOb0dp-V51ORbQYbisoFaOAoVJsbDGFhf1Ckj6BfINYTmpF-pdlb6h3u9dDUUDBgjfPa5-QvQjOcNYpbH1V-Aj3qsoMavKP-ey7pD3TnYs26j2ks_lpS4AGFTetGsPQv0A7zEaM4uDexRjHcvTnd-LG44PyxpY04aYszkx-sRT36PyoKAqHzke4TuUkmX-LqXDS3RhcB8kZSOCq-KEWruvrV-WP2OC9JaqX2GNHkHFtoeOdsAGLNoa0u6h3td50oUC8von30rLAOK_7_t3uan_XQQuXrWENTMHujvndeLby4z-y4SQKGhvlmWqkdEgPivS97mHWGpPxFLunfmwfVLQLFj81jVBueHhRcqfcaTHqmVVf_kRf_-JGyErnTZBaTs0ND4SnmqTlRXQLTJX5Ueq1Y_ldX1A80coafNlSvNV0lDD5Vq8miK-DDOPJoJ4NVsCsdMo2wZLM_Y8GW039M7cxGd6EdG6GpJX7nfQPRrxTjaoskro5Q3RmA-igNSRGPgEpLDIpjYZTiTtmKjRMSCd8pfO8ZzLR1KL-1KpRtVg1S3HYMFwUJPUE5JcPwVrqqWbOyC4T_9pCO0t32h9z5NFk5QSGRhiKIZ1MqRDTNa9MqAc0f0b15sDLa7PE4pt0_OmTU98K7Eg-JiDkhUAm2JV24vimIcYQ1HyCIQJCPeshSZIc6Iw8C3PzUDPE9SIgr3-PH_hk4mRec0SIAwZtlljbOoAP8296xtSJMXyI4lXMuvN77uAWLgZQI-YKk2hFcLjqQvYb9tZKgxuL0o_v_frFaqHWNMKV7Tfg0xgxKcHd6J_W6tk7ibW0GmZhIJCvcYstXHCkdB-y4wod5wxKI-Gbp-xccrTvmeIHywy8Fg5xxJK7wAWZiJtLEop_K2QCsxC7pz6uEiyfu38jibiubNcR6rXLTw5pejYUmVRZmWS-lTjdOpdzg5WPUFjK4SVPyFQeKrSPq2RcyaurG76zuY43E1YTBwUpebpfIV9PSo9TVNqDbMxX6mplpSS05B99EvQiC2LvkzXimQzbYvUQ93N9cP0hgUvyMNUCMYONckeZrHH5hHgvHj3elDI_klcLIe1BozmP-Tktohs8_S8gPVcObJrZtLl7iwaOuvjKPjBrFMnW1pdOc2qvl146d66LzNmIKz0a7VegufaFzK_kgRLIdqPb7rzL48krjMvNqaJBFsZxxAgJAAqVd12Cbf55jK30pxEZCySFKS5noraF6Z9MTGArJb7CQDUkSpj-GZD7Od4jBmM0sUQD1rrglFs-D7z4mhee9JhCrRMF6NWW865LUgm3TTWt-TrB2ox9YFx56wfBqeZLfYioYCMULrwaoBONDQTIQLRBQzGBGYSwTLzspJTvFnpuLU-E80-MtcpjzD1hvdXUvL_Js5rruwurkv4VI4ImHSaAwo-CaYE6XciCVOYt-cn5Jmoc785PJqsY7rXaarMbyK_gROIqXRn6YPI62y3c8emyGgdYeIDfYKMLuK0hkAlcEfictxBXjXee_ZhL0cEBSuhBhIdzYyi69idheF_z_fqMuMxZOceAu5KhJiDXRr4KfKlyaYDPXhpjhJE6IEYBpglWv4J1rFtPMSKlIbFx_quAUS0SYkqhDIE5BDS4FxqPbE4137ce77P1hVZ9-0F8DYXczG-m2pbcJal-o1mOjz2_mQ7tyI5JTFmv11w0nzpRkDcGAATHmBebNAndrFUhQECSQAEQBPRtpXfw3RNn59yCZAKcawW-tI4-4-eeiiY3HmexZz6cxGuAunJJ2rud5U_cLkJGjDJRZSEHD_25eb9VIJxvm7tkAByqGgBxFqqmIgv36VaG7EBIDPD3vBW4bAF1dUGdnZIlS6hP7zCZ-O8wH7SM1Ab56-8mA2PokCjTWiXCvU67r8JfrfmXbK3S0jvMFEWPhnslaf0z9vqLygSp2GPvCwu-vDNYTOUmXCj12WyO3ahWmy4K8bYjSrB7OY8ij73fujeEzAtiODq6mN6F7Kp9ZT60_L0a5-Gg2UlsMz3l52Vq_LEZa2__l6DR_ved-BkKVHfzBo4hWBITcc61k3AgzCiWigUrz3rjvr3twzmDeK--hQoW2xTOednAW69IKJ-IG_7489ryvlYrnLgb1yQ03jwTuQTsg5J8yKxNOWX4gkGewrDILWDZ70s17DrOgfew3OpBi9UEV-z35JfVUjHkJc4VKJKEFWqaaTLCWLe4yXQbvQyNUjbcmcomDTUY14tZIgWx6R9UMjxLFu1StlYLt0EJJGqwk7teayGmCaDTX2qbLbL6iLF5dkIpGUHuNY-gp8I670sITdX0WaHbTSV9KkXYxFywbOc_uulcFQeV-REkSr5epe2Q5wxmUL5y7loXgPNEo8IjrhDsOL2lKdyYKtYMH0XJtx2S8IftHfluNIcTyewFogSUktSfYKzkAoohTIxBVw857jNAUjlPwg0g-NxA6QOFw_zcoJv_zzNc7D8ZYAE46uZxZxTvfCwiWwAQDvD0VIiq_ZJ8vt3VPfXzfxxO6K2xTZYRgKGuECn063uAoI9XmcXa-lppMCpmf6uGA1agv36FONnK-m9qocTNm7RBfBPD1uwy7WBTcGkhKK9IJMBhhJyKmiisTf_IARJ4mR5eQ2tX4UTlKwm2WKkKBLfGDuDmZBn5aNmveRW8AgkeCEHhevU_9m9QzK4PkUtRJmmQ7smO5ULPmFqHDyhSxSdGEUA9lH0-al0Dfm61xFCqQuar1cuEw6een6clSEL7uyYZ8jqg7lnWta3kSIvqPj5lMllmWaHT83snMQ3UCnAaXfem6SMc5m7jbNPw25JWixzq6x8_iTfzAQbMX-CbgqmO-mMsmkDyRtvnmlHJEaAssteiuMKTFB32vMKI6OEpkGCA2i6EYHEUSkMe1WWxdaItmyxzk6ReV5UgL_ZvAIiWMUIGNDlbUB-ouU6bp3PnupyckpyYP_C66O32JsRsZVMd4e7zcMzaddWQniYxv9ARoD8PLwT-ttimmATKXvVTyS4Pu8Qai928J0d_NrnEfzEMGFIRtn2_Pb1icdAC8E4Jh1WXLQMxu6i0Ft4taDX_2DR90JA4gYEu-Bvczp2exkaEG8uQh1W_kDqEdE_YAvzPd4pLCZNj5qwRWSBpuSCPhH3mjG7DQJXcLYDl8UnjBvLi3wt2PFcNBqXimdAHAKSKzm7uoVfFVfxcJh6Igh3i6nta7r4uqj3NnHZED6J5XBsxM-V7-XxDariox7YMdI7qGXZ_kPsfjEnIm761Q-xf0qeNnC98wiqg07L_O5fK4XlI6KMEXZF_Ed0_fYZuuaT7DIHSmrHW68e7SR7C7buB05sPCpUgNdnbkUCA798IkfKFuwW80A8ANPdhuhZuhDkj0xsUvsb7cS9BfiYDsg8U463BVbIAGiD3_nphO56Lv33C1L_MwH4KNQvPk3qSlBReE2dHA3fTifujU5lzVQo4gXKj95KwQM3j_Z6BEHrqMKyQEFH5QlTMvnWQR-LCocD5EiLHnGKO-LsZHupFN4TpmkNiu-ajgWMq5O6sXclYD4Vb3myo1GjBxgj1Gin5UJLPA6VPZLeak8Jn2oi-FbQQ97u364juqoSQt831v8al_nxVSfKcMfEXam3hN7s1zxbUFBCfwQo960QqPa_GGo8OIi6gYuvxR75YIknXLDYP1xE7WlxU4bp6DrJH843KU7hzT3r9B14cYOQ0bNrfirKzkKQ3PoyIGZV-YmiKUHmhr7bvuvHW4m5zeN2u26C6-r00dNUhOYsTCx0ohJiSq6aBIoSxnI1EGtQqkKk7JUpsO0Mqut4tcrr90v_W4Vmnv8RAh-vkpTNLh_J65rb3qjmwXMxHKu-T0Wpk6dASX213yQ48oZiWWG27IJQgjkysX6K1SKO3alYqs8ug6Fhvi1fXovIr7ksg_WdMJp2wqrAtfmRmMmqJmWimMkjFExfa6FSoPGVk9FmfXwK4z-UsHQW1BeKAVz3GHemDkaqlgRhZLYvtDlHKjNpllFRBGrT1E-DHRi5xEXvK3BFd6VWmquI_LNpX0rsCElRCWO7K7yW6iGdyU-vkyUq4545S-9nqdU6gj-7Y6ehB2wVJS3-iouUmHlkXsoa5GVZBh5XlKfvhE6lu0i-Reb4WKaMyBba80gUfwYqrjhmUNgnQML5w3iVBsXF2w6EQjmVbIbEHie5h53BkrBBvjuGH48K6aztdSX1XQeGvOvF38SOsDcOdrOCjmLH3DH-AC3uFEg4i9nbDHkp3HSn_b6UgZl22UFnO6rae0NykQuELA0ioESqhfcNaplELXkfNp_3rQ1mjZiwhWEXubQEciPuNAkx9NwVkxYazcW-X_3efN3p-_SJ4cloKwjm8PMzuaJCwMZVEBHZq40qFDyJEkydP0l0bv5r-tyd060vuWjkpbDDZqaO2-fYJ0xmazXYTFhWPud8KdDrmhDLZwE7bc_-jdtQ_fTO3uQWvX-0Uu3nVcEUW66gawbDDGzt9lVJkpQ1Sl_0kVMIFpX04Rv8Kn3-ul6Fdyl2R4Wf8qyrsEU5KnjRvEPOLuoC9kO0zk2570GS-uLXpUXbqOhLzBSrupQxnthoa7OpnXo4BXOJCTEhOejRKJHcuk9Dle_UXkSh6jUX98sgIRO7VsKXmlwo6mX9jYShzWjvUY1fPGyOFFLHH88YfK4Zwt78nuPuOpbj6Up88ivvNS0GVOuVF9bxGrTiYICn6noJD7nPHCZCCV-jwmmmfUlGpu9dkYBBli_Dva2Op2EWU6c8n4HFDrxJkgNu-MEpHCQqgonhSjdWUfXHlOSUipmZc_sBrKxpmOKOMfPjJY-3Z05eMi611fq61hg2wxIPIzc2yJ5v1nPckxib0VxEa8i6ZjFs4M4qQaSo0Ji8QBVFrG837OlSLYReVkc3k0bpiKG4OiY0zvL5YWQ7-txdyDvYqTXy9LSsk-m7DTQuMpo1Rv1qLuqD7zrZhmqXsdBXQceQBu4sM9aKhVwLIURZYpldAO7QWpRyXUQuAqITnlU4EKzBAx8EE4EOzNIMNqimXR4g8xRjvFCo1_CUAmE8PfVhGu84rYsFBksp2MOUaqlJgovArGVVOysItfd5F7XiINaOt5i5quS19QMba57oxpgb_F6nlRxJydluLa0z0fxR7-Nn3pDp1bO4q1-4DX3joI3L1ldfpmZ8rhXETUFCxNUVJ1dC6z7IT5O85ksu8tjWYv98PzxqLr5l7zjHng2xnoSxEwIFuktEAD41OhZdkKoeVnEK80WXR99R1I9nI0KaJtqWAhM3__cfD9uk8Vq8pIzG-295iO5zWMlwAgqO-kf_UPpjOkPatE3lFHxUEtMD1Yuoy-ewtXa4WurTDg7oUgLfgzJYXlP5uRANn-j2P-cwB3W51Bmin9ckL6yAePk97mGDL5rxXz6MrYo2Wh1CigTt2UvzPpgsA5NuULYKXY6ayu2mkzu1KHBZh9ZSA-mueS6HiLmnmlTnwLsupr2fIRXR8aBe9qt_tjyJ5PcKDUgQSx4hTa0Wdft9Az0xJjNUcmaY4bxP7R_QiwZszL4I0GQvwQniW4Q7Yrq6p0r2_cOBqc6VTyrNXWODOe_ddK3zd12QtETYtD-A_zl9nUP0146_T0SounSHWV77FZgVQErxucPgxnrp_PseNxgOVdPcr5uzSLNWFjvslrpeQ1nMPilhfkWYWl79Sz5FLRD4nUPp639fAVc5BgaT2TpVsX36eiOrOaXAeezD4X2wh7XX4kkvql6fUHHTzEnB1STz6HglypSgdkL3_rPiekSRJKwDobopLd9CwS0nz3AibqXw7iycCtdGLFkuSGvK1GwGufcg3aDbP-60nrQYQFyCbLuPef9UcswG2FoGA1sWGalEKueCsNGTt8wIDId-D2pYiSmUoOWNpJe-WhyBEl6OcmD179Dt6GsLrJ4GbUeDTWCmWocDzLoiVihBt4oZQ0d4jqVBrfIAUMzUJnoQrjY7X0U7FXGo5Y3_YZqOVbw5ydeATjOHnDc43KsJif7PrP1W1-_7R6QoYF7ESlqnR1nWoH7rIH7YF1TrcrMYc3y6OUwAZ6iINP-WJ4QB9Cz7zvRzNBpgn1yQHRHr7sON0sZf-MJh11aX8kam5xCcmKFB-fbgJX4X477SF05MvmAeFsMtMu3FS148mkq9sTNIu8OLS1xdoZjLQ2838Rnnk8tTwoh3qoipZPTRpVMaSKbrGMMA242yHPd8N1VuxUlka_QI2faD1B-nSRoLtWUv3r4j4uqKTNPvWB8wyWaPoVIT02_hHXXnKfKmGViDKgR4W8pkvY7TuOF0J84QpUe2_NAmSjrl3PKmaTpDM4L9Yxjf1d4CjKdX-nHJ_IMsJUTahmVc4zyvEK_3an_YvfB4wt58-dt0Ai1R9rVDBWG4g0E9FPN7yEc88LeNuNOmHm9Nw40YZ4bKIgRS66xW--ZeGslypDgku-3a0og9gadmb4y07vbgwQQcIxwrTQkgGKq_4zXfP-0n3C5IZXLW4xKfDl6f_SDeQW-YqVV4k1JjgfU4U3UlE0f_wuD7qy3qGSoj4K3L7t2D8tRVc8zU81b_rPENz-aWhCUsiOh1UnLmtgKtqOBNgsHiGPLkon7g73bFmrwig7u8_7J1x9x7xbagjOcf48JCMhJ3fZeoMmlQ9NZq0o96eAHVUBjN3Ws55kebEtuq5B6WH4J541ym_4l0IQ8LnjJwzUoOgLFZ2tsPbk135j06Z_04gunLDpNu5LkfG28Z4Gk9LyH1zTkLMJqoIYXdD1OKNDqR9DP4giBLbFhevpVSdKqoVvYjXD_z4sa2xMqvH0Tmfe0ISoOowQyudIB8B43_flCZ4UcHWsxiPEThfRjkOGxS1bAq1lp68ibGpud1NEdA01cZ1DosbvtiokV4SgKCpfqbl03W3zBQ1CU8rsN7g5hw5Z5wTc_9YAcuKf7TsS7DFKVGGt1fVRvcWIgxEPLPMT5hMD-WnZefWsA6rBganl-EhKZtlw_I3mMKlxxuJohRNYRTVXUjK2L_AP0PlnJuLfPgCOxrD3iA6pQ-OJS16sfzNKjdGmw407zd40JdGctNusB5NexIC-VC8SOyL7GLmO-zRvNvdz8gThdCPDfeWrXkMN3aM2T_U6EN269sXkk_Mo5vn2JL8EvHST8ty2ZHPx0JPg7OMdwIrRG5B4DmpIOj0g9Th5FjmXIm_SBVNoq7YSx6FHeSbeMtOCzLqiStFPKmD9PdY5mKMr2wBrpZmcLKEU7lkGNnJQBbDeus-OMmoO_I9UjfgkpMCwZFOvVttkmR7tbTf5UxtTZCUKWGhTddz5hmg-rEFS_d6lkLAkagjBrpDvIbz7919JCSXHkzQksX5PY1-VXXAw8ZLVogqfcvN6xEpczmpRbioK-4eCYdkrXq5SKYMSRrDoblQ0LjAHfbr65JRCq_1vxV0l72MF6S-Nj4cf9tXYSw8-jlcSodG8TIdfx9ZaoWqqadaMewzox4nNs6y66Ku8wN0z4uNmqQTJ8WO9SWJRv2aAKarkuWM-PQO3uvh_TguoUYV7x3RhK7tDVbh-PkQiMWaB7fxmgowCLEwKQWNc0SeyeZ3kJQ24IEr1gtmpr1v8Bi1syrJVrBs2wwg4tbJ1thbE3HpCZhp4vD6Apb6DG7MdfwKV4R5tqqP8Q6H-uqGXBGw98or6yOCNEMMrJF7k48OErOcjckofxTTYGrzwx5qH4gMSj5WTrYetuMNxR7K7Ad5naoIJRKQSbc0wzq1opzijNXZB9uUg56VYmqP3Z85Lbt3ZmQwYgo8bp2u7cn_KnTZ-dhDSQD_XKmNjEQI_dCFKvkPax8mTrI_Z1Jxfjw0yrotFyLzMoxj2Xnwg6Ou-n0mpJQDgvGu6zoToDLR5foGmJfealEHxQTVvlzk6t3WValpXCDz_9mlEViNTQE6nf7StI81Oo_t-53E9WqGT5Bx54TySk19Mdf72zGpIKfRO4YO6ELMMk6Y9-KKAc6tVs-krX_X4tBWHdi4aywAHdbTDA15Mj17Auor_x_qUQ3hUrcaD2NBJUgOQe7vhuLZpM_HSmaHPUgN00mTaB1Xg3cGR5Xx3ndH06bzhm4bxh1cmQti8ersHxrkhXMNJ5R5eRbSZSDpck6KX9FSiSa5dsXW4Dvs6Ls7uHHiCFftFgx0TxzaRx29R8e4Stc7_aeVKS1TfE7APeknZH9jZH9Oax_WAPOLYPqOmVkLt-f3NFVh5lWslEB_RsTT7oorAU-ZFW_2ypjaW4dtGi4jMVdtxNRwQb83WYPs8G4Y_eDSjfkp-RRwHEv5vV_Tb6wwaMPXQI-N4Rkhy-0g12dbHISHKgX6mOFZBeY_O-R2Wmprj7aFyYNVaioWmJ60AkFuKy9T3FPmxoLhATwK5B2xSnQ_4Om5ZozIOZDDSXky30BPYOUSJb0g4IQZNPl5_VBISgySFpVhC_UB9b2Ypc6d5x6wKgrSX83go9CdhFlbwWCyt3LlM4cC9r1mhy5RXh-XbX3qJ3rfu1M6qEf4giMVMbL-moPPqQOwb10_8Y3nOBjue8Whj1t_gxDF-2kjOYjNbstwDiG9rDA9ztfxVaEfQhrl28koHlNXqUl_jKY-2Gz4Jpm4D7MBETfqte4Yt7pYz6T84E88TpqdLCgKmoHdS9vAiJuKzBHPyyT83T1d-TweQoW26YBXgQYVrlby7LlTHcodvwJoUPXk5tZVPvY5I6LGbb6yDz9ByYdrtY9oOk44HiokrmHPfbb-y6NbuNG18ACjrGraM-XHof6gqmMp-X6MAcOCnV6ElZP4S0Hd-fbvW7UTlvbFLt38-5pI_OFXB_YsPd3clLhjxFHHLyfpoJyHRQnR-seWtswA1fqvQS2lQnkni2UiS-56erZd5sk7LfQpGNp4uBrUzXb9U_mdGhmoh5zN2T8Dt-bVakaVq4luYOpyBd_7gV6lyYgn5BR1myGB7FhWsE7Fh8emtN9xD6LE2oTCFAtGOuqZ7D6mLb9rNB3pUYTxCA4n5rJCto7kNLct0nYXaDJMYFkfjb6kCRm7weap1ww3i1PqwBVOOW3_9dRUb1Qa_b-r0oIrKjT59cqqJtYOnGyYqEZH75PQm8IM9mQI7BeXYX3bKEsuXlx7o8fNOvuorFsGYrmtiHRd3xS0EFgFPcg1V1c7JVjype45rKHh4LzW6UneyD0mns8ryLSuhHLPjLAVW-Tpjz_v-BHM5HnZQnJUw0snK0JmX1NJugx90X8uopsdofhB2Q6i5xg6p1ySopy7cWEszWzYm67JfOGiEjwhTuHffMgO5sdQssPfNUwJRmq5-E57NcT2ZZC9l1qqJ_yNfI1C2RWRzzUqgO1uIKVs9q6DGsTpyfy2b6vYGAC5ljp3-W_dQ4bc0HfhFLXSVV-Q2a5XK4g1kuLQ1cyzHUmVmDHpmJgciWssHlnBpZFjrG_AU5QFj7ASzqYbEs9scASkdAzL6gClOWpJlRInJgyzpbcukfZHCIt1slhUXgovP7PyJfmQCkZnTnJoX2te3ZajlgURulBGqGhcyPQGTNaqGSYxI50t7wnC5bKu1Zr6cWmwqVL_O8GjT2OwKtHuL_0VT45q2l4-gDJaLgkq-U2YcCqEEsLlXJefz5z4sBUuI2lxi4HW-c7cHtz_yfUF2RGxUQG9oxUa7ZS0z39ZIx-ysy_sbiC6GVgUjqvwsR39P-XfJpAJbOseJ8vSjac3CtC49mcjQghAieVHd3iZ0YZ9uFLydld2FY3U2tO5hBehbwwmczZijbnUg0gbc32KGR24r-YyCsLUqSWidIAEqw_DrvicpLdpk0fQH_40rf-suvdISf1IP81lPYJR6D8hvOIbs6oVFUpJOKFdkr3muzxPlteJhSY6_pwkVvmI5FlpZgqeQwDzYYjSJT-LK0dsu2UXKOcaJxN0K-6vE1NbnKVD_rrlV8RerOIKAIfxExoQ3TUEdTpTuFb6ZVRwYZqLrK0bESl4kfF4WneiwXAQ7nxRmgSxT8T63MpxPd6AoYhXMr4NiV2HHO853Hs-6wakg5iBN1rz5iluAcv69ni18grB9-V6O7F3-7zHV8n3jBvEy29FTM_M4z9jEkZ1IEdZrLlWdwKdK1bct-A1Iz6-viLprDGIyCvvOmoQcKFQXrYohor6lJVw_jcz4CHvrDLjTi5r4YFHTP67BEGEHFZ1SMQxJoEpz0_FjvfRX5ubnI83m6kC1hXEcIAVQI8ghJYO5sBgGmVDeKPgWxAszDKkSBlCAh5Nvx9vv34rO8AzzcVdZvHsPc6nQUoKvONCnptLx_NPepX-txICLPYl3kZlmsQYeqjZrNsvo8YTSrKmJi0oA-vm3ji36-7Z6YHkfPu18C6OWgZhcVpsxcgvgZHwC8vlQswGR-ZaA7lgLbLY2ZLZC3hhGpdVKLUP_evcOxFSCJ68c0ntgq_kcOyLjfnn-pKrmeu214HPbnNblgPDBSMFSYwrg2Dk7IsDi2rlGVW_s0TC2Q0h-98bh247JE0IX9EoZKNTYSLTI4x7AUhq4aIqDZfgeMfDAYUsRPVV-08NzLnfslotK6g5ghS_sphiZ6ue16kzOZijTcrkhKpuZ1B0wksGR1NvFWN_gBLno_qxI9Qx0-4IvXGJKJmiPfT2itjmqv04N8B0CChp737U-d3ndY1H-hPutW-Dp3SLefNy5rEmeDGlZgzxWS9fpxuL7WgxZC76xrRhyGwO-CV5zMwLDt7p3O5QPPmqYq_D5zEuVGpDIdjbGScZduKyXn2UI2SGMFyVMbn7Aj4nztxvFVlaGUEUOm3VV2I97iP5rUzbqe3GWsS-jJkzV37T7LQU7NijfiQwaQdQ12zda7XHUNx12aUIXlqdZsgpFX3VeoNA-NoYt-WjivW9ntvbcuxh8noADq8kgX_-y2R_XdXGqpcMU-PawT0J3JFt-mRlnIyGsesqaueC1zs27oScDxVAVC9sPG8h3eoaKCNl7SVmNqwki2uE2KuT23345c59f8BYFRb54T38ynwO1cK_Hxeewbx-TuJcmjpJsjUv2HiiBp9rPpBVMWLLZpf2Nrf9lBPA6yndzbQ2K-OLtzK3mhmsuUcoqkiFDnkDxkMXTuWjBtQSMMSlDhM9KGWyDzlqf2eX7uwWDYDcmDGn_vQF8yWFgYRU11LGsum_JshN0F8j9THyHRATSuBHwL3VCnNfakKIZK5oZLZkcWQEbrTooJYEvqExAdl-bLyRhfDkD7wBqZhZTPFuKbeQ_PCYF0D0X51d3inr0ChlH1XYgx92liOnocepsrfpuTASq3VQBZ92xT-yy3ApjR5iiTZkre7MVvez4-Irv3LiNbIn2zYOI_FUmjTHyRV_lvoTMU_nO2HNST5QiBGpZKIhHWmmHwgzj2YCMYGw8e1voo7f2Q7xY4AXwFxk64WpWd0JQrNNfcenNDlzbJm17XW4yvPXY3W4E_hbYwMOdUn_pBHTroCnOoJNM37FLbqf7v9Qt7t5UaWX5KjVmZCgyTsGOxdkLbvcZ_YTz2yE1iL2z7L5wIhAMKtSPoHPt4aAi9srwdgSASyU0wp2ZMcnciPoqG09GKhrWkfGhMfV_ADhquNayf_l9Of7x4bXF5sFayJY3fs0sgSyBZOcx7ydnIw0YCbgs2EIeyM7Qs8wpwxz-A1R8pXHsw1qGUa250JwfGdUu22hpi1tIwn9W2QrR2fOkUspEmNbERnrETq0TjkNL494xHz7nls7V-EKfVftoVpEboW-_OFjQpa2BmkhWY91I31Zk5ouE22dLZZ33q2btuGOveBq6Rv6jlzQSs4ih0r-DNsrT4erAzKw7K_bim1PK433-J3TAxkHSkwzqyMLI38tmWjMInt-YSJltB4Fw6Aijkh7kWiK-XDcrrJjTUMyuy9ltKG3TmbLx43qw7wotaKuGelmjGgMQRiDmB8PP9K2Y-DKs8jrAb1QOMoMQhwjJbYa5q4p-rIPUc87v8Vl6cR4BEhY1nWXf5tfi9KhoNp2R4DnPjWWjiR9OHJejReyDO-V73gdZBpwBoQKJq5HcjoLuFp6jbfLbo4Vo0v7A0TtTkA5jhHM3VLVjXets7gn1mVbi7_m8R1nxZqc0PFU889JlAIFUUzlBpm4JdJmYbubzpxBMk9AxOeOsoU1YG1OME8hAdU4AutMYQoEn5T9vuItgiQnivFnekay0QHTmiebT6vUWU7MqIf3VoyOSt-Nfu5Q1YE9QMODv1Y0am5_XSV1EaVbXGE0ObytQluyHWe46kK5inyW7QGf0hYijQuuaAlbMhJEBO1iwFME2_AKDoZipXt6XIaY1ZaDtuLBRIQ9drbD0JrRxM3uB20NDezmmvXigzhVtwTQJv3D8kVKq6lNExqXcmtLRSSDKKhaMjY8u3cnkjxjVwL4xn8bkmokog7LdiUtMU7sLMnKsRcTKKR7VIwqIdcpdTouQ4d67wazlEgEY9clf410OkVEFakWUwbExVUSx5gKFfZkGzO8B998FmET6GJel_LwpBfZo4Gkb5gm65_Rue0t6yq4CCRfWkJ_sm2GiL6cViDfuooFNaNWxNgOiG5i3wTeUBM_Mm24dSIuI32NlDnTepZAqCytshWR7mFKgzf4d7h3fdmSjEjLIGzK0jXFwQJxFyHnbfEI9GKA0mkJjGmuNGgo4paFrftH-ERV8CnALjd3N4mPegrAGQRy0wvoSCuoJuYLxwZEo64mHeQLFe5NGjLm1t2OKQlDGerXL74fHWmzgv4D2c36K4FMvIWlIry-RyAICWcIzz5LVitygpMA13EqOXYcKvpnVuPnnj-Y4GFUc0ZRakliAhcSNUFOVjeImqh5_REYs5Y5xgFSzqfWHzTJRnyHhf5cpBPJuCO70zuLoHgbpz3lZeJi1cRkN0QarpXfn16boXfZu-sEk3rosOuDbUS1UwKUGOzdRwp37b_W5O-AgEezRFKIfvljQdVqPvTRfiII9oYolV7L5IVLcPdTlcVClOr3haUFFU9oKGAQ21H2_6hVlqd9Q9hK-PBRXEzy-hleIZZAhpQjoAFeMFy4mqYSuAyaUV4aUFxwwmztcGXIjXOFPWlG3z-3n6w1RuBjwu80rlCaSGJDF717hT-FCt9wsaSeElrwFXc7CyHwCxTiOkmmGVffl5cye2pwQYuzfRzlTFptxFJxXZ1UTCPC0sif6cXu-CuV7eozG_kNftVS5_2YpNHFHEoXQGMXIWKqJw5L3Bx_9xXVLEmwSIBIh6ixM86hC550LDV6aGXlkQvf5clRaSeVahu1vty4qtvnfaz9G7ZUS-VZWFG8rAZNlodnsr943AVyim9xqx7bm2WAEcUbHi0qVM4eHkJKlNnoLd9GHVCdDzqyCD29-wbu9kvaAGMPxpUjWbvAF3rvD_WZ767XSVE6EJygZrE_PpP9h5_HGI6xGLN7Eji5LmwE3FFwC0_N0VkpvwSofjcuSBgaccmqrI09IUwlW_XRdzeML1AXNV1HHuOFOaZybbDimNzXY-gZKJMzFMpt-jEOr5QKPYERLjF_DiLGk7teQZ-d8o4Qw0d2gy4RqfBECjrswddjoPvoWUcDKby-xXc5piZjiq-aPaQV9_QjjfH5Eol_7NO-0wCVXmuUYjz-4UDKm-kCZUIxwTpBdhV6fbBbW--R1oL_kBlm8jUlyhhqjNRD6aClryxmWuH57-Fr-55KIpb1Gkv1KRJksNL6DaBDoWHAM1AgcSrR4DBu1z5lJ-Qkn8DrzVgkrP_bIG5vTfHTG-GhuTaGfZtFc3p04kctx_p-XrgF7zMKGfmrlXobC1mOYXv7LzlVRDh0SMfaIhXkO7E2Y8afD418rvKVgUKsLYk0sRCwi2oRhUbv7K_A_uA2m0i1MtAGTG6YwRTRks4nWIAUqOy1Dyq10cvGI29oJCtahdo6kPgK3djRNmGLtYzNBK5mYFviKfovGi5mJMrFEmOBqNhxs3iWAPwsHdxtFwAWPjLrAg-xAhm2AkSgGMoJw-UhvCrDe4QLfAwEuMxBfBcsV9fIY4rMu8D1QZ_PHNhopZxbbW7tuBuaKnMcAVSVSJdEMtbiKKAdrqezLfUNf7CGlt1oQWfQ9UWKiudcvY1LpEzn0eLlUfUOAoRCSP8th9u7bjVtuCjfvxQU-4WtGr1zJwTlmXzNLaPNlfbqNmoaPbiyubETvck-5zzRIEVEPkv_FO8BIQFQawRRLO9eFpPbIwj1NKtO0e9cwAwk6-lJNvspYLFWCOjHTYUwuOCj4xnEi7xFcoJj0D4OZBfdPJlT6o1Wu3jL5dNvdofw2p6aVDqdRQcChdnjnzrtVUS_h2VIwg85tNvWWxGdfPF2I-ymDL-ZhMBoFRUAlU1UGe41qAnlJSUfBLApUQPHXGU217GXyfE7Ytrlump7zJKKntORvFOWxcvqHFPxcWcmhZI-fJcQyCva-l1GxLEiWRWVwCdX6m-swL-TTB2_2sx1Lqpzi0ZrIrAgik8SodLt6G2f5vG2w4W8PDF2Y82z6c87fp1cxhrJ0jZC9U-MXZ4i5_ed5YNcgXCNEF9Cj0ZWhnu8qNGCU3iVvQU0FfmGsbE-C3gCajdAkWOOA0u-YQSmuf1fESoVDUZlm7SenT6BIL_s_B0SPaLy9hyxVbJi5G5NeHLD65TudWlOOAkSIaXCI1_HsxhBXQ5f-ovOLEHcd414fX8U9pJVX5QF7SZso2Fi6IzsH814Z-wl_PrGNPYs-bL5ETnkKEGMQONDX0RNV8iPQsRspFRYNM7eJ23VxXcMELiamWk5c_ayPi2nmnWCev2ttou18SUWMrMGIzKPsIAGzLhKugwYLfKyaQBnsT199QQ78YNonK6-12kTTV8276IL3CEGSBvBVrMcUFoVE8-pMHEwAX71KNWvyXoVD7Awq-G0OSoYc9o3IoPOBqP1DEqKHnqwgvs8nQstx15L4xY2v3kGeJGRXkvj9Ura0skBBnCqyq-xaQ7yOhv-duid9Utx1eEB-PDm1pd8QHEB6mn6CdHGKosuCRdFAbmmRtGSM6mXBuf2yhc6LOvG6_pNv6FITQdWmsxr_YZXVIbtQDpgqZ8Tf7QrfDNfSIRoHzh4pmPqn_SDGZU3OPmhqHTmExOmOPf2EviDlIJEEezhWT1inZm-bOjbqyVQ_9ns8ep4VLUeezepgGynaR3Ep4VdDN4-lJE7I36kXMLi_Yt28WlUD41kPMOCqSx7Xf9MG9Q5bMiDmBGI_ITXqwGK1qfpzbbIp_7fhlDRv0tdDLmJRRp8YwHClcT0iEQ5CQb4ymTZ3yoNC_Myiq9PaxR-Yb4RLSwQXNnvBCnO4FhMzogxo-QTb2CIbmog8aitpntBNBn9Y68nqpOY5mJdHAepkf3Y8krVLEXjVCM-P7WqrfuBGCc-R7RVlUS6VJqvyTmaY8yWqnSuKxIRQgaDl9liofmPnGloz774bmW4CaQIx5sl9ofWbIiFZbCFrvnmoY1f8WIlHuthirA1KNptj_u5BrIG9nQ52SVDcAlQ0QBNKVzS1t9zwVLZe5LOT7ax1IduGGzwowIxtiITCpedN3tvFdrPtAxmAHwsEegCVFd9hgdB_9wbjDe-Cb510g6Ys0LU4kyY5_ekguTUTsl6cfqQoNIWlFqFrXUXdBKUyCWBGjmUVKDxgJ7m47a-Rd_62rIOG2gE3u5xHHlVrdrzlxCH6kg_SK4N6OfP-weKwFbvXEfrDHDAm-DH94VdawS8Pg049q6bTRRCReUwjAWXVhewKIQzTbjoA4H9NC4HySjAqdxW3S3d0D-Rv4BzkftQOlNKxxaapyN8U8UPEeln114hjYpvkgb0K0Vo9ZQIxnBKKOF4c38R7I4StQMXHHrwZ0nzaDh39G3YUEYrCP0DiPaRUOVgTfLt7xGu6bopX7GDT61L4JbUsSGOAUkTlo3Ag6BWpYlKxtd0TRgr_7RcWToMehR77vp81LcHnBBe_CohmyIiQtwVjIHus7NZ5pzB5LfQLmSjRCUrTZOttajpOL3bKNZDmDv-MYOae2dsuR0XugABthZcd1CX1bBbTAWtnmDivlXie_2ITBs9CD-F9vMUn9EaYKr1hmpbZ70sPdEaDd8qotZL3wSD2RdaQNm0IcD-uFpyfMg43F31iFeR4kZW530i_d4XaV_qspJh0p_C2-NC5Yzfug4wSUGmYkKoj3SFyZtmnD-Egj8oWYZ2Hb4Sqhd-Hwco8VBiviQTQEyHwo9GIbQxNavh0ZksNcq_NrLOBXnfOcfthkYzxW-ydvQy5hDC608Zzgcx10V35LrA4umYD54-XKfQ2y0-tkdgRegPVd-bdA-YShUcZHNpNAN_7HYU7pdqKG31qOBS4qi9IcB4J26HYKnVFgOLF_-shGauntWbQSccgr5yaGSGOaFUT0JZjufP9CGMdIfevMPtn5uVXMukedT7FFVYMUQwWreOYB4qAwYPfikl_FB7zh4NvJZ_Eg6qs52QCA9uCybV4ww0by_3_JyfH3A4m8eJED5_wvDbp0H7kz7STVjICXP-5P0FbzmjmaAtOWEITk3UPi1Snin8KTWQnRKoV2UdYhZ03FFcrwDbFoLR0AbAA3JP_B1q-VxsVip7eyTQLReoe4fjW_ikXpPbiD8ArzpeR-Y-mk_151wzk4494HaGDP1ceW74E4AEfvsPpCZYaFAhDo6gUstZgacGyNxaTZSSo1MyjI7KlDcEGMgNjtn_5bJzd_GDmThgXGMvPbkUIaWU1tO6M3lzY6UZj8anIUYgY0leuapt84kxyl8A2b4gF6YoM2TaP8VQnrY5q7spEdxVLTtqYRP7aDxL1fVUv_0C7MPfRqmIJt9WnUysEkjxNVA6jFKuyaj6FwNkBqItrk3o3j_ZCQipXrOMepDELMu6x_gNHCVZyI9ADZQdjPGKV38VtjzQ4Pb_FbZw1e6FgA2HXn6DQEO4497tkSOxolKR0wkLEvWpxInOatUkQlvrDHLoSJBUbcnocLSnIwrAr0vXCNEfwrbBOEac7uuF-novHiQGd4uDasY07C4H046P9npPhUBt4s5P-7d1gkBiA-x9zniTUymUIUf1E-8-An_0dkrIqzc_KTRdt5-kF7cx6qdV1CSHU2Xkt6JagApIsVF-_LGuG3iUZGgvYtnyGJUsl0Exza5MGl07pH8ouUgdyvLw02Dn4Fog7WpH0PGmO6GoJFQk4__9xv7AxAiVCk3fItZiCHtL4rYWSRJyEaQBSzIziya7K6D0aGdxqqqE0RZp-iH2nqUj3Yum502PTAlTbZrvlKxBM2_lLjkbJDTID0JU12ZX_7xBhMDLFUDaBiGwJ-yl-nHZw8BP9-OFVBUlXiLloQbm5qc_sua9gXFcsWqsL5mA1MO1fN0U2iXPSkVfjYfPMj4AtO5rdpsiD_SKDnzq3Fu60mDG_31aAH-AQfQ6MLAss-NoZ0mGGVh-D_gVx6girJetY6E5L2hE228sjT0J0zwFVRIndfNflK8HjKsrwz4aUAF4HLkPyCxrInxjy6xk5vKrevnEX5E9VXfA0kf0UQz4kpwVo62x_Uey_VxwOe2N4tDZ9jiXUJnKILq2QxrRFmHJblDqiuJXyq7_38aZTTzuETe9yt6ur9j7ZT5VyGpi_qYB-wG0zw8CVYm2ae3UNQ_n2DOdQWe85ibiw9H4Rix0DJ6rNYcNZs0As9hxaytyoxRFydkVdnGovypzK1-8cmZM16xwD0Pq4LE6HjcNp6iZmsNY1MosAGU2dlFce_E0sqIuKpBzQfrehqnR5uLYLwQVyAs9n89IPy2JpBr5rKUqmU5Bt28tT8MhuXHD5AeLVF9Tj1BhO7eydsLv-0I0GnVGtAX2GAQlJQo7am9SPHxOun-ee2uQz899eCNuQuRfkr3ri4UGM53fV_K96wN7LqKWVxwhQmDcZciQxXmdd4DqdHlK_OORQXVaZIocSY9jESSkjd99oqIB48Du9X1DniwC07DLuAKOnsU4Qw4hFm1InfLsyv2ANNDxjN7oFCSLlj8L2lb7aCfzbrV0s_vpZT2yck0w9emcbanhlSSPnXp-fQmy5Jjba5yqUXEIrfyx2rWRIGMRouhI3wyIKgTTKlOQLw-6DhDPh_UI90i5IA9qAZU0BgC_Ox_2qvVYgatkBGwpPm0p8hTmqhA1MxK-Sv2Fdqr1nNJH1A3YGBxsZxI6GU9nCZyKTPo6F__aIdCNcBP6HtqHcFpTNO4xICdUfHo3IstwG64_1mDF2sjmn0nLTgn58s6aLPIwGVJnBgAgDTYOI1k-GYSrilLrhpSY6hKtmW8rkSF-3YmRwC2if3J08kvXXfTzQuQUN0Vt3t-4j0tNfePcEIlCuE2IhfBs5dAL5OD29IomvoZ4W2qq3t0adLEWgQ1DY6piKnN8mz-HpBbcPo1z7P7Ka7_-xJfVvDI5Bsvp-4TH0vz9dyAJMR94-ts--U-ZzqmIwHBnVPpID8z4C8ATFx0hdADxVdDqEAeIMmkaQQyAwmb0GkLJeNKajhEFqTZTaO3C74CladgqpmjucljFA66r5YYuF57k2TJpJrkFwMUKZCzludeCu_FluD-e709YhU6kBpvVkZuOqBSqdbdfsFYwaAiO0jXN5ZOldxU__4XWPSuFPjwmwwjU5HPOZClwtPa-0_V5D-MqZlff2JHfi4bJTn_71-cm2HLipmsQ6ces80BcHxv2Vwi5owC57g1ELdCpg7cMI6ahA_28XpzVRMdfQhlJYnF4-g33a4uu11iKsyfbC53R7_fGrb2C_rOubhFwk7g_oomdTp2dRXmfjjstlITX7cpPwiq7bC-12a7-p6pZuSByg5ewVb8devWGKx9wMkivg1hsNrWWrSUyD5Y_OVvvQ3YzkrD_WYwdjbUAdswgJycyY1ynAPVNvoXxYummuXP2tUbpfWnsveUUMHXi90EGC_ALtxN0u102Tp154dMCD1H4Se0pR3MDe8zBSOGqc8n6sb82CcId2l8T7aqflKH1w1hH40pZCVCDsWDd2VHqxzdKrPlRFIEp_AltI4VgTtWNuA41mCuT9bUUzORq0lSWWSdYi5bor9DUbAFSq3AmP3_-uylaaS24xyihBUR9Q2KI3m-_mqxdPAxplOrqZU3wcuHo2Fy3iaH7vIbOON27JfdiWs-Xpe_7S5WKC2eHePM8xfE9llkJerd8bIjlfj0rIqXx8q4A-7AocAlC3OodV9R-1SloPSHCSxeu__MeFAJ0JBQEWbn00oERzRoRV7E4_qflhOfG_8qjZqMn2ibMRnEGlSl7FUmF7HYS4zElNbwizsCtIyyd4mes5Qe4i-vzpRT1SCp-k7tzk30sgajbWGnbSzOeMRj_VnZa4ZSglkL7aOzt5rj8Mp7HT1VWAGtRV29aAY6p-xnW7ETMpGXBAFF_YiTz3QBWzlocwimt7RYk65gs2HL6EF-tksPC77lQEXYCVrEq3PxDrBHGVNpZogjkIAbdWt3V0RXFH59xJmnukglKHco8LbteK_rhFaqlEyWW8y-kd_V92yd1JI8rD8nR6qYKm7SjDsxoYXOUo8zb-FVaFa-ykxOvqZxXgZiU="
+          }
+        ],
+        "role": "model"
+      },
+      "finish_reason": "STOP",
+      "index": 0
+    }
+  ],
+  "model_version": "gemini-3.8-flash",
+  "response_id": "5Cgta9bKH4iAxs0P75eXsAg",
+  "usage_metadata": {
+    "candidates_token_count": 4193,
+    "prompt_token_count": 20332,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 20332
+      }
+    ],
+    "thoughts_token_count": 12879,
+    "total_token_count": 37404
+  },
+  "parsed": {
+    "macros": [
+      {
+        "name": "thefigure",
+        "kind": "renewcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "S\\arabic{figure}",
+        "let_target": "",
+        "meaning": "formats figure counter with prefix S",
+        "location": "main_flat.tex preamble",
+        "source": "\\renewcommand{\\thefigure}{S\\arabic{figure}}"
+      },
+      {
+        "name": "thetable",
+        "kind": "renewcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "T\\arabic{table}",
+        "let_target": "",
+        "meaning": "formats table counter with prefix T",
+        "location": "main_flat.tex preamble",
+        "source": "\\renewcommand{\\thetable}{T\\arabic{table}}"
+      },
+      {
+        "name": "theHalgorithm",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\arabic{algorithm}",
+        "let_target": "",
+        "meaning": "formats hyperref algorithm anchor",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\theHalgorithm}{\\arabic{algorithm}}"
+      },
+      {
+        "name": "fix",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\marginpar{FIX}",
+        "let_target": "",
+        "meaning": "prints FIX in margin",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\fix}{\\marginpar{FIX}}"
+      },
+      {
+        "name": "new",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\marginpar{NEW}",
+        "let_target": "",
+        "meaning": "prints NEW in margin",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\new}{\\marginpar{NEW}}"
+      },
+      {
+        "name": "maketitle",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\par \n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax",
+        "let_target": "",
+        "meaning": "typesets the paper title and authors",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\maketitle{\\par \n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}"
+      },
+      {
+        "name": "section",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\bf\\raggedright}",
+        "let_target": "",
+        "meaning": "section heading formatting",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\section{\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\bf\\raggedright}}"
+      },
+      {
+        "name": "subsection",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection{subsection}{2}{\\z@}{-1.8ex plus    \n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\bf\\raggedright}",
+        "let_target": "",
+        "meaning": "subsection heading formatting",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\subsection{\\@startsection{subsection}{2}{\\z@}{-1.8ex plus    \n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\bf\\raggedright}}"
+      },
+      {
+        "name": "subsubsection",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\bf\\raggedright}",
+        "let_target": "",
+        "meaning": "subsubsection heading formatting",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\subsubsection{\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\bf\\raggedright}}"
+      },
+      {
+        "name": "paragraph",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus -.2ex}{-1em}{\\normalsize\\bf}",
+        "let_target": "",
+        "meaning": "paragraph heading formatting",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\paragraph{\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus -.2ex}{-1em}{\\normalsize\\bf}}"
+      },
+      {
+        "name": "subparagraph",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus -.2ex}{-1em}{\\normalsize\\bf}",
+        "let_target": "",
+        "meaning": "subparagraph heading formatting",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\subparagraph{\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus -.2ex}{-1em}{\\normalsize\\bf}}"
+      },
+      {
+        "name": "normalsize",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@setsize\\normalsize{11pt}\\xpt\\@xpt",
+        "let_target": "",
+        "meaning": "sets normal font size to 10pt with 11pt leading",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\normalsize{\\@setsize\\normalsize{11pt}\\xpt\\@xpt}"
+      },
+      {
+        "name": "small",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@setsize\\small{10pt}\\ixpt\\@ixpt",
+        "let_target": "",
+        "meaning": "sets small font size to 9pt with 10pt leading",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\small{\\@setsize\\small{10pt}\\ixpt\\@ixpt}"
+      }
+    ],
+    "heading_commands": [],
+    "non_heading_commands": [],
+    "theorems": [
+      {
+        "env": "proposition",
+        "printed_name": "Proposition",
+        "counter": "proposition",
+        "within": "",
+        "numbered": true,
+        "style": "plain",
+        "source": "\\newtheorem{proposition}{Proposition}"
+      },
+      {
+        "env": "lemma",
+        "printed_name": "Lemma",
+        "counter": "lemma",
+        "within": "",
+        "numbered": true,
+        "style": "plain",
+        "source": "\\newtheorem{lemma}{Lemma}"
+      },
+      {
+        "env": "corollary",
+        "printed_name": "Corollary",
+        "counter": "corollary",
+        "within": "",
+        "numbered": true,
+        "style": "plain",
+        "source": "\\newtheorem{corollary}{Corollary}"
+      },
+      {
+        "env": "theorem",
+        "printed_name": "Theorem",
+        "counter": "theorem",
+        "within": "",
+        "numbered": true,
+        "style": "plain",
+        "source": "\\newtheorem{theorem}{Theorem}"
+      },
+      {
+        "env": "thmnonumber",
+        "printed_name": "Theorem",
+        "counter": "",
+        "within": "",
+        "numbered": false,
+        "style": "plain",
+        "source": "\\newtheorem*{thmnonumber}{Theorem}"
+      }
+    ],
+    "environments": [],
+    "other_definitions": [
+      {
+        "names": [
+          "L"
+        ],
+        "what": "other",
+        "form": "newcolumntype",
+        "file": "main_flat.tex",
+        "source": "\\newcolumntype{L}[1]{>{\\raggedright}m{#1}}"
+      },
+      {
+        "names": [
+          "ifnipsfinal",
+          "nipsfinaltrue",
+          "nipsfinalfalse"
+        ],
+        "what": "command",
+        "form": "newif",
+        "file": "nips14submit_e.sty",
+        "source": "\\newif\\ifnipsfinal"
+      }
+    ],
+    "external_names": [
+      {
+        "name": "abstract",
+        "what": "environment",
+        "origin": "class",
+        "package": "article",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "algorithm",
+        "what": "environment",
+        "origin": "package",
+        "package": "algorithm",
+        "numbered_block": true,
+        "printed_name": "Algorithm",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "algorithmic",
+        "what": "environment",
+        "origin": "package",
+        "package": "algorithmic",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "align",
+        "what": "environment",
+        "origin": "package",
+        "package": "amsmath",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "enumerate",
+        "what": "environment",
+        "origin": "package",
+        "package": "enumitem",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "equation",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "figure",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "proof",
+        "what": "environment",
+        "origin": "package",
+        "package": "amsthm",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "table",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "tabular",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "thebibliography",
+        "what": "environment",
+        "origin": "class",
+        "package": "article",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "ENDFOR",
+        "what": "command",
+        "origin": "package",
+        "package": "algorithmic",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "FOR",
+        "what": "command",
+        "origin": "package",
+        "package": "algorithmic",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "LaTeX",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "STATE",
+        "what": "command",
+        "origin": "package",
+        "package": "algorithmic",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "bf",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "bibitem",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "bibliographystyle",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "bm",
+        "what": "command",
+        "origin": "package",
+        "package": "bm",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "caption",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "centering",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "cite",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "citep",
+        "what": "command",
+        "origin": "package",
+        "package": "natbib",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "citet",
+        "what": "command",
+        "origin": "package",
+        "package": "natbib",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "dots",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "em",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "footnote",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "frac",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "hline",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "includegraphics",
+        "what": "command",
+        "origin": "package",
+        "package": "graphicx",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "item",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "label",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "log",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "mathbf",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "mathbb",
+        "what": "command",
+        "origin": "package",
+        "package": "amssymb",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "max",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "min",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "newblock",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "nonumber",
+        "what": "command",
+        "origin": "package",
+        "package": "amsmath",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "ref",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "sim",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "tabularnewline",
+        "what": "command",
+        "origin": "package",
+        "package": "array",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "text",
+        "what": "command",
+        "origin": "package",
+        "package": "amsmath",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "textbf",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "textit",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "url",
+        "what": "command",
+        "origin": "package",
+        "package": "url",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      }
+    ],
+    "unresolved": []
+  }
+}

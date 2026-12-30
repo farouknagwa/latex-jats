@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "paper_id": "1406.2661v1_drawingpgf",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "2adbee1a97b7c8faa5ffeaa8bd49778194d03c321175b16b327d534b48b5044c",
+  "main_flat_sha256": "a170d795a38f6ae10340006f89d470993f527d7a39e3559b239af95da7e4ce86",
+  "asked": [
+    [
+      "counter",
+      "equation"
+    ],
+    [
+      "counter",
+      "figure"
+    ],
+    [
+      "counter",
+      "table"
+    ],
+    [
+      "counter",
+      "footnote"
+    ],
+    [
+      "counter",
+      "algorithm"
+    ],
+    [
+      "counter",
+      "corollary"
+    ],
+    [
+      "counter",
+      "lemma"
+    ],
+    [
+      "counter",
+      "proposition"
+    ],
+    [
+      "counter",
+      "theorem"
+    ]
+  ],
+  "counters": [
+    {
+      "counter": "equation",
+      "region": "body",
+      "format": "\\arabic{equation}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "figure",
+      "region": "body",
+      "format": "\\arabic{figure}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "table",
+      "region": "body",
+      "format": "\\arabic{table}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "footnote",
+      "region": "body",
+      "format": "\\arabic{footnote}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "footnote",
+      "region": "title",
+      "format": "\\fnsymbol{footnote}",
+      "source": "\\def\\thefootnote{\\fnsymbol{footnote}}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "algorithm",
+      "region": "body",
+      "format": "\\arabic{algorithm}",
+      "origin": "package",
+      "package": "algorithm",
+      "reason": "the algorithm package defines the algorithm counter with arabic format",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\arabic{algorithm}"
+    },
+    {
+      "counter": "corollary",
+      "region": "body",
+      "format": "\\arabic{corollary}",
+      "source": "\\newtheorem{corollary}{Corollary}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{corollary}{Corollary}"
+    },
+    {
+      "counter": "lemma",
+      "region": "body",
+      "format": "\\arabic{lemma}",
+      "source": "\\newtheorem{lemma}{Lemma}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{lemma}{Lemma}"
+    },
+    {
+      "counter": "proposition",
+      "region": "body",
+      "format": "\\arabic{proposition}",
+      "source": "\\newtheorem{proposition}{Proposition}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{proposition}{Proposition}"
+    },
+    {
+      "counter": "theorem",
+      "region": "body",
+      "format": "\\arabic{theorem}",
+      "source": "\\newtheorem{theorem}{Theorem}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{theorem}{Theorem}"
+    }
+  ],
+  "conditionals": [],
+  "dropped": [],
+  "written_at": "2026-12-24T14:22:27.529382+00:00",
+  "calls": [
+    {
+      "item": "counters",
+      "outcome": "accepted",
+      "candidates": 9
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "paper_id": "1406.2661v1_simnum",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "9f4ea07549f2e8bca7bcc3fd043b8c20137ccacec49716740c7cc1bf246e6589",
+  "main_flat_sha256": "b288df2c81aa3fbd04f31dea36c332948b29cfbf900b3ce0aee8edaf1a8572bd",
+  "asked": [
+    [
+      "counter",
+      "equation"
+    ],
+    [
+      "counter",
+      "figure"
+    ],
+    [
+      "counter",
+      "table"
+    ],
+    [
+      "counter",
+      "footnote"
+    ],
+    [
+      "counter",
+      "subfigure"
+    ],
+    [
+      "counter",
+      "algorithm"
+    ],
+    [
+      "counter",
+      "corollary"
+    ],
+    [
+      "counter",
+      "lemma"
+    ],
+    [
+      "counter",
+      "proposition"
+    ],
+    [
+      "counter",
+      "theorem"
+    ]
+  ],
+  "counters": [
+    {
+      "counter": "equation",
+      "region": "body",
+      "format": "S\\arabic{equation}",
+      "source": "\\renewcommand{\\theequation}{S\\arabic{equation}}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\renewcommand{\\theequation}{S\\arabic{equation}}"
+    },
+    {
+      "counter": "figure",
+      "region": "body",
+      "format": "\\thesection.\\arabic{figure}",
+      "source": "\\renewcommand{\\thefigure}{\\thesection.\\arabic{figure}}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\renewcommand{\\thefigure}{\\thesection.\\arabic{figure}}"
+    },
+    {
+      "counter": "figure",
+      "region": "appendix",
+      "format": "A.\\arabic{figure}",
+      "source": "\\renewcommand{\\thefigure}{A.\\arabic{figure}}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\renewcommand{\\thefigure}{\\thesection.\\arabic{figure}}"
+    },
+    {
+      "counter": "table",
+      "region": "body",
+      "format": "\\arabic{table}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "footnote",
+      "region": "body",
+      "format": "\\arabic{footnote}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "footnote",
+      "region": "title",
+      "format": "\\fnsymbol{footnote}",
+      "source": "\\def\\thefootnote{\\fnsymbol{footnote}}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "subfigure",
+      "region": "body",
+      "format": "\\alph{subfigure}",
+      "reset_by": [
+        "figure"
+      ],
+      "source": "\\captionsetup[sub]{labelformat=simple}",
+      "origin": "package",
+      "package": "subcaption",
+      "reason": "subcaption resets the subfigure counter for each figure float",
+      "witness": "format as the paper writes it: labelformat=simple"
+    },
+    {
+      "counter": "algorithm",
+      "region": "body",
+      "format": "\\arabic{algorithm}",
+      "origin": "package",
+      "package": "algorithm",
+      "reason": "default counter format in algorithm package",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\arabic{algorithm}"
+    },
+    {
+      "counter": "corollary",
+      "region": "body",
+      "format": "\\arabic{corollary}",
+      "source": "\\newtheorem{corollary}{Corollary}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{corollary}{Corollary}"
+    },
+    {
+      "counter": "lemma",
+      "region": "body",
+      "format": "\\arabic{lemma}",
+      "source": "\\newtheorem{lemma}{Lemma}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{lemma}{Lemma}"
+    },
+    {
+      "counter": "proposition",
+      "region": "body",
+      "format": "\\arabic{proposition}",
+      "source": "\\newtheorem{proposition}{Proposition}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{proposition}{Proposition}"
+    },
+    {
+      "counter": "theorem",
+      "region": "body",
+      "format": "\\arabic{theorem}",
+      "source": "\\newtheorem{theorem}{Theorem}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{theorem}{Theorem}"
+    }
+  ],
+  "conditionals": [],
+  "dropped": [],
+  "written_at": "2026-12-16T17:22:38.239628+00:00",
+  "calls": [
+    {
+      "item": "counters",
+      "outcome": "accepted",
+      "candidates": 10
+    }
+  ]
+}

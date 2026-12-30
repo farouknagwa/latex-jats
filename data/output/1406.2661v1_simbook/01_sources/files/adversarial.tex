@@ -1,0 +1,62 @@
+% latex-jats SIMULATION PAPER 1406.2661v1_simbook (2026-12-14), made from arXiv 1406.2661v1.
+% Purpose: probes for REVIEW_2026-12-14.md fixes and DIGEST_V5_DESIGN.md facts. Chapters: a report-class document (figures, tables, equations, theorems numbered per chapter, an appendix chapter).
+\documentclass[11pt]{report}
+\usepackage{amsmath,amsthm,graphicx}
+\newtheorem{theorem}{Theorem}[chapter]
+\title{A Small Report on Chapter Numbering}
+\author{Ada Example\thanks{Example University.}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+This report probes numbering that restarts at every chapter.
+\end{abstract}
+\chapter{Introduction}
+\label{ch:intro}
+Chapter~\ref{ch:intro} states the problem. Equation~\eqref{eq:one} is the first equation.
+\begin{equation}\label{eq:one}
+E = mc^2
+\end{equation}
+\section{Setting}
+The setting is simple. See Figure~\ref{fig:a}.
+\begin{figure}[h]
+\centering
+\includegraphics[width=3cm]{trans.png}
+\caption{The first chapter figure.}\label{fig:a}
+\end{figure}
+\begin{theorem}\label{thm:one}
+Every probe prints its chapter number.
+\end{theorem}
+\chapter{Method}
+\section{Approach}
+Equation~\eqref{eq:two} restarts after the chapter change, and Table~\ref{tab:a} lists the values.
+\begin{equation}\label{eq:two}
+a^2 + b^2 = c^2
+\end{equation}
+\begin{table}[h]
+\centering
+\caption{Values per chapter.}\label{tab:a}
+\begin{tabular}{ll}
+chapter & value \\ one & 1 \\ two & 2
+\end{tabular}
+\end{table}
+\begin{figure}[h]
+\centering
+\includegraphics[width=3cm]{trans.png}
+\caption{The second chapter figure.}\label{fig:b}
+\end{figure}
+\begin{theorem}\label{thm:two}
+Theorem numbers restart in each chapter, as in Theorem~\ref{thm:one}.
+\end{theorem}
+\appendix
+\chapter{Extra material}
+\begin{equation}\label{eq:app}
+x = y
+\end{equation}
+\begin{figure}[h]
+\centering
+\includegraphics[width=3cm]{trans.png}
+\caption{An appendix chapter figure.}\label{fig:c}
+\end{figure}
+See Figure~\ref{fig:c} and Equation~\eqref{eq:app}.
+\end{document}

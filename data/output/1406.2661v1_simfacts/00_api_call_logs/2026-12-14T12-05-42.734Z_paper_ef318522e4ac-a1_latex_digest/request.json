@@ -1,0 +1,32 @@
+{
+  "model": "gemini-3.8-flash",
+  "thinking_level": "medium",
+  "response_mime_type": "application/json",
+  "response_schema": "DigestReply",
+  "contents": [
+    {
+      "index": 1,
+      "role": "prompt",
+      "kind": "text",
+      "file": "contents_01_prompt.txt",
+      "chars": 14798
+    },
+    {
+      "index": 2,
+      "role": "payload",
+      "kind": "text",
+      "file": "contents_02_text.txt",
+      "chars": 54011
+    }
+  ],
+  "prompt_parts": [
+    {
+      "file": "prompt_parts/core.md",
+      "source": "/Users/user/work/WORK_SCRIPTS/latex-jats/prompts/latex_digest/core.md",
+      "chars": 14813
+    }
+  ],
+  "system_instruction": null,
+  "cached_content": null,
+  "how_to_read": "contents_NN_* files are the generate_content contents array in send order — that is everything the model was billed for. prompt_parts/ are the files assembled into contents_01. Named JSON beside them (english_group.json, arabic_spec.json) is the same payload split for inspection, not a second send."
+}

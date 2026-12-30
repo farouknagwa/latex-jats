@@ -1,0 +1,214 @@
+PAGE 25 OF 26 (image 1)
+                                                     (Ar = 8, Ar = 64, i, j)
+                               Wq               Wv                             Wq         Wv
+
+
+
+
+      8 7 6 5 4 3 2 1
+Layer 1
+   i
+
+
+
+
+      8 7 6 5 4 3 2 1
+Layer 32                                                                                              1.0
+   i
+                                                                                                      0.8
+
+                                                                                                      0.6
+
+
+
+
+      8 7 6 5 4 3 2 1
+                                                                                                      0.4
+Layer 64
+   i                                                                                                  0.2
+
+                                                                                                      0.0
+
+
+
+
+      8 7 6 5 4 3 2 1
+Layer 96
+   i
+
+
+                  1
+                  6
+                 12
+                 18
+                 23
+                 29
+                 35
+                 40
+                 46
+                 52                                            1 2 3 4 5 6 7 8      1 2 3 4 5 6 7 8
+                                                                               j           j
+                 58
+                  1
+                  6
+                 12
+                 18
+                               j                j
+                 23
+                 29
+                 35
+                 40
+                 46
+                 52
+                 58
+
+ Figure 6: Normalized subspace similarity between the column vectors of Ar=8 and Ar=64 for both
+ ∆Wq and ∆Wv from the 1st, 32nd, 64th, and 96th layers in a 96-layer Transformer.
+
+
+ H.4                    A MPLIFICATION FACTOR
+
+ One can naturally consider a feature amplification factor as the ratio kUk∆W  kF
+                                                                          > W V > k , where U and V
+                                                                                   F
+
+ are the left- and right-singular matrices of the SVD decomposition of ∆W . (Recall U U > W V > V
+ gives the “projection” of W onto the subspace spanned by ∆W .)
+ Intuitively, when ∆W mostly contains task-specific directions, this quantity measures how much of
+ them are amplified by ∆W . As shown in Section 7.3, for r = 4, this amplification factor is as large
+ as 20. In other words, there are (generally speaking) four feature directions in each layer (out of the
+ entire feature space from the pre-trained model W ), that need to be amplified by a very large factor
+ 20, in order to achieve our reported accuracy for the downstream specific task. And, one should
+ expect a very different set of feature directions to be amplified for each different downstream task.
+ One may notice, however, for r = 64, this amplification factor is only around 2, meaning that
+ most directions learned in ∆W with r = 64 are not being amplified by much. This should not
+ be surprising, and in fact gives evidence (once again) that the intrinsic rank needed to represent
+ the “task-specific directions” (thus for model adaptation) is low. In contrast, those directions in the
+ rank-4 version of ∆W (corresponding to r = 4) are amplified by a much larger factor 20.
+
+
+
+
+                                                            25
+
+
+PAGE 26 OF 26 (image 2)
+                                                          (Ar = 64, A 0r = 64, i, j)
+                   Wq                           Wv                                     Wq                         Wv
+            1
+            7
+           13
+           19                                                                                                               0.8
+           25
+                                                                Layer 32
+Layer 1    31                                                                                                               0.7
+   i       37
+           43                                                                                                               0.6
+           49
+           55                                                                                                               0.5
+           61
+                                                                                                                            0.4
+            1
+            7                                                                                                               0.3
+           13
+           19                                                                                                               0.2
+           25
+Layer 64
+                                                                Layer 96
+           31                                                                                                               0.1
+   i       37
+           43                                                                                                               0.0
+           49
+           55
+           61
+             1
+             6
+            11
+            16
+            21
+            26
+            31
+            36
+            41                         1
+                                       6
+                                      11
+                                      16
+                                      21
+                                      26
+                                      31
+                                      36
+                                      41                                1
+                                                                        6
+                                                                       11
+                                                                       16
+                                                                       21
+                                                                       26
+                                                                       31
+                                                                       36
+                                                                       41                              1
+                                                                                                       6
+                                                                                                      11
+                                                                                                      16
+                                                                                                      21
+                                                                                                      26
+                                                                                                      31
+                                                                                                      36
+                                                                                                      41
+                    j                            j                                     j                          j
+            46
+            51
+            56
+            61                        46
+                                      51
+                                      56
+                                      61                               46
+                                                                       51
+                                                                       56
+                                                                       61                             46
+                                                                                                      51
+                                                                                                      56
+                                                                                                      61
+
+
+ Figure 7: Normalized subspace similarity between the column vectors of Ar=64 from two randomly
+ seeded runs, for both ∆Wq and ∆Wv from the 1st, 32nd, 64th, and 96th layers in a 96-layer Trans-
+ former.
+
+                Rank r         val loss    BLEU          NIST               METEOR               ROUGE L         CIDEr
+                   1           1.23        68.72         8.7215             0.4565               0.7052          2.4329
+                   2           1.21        69.17         8.7413             0.4590               0.7052          2.4639
+                   4           1.18        70.38         8.8439             0.4689               0.7186          2.5349
+                   8           1.17        69.57         8.7457             0.4636               0.7196          2.5196
+                   16          1.16        69.61         8.7483             0.4629               0.7177          2.4985
+                   32          1.16        69.33         8.7736             0.4642               0.7105          2.5255
+                   64          1.16        69.24         8.7174             0.4651               0.7180          2.5070
+                  128          1.16        68.73         8.6718             0.4628               0.7127          2.5030
+                  256          1.16        68.92         8.6982             0.4629               0.7128          2.5012
+                  512          1.16        68.78         8.6857             0.4637               0.7128          2.5025
+                 1024          1.17        69.37         8.7495             0.4659               0.7149          2.5090
+
+ Table 18: Validation loss and test set metrics on E2E NLG Challenge achieved by LoRA with
+ different rank r using GPT-2 Medium. Unlike on GPT-3 where r = 1 suffices for many tasks, here
+ the performance peaks at r = 16 for validation loss and r = 4 for BLEU, suggesting the GPT-2
+ Medium has a similar intrinsic rank for adaptation compared to GPT-3 175B. Note that some of our
+ hyperparameters are tuned on r = 4, which matches the parameter count of another baseline, and
+ thus might not be optimal for other choices of r.
+                                               Wq                                                       Random
+                (Wq, Ar = 4, i, j)        (Wq, Ar = 8, i, j)               (Wq, Ar = 64, i, j)        (Wq, Arand, i, j)
+       451
+       555                                                                                                                0.200
+       658                                                                                                                0.175
+       762
+i      865                                                                                                                0.150
+       969                                                                                                                0.125
+      1072                                                                                                                0.100
+      1176
+
+                        j                        j                                 j                         j
+ Figure 8: Normalized subspace similarity between the singular directions of Wq and those of ∆Wq
+ with varying r and a random baseline. ∆Wq amplifies directions that are important but not empha-
+ sized in W . ∆W with a larger r tends to pick up more directions that are already emphasized in
+ W.
+
+
+                                                                   26

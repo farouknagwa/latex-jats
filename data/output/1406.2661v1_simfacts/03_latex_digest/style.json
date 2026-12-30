@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "paper_id": "1406.2661v1_simfacts",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "b49b342120d6a2dcaf91f885efd81ed1327e92bf958ef6ac9f18d06d3c4818cf",
+  "main_flat_sha256": "de4fe237333cdbdbbb64e8bcf2bb45aab8b5ed671ba5e94d00439351a9949322",
+  "asked": [
+    [
+      "cite"
+    ],
+    [
+      "print",
+      "abstractname"
+    ],
+    [
+      "print",
+      "algorithmicdo"
+    ],
+    [
+      "print",
+      "algorithmicendfor"
+    ],
+    [
+      "print",
+      "algorithmicfor"
+    ],
+    [
+      "print",
+      "algorithmicrequire"
+    ],
+    [
+      "print",
+      "figurename"
+    ],
+    [
+      "print",
+      "proofname"
+    ],
+    [
+      "print",
+      "refname"
+    ],
+    [
+      "print",
+      "suppfigurename"
+    ],
+    [
+      "print",
+      "tablename"
+    ]
+  ],
+  "cite_style": {
+    "mode": "numeric",
+    "open": "[",
+    "close": "]",
+    "sep": ",",
+    "aysep": ",",
+    "source": "\\usepackage[numbers]{natbib}",
+    "witness": "as code reads the paper's settings: main_flat.tex: natbib loaded; main_flat.tex: \\usepackage[numbers]{natbib}; PDF agrees (31/31 numbered reference lines in PDF)"
+  },
+  "ref_names": [],
+  "printed_text": [
+    {
+      "name": "abstractname",
+      "text": "Abstract",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "algorithmicdo",
+      "text": "do",
+      "kind": "keyword",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "algorithmicendfor",
+      "text": "end for",
+      "kind": "keyword",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "algorithmicfor",
+      "text": "for",
+      "kind": "keyword",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "algorithmicrequire",
+      "text": "Input:",
+      "source": "\\renewcommand{\\algorithmicrequire}{\\textbf{Input:}}",
+      "kind": "keyword",
+      "witness": "as the paper defines it: \\renewcommand{\\algorithmicrequire}{\\textbf{Input:}}"
+    },
+    {
+      "name": "figurename",
+      "text": "Figure",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "proofname",
+      "text": "Proof",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "refname",
+      "text": "References",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "suppfigurename",
+      "text": "Supplementary Figure",
+      "source": "\\DeclareFloatingEnvironment[name={Supplementary Figure}]{suppfigure}",
+      "kind": "float_name",
+      "env": "suppfigure",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "tablename",
+      "text": "Table",
+      "witness": "the English default; nothing in the paper changes it"
+    }
+  ],
+  "dropped": [],
+  "written_at": "2026-12-24T09:00:46.050056+00:00",
+  "calls": [
+    {
+      "item": "style",
+      "outcome": "accepted",
+      "candidates": 11
+    }
+  ]
+}

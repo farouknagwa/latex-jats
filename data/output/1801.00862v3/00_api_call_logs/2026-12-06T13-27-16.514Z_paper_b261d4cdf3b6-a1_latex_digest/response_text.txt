@@ -1,0 +1,341 @@
+{
+  "macros": [
+    {
+      "name": "twocolumn",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": "",
+      "body": "#1\\twocolumngrid",
+      "meaning": "switches to two-column layout with optional header",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand{\\twocolumn}[1][]{#1\\twocolumngrid}"
+    },
+    {
+      "name": "maketitle",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\begin{titlepage}\\let\\footnoterule\\relax\n  \\let \\footnote \\thanks\n  \\null\\vfil\n  \\vskip 60\\p@\n  \\begin{center}\\@maketitle\n  \\end{center}\\par\n  \\vfil\\null\n  \\end{titlepage}\\setcounter{footnote}{0}\\global\\let\\thanks\\relax\n  \\global\\let\\maketitle\\relax\n  \\global\\let\\@maketitle\\relax\n  \\global\\let\\title\\relax\n  \\global\\let\\author\\relax\n  \\global\\let\\date\\relax\n  \\global\\let\\and\\relax",
+      "meaning": "typesets title page when titlepage option is enabled (first definition)",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\maketitle{\\begin{titlepage}\\let\\footnoterule\\relax\n  \\let \\footnote \\thanks\n  \\null\\vfil\n  \\vskip 60\\p@\n  \\begin{center}\\@maketitle\n  \\end{center}\\par\n  \\vfil\\null\n  \\end{titlepage}\\setcounter{footnote}{0}\\global\\let\\thanks\\relax\n  \\global\\let\\maketitle\\relax\n  \\global\\let\\@maketitle\\relax\n  \\global\\let\\title\\relax\n  \\global\\let\\author\\relax\n  \\global\\let\\date\\relax\n  \\global\\let\\and\\relax\n}"
+    },
+    {
+      "name": "maketitle",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\par\n  \\begingroup\n    \\renewcommand\\thefootnote{\\@fnsymbol\\c@footnote}\\def\\@makefnmark{\\rlap{\\@textsuperscript{\\normalfont\\@thefnmark}}}\\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n            \\hb@xt@1.8em{\\hss\\@textsuperscript{\\normalfont\\@thefnmark}}##1}\\if@twocolumn\n      \\ifnum \\col@number=\\@ne\n        \\@maketitle\n      \\else\n        \\twocolumn[\\@maketitle]\\fi\n    \\else\n      \\global\\@topnum\\z@   \\@maketitle\n    \\fi\n    \\thispagestyle{fancy}\\endgroup\n  \\setcounter{footnote}{0}\\global\\let\\thanks\\relax\n  \\global\\let\\maketitle\\relax\n  \\global\\let\\@maketitle\\relax\n  \\global\\let\\title\\relax\n  \\global\\let\\author\\relax\n  \\global\\let\\date\\relax\n  \\global\\let\\and\\relax",
+      "meaning": "typesets title block in-place when titlepage option is false (second definition)",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\maketitle{\\par\n  \\begingroup\n    \\renewcommand\\thefootnote{\\@fnsymbol\\c@footnote}\\def\\@makefnmark{\\rlap{\\@textsuperscript{\\normalfont\\@thefnmark}}}\\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n            \\hb@xt@1.8em{\\hss\\@textsuperscript{\\normalfont\\@thefnmark}}##1}\\if@twocolumn\n      \\ifnum \\col@number=\\@ne\n        \\@maketitle\n      \\else\n        \\twocolumn[\\@maketitle]\\fi\n    \\else\n      \\global\\@topnum\\z@   \\@maketitle\n    \\fi\n    \\thispagestyle{fancy}\\endgroup\n  \\setcounter{footnote}{0}\\global\\let\\thanks\\relax\n  \\global\\let\\maketitle\\relax\n  \\global\\let\\@maketitle\\relax\n  \\global\\let\\title\\relax\n  \\global\\let\\author\\relax\n  \\global\\let\\date\\relax\n  \\global\\let\\and\\relax\n}"
+    },
+    {
+      "name": "part",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\if@noskipsec \\leavevmode \\fi\n   \\par\n   \\addvspace{4ex}\\@afterindentfalse\n   \\secdef\\@part\\@spart",
+      "meaning": "standard part sectioning command",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\part{\\if@noskipsec \\leavevmode \\fi\n   \\par\n   \\addvspace{4ex}\\@afterindentfalse\n   \\secdef\\@part\\@spart}"
+    },
+    {
+      "name": "section",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection {section}{1}{\\z@}{-3.5ex \\@plus -1ex \\@minus -.2ex}{2.3ex \\@plus.2ex}{\\normalfont\\Large\\sffamily}",
+      "meaning": "standard section sectioning command",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\section{\\@startsection {section}{1}{\\z@}{-3.5ex \\@plus -1ex \\@minus -.2ex}{2.3ex \\@plus.2ex}{\\normalfont\\Large\\sffamily}}"
+    },
+    {
+      "name": "subsection",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subsection}{2}{\\z@}{-3.25ex\\@plus -1ex \\@minus -.2ex}{1.5ex \\@plus .2ex}{\\normalfont\\large\\sffamily}",
+      "meaning": "standard subsection sectioning command",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\subsection{\\@startsection{subsection}{2}{\\z@}{-3.25ex\\@plus -1ex \\@minus -.2ex}{1.5ex \\@plus .2ex}{\\normalfont\\large\\sffamily}}"
+    },
+    {
+      "name": "subsubsection",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subsubsection}{3}{\\z@}{-3.25ex\\@plus -1ex \\@minus -.2ex}{1.5ex \\@plus .2ex}{\\normalfont\\normalsize\\sffamily}",
+      "meaning": "standard subsubsection sectioning command",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\subsubsection{\\@startsection{subsubsection}{3}{\\z@}{-3.25ex\\@plus -1ex \\@minus -.2ex}{1.5ex \\@plus .2ex}{\\normalfont\\normalsize\\sffamily}}"
+    },
+    {
+      "name": "paragraph",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{paragraph}{4}{\\z@}{3.25ex \\@plus1ex \\@minus.2ex}{-1em}{\\normalfont\\normalsize\\bfseries}",
+      "meaning": "standard paragraph sectioning command",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\paragraph{\\@startsection{paragraph}{4}{\\z@}{3.25ex \\@plus1ex \\@minus.2ex}{-1em}{\\normalfont\\normalsize\\bfseries}}"
+    },
+    {
+      "name": "subparagraph",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subparagraph}{5}{\\parindent}{3.25ex \\@plus1ex \\@minus .2ex}{-1em}{\\normalfont\\normalsize\\bfseries}",
+      "meaning": "standard subparagraph sectioning command",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\subparagraph{\\@startsection{subparagraph}{5}{\\parindent}{3.25ex \\@plus1ex \\@minus .2ex}{-1em}{\\normalfont\\normalsize\\bfseries}}"
+    },
+    {
+      "name": "tableofcontents",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\tocless{\\section*}{\\contentsname\n        \\@mkboth{\\MakeUppercase\\contentsname}{\\MakeUppercase\\contentsname}}\\@starttoc{toc}",
+      "meaning": "typesets table of contents",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\tableofcontents{\\tocless{\\section*}{\\contentsname\n        \\@mkboth{\\MakeUppercase\\contentsname}{\\MakeUppercase\\contentsname}}\\@starttoc{toc}}"
+    },
+    {
+      "name": "listoffigures",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\section*{\\listfigurename}\\@mkboth{\\MakeUppercase\\listfigurename}{\\MakeUppercase\\listfigurename}\\@starttoc{lof}",
+      "meaning": "typesets list of figures",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\listoffigures{\\section*{\\listfigurename}\\@mkboth{\\MakeUppercase\\listfigurename}{\\MakeUppercase\\listfigurename}\\@starttoc{lof}}"
+    },
+    {
+      "name": "listoftables",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\section*{\\listtablename}\\@mkboth{\\MakeUppercase\\listtablename}{\\MakeUppercase\\listtablename}\\@starttoc{lot}",
+      "meaning": "typesets list of tables",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand\\listoftables{\\section*{\\listtablename}\\@mkboth{\\MakeUppercase\\listtablename}{\\MakeUppercase\\listtablename}\\@starttoc{lot}}"
+    },
+    {
+      "name": "acknowledgments",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\section*{\\acknowledgmentsname}#1",
+      "meaning": "typesets an unnumbered acknowledgments section with text argument",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand{\\acknowledgments}[1]{\\section*{\\acknowledgmentsname}#1}"
+    },
+    {
+      "name": "footnoterule",
+      "kind": "renewcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\kern-3\\p@\n  \\hrule\\@width.4\\columnwidth\n  \\kern2.6\\p@",
+      "meaning": "draws rule above footnotes",
+      "location": "quantumarticle.cls",
+      "source": "\\renewcommand\\footnoterule{\\kern-3\\p@\n  \\hrule\\@width.4\\columnwidth\n  \\kern2.6\\p@}"
+    },
+    {
+      "name": "title",
+      "kind": "renewcommand",
+      "nargs": 2,
+      "default": "",
+      "body": "\\gdef\\@title{#2}",
+      "meaning": "stores the document title",
+      "location": "quantumarticle.cls",
+      "source": "\\renewcommand{\\title}[2][]{\\gdef\\@title{#2}}"
+    },
+    {
+      "name": "author",
+      "kind": "renewcommand",
+      "nargs": 2,
+      "default": "",
+      "body": "\\ifstrempty{#1}{\\internal@author{#2}}{\\internal@elseauthor{#1}{#2}\n }",
+      "meaning": "registers an author with optional affiliation labels",
+      "location": "quantumarticle.cls",
+      "source": "\\renewcommand{\\author}[2][]{\\ifstrempty{#1}{\\internal@author{#2}}{\\internal@elseauthor{#1}{#2}\n }}"
+    },
+    {
+      "name": "affiliation",
+      "kind": "newcommand",
+      "nargs": 2,
+      "default": "",
+      "body": "\\ifstrempty{#1}{\\internal@affiliation{#2}}{\\elseinternal@affiliation{#1}{#2}\n }",
+      "meaning": "registers an affiliation",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand{\\affiliation}[2][]{\\ifstrempty{#1}{\\internal@affiliation{#2}}{\\elseinternal@affiliation{#1}{#2}\n }}"
+    },
+    {
+      "name": "email",
+      "kind": "newcommand",
+      "nargs": 2,
+      "default": "",
+      "body": "\\ifcsdef{@currentauthornumber}{}{\\ClassError{quantumarticle}{\\string\\email{} may only appear after the first \\string\\author{} command}{}}\n\\@email{#1}{\\href{mailto:#2}{#2}}",
+      "meaning": "registers author email address",
+      "location": "quantumarticle.cls",
+      "source": "\\newcommand{\\email}[2][]{\\ifcsdef{@currentauthornumber}{}{\\ClassError{quantumarticle}{\\string\\email{} may only appear after the first \\string\\author{} command}{}}\n\\@email{#1}{\\href{mailto:#2}{#2}}}"
+    },
+    {
+      "name": "thanks",
+      "kind": "renewcommand",
+      "nargs": 2,
+      "default": "",
+      "body": "\\ifcsdef{@currentauthornumber}{}{\\ClassError{quantumarticle}{\\string\\thanks{} may only appear after the first \\string\\author{} command}{}}\n\\@thanks{#1}{#2}",
+      "meaning": "adds thanks note to current author",
+      "location": "quantumarticle.cls",
+      "source": "\\renewcommand{\\thanks}[2][]{\\ifcsdef{@currentauthornumber}{}{\\ClassError{quantumarticle}{\\string\\thanks{} may only appear after the first \\string\\author{} command}{}}\n\\@thanks{#1}{#2}}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [
+    {
+      "name": "thebibliography",
+      "source": "\\newenvironment{thebibliography}[1]\n{\\makeatletter\\ltx@ifpackageloaded{natbib}{}{\\ltx@ifpackageloaded{biblatex}{\n      \\ClassWarning{quantumarticle}{Unfortunately the quantumarticle can not recommend the use of biblatex due to incompatibilities between locally installed versions of biblatex and the version used by the arXiv.}}{\\ClassWarning{quantumarticle}{The quantumarticle class recommends generating the bibliography from a BibTeX file containing DOIs with natbib in order to ensure the generation of DOI hyperlinks}}}\\makeatother\\section*{\\refname}\\@mkboth{\\MakeUppercase\\refname}{\\MakeUppercase\\refname}\\list{\\@biblabel{\\@arabic\\c@enumiv}}{\\settowidth\\labelwidth{\\@biblabel{#1}}\\leftmargin\\labelwidth\n    \\advance\\leftmargin\\labelsep\n    \\@openbib@code\n    \\usecounter{enumiv}\\let\\p@enumiv\\@empty\n    \\renewcommand\\theenumiv{\\@arabic\\c@enumiv}}\\sloppy\n  \\clubpenalty4000\n  \\@clubpenalty \\clubpenalty\n  \\widowpenalty4000\\sfcode`\\.\\@m\n  \\setlength{\\itemsep}{0pt plus 0.3ex}\n}\n{\\def\\@noitemerr\n  {\\@latex@warning{Empty `thebibliography' environment}}\\endlist}",
+      "reason": "generated_list",
+      "location": "quantumarticle.cls"
+    }
+  ],
+  "theorems": [
+    {
+      "env": "theorem",
+      "printed_name": "Theorem",
+      "counter": "theorem",
+      "within": "",
+      "numbered": true,
+      "style": "",
+      "source": "\\newtheorem{theorem}{Theorem}"
+    }
+  ],
+  "environments": [
+    {
+      "name": "thebibliography",
+      "nargs": 1,
+      "begin": "\\makeatletter\\ltx@ifpackageloaded{natbib}{}{\\ltx@ifpackageloaded{biblatex}{\n      \\ClassWarning{quantumarticle}{Unfortunately the quantumarticle can not recommend the use of biblatex due to incompatibilities between locally installed versions of biblatex and the version used by the arXiv.}}{\\ClassWarning{quantumarticle}{The quantumarticle class recommends generating the bibliography from a BibTeX file containing DOIs with natbib in order to ensure the generation of DOI hyperlinks}}}\\makeatother\\section*{\\refname}\\@mkboth{\\MakeUppercase\\refname}{\\MakeUppercase\\refname}\\list{\\@biblabel{\\@arabic\\c@enumiv}}{\\settowidth\\labelwidth{\\@biblabel{#1}}\\leftmargin\\labelwidth\n    \\advance\\leftmargin\\labelsep\n    \\@openbib@code\n    \\usecounter{enumiv}\\let\\p@enumiv\\@empty\n    \\renewcommand\\theenumiv{\\@arabic\\c@enumiv}}\\sloppy\n  \\clubpenalty4000\n  \\@clubpenalty \\clubpenalty\n  \\widowpenalty4000\\sfcode`\\.\\@m\n  \\setlength{\\itemsep}{0pt plus 0.3ex}\n",
+      "end": "\\def\\@noitemerr\n  {\\@latex@warning{Empty `thebibliography' environment}}\\endlist",
+      "source": "\\newenvironment{thebibliography}[1]\n{\\makeatletter\\ltx@ifpackageloaded{natbib}{}{\\ltx@ifpackageloaded{biblatex}{\n      \\ClassWarning{quantumarticle}{Unfortunately the quantumarticle can not recommend the use of biblatex due to incompatibilities between locally installed versions of biblatex and the version used by the arXiv.}}{\\ClassWarning{quantumarticle}{The quantumarticle class recommends generating the bibliography from a BibTeX file containing DOIs with natbib in order to ensure the generation of DOI hyperlinks}}}\\makeatother\\section*{\\refname}\\@mkboth{\\MakeUppercase\\refname}{\\MakeUppercase\\refname}\\list{\\@biblabel{\\@arabic\\c@enumiv}}{\\settowidth\\labelwidth{\\@biblabel{#1}}\\leftmargin\\labelwidth\n    \\advance\\leftmargin\\labelsep\n    \\@openbib@code\n    \\usecounter{enumiv}\\let\\p@enumiv\\@empty\n    \\renewcommand\\theenumiv{\\@arabic\\c@enumiv}}\\sloppy\n  \\clubpenalty4000\n  \\@clubpenalty \\clubpenalty\n  \\widowpenalty4000\\sfcode`\\.\\@m\n  \\setlength{\\itemsep}{0pt plus 0.3ex}\n}\n{\\def\\@noitemerr\n  {\\@latex@warning{Empty `thebibliography' environment}}\\endlist}"
+    },
+    {
+      "name": "theindex",
+      "nargs": 0,
+      "begin": "\\if@twocolumn\n    \\@restonecolfalse\n    \\else\n    \\@restonecoltrue\n    \\fi\n    \\twocolumn[\\section*{\\indexname}]\\@mkboth{\\MakeUppercase\\indexname}{\\MakeUppercase\\indexname}\\thispagestyle{fancy}\\parindent\\z@\n    \\parskip\\z@ \\@plus .3\\p@\\relax\n    \\columnseprule \\z@\n    \\columnsep 35\\p@\n    \\let\\item\\@idxitem",
+      "end": "\\if@restonecol\\onecolumn\\else\\clearpage\\fi",
+      "source": "\\newenvironment{theindex}\n  {\\if@twocolumn\n    \\@restonecolfalse\n    \\else\n    \\@restonecoltrue\n    \\fi\n    \\twocolumn[\\section*{\\indexname}]\\@mkboth{\\MakeUppercase\\indexname}{\\MakeUppercase\\indexname}\\thispagestyle{fancy}\\parindent\\z@\n    \\parskip\\z@ \\@plus .3\\p@\\relax\n    \\columnseprule \\z@\n    \\columnsep 35\\p@\n    \\let\\item\\@idxitem}\n  {\\if@restonecol\\onecolumn\\else\\clearpage\\fi}"
+    },
+    {
+      "name": "acknowledgements",
+      "nargs": 0,
+      "begin": "\\section*{Acknowledgements}",
+      "end": "",
+      "source": "\\newenvironment{acknowledgements}{\\section*{Acknowledgements}}{}"
+    }
+  ],
+  "other_definitions": [],
+  "external_names": [
+    {
+      "name": "date",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textit",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "item",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "cite",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "footnote",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "approx",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "times",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "log",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "rangle",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textrm",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "dots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "left",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "right",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "le",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "rho",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bibitem",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tt",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "o",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "abstract",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "description",
+      "what": "environment",
+      "origin": "latex-kernel"
+    }
+  ],
+  "unresolved": []
+}

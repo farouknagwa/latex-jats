@@ -1,0 +1,479 @@
+PAGE 1 OF 14 (image 1)
+                                           Intersection multiplicity of a sparse curve and a trinomial curve
+                                                                                      Jean Mousseau
+
+                                               Laboratoire de Mathématiques, UMR 5127 CNRS, Université Savoie Mont Blanc
+
+                                                                                     October 27, 2026
+
+
+
+
+arXiv:2610.35037v1 [math.AC] 26 Oct 2026
+                                                                                          Abstract
+                                                    Let f ∈ C[x, y] be a trinomial and let g ∈ C[x, y] be a sparse polynomial with N mono-
+                                                 mials (N ≥ 1). We address the problem of bounding the local intersection multiplicity of
+                                                 the bivariate polynomial system f = g = 0 at an isolated root q ∈ (C∗ )2 only in terms of N .
+                                                 Our main result establishes that the local multiplicity of the system at any isolated solution
+                                                 q ∈ (C∗ )2 is at most (N −1)(N
+                                                                            2
+                                                                                +2)
+                                                                                    , independently of the degrees of f and g. Furthermore, we
+                                                 know that this bound is sharp for N = 3.
+
+
+                                           1    Introduction
+                                           In classical algebraic geometry, the complexity of a polynomial system is typically measured by
+                                           the degrees of the equations, as epitomized by Bézout’s theorem. This theorem bounds the sum
+                                           of the intersection multiplicities of all isolated solutions by the product of the degrees. However,
+                                           fewnomial theory shifts this perspective, seeking bounds that depend solely on the number of
+                                           non-zero terms (monomials) appearing in the polynomials.
+                                               Indeed, by Descartes’ rule of signs [Des37], a univariate polynomial with t terms has at
+                                           most t − 1 positive roots. Khovanskii [Kho80] generalized this type of bound to multivariate
+                                           polynomials: a system of n polynomials in n variables involving a total of t distinct monomials
+                                           has at most                                    t−1
+                                                                                       2( 2 ) (n + 1)t−1                                    (1)
+                                           non-degenerate positive solutions. Setting m = t − n − 1 as the codimension of the system, this
+                                           bound was later dramatically improved by Bihan and Sottile [BS07] to
+
+                                                                                        e2 + 3 (m) m
+                                                                                              2 2 n .                                             (2)
+                                                                                           4
+                                               While bounding the number of real roots has been extensively studied since Khovanskii’s
+                                           foundational work [Kho91], controlling the intersection multiplicity of complex solutions in terms
+                                           of sparse data remains largely open. The first result in this direction was an analogue of Descartes’
+                                           rule of signs due to Hajós [Haj53]: the multiplicity of any nonzero root of a univariate polynomial
+                                           with t monomials is at most t − 1. For multivariate systems of n equations in n variables with a
+                                           total of t distinct monomials, Gabrielov [Gab95] established an upper bound, given by
+                                                                                           t
+                                                                                         2(2) (n + 1)t ,                                          (3)
+                                                                                                                                                  2
+                                           on the multiplicity of any isolated solution in (C∗ )n . However, his bound is of order 2O(t ) ,
+                                           leaving the existence of a purely polynomial bound in t (for fixed n) as an open question.
+                                               A striking parallel emerges when comparing the known polynomial bounds (for fixed n) for
+                                           the number of positive solutions with those for intersection multiplicities in the algebraic torus
+                                           (C∗ )n :
+
+                                                                                               1
+
+
+PAGE 2 OF 14 (image 2)
+    Dimension one (n = 1): Descartes’ rule of signs gives the sharp bound t − 1 for positive
+roots, while Hajós’ lemma [Haj53] yields the exact same bound t − 1 for root multiplicity.
+    Codimension zero (m = 0): Such systems are reducible to binomial systems and have at
+most 1 non-degenerate positive solution, and similarly intersection multiplicity at most 1 in the
+torus [BDF21].
+    Codimension one (m = 1): Bihan [Bih07] proved that a system of n equations in n variables
+with t = n+2 monomials has at most n+1 non-degenerate positive solutions. Using Gale duality,
+Bihan, Dickenstein, and Forsgård [BDF21] established the exact counterpart for intersection
+multiplicities, showing that the multiplicity of an isolated torus solution is also bounded by
+n + 1 (moreover, for systems that are non-degenerate at the origin, they obtained the general
+polynomial bound (t − 1)n ).
+    It is therefore natural to ask whether there is a systematic connection between upper bounds
+on the number of positive real solutions and upper bounds on the intersection multiplicity of
+a sparse polynomial system. This is precisely Question 1.1 posed by Bihan, Dickenstein, and
+Forsgård in [BDF21].
+    Consequently, for both problems, the first fundamental open frontier arises in dimension two
+and codimension two (n = 2, m = 2), namely for systems of two bivariate polynomials whose
+combined support consists of at most t = 5 monomials. Finding a sharp upper bound on either
+the number of positive solutions or the intersection multiplicity for general systems of this type
+remains an open problem. A natural and fundamental subcase consists in considering a system in
+two variables formed by a trinomial and a polynomial with N > 1 monomials (and in particular,
+two trinomials when N = 3). Indeed, for two trinomials, up to dividing each equation by one of
+its monomials, we may assume without loss of generality that both contain a nonzero constant
+term; their combined support then involves at most 5 monomials, making it a genuine subcase
+of the dimension 2 and codimension 2 problem.
+    For the number of isolated positive solutions of a bivariate system consisting of a trinomial and
+an N -nomial, Li, Rojas, and Wang [LRW03] established the upper bound 2N − 2. More recently,
+this bound was significantly improved to a cubic polynomial in N by El-Hilany, Koiran, and
+Tavenas [EHKT20] via Wronskians and dessins d’enfants. In the special case of two trinomials
+(N = 3), the result of Li, Rojas, and Wang (see also [Sot11]) shows that such a system has at most
+5 isolated positive solutions. This bound of 5 is known to be sharp, as previously demonstrated
+by Haas [Haa02] with the explicit system
+
+                        10x106 + 11y 53 − 11y = 10y 106 + 11x53 − 11x = 0,                       (4)
+
+which possesses exactly five positive solutions.
+    In this paper, we establish the counterpart to these results for intersection multiplicities,
+obtaining a bound that is quadratic in N . We consider a system f (x, y) = g(x, y) = 0, where
+f, g ∈ C[x, y] are polynomials with complex coefficients such that f is a trinomial and g has
+N > 1 monomials. Our main result (Theorem 13) is as follows:
+Theorem 13. Let f ∈ C[x, y] be a trinomial and g ∈ C[x, y] be a polynomial with N ≥ 1
+monomials. If q ∈ (C∗ )2 is an isolated solution of f = g = 0, then
+
+                                                   (N − 1)(N + 2)
+                                  Multq (f, g) ≤                  .                              (5)
+                                                         2
+   Furthermore, for N = 2 or 3, this bound is sharp.
+   Restricting to the algebraic torus (C∗ )2 is strictly necessary, as roots lying on the coordinate
+axes can have arbitrarily high multiplicities independently of N . Note also the parallel with the
+positive root counts: whereas the best known general bound for positive solutions of a trinomial
+and an N -nomial is cubic in N [EHKT20], our upper bound for the intersection multiplicity is
+quadratic in N .
+
+                                                   2
+
+
+PAGE 3 OF 14 (image 3)
+    Setting N = 3, Theorem 13 yields a maximal intersection multiplicity of 5 for a system of two
+trinomials, matching the sharp bound of Li, Rojas, and Wang for positive solutions. Moreover,
+we show that this upper bound of 5 is sharp, as achieved at q = (1, 1) by the system
+
+                              2x9 + y 9 − 3 = x16 + 2xy 6 − 3y = 0.                            (6)
+
+This sharp bound for two trinomials provides a strong affirmative insight into Question 1.1.
+    Furthermore, in the 1970s, Anatoli Kouchnirenko conjectured that a system ofQ    n polynomial
+equations in n variables with m1 , . . . , mn monomials, respectively, has at most ni=1 (mi − 1)
+strictly positive solutions-a conjecture refuted for m1 = m2 = 3 by Haas via the system (4).
+The analogous question for intersection multiplicities  in the algebraic torus had remained open
+until now. System (6) demonstrates that ni=1 (mi − 1) fails to be a valid upper bound for the
+                                             Q
+intersection multiplicity as well, while Theorem 13 establishes that for two trinomials, the sharp
+bound is indeed 5.
+
+
+
+
+                                                3
+
+
+PAGE 4 OF 14 (image 4)
+Contents
+1 Introduction                                                                                         1
+
+2 Some basic concepts                                                                                  4
+  2.1 Multiplicity and invariants . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        4
+  2.2 Puiseux series . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       5
+  2.3 Wronskian and toric operator . . . . . . . . . . . . . . . . . . . . . . . . . . . . .           6
+
+3 Case of a trinomial and a sparse polynomial                                                          9
+
+
+2     Some basic concepts
+2.1    Multiplicity and invariants
+We denote the formal power series ring by C[[x1 , . . . , xn ]] = C[[x̄]].
+
+Definition 1 (Multiplicity). Let f1 , . . . , fn analytics near p for p ∈ Cn .
+    The multiplicity at p of the system f1 = · · · = fn = 0 is the dimension over C of the quotient
+of C[[x̄ − p]] by the ideal (f1 , . . . , fn ), that is:
+                                                                                 
+                                                                C[[x̄ − p]]
+                             Multp (f1 , . . . , fn ) = dimC                        .
+                                                               (f1 , . . . , fn )
+    When n = 2, we recall some properties of the multiplicity of intersection of two polynomials.
+    Multiplicity is invariant under translation:
+
+                Mult(0,0) (f1 , f2 ) = Mult(p1 ,p2 ) (f1 (x − p1 , y − p2 ), f2 (x − p1 , y − p2 ))   (7)
+
+where (p1 , p2 ) ∈ C2 . Moreover, if p1 , p2 ̸= 0,
+
+                   Mult(1,1) (f1 , f2 ) = Mult(p1 ,p2 ) (f1 (x/p1 , y/p2 ), f2 (x/p1 , y/p2 )).       (8)
+
+    Note that the change of coordinate (8), preserves the supports whereas (7) does not.
+    We also recall that multiplicity is invariant under monomial changes of coordinates
+
+Theorem 2 (monomial change of coordinates). Let
+
+                                 ϕA : x = (x1 , . . . , xn ) 7→ (xa1 , . . . , xan )
+                         
+              |         |
+where A = a1 · · · an  ∈ Mn (Z).
+              |         |
+   If det(A) ̸= 0, then for any p ∈ (C∗ )2 and any q ∈ ϕ−1
+                                                        A (p),
+
+                           Multp (f1 , . . . , fn ) = Multϕ−1 (p) (ϕ∗A f1 , . . . , ϕ∗A fn )
+                                                              A
+
+
+where ϕ∗A f (x) = f (ϕA (x)) denotes the pullback.
+
+Proof. First, suppose p = q = (1, . . . , 1) = 1. Up to transposition, we have
+
+                                            Jac(ϕA )(1, . . . , 1) = A.
+
+Since det(A) ̸= 0, by the holomorphic inverse function theorem, ϕA is a local biholomorphism in
+a neighborhood of 1. Therefore, the pullback ϕ∗A
+   induces a C-algebra automorphism of the formal power series ring C[[x̄ − 1]].
+
+                                                          4
+
+
+PAGE 5 OF 14 (image 5)
+    Since the image of the ideal (f1 , . . . , fn ) under ϕ∗A is the ideal (ϕ∗A f1 , . . . , ϕ∗A fn ), ϕ∗A induces
+an isomorphism between the quotient C-vector spaces:
+
+                         C[[x̄ − 1]]/(f1 , . . . , fn ) ≃ C[[x̄ − 1]]/(ϕ∗A f1 , . . . , ϕ∗A fn ).
+
+Taking dimensions over C shows that
+
+                               Mult1 (f1 , . . . , fn ) = Mult1 (ϕ∗A f1 , . . . , ϕ∗A fn ).
+
+For an arbitrary p ∈ (C∗ )n and q ∈ ϕ−1   A (p) (so that ϕA (q) = p), denoting component-wise
+multiplication and division in (C∗ )n by px and x/q, we have:
+
+            Multp (f1 , . . . , fn ) = Mult1 (f1 (px), . . . , fn (px))
+                                   = Mult1 (f1 (pϕA (x)), . . . , fn (pϕA (x)))
+                                                                               
+                                                         x                           x
+                                   = Multq f1 pϕA                  , . . . , fn pϕA
+                                                         q                           q
+                                   = Multq f1 pϕA (q )ϕA (x) , . . . , fn pϕA (q −1 )ϕA (x)
+                                                       −1
+                                                                                           
+
+                                   = Multq (ϕ∗A f1 , . . . , ϕ∗A fn ),
+
+where we used the multiplicative property ϕA (x/q) = ϕA (q)−1 ϕA (x) = p−1 ϕA (x).
+
+2.2    Puiseux series
+We briefly introduce the field of Puiseux series (see [CA00] for more details).
+
+Definition 3. A Puiseux series is a formal series of the form
+                                                           +∞
+                                                           X         pi
+                                                 S(x) =          ai x q .                                     (9)
+                                                           i=1
+
+where the coefficients ai are complex and the exponents pi /q are rational with a common de-
+nominator q.
+
+    The set of Puiseux series forms a field with ordinary addition and multiplication. This field
+is algebraically closed (see [Wal78], Chapter IV, 3.2).
+    We will denote by C{{x}} the field of Puiseux series. For Puiseux series, we will use the
+formal derivative defined as follows:
+
+                                                          +∞
+                                             ∂S        X pi pi −1
+                                                (x) :=  ai x q                                               (10)
+                                             ∂x           q
+                                                          i=1
+
+which we will sometimes denote S ′ (x). In particular, the formal derivative of a Puiseux series is
+still a Puiseux series.
+     The usual rules for diferentiating sums and products hold :
+
+                                 ∂(S + T )       ∂S       ∂T
+                                           (x) =    (x) +     (x)                                            (11)
+                                    ∂x           ∂x        ∂x
+                                   ∂(ST )        ∂S            ∂T
+                                           (x) =    (x)T (x) +     (x)S(x)                                   (12)
+                                     ∂x          ∂x             ∂x
+for S and T in C{{x}}.
+    We define a multiplicity (order) of a Puiseux series as follows.
+
+
+
+                                                            5
+
+
+PAGE 6 OF 14 (image 6)
+Definition 4. Let S ∈ C{{x}}, the multiplicity of S at 0
+
+                                                     mini∈N∗ (pi | ai ̸= 0)
+                                Mult0 (S(x)) =                              .             (13)
+                                                              q
+
+For p ∈ C, and S ∈ C{{x − p}},
+
+                                  Multp (S(x)) = Mult0 (S(x + p)).                        (14)
+
+We use the convention Multp (0) = +∞.
+
+   This multiplicity satisfies the usual properties of a valuation, that is, for p ∈ C,
+
+
+                      Multp (S(x) + T (x)) ≥ min(Multp (S(x)), Multp (T (x)))             (15)
+                         Multp (S(x)T (x)) = Multp (S(x)) + Multp (T (x))                 (16)
+
+for S and T in C{{x}}.
+    Moreover,
+                                                    
+                                            ∂S
+                                Multp          (x)       ≥ Multp (S(x)) − 1.              (17)
+                                            ∂x
+
+with equality if, and only if, S has non zero valuation.
+
+2.3    Wronskian and toric operator
+We now introduce the main technical tool. Bounding the valuation of a sum of series from above
+is difficult, wereas the valuation of product is simply the sum of the valuation.
+    One way to go from a sum to a product is to use the Wronskian. We will also use the toric
+operator.
+
+
+                                                             ∂
+                                                ΘP = P                                    (18)
+                                                             ∂x
+where P ∈ C[x].
+   The toric operator satisfies the same inequality as (17).
+
+Proposition 5. Let f ∈ C{{x}}, P ∈ C[x], and q ∈ C such that P (q) ̸= 0.
+   We have
+
+                                   Multq (ΘP (f )) ≥ Multq (f ) − 1.                      (19)
+
+with equality if, and only if, Multq (f ) ̸= 0.
+
+Proof. We can see that since P (q) ̸= 0, then Multq (P ) = 0. We optain
+                                                          
+                                                        ∂f
+                          Multq (ΘP (f )) = Multq P                                       (20)
+                                                        ∂x
+                                                                 
+                                                                 ∂f
+                                           = Multq (P ) + Multq                           (21)
+                                                                 ∂x
+                                           ≥ Multq (f ) − 1,                              (22)
+
+using (16) and (17). The equality case is directly given by (17).
+
+
+
+                                                         6
+
+
+PAGE 7 OF 14 (image 7)
+   The toric Wronskien ΘP is for P ∈ C[x],
+                                                                                    
+                                                                    (i−1)
+                               WP (f1 , . . . , fk ) = det         ΘP (fj )                             ,                 (23)
+                                                                                         (i,j)∈J1,kK2
+
+  where f1 , . . . , fk are (k − 1)-times differentiable functions.
+  The following lemma allows us to extend to the toric Wronskian several results on the usual
+Wronskian.
+Lemma 6. Let P ∈ C[x]. Then
+                                                              k(k−1)
+                                WP (f1 , . . . , fk ) = P        2      Wrons(f1 , . . . , fk )
+
+where f1 , . . . , fk are (k − 1)-times differentiable functions.
+Proof. An easy induction shows that
+                                                                  k
+                                                 (k)
+                                                                  X
+                                               ΘP (f ) =                Pi f (i) ,                                        (24)
+                                                                  i=0
+
+where the Pi are C ∞ functions and Pk = P k . We deduce by row operations that
+
+
+                       f1             ···      fk                         f1                ···               fk
+                                                                              (1)                                 (1)
+                     ΘP (f1 )         ···    ΘP (fk )                   P f1                ···             P fk
+                        ..                      ..            =            ..                                  ..         (25)
+                         .                       .                          .                                   .
+                     (k−1)                    (k−1)                           (k−1)                               (k−1)
+                    ΘP       (f1 ) · · · ΘP           (fk )        P k−1 f1                 · · · P k−1 fk
+
+hence the result.
+
+   This gives a toric analogue of a classical result on the Wronskian.
+Proposition 7. If f1 , . . . , fk are analytic functions on a connected open set, then the family (fi )
+is linearly dependent and P ̸≡ 0 if and only if WP (f1 , . . . , fk ) ≡ 0.
+   Lemma 6 implies formulas (26) and (27) below.
+Proposition 8. Let P ∈ C[x], g, f1 , . . . , fk be real-valued functions k − 1 differentiable on an
+interval I, and let g be non-zero on I. Then, on I, we have
+
+                                  WP (gf1 , . . . , gfk ) = (g)k WP (f1 , . . . , fk ).                                   (26)
+
+Furthermore, if f1 is not zero on I, then on I, we have
+                                                                       
+                                                 k       f2               fk
+                    WP (f1 , . . . , fk ) = (f1 ) WP ΘP     , . . . , ΘP      .                                           (27)
+                                                         f1               f1
+
+   The following proposition is adapted from [KS20] (proposition 2.6) to the toric Wronskian.
+Proposition 9. Let P ∈ C[x] and q ∈ C such that P (q) ̸= 0. Let S1 (x), . . . , Sn (x) be Puiseux
+series with nonnegative multiplicity at q. Then, we have the inequality
+                                                       n(n − 1)
+             Multq (S1 (x) + · · · + Sn (x)) ≤                  + Multq (WP (S1 (x), . . . , Sn (x))).                    (28)
+                                                          2
+                              (i−1)
+   If moreover Multq (ΘP              (Sj )) ≥ 0 for all i, j ∈ J1, nK, then
+
+               Multq (S1 (x) + · · · + Sn (x)) ≤ n − 1 + Multq (WP (S1 (x), . . . , Sn (x))).                             (29)
+
+                                                               7
+
+
+PAGE 8 OF 14 (image 8)
+Proof. We first prove (28). Set
+                                                S = S1 + · · · + Sn
+and M = Multq (S).
+   Consider the square linear system
+
+
+                                         ···
+                                                                                               
+                             S1                        Sn              1                   S
+                              ..         ..             ..            ..               ..
+                                            .                        . =                                     (30)
+                                                                                                   
+                              .                         .                                  .       
+                          (n−1)                   (n−1)                                 (n−1)
+                         ΘP     (S1 )    ···     ΘP     (Sn )               1          ΘP     (S)
+
+    where the equality follows frpù the linearity of ΘP . The determinant of the square matrix
+of (30) is exactly the toric Wronskian. Now, if the toric Wronskian is identically zero, (28)
+and (29) hold trivially, since the right-hand sides are infinite. Otherwise, we define WP (x) =
+WP (S1 , . . . , Sn ) as the determinant of our linear transformation (30) and we obtain
+                                                                                       T 
+                                                                 ···
+                                                                                                         
+                   1                            S1                               Sn                     S
+                                                 ..              ..               ..                    ..
+           WP (x)  ...  = com                                   .                                            (31)
+                                                                                                      
+                                                  .                                .                  .   
+                                           (n−1)                         (n−1)                   (n−1)
+                     1                    ΘP     (S1 )           ···    ΘP     (Sn )            ΘP     (S)
+
+where com(M )T is the adjugate of M .
+   The first row of (31) gives
+                                                       n
+                                                                   (i−1)
+                                                       X
+                                         WP (x) =              ΘP          (S)Mi ,                               (32)
+                                                       i=1
+
+where Mi is the cofactor of the entry (i, 1) of the matrix in (30).
+   By (19), for i ∈ N,
+                                                       (i)
+                                          Multq (ΘP (S)) ≥ M − i,                                                (33)
+
+   and, for i ∈ N and j ∈ J1, nK,
+                                                         (i)
+                                            Multq (ΘP (Sj )) ≥ −i                                                (34)
+
+by (19), since Multq (Sj ) ≥ 0 by hypothesis.
+   This gives a lower bound for the multiplicity at q of each Mi :
+                                                                                               
+                                                      n
+                                              X         (σ(j)−1)
+                                                      Y                
+                         Multq (Mi ) = Multq 
+                                                ε(σ)   ΘP        (Sj )
+                                                                       
+                                                       σ∈Sn                j=2
+                                                       σ(1)=i
+                                                                        
+                                                n
+                                               X         (σ(j)−1)                                               (35)
+                                        ≥ min    Multq Θ         (Sj )    P
+                                          σ∈Sn
+                                          σ(1)=i      j=2
+                                                      n
+                                                      X                                n(n − 1)
+                                        ≥i−1−                (j − 1) = i − 1 −                  ,
+                                                                                          2
+                                                      j=1
+
+Where the last inequality follows from (34).
+  Comblining (35) and (33), we get, for all i ∈ J1, nK
+
+                    (i−1)                             n(n − 1)                     n(n − 1)
+            Multq (ΘP       (S)Mi ) ≥ i − 1 −                  + M − (i − 1) = M −          .                    (36)
+                                                         2                            2
+
+                                                             8

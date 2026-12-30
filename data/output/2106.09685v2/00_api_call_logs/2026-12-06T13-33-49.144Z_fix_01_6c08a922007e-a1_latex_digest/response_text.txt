@@ -1,0 +1,99 @@
+{
+  "macros": [
+    {
+      "name": "rmO",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{O}}",
+      "meaning": "bold uppercase O",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rmO{{\\mathbf{O}}}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "theorems": [],
+  "environments": [
+    {
+      "name": "abstract",
+      "nargs": 0,
+      "begin": "\\vskip.075in\\centerline{\\large\\sc\nAbstract}\\vspace{0.5ex}\\begin{quote}",
+      "end": "\\par\\end{quote}\\vskip 1ex",
+      "source": "\\renewenvironment{abstract}{\\vskip.075in\\centerline{\\large\\sc\nAbstract}\\vspace{0.5ex}\\begin{quote}}{\\par\\end{quote}\\vskip 1ex}"
+    },
+    {
+      "name": "thebibliography",
+      "nargs": 1,
+      "begin": "\\bibsection\n \\parindent\\z@\n \\bibpreamble\n \\bibfont\n \\list{\\@biblabel{\\the\\c@NAT@ctr}}{\\@bibsetup{#1}\\global\\c@NAT@ctr\\z@}\\ifNAT@openbib\n   \\renewcommand\\newblock{\\par}\\else\n   \\renewcommand\\newblock{\\hskip .11em \\@plus.33em \\@minus.07em}\\fi\n \\sloppy\\clubpenalty4000\\widowpenalty4000\n \\sfcode`\\.\\@m\n \\let\\NAT@bibitem@first@sw\\@firstoftwo\n    \\let\\citeN\\cite \\let\\shortcite\\cite\n    \\let\\citeasnoun\\cite\n",
+      "end": "\\bibitem@fin\n \\bibpostamble\n \\def\\@noitemerr{\\PackageWarning{natbib}{Empty `thebibliography' environment}}\\endlist\n \\bibcleanup\n",
+      "source": "\\renewenvironment{thebibliography}[1]{\\bibsection\n \\parindent\\z@\n \\bibpreamble\n \\bibfont\n \\list{\\@biblabel{\\the\\c@NAT@ctr}}{\\@bibsetup{#1}\\global\\c@NAT@ctr\\z@}\\ifNAT@openbib\n   \\renewcommand\\newblock{\\par}\\else\n   \\renewcommand\\newblock{\\hskip .11em \\@plus.33em \\@minus.07em}\\fi\n \\sloppy\\clubpenalty4000\\widowpenalty4000\n \\sfcode`\\.\\@m\n \\let\\NAT@bibitem@first@sw\\@firstoftwo\n    \\let\\citeN\\cite \\let\\shortcite\\cite\n    \\let\\citeasnoun\\cite\n}{\\bibitem@fin\n \\bibpostamble\n \\def\\@noitemerr{\\PackageWarning{natbib}{Empty `thebibliography' environment}}\\endlist\n \\bibcleanup\n}"
+    }
+  ],
+  "other_definitions": [
+    {
+      "names": ["ificlrfinal"],
+      "what": "command",
+      "form": "newif",
+      "file": "iclr2022_conference.sty",
+      "source": "\\newif\\ificlrfinal"
+    },
+    {
+      "names": ["iffootnote"],
+      "what": "command",
+      "form": "newif",
+      "file": "fancyhdr.sty",
+      "source": "\\newif\\iffootnote"
+    },
+    {
+      "names": ["ifciteindex"],
+      "what": "command",
+      "form": "newif",
+      "file": "natbib.sty",
+      "source": "\\newif\\ifciteindex \\citeindexfalse"
+    }
+  ],
+  "external_names": [
+    {
+      "name": "L",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "approx175",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "ifx",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "penalty0",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "pm",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "pm0",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textbackslash",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "v",
+      "what": "command",
+      "origin": "latex-kernel"
+    }
+  ],
+  "unresolved": []
+}

@@ -1,0 +1,903 @@
+{
+  "sdk_http_response": {
+    "headers": {
+      "x-gemini-service-tier": "standard",
+      "content-type": "application/json; charset=UTF-8",
+      "vary": "Origin, X-Origin, Referer",
+      "content-encoding": "gzip",
+      "date": "Wed, 16 Dec 2026 13:42:49 GMT",
+      "server": "scaffolding on HTTPServer2",
+      "x-xss-protection": "0",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "server-timing": "gfet4t7; dur=65834",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"macros\": [\n    {\n      \"name\": \"myfig\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 2,\n      \"default\": null,\n      \"body\": \"\\\\includegraphics[width=#1\\\\linewidth]{#2}\",\n      \"meaning\": \"Includes a graphic scaled to a given fraction of linewidth\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\myfig}[2]{\\\\includegraphics[width=#1\\\\linewidth]{#2}}\"\n    },\n    {\n      \"name\": \"theHalgorithm\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\arabic{algorithm}\",\n      \"meaning\": \"Defines the hyperref anchor counter format for algorithms\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\theHalgorithm}{\\\\arabic{algorithm}}\"\n    },\n    {\n      \"name\": \"fix\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\marginpar{FIX}\",\n      \"meaning\": \"Places a FIX marker in the margin\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\fix}{\\\\marginpar{FIX}}\"\n    },\n    {\n      \"name\": \"new\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\marginpar{NEW}\",\n      \"meaning\": \"Places a NEW marker in the margin\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\new}{\\\\marginpar{NEW}}\"\n    },\n    {\n      \"name\": \"maketitle\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\par \\n\\\\begingroup\\n   \\\\def\\\\thefootnote{\\\\fnsymbol{footnote}}\\n   \\\\def\\\\@makefnmark{\\\\hbox to 0pt{$^{\\\\@thefnmark}$\\\\hss}} \\\\long\\\\def\\\\@makefntext##1{\\\\parindent 1em\\\\noindent\\n                            \\\\hbox to1.8em{\\\\hss $\\\\m@th ^{\\\\@thefnmark}$}##1}\\n   \\\\@maketitle \\\\@thanks\\n\\\\endgroup\\n\\\\setcounter{footnote}{0}\\n\\\\let\\\\maketitle\\\\relax \\\\let\\\\@maketitle\\\\relax\\n\\\\gdef\\\\@thanks{}\\\\gdef\\\\@author{}\\\\gdef\\\\@title{}\\\\let\\\\thanks\\\\relax}\",\n      \"meaning\": \"Typesets the document title and author block\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\maketitle{\\\\par \\n\\\\begingroup\\n   \\\\def\\\\thefootnote{\\\\fnsymbol{footnote}}\\n   \\\\def\\\\@makefnmark{\\\\hbox to 0pt{$^{\\\\@thefnmark}$\\\\hss}} \\\\long\\\\def\\\\@makefntext##1{\\\\parindent 1em\\\\noindent\\n                            \\\\hbox to1.8em{\\\\hss $\\\\m@th ^{\\\\@thefnmark}$}##1}\\n   \\\\@maketitle \\\\@thanks\\n\\\\endgroup\\n\\\\setcounter{footnote}{0}\\n\\\\let\\\\maketitle\\\\relax \\\\let\\\\@maketitle\\\\relax\\n\\\\gdef\\\\@thanks{}\\\\gdef\\\\@author{}\\\\gdef\\\\@title{}\\\\let\\\\thanks\\\\relax}\"\n    },\n    {\n      \"name\": \"section\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\@startsection {section}{1}{\\\\z@}{-2.0ex plus\\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\\nminus0.2ex}{\\\\large\\\\bf\\\\raggedright}}\",\n      \"meaning\": \"Section heading command\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\section{\\\\@startsection {section}{1}{\\\\z@}{-2.0ex plus\\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\\nminus0.2ex}{\\\\large\\\\bf\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"subsection\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\@startsection{subsection}{2}{\\\\z@}{-1.8ex plus    \\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\\\normalsize\\\\bf\\\\raggedright}}\",\n      \"meaning\": \"Subsection heading command\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\subsection{\\\\@startsection{subsection}{2}{\\\\z@}{-1.8ex plus    \\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\\\normalsize\\\\bf\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"subsubsection\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\@startsection{subsubsection}{3}{\\\\z@}{-1.5ex\\nplus      -0.5ex minus -.2ex}{0.5ex plus\\n.2ex}{\\\\normalsize\\\\bf\\\\raggedright}}\",\n      \"meaning\": \"Subsubsection heading command\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\subsubsection{\\\\@startsection{subsubsection}{3}{\\\\z@}{-1.5ex\\nplus      -0.5ex minus -.2ex}{0.5ex plus\\n.2ex}{\\\\normalsize\\\\bf\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"paragraph\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\@startsection{paragraph}{4}{\\\\z@}{1.5ex plus   \\n0.5ex minus .2ex}{-1em}{\\\\normalsize\\\\bf}}\",\n      \"meaning\": \"Paragraph heading command\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\paragraph{\\\\@startsection{paragraph}{4}{\\\\z@}{1.5ex plus   \\n0.5ex minus .2ex}{-1em}{\\\\normalsize\\\\bf}}\"\n    },\n    {\n      \"name\": \"subparagraph\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\@startsection{subparagraph}{5}{\\\\z@}{1.5ex plus \\n  0.5ex minus .2ex}{-1em}{\\\\normalsize\\\\bf}}\",\n      \"meaning\": \"Subparagraph heading command\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\subparagraph{\\\\@startsection{subparagraph}{5}{\\\\z@}{1.5ex plus \\n  0.5ex minus .2ex}{-1em}{\\\\normalsize\\\\bf}}\"\n    },\n    {\n      \"name\": \"normalsize\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\@setsize\\\\normalsize{11pt}\\\\xpt\\\\@xpt}\",\n      \"meaning\": \"Sets font size to 10pt with 11pt baselineskip\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\normalsize{\\\\@setsize\\\\normalsize{11pt}\\\\xpt\\\\@xpt}\"\n    },\n    {\n      \"name\": \"small\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\@setsize\\\\small{10pt}\\\\ixpt\\\\@ixpt}\",\n      \"meaning\": \"Sets font size to 9pt with 10pt baselineskip\",\n      \"location\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\def\\\\small{\\\\@setsize\\\\small{10pt}\\\\ixpt\\\\@ixpt}\"\n    }\n  ],\n  \"heading_commands\": [],\n  \"non_heading_commands\": [],\n  \"theorems\": [\n    {\n      \"env\": \"proposition\",\n      \"printed_name\": \"Proposition\",\n      \"counter\": \"proposition\",\n      \"within\": \"\",\n      \"numbered\": true,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem{proposition}{Proposition}\"\n    },\n    {\n      \"env\": \"lemma\",\n      \"printed_name\": \"Lemma\",\n      \"counter\": \"lemma\",\n      \"within\": \"\",\n      \"numbered\": true,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem{lemma}{Lemma}\"\n    },\n    {\n      \"env\": \"corollary\",\n      \"printed_name\": \"Corollary\",\n      \"counter\": \"corollary\",\n      \"within\": \"\",\n      \"numbered\": true,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem{corollary}{Corollary}\"\n    },\n    {\n      \"env\": \"theorem\",\n      \"printed_name\": \"Theorem\",\n      \"counter\": \"theorem\",\n      \"within\": \"\",\n      \"numbered\": true,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem{theorem}{Theorem}\"\n    },\n    {\n      \"env\": \"thmnonumber\",\n      \"printed_name\": \"Theorem\",\n      \"counter\": \"\",\n      \"within\": \"\",\n      \"numbered\": false,\n      \"style\": \"plain\",\n      \"source\": \"\\\\newtheorem*{thmnonumber}{Theorem}\"\n    }\n  ],\n  \"environments\": [\n    {\n      \"name\": \"proofsketch\",\n      \"nargs\": 0,\n      \"begin\": \"\\\\par\\\\noindent\\\\emph{Proof sketch.}\\\\ \",\n      \"end\": \"\\\\hfill$\\\\square$\\\\par\",\n      \"source\": \"\\\\newenvironment{proofsketch}{\\\\par\\\\noindent\\\\emph{Proof sketch.}\\\\ }{\\\\hfill$\\\\square$\\\\par}\"\n    },\n    {\n      \"name\": \"thanksblock\",\n      \"nargs\": 0,\n      \"begin\": \"\\\\par\\\\noindent\\\\textbf{Thanks.}\\\\ \",\n      \"end\": \"\\\\par\",\n      \"source\": \"\\\\newenvironment{thanksblock}{\\\\par\\\\noindent\\\\textbf{Thanks.}\\\\ }{\\\\par}\"\n    }\n  ],\n  \"other_definitions\": [\n    {\n      \"names\": [\"L\"],\n      \"what\": \"other\",\n      \"form\": \"newcolumntype\",\n      \"file\": \"main_flat.tex\",\n      \"source\": \"\\\\newcolumntype{L}[1]{>{\\\\raggedright}m{#1}}\"\n    },\n    {\n      \"names\": [\"ifnipsfinal\", \"nipsfinaltrue\", \"nipsfinalfalse\"],\n      \"what\": \"command\",\n      \"form\": \"newif\",\n      \"file\": \"nips14submit_e.sty\",\n      \"source\": \"\\\\newif\\\\ifnipsfinal\"\n    }\n  ],\n  \"external_names\": [\n    {\n      \"name\": \"document\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"abstract\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"equation\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"figure\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"table\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"tabular\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"enumerate\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"minipage\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"thebibliography\",\n      \"what\": \"environment\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"align\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"proof\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"amsthm\"\n    },\n    {\n      \"name\": \"algorithm\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"algorithm\",\n      \"numbered_block\": true,\n      \"printed_name\": \"Algorithm\",\n      \"counter\": \"algorithm\",\n      \"within\": \"\"\n    },\n    {\n      \"name\": \"algorithmic\",\n      \"what\": \"environment\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\"\n    },\n    {\n      \"name\": \"bm\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"bm\"\n    },\n    {\n      \"name\": \"url\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"url\"\n    },\n    {\n      \"name\": \"mathbb\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"amssymb\"\n    },\n    {\n      \"name\": \"text\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"nonumber\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"citep\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\"\n    },\n    {\n      \"name\": \"cite\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\"\n    },\n    {\n      \"name\": \"citet\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\"\n    },\n    {\n      \"name\": \"bibliographystyle\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"natbib\"\n    },\n    {\n      \"name\": \"includegraphics\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"graphicx\"\n    },\n    {\n      \"name\": \"FOR\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\"\n    },\n    {\n      \"name\": \"ENDFOR\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\"\n    },\n    {\n      \"name\": \"STATE\",\n      \"what\": \"command\",\n      \"origin\": \"package\",\n      \"package\": \"algorithmic\"\n    },\n    {\n      \"name\": \"em\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"footnote\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"label\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"min\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"max\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"sim\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"log\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"ref\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"dots\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"centering\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"caption\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"textbf\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"bullet\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"nabla\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"frac\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"sum\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"left\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"right\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"int\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"in\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"setminus\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"rightarrow\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"cup\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"cal\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"partial\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"arg\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"sup\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"hline\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"pm\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"textwidth\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"tabularnewline\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"item\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"mid\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"not\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"LaTeX\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"bibitem\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"newblock\",\n      \"what\": \"command\",\n      \"origin\": \"latex-kernel\"\n    }\n  ],\n  \"unresolved\": []\n}",
+            "thought_signature": "ErplCrdlAVjVB3vMdTh2JJN0KFu1Lucc6irt0FcDKFlIOBSfiDsgdt0UWf5jvHTQGSX6saZsGv7ap9gvOpXJm8xkzfwi2qOfClk9oQbyLPDIWLjaEX5G2iKXCIHZwazb-pp7nlvuD2YmpKcsmQGalj3--gf0ZQfUAykxHnDfTK2RV473vfyQJh0Rfre2kus613DwnzgR1RNvFwMG06jhnzZf5t4fHumRoLItFrBODYyE8J9OGqE7e6EWztCHKO0T65aTsJWl3iHLvNjtUizdzeS-kyPwn--wuOIgwk3tXy-HRzzFij_16V4I4VpPunrN4tosXmXRJNXX1BDVHETkrSbC5ys02ZFHNj95n-EK9nP3BEqQQUfswVSSHY5EIpYDSuR_-OYz9l_TyT5YSZXMdHwys_tCOFZlhnQOmgTCFjtYpwW7pdPwVtU4-nKLjxEHcEi57OOqrAoJ_xm23wZ7hXFG-SFTWeYIJI7KY6fcTzjW0JMkeMovYgPIkVydDH0I5IC6IRdxb82QFPw_G9rAabhn4nbC-9EniGrNrmqpGlNHHFp_KZNYEfZUei8Hg65MSQQFD8Pu4r7nyfjRFpoOjvoNGzC9-bVZXUUMTv-KWSGBF84fkJvPBoC4uTVRSr5PXqc2zT7pGu6bc7T6GzqF2w7G8NkVO4m-2YoU2NK9AGeUNudNL9cpt_Rn76Ao91PaRsvKqJ4_ACkh_QXMUQgwwS6RkFWczPn6HyahoAH5_jyTapVpQRPrqIaADuQSBJgl-eaMUmpIEKs2vLWx4I-V7G4vm-ZMu_2JqXSvbUShgAAx0c_2L8kiCMb-OffncQSzSFtsmDBhRokAKLl0jtPNxFVdapY5Ec2VOqLaQ-y6HNFViOhhDSkXizTeFSGJ3ivLv_ccRUmhBdJD6SDZ5HPanItyK4ch9Qx7T4HZsP8SwbZ2ajx8TqsEjgazu-D1PA632aBRdJ6WEyJdolXiJSyOr0p7qSQpw8ft6ttIQt3VjM4YET5xfQhBsdONY_6Q4o8m-QlT2fkCFQWCqLgfIaVLecelhUaVQrFP8nLBmI7qQt2PqGJj3NZ8uXxY-83HXtOj6TNVuXGFSpCA_slYHEnCfztHWJUqAtOdDKgWRnbInl79JCxD6zpgorWlMk0I1gXcJZoi4siFOTDxpAgdwaP0RI2uHNmSB-mw5lIXAidWujSQwyVFaywRG4fk8Ty3j4Ly0eaKvGXwqgYLGpIIlyDl9WFz4cIpDXOn80MDOqxsWSGIgnpuxE8WnZ8IsDyomJwyc2K4G7oxUy9j0dDkzBfUttzjU-z5G9aO4cLzs__G0knUbghWF_nQAdC1O3BtUOlJGZsZnhsqM83HS2aXtXgqVY63G9dWcUuULZUzphGtBpCGxqxXhtiEeg0VKjvkkDM6ylsorFVwKX8NO3tnJ3YBicgmjyTFwda0VBMtldP8Ko-z7HXhjTQqT-sHWvXGIv-qfiEyFTxIzs2YV0Kywyc-lehcEjvv9HwlCSx5_SeCIwq333-vusKeOnHhKKDmhIqOMZWjfYQqqKM86H22knRmyXLfgDMyaUZu8CzlA5dwVd9boX9ilT-FvPddUkqe8ipgTEDqIbNJMty-eKFdti6cyWGyvgu0T8uFcRwhentVJ652uvRCAc7Os8gyo-NtC2VG1Eq2wiG1a8P_a4ye-euewh4QMWX2uYJvucN7iOqCqMAFEl2-kx57j1NJN6ezvBfzlRuHEy5RZNOrYil1axzHs9Skm_tZCrDK37Y4aAYPfTWzbECRrr02TTrDedjcA1HnWwWLg4fkuOBBDKC2m4SnxBVd-sMK5dMmdECLABvZJowuC8Gk7S4FIcwEfdCwuz2A_4kQx6192wtS68P5wvfQUwAY6x2H_-GDHGQTLinCJUoXlwCh0q3Cknr9r1on6SWYeP1Kgdmvb8PKu1bRGk8jz7TetmDKt4eLRDYy03SF8hy0df9fyuniLzYLhbcydQzNZGWi3fY0IeI80y0Zci8Zqw_s3a825RlbZhUKESJv7CNx-zkKQSF5U5d8DdNTmawCHxt5dvVBSiQmq_-fqbCGbc_Xq0SXwFdR0jea7buI76yP-oEG3Sha0k5RQ6YkIC9V5HYt0seb9Wt76Iy7pSTvaadR4GaiqUKFj03CGznXrpJBnSZAbp6YQuCp6-v5rtmImmomMiecsfdG8_l3meIIEcPc5PJTV6CXvDFti2sAGtePRqLTtfJ6rRZCwKiMco2f4w9MSirwdhosWyZrWruE9WpRsXSNSLJVqL1VkxhEOwO8kf8DHznLB5UxKLaxfGvuNh3zgW9vU08V4hTFd2YXJ09JscNb4AjH5-6EV5rD68j3RZVIG16G8r9gD0NxcS5vFNM7bNJp_KrmBCMN7NQp2Vy3lQlBKmUi6y6blIYQ-gqtLIFbc7jvb6A5bw3AVcTj19bEsTRiKHgWeQqcFXVJVH-xayJaS89l63C00-AQrwaAXUyUfpw1TSckHrET4_OVN8X5NhuPWyTtR6kAmLTTYb1IZfW8HlijrMjXrrHBkt5FOaWgGsXTJ4IUXiaGwChfMdykcn8LmrdVH4SWf9oWbgEO3VQACQw0wmiABKa_wiDCl0M7JvxpgvFD5Lgr0H46NLVSRv9mg8cVca5nv7LSDTFT98-NJtPdZZTVZ-cbWrgYCWc1JGjK37Yp-hkdRuyK1W4hVG4rU5N9L9zSXQzv7BRMHbNgeX1geN8I4asBOgzKJBCh-9NdHtOQKCJCaOwrBD9jkSp1NG9J5_ug4eViTevv9s-9i36F4bwKy--NUGHT65F2eJxhfQC2lmZcGzGF7j_yeB_FFi_XW0YxQOMKugYbRCE6bFvWhQuj3T501w6DDH6lFRcEw5Eo7NncH1R02nPSU5PDHZ_ayBlZp9WsGUnHxniFu5KGai1laTtT-uomRKz5n5SHmn7Fd8xbV4ca0HmVG8WlMqDYiRfKXkcviA4zNaAwxK9brZqwCKOQNVz3Wfb9N7AD78upNinhj673Ja9dhYrjnaBGGSf0HL7qs-4YMP_PwOlYnqlliet_JZs4LSyW7oI4ZApSQj1FQ4zvHD-zHnr4CVoDDwVYNRMxIsYZohIACIJqhJs5C_vYI0uYWvAAwEiRee-qiKiGw0xfY-d5yELePvMifiFPye88S276m4Hz3U0G1-m0HTKPmq93bc3pD8reklINxLNcidkleSsTn9r5mV-x0IpUV_ufkmPdmSRDXxI1TEKwAebW8SZuN8zEw3ty7nvXHPObMCI1i80qlKN6cbG1cPv04WqeGVkCqQyIXjo7h8OazZ2kQAMha-uiDdCs31mK8fZzZaju5iL7fEMfjgo4-IInNn9ZIMEHmq5Rki9m8hfe_1JT8lMoHT3Agf2eNzd2FRB0Fc5wLSlHlBw67KZI728uZGq2_KjVUNtgstW4uvDRFc49ME9Il-fAlQgx4wSnzFoDMpkzEWOGPe7tRU2h-O9PnF6JR_o0TzrEoyW00rwFu7yBiZxH34zGY0c18x-VrJYpLUWkNl1yh3OuTuQJKy28nKTrgnNkjqJ65V-lTDfMnO-tEgzS_IKHcp10lMg9bASmbTvwxOmNJDNtvCsCt-Ltt4sMcT3KSdgS7ypXtYJOn57Li0fvrbatGO8uqW1_r62aTKvapD_hEtNqg2z-fv9zrEmHXrho1M3ZGbGbDXGOu0J20FIGFGCq8Oo3CcXHwxM-im6HB8WZiuhQkA_C73kJoCx2eT0Q7jMD2XJ9QVB4VPR1gO2WOPhlFuMZbFB1ZnuAaqo31dnNo5a6-eFSF7RDWf3l5ptb4vfQPPKC4RH0tqEh0fbeOCVXa4G7uqIXr_jBVolglcxaaY50BSZKVBeVaYPBdmtzve1ajdDXqBnYu4M1R018usbbmv_1TM3mN0mEul1Qw7tSEnqDYVvM5RlrhBwo3KAwRG7OS6-3xb10zeMTUmwRX4L3K6cJhhtrTW__OFxhyF3X5ZeueGMtBycIaK33xZ0Z_DdzvLocHCSkjiQHLvZEyzDNSRBzQz8diG7o-bdgucd6GtcWSDsxj_EXCCoEC1dIW45uHqKF_o5Swq_36bq84LT-Ov9coKLgE5PHInSoDElyOdcYocHHxTYJQj4f4Hy_dxjBaKQV5CuRm93V0cJ15FHk0pJiJr-qMn1FO5XqyP6w1V8q7_L9tsgkhJy2j9iYrJ2Vj_-oATZW3dTAnpzowfaAnrLBC4HKhTkGODMbbYcs2U-c9PsG7qCIhVkmgAM5FEi_Q6apJNvK16OGRkf9tYh0sp9QLY-RllQq2li4vOQdWvq44mvUhJkZ99jEkqobo01TdhfceaBOoxcp5KHTQn0IDgAZOG5ULzdy5LOY4Vv14-eQKv0s0tR_Nf5_FV5Wps_TeuWj9SZ7Jgz_JdEuEoeOCjrL5MOQtGYU71d-B7eo4vTblCa-vg9_1f3-IF28oZL2uaKu-LAcyR2eKgwM_t2SyydcQF3Vhk8LN_QfpRVcD5oniVAGlCqLd-WJtkmTJaxyEE2m5jljoxVKofXvACFL3BT0AjP_Adpr6Z1CCJVG3HjCW7VDXF8mThD-PrxQiSgdEYVC_ai5lF8pZVHl6EaUDJ7Leg-Y3pCS1JmowSL83wFHloq1-PtNvY8gC9E0WF89GH1eQHOnx2FG8K_KUWD7CNpse2xbI0zAlHImP5atvGYY4177WV0f1Iqq95LiuXleZBmPJcc7cr4zXJvaA5C98OBZFp86JG_A3VV9E4Il0hlP0hZ9B5jJm0WgpYoazM0YyarbhPov5PkcpTXh4pX5baveU8RDy5aNBhjjXQbmGYifb11-pDv0EnwP0fpc3izfHjPr3lK00Z4Ur_PyHwP7q91NgeUvSA17kwHjqLZjOP9kFTLa5583cTONW3NxcW3AfMYCk532_Aee_5C3H7u1-eiPNqsxwPJaPym5Od02mxwTOmIZKKItTG5G3wvjUbkfn7JAe47VbUUW4l2VfDzI9Bsj5nQOl60_1j1xkkopnqP_5GCBMlYi0_dyEMxhK3quLzX_tOvdaXSBOG0TdvKYH79uDAoNZV3u0U7f1sJOnbLQkXHVhw5yNP6tLOTIRjG3_8_OacYbAdnAYUmotXJC_z578U6Bgs7_DJS114mZe4S4jptyQz2wDASxkHUtHYx1WrU9T7vEzjwVeOTRT6959PAJ8c-arjNHrkxTZrt0QNaw68Nbu9D8qethXEqGre14yDlugGB1pTb46bnlFTRsJlsUhTixiUywEZzblATqjLyEcHIBunbT2F_D_wGIQHjdEvIA1i1a7V1_BNJ-npZbXiegc6hTxOn5wzuWQJPs-Xo9znqZTWnE5cBxTUuMF07FC9wqf-KH-8e2oKoT8RQejA4etKLB6Gl8Ud44asZ-0K3TDe39L7EKfgrjXVw808QQWETV8WPY0t8s5ZbzMajoNwo2gbS3-4dMpVQfiTr8B3Brx2QImuhlDm_5lyPqcGrOP1LoAPY14kxjZffpDwCvTcWGuQecyE0ZR2V9fD1bOFNJbhhzNPCWJn0UvOsyRsHxiaV12KOa6emBdLjnX5JOTbjAMjE9IlUrueMoGnQ223SNk00VABAGZZ__NIuOPmr7W461mrZqc89IyFK0uBcTmGg9aVPWfRtpcjv3ssirLIOBCTjQcvDP3qKaM2KLAOpb4A6ZJxHKFtrZaE2mqAjJKgbbb7LAiNXKF3L7xN9BcIDaIJ-3OkGF82_9tBb2SrTrDMvJ8cB1xT_Ee2AMGa8Oxh2v7vKbX8gSjvVYzn7a85aR0u1KqXyOjNBnZNUzQ3psCCYq70xGOCo-9EWAb3HamZV3jiUyOOo1VHBfv3kCGCZebplmciqEO_I9YXnVXrB0qQD16RHPiUqO0HfM1JRCZWzr1cQKu87irIbl-NMtvTHC3eFRV6EbYZA6Pv5tJ-ei3CuNJqElOuGkgD35GVdo5iUQVebGQ_HyuGkoiI5ugigdeXTHeqAax4Soz8hBaeqcCdb65I-6m8SmRFOnxSo8Y1sJQoc2-wTvbmeckJYtpXs7MRCwOk-0PBpr3-4Snu2kbafQAPteAJ7C6P-ZXUedByMtQzN9Y-4vNTf7Ny455zwSj3r6aXMH9gT4d8zZXQehhvjpT72iSR9MkjJ1Ga4TSc6Ad0OSYdLlQ61p1j1RbfBwooD9hYixH92-FIm9J6Kych6drrJa8EMC-uOZYqwRV9gzmSRJW6mrGxxbsEB15cRyneVM5GPjpCigOYdKOP4bCGahFiJggySmgueDHQJzsU9GjHh8ZGUzRwn7V-Z4Lj7forhR1mArZncmsITKZrBVdXuaTII3sarCpM8adHq4wJ9QSfyN2YK5OoLoN6yLko98wpdlFjcsSksFhSORmeeNByNyCNJ906hvi3Wb6T8EN4hN7gNUo64td7PmYViNxEsa746oC0-GWNMx-dDCuYAoaQlbLHw3wGsWmhmSNF_lI6iPd9TDrp8OQvfPOzfsCwnM3QKryE0TNrD65l8b8e-mKdH5sGUFGL7dtMmeaZleNXMYhsxGUuRCT9qnBn_NURi195__AHZ_bwl38LBUY0GdAFyR7fCaLOMD1jopn3g4PLQpz71_bvejzaBkj-OkXPijmLvJFiRByPIkzkwd2IltGvaU2oFRrho0hsZRnGFejZBJCx3W0qKRHvx0lAEP1Oi2EMx6wyebZLGIxFRYAHkICTr5ym6u35OcJYsmeJlGd1LLUlzVwqGJ-6t-S1uofuifqJpySgu89EIxJ8AKR0yYmSyZLBlh4tSrnamIvjlboHtzZY6B2-0reIb1FNwWJ9I88Pfzcd9GOHWEVRrC__ldpqvW72rpUr-JqdfsZ55QZVA89oS0CWEO4Ybjuo3NcrwDl4RR3DwDebJ1DgGBwOm8ov5TT0HgYvgP6yTZsL7H0nhgyhCnGwMhkmWf-Y8YTTeDIll-r8hdDa5iIiij8qqVcIcXlmKZJLMjTPNn8xBVCrRByVE50GyiNW5b0ljFFzTdkbb-Tfb-dxUMOjhNDZC0b9hL2Ys46q4ylp5j0fKQKP02f4RBxIiZQ5ykhy1vAt-r-oHmhl-FxcFlIJksS62g2QwTH14aVTQ0ZZg2xfeEWLIUAK1HFZUDqx0JjjRyBROXoFqBzpeKeNK17rle9G37R961upDJdVLJtV10Ta4mfjnUaM5ijZnUp1twvgWB-8own210PAtjnVOMlBCZru2B10PRgxgLTKTZs3vIu0aNebsrDDjqnMVUhy7O76WS2U0bpapRToTqxeWZms0dl49HrbgA8_RImZH0NXxKFF3zFesZwtEmBpf9NKyCglWnpCgQlRxC6DN2tJtRz-vcnNzlZGJWm1Hg6DHGt5YAAnGwovhqRkL7vMFTMk2Z3MET_liQ7BoGg4mBSluKo3aXkohBcUMMLEiBUiA908haNyS3UDA218Fgam3uSa6BM685wYLTaztE6adBtM2SIM-XT63qa8w8M-UIFvgn9dRLN0bBJMle3qY0Tn2MJUwriwu3k3jVxNwegux0hoKf7pElceVY6A6Lca0A8flthFTWQ50yLGMa_CgXIrSW6fBf75q4XW5-mXPiqKqMC0ybodGEcz4_d9VO6UZZQYx_tGWYxjmjk53MlA5daOEHuf_Fv0OTZapQxgg-jfvEuO25AFQJcdLlOylcnY4HthJN79IrAH5JgUFYSBooMhtf-dk-7nzCxDRzI50DaNqexVvNgtNQv47D7xb6b7H9MbjlJagPHbspjpazS-tX1XmElFg5jcRd4UKtlQPU_XhJJidjJ4s5nvEmriDAw7Vc9swj2yttMGMBRYPZOn3XFqByW0cfs3QNOTF-R214g5uJbfY_hzoqJ9AGBjzb9AqW9ztlJVFAjfmGYWsS0rQfoQ0Px66lSCvyOL53m8C_6MO0Mta149Zb_d0Mx6gyYm0LosafcAdTuX_ab7Ftn4twz33BAvsVX_nS0GAkJTN1tiAOoR3KbrUEub5qFaUaGGPCdtOeycgcsWjKyygIj48knKBk4AlLn0Sa3T2ug117I8Rq6CJkrlzqYmshvvP0SVi-8aMe_x1tLCXe3gyqSL89Axs-Ui19cFvaANKkbOSeSbYQocNXh_9FFMFXbNZONPFavw09IB8Xi7_gYFWZRcIFRQTAllrv1b2dh4l7Q0Gvd7A8l4GhYJ7654rcrjexcgvRRel1KgNsHFqzOUru4_Ktu_ZG5YyhuqEYE8M-rXQJvfaeGKcllsG3IwLZDR17xaYyQukcoFO8YhZL5ycWFc5YBthgieUPhDHS5hIxDf0SYUFilPFqw7fOlwEKygQeEneKFIWhOdCqzBOx-GcLOLx4y8qksbf5KZdmo1UlrHuHFDBtZ3CeXq_VvQFMjXrDVkPLE9KsO81P-D0ccz-lPMMWptJY_saZSjpPhzpBe0zoBLbTlKsiXO7PxAQF0xZHseXYHpVdyBbkPtARCYaHvhp7fmWfod7CN-whOK7m2O12Zre7vNtJKhO3drgbyW5I8pz5EBeumZwAy93cwHsYP_t1zsqQ001vYwsKyky8h8q65mJqO3s5kCfGIVQOXlEdF2rdEHfTsBm6TmgzsySvQcPdq83QqlavCqRZ9VCZgfAEkuNONrTtCZrJJRCkNUtkc1CLTaUo3JiSFyTKrPtZDKTdZGLBA6pQcNe0lpn2IbWUllPcLbYeH29DxI_mzcmttB0kuCMpl_2tLBZUynZTotCGPs2kdkWtldr6a1LGkMa-LIYe32YXFIhSurMlxrTLrYzyAXaIaWc5O9Y1le1syLOkNslTCdxgF1_7x809Pne4LkOGfo2Hc-RYpqg7xW1Kh_6wqvaqLIG_1iCvabhYWD-UbqZlcZo17PlvyJxrhJ_KY2gMu8tWkuyMQuCQ8ygXcpJwsBz3V_1XOIJU_PPPwyCx4moxlnge7MFYSand5Qej-SQig_o82N_I1RCY2YsTY8Z_uD8U1MJFKn8TG7lWAO9Br72wBEzZ7fwem2vEhBKaGRlxodzjmBK7oemPMZlkz6U1iu4xsjzYIIbjEBG-tiWA1kH2mLWp-R7cChnduPFPU8GhAusF0XZEWEBOI48nGWwES_8ZcA3JzBZX4U5cFS8uYxJI-MpEA8NKmL6IvBD2QVLy1KcG-UnDlV3J12DXELTjj2Ulz3x8xGqvNqtTjTJh6OJLRBGGTXGJSUJFE57Umcqf1FREAkf9FPlI9b5DObt2o-8qKARk1jKgIY6UCvbQbJzZj-fjHfsUZBzQUE69ecsktkogyvj4wk97YAzgKVXIrAm_2-hxyQRjzpYOQGF3EASUEZAqRZ3MwVaEMLJHrQBUH_4i_Cfrz2MUMdFBsyhdWpA8xTRM0mGou5GNfTW7YyrMaGMRo7E9F2f243T8NKjqqm4i5Nuw1ticfEzpHek4Z91cATGprJ99isCMuysfK1gKtC1cHRUMu2WRDV98HAiWZUIkhw6czAirCLDUPHzhxpvj7tsapb7Igb_obZ_QCGS55QBYY5J9SUSZs4RtG5YSUzXGvEQV48hzTgDkBHkphrfo-Lesa74GH_FycdQL42CJk91OjIPt3-ttcOxu2CY_p5WAaf2MdvdFLSqxf824ctCk-ImM8k0Wh033J99J-qYOEB0vIzCl4Puc07lTLJ4VFpLs-4-JqtbDPjeYiEuMgAiiR6Jb4wecRX4dxMasquBYLdAYP6YqWo3oOEjIgVxSoJG8x0OpWrsalk4cIWeXNV6vsRaXkf8bn3ip-pT0sQPJhK7VXAbnXexecegUWplort_NhQserNG05XxFztL0YWu5cLFGBW0CuIDyKzMKItqEvg5TBxs33CLHp6fBNOkpoDAbdudsT783Y1isHiamgsUBtVRiKmhSO-Vh9PGeSkGE4IU_zm99Asf_JJU9Oen0cxBAy_uDyEhmKMjBAPl4GZpScw1TyZnk776-zxobbP7m7c6mP13q_t0rWk2l3EBgxdvsWb8TbZT3HPB3fItTbhpa6YwMzWVkrF_lXU6ffRuaLuKqcNPuen298d3pumia352h5aOMbN0oRFopAJjbMxalLeFeTI0tYfQJ9Of11yYRFiZd-eEXXSG0MSrz6JVsO5emQvw7ynke5ZR0X_Oj6BrIZtlq5gHxTjZUUjG4NqXORGjB-2F17yzGpjcCmtHOfca_qZVf7EIqujyRpYs5uI6Fm_aRPTVPaNUOxfikb1APt92KpOTBwNv26h3ip10YrKdanlxChBJ0NTdC0PGk6YtTciRDiBS6oG00mSMu3jtXGZMO4Lq9WzE_pzoeND--sYOaNpK15b_U9pE8poAgOM53wxtY2pzpMfYVWDUhXa9rXqJWkPJbad1XjdfGrhMEyQ8JQU2RrN21j8ghWoq_D-g67kYFu6Rd2y1xHhIJwMGrB64RNI9Shw-PugvmwQw1Krd6_17VV5zJDWLYJ_fpisAF5ZhiOZGG5bQrsHhkvbodzJhKMo68sSTuO__E1eWPn46qd-6E_tYg9_JvO_m127sC8X9M7w_oMZyf1HoKFut3HMaoMhIhEafzRNCtZAGO4pechkcb4pro7LqPuYUtjU6q1LKC5Bxc48IQ6J4b0CKktXv0lTjMcHhh4kbQaWTP7e1I94SvpviXU1_bF5ki4Y4NmEMMsQRQt7h_3cbg2NaF8xPwiI9lSNCKV6BTS4TiGwrXdiwxwWPNVeqJZ6VvZld2mPfsad3XOyDZS4zh-VVL9I7oT1lMXudLrAW_DgAOHzdilH5q8EGXKYJB0BymiEKyrjAjFZgYn9EEXJjUnvAbZcXdmJTqYm1RbkZWY1Z1kxwrcgjvvYyOZipqnOBiz57T563v15gt1qxk2et0RByuHJCPhrMgfoAuuqkFAHiUFDZ_cqtTic3Q8506ysD0fK6x66oCdhpiCEk0tyx8FRsZeaFm_1cKnpz1y5kCkUvIR0ZfV0OV92ByV1tWGwN0glMnnvkJl7AnITkkmg--sK-CrKIa3iz3AvgQ5CAfKD_IkXtjed0cYGc1JqjD8Pmq_--TgxsBZlNb_d5SalLUEE08Q18pWwLNQ3iV1KFGN2O2mMPt1LuTcGtRy5YItXHt_lQXntgdxp_5pV2L3bH39-b_tcb5fIOwNoQHvlGfj0RFHiL9z34MxEhWDGuaTUlZsVXTqXUK70ffOzxyMqluWxqFEPb6PlRdHCtO35ik9MNamAfDhEmjJ8KHgRqH4-z7rldZqVWs-us6eZMgQHKhSG-j1hon97qgPwg2vwMWCQHzU_jtcuBGq43z_bgPrRUlyacaBcAZBprn-9ATFggYq2rEOid_SGU7YO4AOP_HpFshkXIezJWTiMKG09oD3C3bNNbm0f_PZv7yIvzs-4wNzp_Ygo5X6bRWwlNLDKd_Qo9ZIrCXBdmHuYB3-qxtKKRrmO2WWU3APqtUgG9VMAZ74WN7ORUDL34GOGx7XNT4nn33TkfPh-kPDWVn7yopywyHa6TyWAhdmx_d1r9ZmEqcmxAtR7-GuvaczR_WiVXXBxI7iqKNI89jG2ZuOgWb9mlLrRC6Hq3qQm90M1My1yTs5kfun7xWuKFR1ZtB8qwRagc8YOvCgUDDUSWBwjBsKMSktm6wUofSIXXRJH04htc250vdVWYUySEL9bd0456e7sGfqk-PKRb2La_1UGm_q1Ocs7kR2nTQNxeTN_DCkyf90l_YqZ_Gkc4oT_fdnBXUpKmORg-wZIJfYEUdLD-EEYkUU2dPopwwEBL4kM_-IG011YngSMdLecAp79p-s_4KQXm0rwbYqnWTmmizXwEHQrsd5evPNy9wyKf1IUTiihDll69Ch34BEHtUiZMuCS7zIj4OwAv7Kj_3D4GTDfCUQPLi68O7_QcaoZR426YcxV8wRuA_FN1-TORO-VSS6NqkT-_MANP3ZW_FQstyAPFbERLkjs6HzHcyHENG__dkUgFe_uSy5hTmyoifR-U5TlW0qzlTbg5My0jdQvEHQ5NKmBJhf7ByvIRZtzDKxdYi0ExOMNugPfSKXOZSqRt2NtlfYY6v5z_3F0LqOSfxiQxy-MqF3MpTS8c8e7HqEY7p8gudFvzqQ1uDuESPh9co2HfNgPvRtzDbOz-wL38zgmJUjKehbKgIqzESO8qooq2FYW3MnMNdFpr3lLFW3d-16mfykTpZdK283jaxZVNyHmliMXsKzQ6c9jGwZ9fhPljs24uN3XqRtPujaVlX0ApFVvfhFF7cF4bi-gNZM44ODgD7R-UfCRxWHJzzfhd0KqF01QP2YeCO0_F2HN2XtUfjyIHeg5p65hv2FvHba8xpjwXoR-l-svkT_AcZo0-ExBmYOgiQd6ZAcBGd3OfQWtvE7RDg3kcwuSghm2vWtT4Si2f2C0Pv_FOM1NXc0zE9j3-iUm8ULhoLiuylToi0TWPcdeDtOWsfoOpBX56mRXcWNcehsRj1Ky2kwig0DsHGmVgUoN-XY_nJF9yGYvOUC2u-hmUThSqDL-Qzegy3nSivUlNgfgTM4czuoPt45z2lsxreCNMGQMyXxLkoaXkaBDwUCMkPFMKmLM8ALjgufFCH4xbwwZwsiEqBClMA61Pg7rjVpbj9BhP5wMjZmch6xgBUf2saJdzyio02uooatFPoIQCVW1XIrLdoprsbvRPHhkEHSkO2fEd6DBDtk2qnGhCd1sXqyAZr8du9IPeCoilFZl9iK1i1PaYGdMIfoH9Lw_aRc9tIICDbBrOD0Y1_b6M5sypmO8538cyB6jWjpdpFdPeqF2rWwBdVlirSLkIWMmo7x4uxR9JOvFMBYHE00V2bjNIuYecjINNqSXWjk_rziwmpcmGKYAQ4ovCwYDMG12tl99JG5kS7prfmBtJnL3CWO3qamBCD1ESpYfqEmqg2mZ2oLI4WaA_WSOWDrUqtco_v_hnb0rpaJmLrUCtV9O5ArRUoY43Dd-1zp9taDlPkTygFWU9G5XFVfRVYH2ueeNRTCZWWEheegz82KCTiPd_UhxOYqrFkSA5g9Xdh1FkuKj4W14wr24NSbG_KLL9-hRdXSVdzh4tDpdFYWhnNU3NYt5y9S6_e-PjtmhXueckSfB_pzCeJ6Td9rMModP9m0J8d4S5A04qFwv9-zizCP0tkx21negu5id9hiPS8Wyb6l6ukZhWV8oAJyhVpjn843PZPQN6PACQ7m4ywQaZOoI5Rha4CzA0JI65Krt3YX5ZGVOMRPHbDSKh6VNkuVKdWRYGQ3O4MUMg4Me1kl9cW0fDcjlpA4_SPN1GnUlg81DhTpGMCA5ikLC1LGGlk3Tm_iHbjJHGUpdRzDttZgscpxczRyeGot4zRK7YkjW4TDNue-IrGXH6fwlu4fUDDz0OreUb9AgG58skrEoKxGEe-Ny7W8zE7bMNqojyDvZmg5DQZI2737dA7JwgaKwRyZZwL3wX0ZdHwO5zw1tKg82QSwWZQzG1Kp_2WxBmCb0sBrA6lsHb4I5KGfBUdLFta-QpVfK9flwOXsETzJpGkTKsElKbbOou-Xxsb1nc1U3VRrQZrBn88jp4RiN-8XPU6EoiHIEH2dwKKCbehGM_reF_ybcr0D5xz72HhcRAyZBbXQPcsPoEmOb9GAdUYZIjjZE4pp__vHFEbI-lZuNFGoyk7wTd6ZrWArx2Gk1mJqi-VY0WnxKE5mHU75GuafItsmH0n4yhDIbBSZKpTns-g1xmATAFwTIL8z4NLRjMd3fdu_X8gK04oK8krVbsv3VVnWgb5LsXgYQI4foh_eAqlCus_vaEZ6s9el6v2Rjw_VDTOAuHdZEbgaIqqOsad92UmxYYxmJERkXuPDF2GU2kKnVra6Z2pWpvHItkUGidx-z_2hEcAKpA2hurw3ev8ldUdVYCeHKYKldvNASXr8S_xrouWAE7Oxejbcj3ZKbE1sXozZQz2oNwtA2cQ81Kp5UmFoygdztCNF04rY96sEgPg-sNM-9BdUkhytPrUo3D2kjnTv7qFqxtRGmomD9cb_fDligA1iP4Psvphyy57GKOVG-2CxXIvAHyuwsvYoa9TwV_DInWcPZCAQyAvsdF-ecJ4DvVrh5bDL2XXTmladHK6qkSPTCJL75xxknmk8p5-zwnscQrBEU4d28lgjaLB2eyLUQPsO-6fXmKKdXl65I-5pxlpDBkiodkvImJ2FNplIraliCFtd8oOmiJ-o3gAJI1enV3BH7j0vg8kallYbh8BM8Z2Lbc18BwrZSy1DzMfkE2OHEb-i_meyt9A6yjxf78Gce0MTZ_76ExuXQZ3NcB4NBNdHSXvLS7Wu490tfZv-ciIaWmSzmnnxMdvD-Fv5KkuSbb-ut_j2SZ2LhxaY0HFPGDvtYmVnTodVC-B1jZQohkQ70wzg73ny_CNGd46Dw7m-AU9rTKA0FbExZqzHjR9PyopVjkXFajee2qW0kwflHeAbwpZTLjBESGP7R16vSF2hQsRiNClmYS1KSOllLU8Ti4cQZ9_Uj5NhfeTrfVT4HXTIgcq-mPgFhWXGQXjidQpmLMW2jCA6VOkt5h0IkDiN8CAvg9T1mP_9jzh8uxxoffi0qjMd4rY3_5qEo-dQAXczPI4ol2ebuFwNKxAgOnuI6647z0LFrgsHltkGjut3SI7nSaq6ZRmrODFfjWcXkBK2Iwoatc1gSPnNEsPVLkuhUe-TJPVZ4qCpG4ziGCBhTUd3GUcYJzdcjrlXhIkkF8ZIlEyr_pDkE8TS9cdGS3S1QJnCRXt2-jndyPyZsRlsNnVi4NBkkdTwRli16a3OAb9DsDlCd3aVUnGjccXHSBZUdwzyEdBNkW_ALRxlV4WEUbt28cKLhQ3gMnQoSVBQZFu6ezHIo1PTlp56xETCmaWpscdbf4YYTY-gKVQoO-8tcWxyLyVV9WB51v5e5GPYBOOhO-j5Wprx5563OLPvL9sS-aN_gEn3Fhs3NiOqNyusFNpx1Q8GxR6vidGCT778wOJj5Plv-V8knllhpaRr6Mvvv13qea3DiJKk_Bp9yegD0WagpPpHLxJPugzCdHmW-qU8vNOFhdA-o9yoMR8_1mKnvUV6nQFO1bEe8_sUkYgdgCzERbH8vAXQWkSq_bd7Of4Rz3kemB_BAcFBas3eKRZYDUCT2-0IdVi6zH3RgroIR1lTXII9aTZmvJ3Pz-ynMZ1OhF5l_wGrcOQxYnRLEdkDFTML3rwf0uY6XCH5W04nxBBiVTy4wphIvDjksS-3-XhzljRAwe-r93k2cs8xyVuKfHhbQBLT7X1hgtoYTxtnWwAQ_aa39cSZZX8q9XrEmkYfc8F-yqW9Q0xuEh14dLuKWeaMvUwOdCD5lyO4RriVt8271Kp1u-aKyCrylyI04ECQiFkxPDhrFNxbwmDfXyXg5wJ9xxmHimg_IaQdIDyWysL7yCkq0XcOi__wmG-_II59ItESOfsWEm4JvvF_PKD7d-uXMnk26I3fVK3A1qync1G7vukU8NKfQG6QUPpFcBe-GA9fsuGJSp6b3EHrwEcN5xoVcgE2K8i9E2PeD0sZqyYQiReF3FfGiEF55Z_343qezlEduvFWrARgBp_l67-n5IcwFEI7UVvhyruRkaB0TuYYXkA9ZQ91E3LCvsZB783avV_KJlGReVT1Zjlys9yzP4pGyjsUWR8Q4l-H3xiCmoRCsIqkhZhI1ShSmQFVgU4p-QyplgxUHtmXcryNRs0b6LbDV0-NHLLpX922MPLLYvPhUSA6ZbAOOBYYi47740Y5E-rbSyHvSkbjZ65_H0V2IlHIwHsfLvlQCbJGDVAfaWjAsCXm6QrauZ_XyY3LttMD9KHQ-ezw55WgYj8T0ims2Ekpj8p9AUht8j-qqZEWWoaULQ4nbOdxMU9yzUPxP2Oz8alWaQDEog5DKRrcd_hvj5zE2SBS9PonCAxSzy-sgRfMnFy576UZBYUFGFI12S4l9CNSw-90IPfdomLCWklYSAtVmwXIk4k2GSX05GDP2yzbmRapIIsUFBLlm7qPexpzs-F-24Ng4rM2xxZ64u05GrwYqmj_yF04fOyQ6kXVGG1CkGOBwaNR28tRpAi14YQK3P_8oDBNWWKztBWywPPwKTFtqm9NSuttiXggzMmvjmDSFQYUfJZxgfo9vHGlERoySRMtcGZhBlmhgASSoHGQHyaCz0LlQ8znnod20x_Q4H_uwCwAvZookPIrYloaTfkYkJInZ37DGKwIdWVCJXuy-TS2B4QPL9bC09hth18tHEs0G37zGaZDZ826KMTEelNAnDbaiW-y6EOwlBCAjAOmak1uetMn5fb_9Gt4oiws_9EFPr87ox-IK9gAlCpSfdfhv-2TzyWhNGl3hhaPXEtDIAJh1BCGI7AyfnYrkr1em9yV5uoWl9nn62zWkR4GJ6Q7qz6_dCkXd1fs1YTl6xmweRqMLMXtrZbQI9RVzfd7ZeQhbLNWxY_GU7heNFOSbRpTMB_dwywFQCA8_-LQQ62q-jcgVQ316AdAZKs3CkhcOm3eei3ZIhJaABqm9thVkz6JvSBHRlP2CW9uMvojd-RXZqY_9sTRdJZR4H0ZoElRP3PLABFKWPUTqtqaF2ocd-ii_tT3Jj0DjCZUdxqbnrQRXhyCWvBrCUmkwRObIzCSgRvpQEb-vHZ_Lf41L7UZEX6J5AIitZgglMIL2He_hMCkWigZVgGI0SzndKcd5wpKJTIpfVLblGHeq0ZVzxn8F-bGaNmX-159dHFh-h8dUQVx50m0AuVWNgUWxRhyqGqN0Xz9UXGYBVBZqhv0Ziz4L06WXdKkfKlmqnt1Q3UWInk9PY6WqMa20_jCkciGCPHhflG3pmtKA-5QmbyaOyZYDMCpzhIbMVzwi4PoxOeio9VDO-l3eMR00hoehVjkeY6k-daOWNxiNA1xjh4yChkUYY-1H_xLLQXiUKDr9A9xS6BreXWQcE7esOr20zWiLK9k64_Gej0QhK4n4NrgLFmiJAI9I4dWSNNKFm3JhvG_P76I223huthcADPtXhHFbOsVPgXgWYrT_oeOIuqUDeF08r6WIqJF0gUMz7dEF_R6RS56_nZjZBMIVLyPMqlqkqb8flWC6jkB5aXaLRjkBCBTzrbvwsAOt9XBY0yW0LmdVu2YNA6Y_zzlLKICbj1ArlsD1bZBNLi_i-m_l3ZQ5CyqY_k4pZj5tql1-KCG1ium3XmT1YE_wIg_6blW_vy9VePnz2Y7AJ6rqGIVTIgHZ-UcjlFLyeluSPAixYfTYzRXSLmPVrwa_VULgjCwndEWT9VKvSSpt2rzzEoa8mtaxx0eMIKtDyLmXudYzCwpALvqh46DiOIWquomP5QAsc7IysybwjMzp5eUuT8F23MDI5TzoM5UREyIpO6oPuXV70ah70zQKko9mw-17B8_xe0jsmYAfQJdxIKpDSsQTPg20E="
+          }
+        ],
+        "role": "model"
+      },
+      "finish_reason": "STOP",
+      "index": 0
+    }
+  ],
+  "model_version": "gemini-3.8-flash",
+  "response_id": "F5Uia9LfMIi1nsEP19Ga2AY",
+  "usage_metadata": {
+    "candidates_token_count": 4824,
+    "prompt_token_count": 20532,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 20532
+      }
+    ],
+    "thoughts_token_count": 4331,
+    "total_token_count": 29687
+  },
+  "parsed": {
+    "macros": [
+      {
+        "name": "myfig",
+        "kind": "newcommand",
+        "nargs": 2,
+        "arg_spec": "",
+        "body": "\\includegraphics[width=#1\\linewidth]{#2}",
+        "let_target": "",
+        "meaning": "Includes a graphic scaled to a given fraction of linewidth",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\myfig}[2]{\\includegraphics[width=#1\\linewidth]{#2}}"
+      },
+      {
+        "name": "theHalgorithm",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\arabic{algorithm}",
+        "let_target": "",
+        "meaning": "Defines the hyperref anchor counter format for algorithms",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\theHalgorithm}{\\arabic{algorithm}}"
+      },
+      {
+        "name": "fix",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\marginpar{FIX}",
+        "let_target": "",
+        "meaning": "Places a FIX marker in the margin",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\fix}{\\marginpar{FIX}}"
+      },
+      {
+        "name": "new",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\marginpar{NEW}",
+        "let_target": "",
+        "meaning": "Places a NEW marker in the margin",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\new}{\\marginpar{NEW}}"
+      },
+      {
+        "name": "maketitle",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\par \n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}",
+        "let_target": "",
+        "meaning": "Typesets the document title and author block",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\maketitle{\\par \n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}"
+      },
+      {
+        "name": "section",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\bf\\raggedright}}",
+        "let_target": "",
+        "meaning": "Section heading command",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\section{\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\bf\\raggedright}}"
+      },
+      {
+        "name": "subsection",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\@startsection{subsection}{2}{\\z@}{-1.8ex plus    \n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\bf\\raggedright}}",
+        "let_target": "",
+        "meaning": "Subsection heading command",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\subsection{\\@startsection{subsection}{2}{\\z@}{-1.8ex plus    \n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\bf\\raggedright}}"
+      },
+      {
+        "name": "subsubsection",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\bf\\raggedright}}",
+        "let_target": "",
+        "meaning": "Subsubsection heading command",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\subsubsection{\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\bf\\raggedright}}"
+      },
+      {
+        "name": "paragraph",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}",
+        "let_target": "",
+        "meaning": "Paragraph heading command",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\paragraph{\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}"
+      },
+      {
+        "name": "subparagraph",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}",
+        "let_target": "",
+        "meaning": "Subparagraph heading command",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\subparagraph{\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}"
+      },
+      {
+        "name": "normalsize",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\@setsize\\normalsize{11pt}\\xpt\\@xpt}",
+        "let_target": "",
+        "meaning": "Sets font size to 10pt with 11pt baselineskip",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\normalsize{\\@setsize\\normalsize{11pt}\\xpt\\@xpt}"
+      },
+      {
+        "name": "small",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\@setsize\\small{10pt}\\ixpt\\@ixpt}",
+        "let_target": "",
+        "meaning": "Sets font size to 9pt with 10pt baselineskip",
+        "location": "nips14submit_e.sty",
+        "source": "\\def\\small{\\@setsize\\small{10pt}\\ixpt\\@ixpt}"
+      }
+    ],
+    "heading_commands": [],
+    "non_heading_commands": [],
+    "theorems": [
+      {
+        "env": "proposition",
+        "printed_name": "Proposition",
+        "counter": "proposition",
+        "within": "",
+        "numbered": true,
+        "style": "plain",
+        "source": "\\newtheorem{proposition}{Proposition}"
+      },
+      {
+        "env": "lemma",
+        "printed_name": "Lemma",
+        "counter": "lemma",
+        "within": "",
+        "numbered": true,
+        "style": "plain",
+        "source": "\\newtheorem{lemma}{Lemma}"
+      },
+      {
+        "env": "corollary",
+        "printed_name": "Corollary",
+        "counter": "corollary",
+        "within": "",
+        "numbered": true,
+        "style": "plain",
+        "source": "\\newtheorem{corollary}{Corollary}"
+      },
+      {
+        "env": "theorem",
+        "printed_name": "Theorem",
+        "counter": "theorem",
+        "within": "",
+        "numbered": true,
+        "style": "plain",
+        "source": "\\newtheorem{theorem}{Theorem}"
+      },
+      {
+        "env": "thmnonumber",
+        "printed_name": "Theorem",
+        "counter": "",
+        "within": "",
+        "numbered": false,
+        "style": "plain",
+        "source": "\\newtheorem*{thmnonumber}{Theorem}"
+      }
+    ],
+    "environments": [
+      {
+        "name": "proofsketch",
+        "nargs": 0,
+        "begin": "\\par\\noindent\\emph{Proof sketch.}\\ ",
+        "end": "\\hfill$\\square$\\par",
+        "source": "\\newenvironment{proofsketch}{\\par\\noindent\\emph{Proof sketch.}\\ }{\\hfill$\\square$\\par}"
+      },
+      {
+        "name": "thanksblock",
+        "nargs": 0,
+        "begin": "\\par\\noindent\\textbf{Thanks.}\\ ",
+        "end": "\\par",
+        "source": "\\newenvironment{thanksblock}{\\par\\noindent\\textbf{Thanks.}\\ }{\\par}"
+      }
+    ],
+    "other_definitions": [
+      {
+        "names": [
+          "L"
+        ],
+        "what": "other",
+        "form": "newcolumntype",
+        "file": "main_flat.tex",
+        "source": "\\newcolumntype{L}[1]{>{\\raggedright}m{#1}}"
+      },
+      {
+        "names": [
+          "ifnipsfinal",
+          "nipsfinaltrue",
+          "nipsfinalfalse"
+        ],
+        "what": "command",
+        "form": "newif",
+        "file": "nips14submit_e.sty",
+        "source": "\\newif\\ifnipsfinal"
+      }
+    ],
+    "external_names": [
+      {
+        "name": "document",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "abstract",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "equation",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "figure",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "table",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "tabular",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "enumerate",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "minipage",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "thebibliography",
+        "what": "environment",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "align",
+        "what": "environment",
+        "origin": "package",
+        "package": "amsmath",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "proof",
+        "what": "environment",
+        "origin": "package",
+        "package": "amsthm",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "algorithm",
+        "what": "environment",
+        "origin": "package",
+        "package": "algorithm",
+        "numbered_block": true,
+        "printed_name": "Algorithm",
+        "counter": "algorithm",
+        "within": ""
+      },
+      {
+        "name": "algorithmic",
+        "what": "environment",
+        "origin": "package",
+        "package": "algorithmic",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "bm",
+        "what": "command",
+        "origin": "package",
+        "package": "bm",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "url",
+        "what": "command",
+        "origin": "package",
+        "package": "url",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "mathbb",
+        "what": "command",
+        "origin": "package",
+        "package": "amssymb",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "text",
+        "what": "command",
+        "origin": "package",
+        "package": "amsmath",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "nonumber",
+        "what": "command",
+        "origin": "package",
+        "package": "amsmath",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "citep",
+        "what": "command",
+        "origin": "package",
+        "package": "natbib",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "cite",
+        "what": "command",
+        "origin": "package",
+        "package": "natbib",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "citet",
+        "what": "command",
+        "origin": "package",
+        "package": "natbib",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "bibliographystyle",
+        "what": "command",
+        "origin": "package",
+        "package": "natbib",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "includegraphics",
+        "what": "command",
+        "origin": "package",
+        "package": "graphicx",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "FOR",
+        "what": "command",
+        "origin": "package",
+        "package": "algorithmic",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "ENDFOR",
+        "what": "command",
+        "origin": "package",
+        "package": "algorithmic",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "STATE",
+        "what": "command",
+        "origin": "package",
+        "package": "algorithmic",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "em",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "footnote",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "label",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "min",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "max",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "sim",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "log",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "ref",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "dots",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "centering",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "caption",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "textbf",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "bullet",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "nabla",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "frac",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "sum",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "left",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "right",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "int",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "in",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "setminus",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "rightarrow",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "cup",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "cal",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "partial",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "arg",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "sup",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "hline",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "pm",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "textwidth",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "tabularnewline",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "item",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "mid",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "not",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "LaTeX",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "bibitem",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      },
+      {
+        "name": "newblock",
+        "what": "command",
+        "origin": "latex-kernel",
+        "package": "",
+        "numbered_block": false,
+        "printed_name": "",
+        "counter": "",
+        "within": ""
+      }
+    ],
+    "unresolved": []
+  }
+}

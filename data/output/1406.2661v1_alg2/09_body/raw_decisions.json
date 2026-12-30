@@ -1,0 +1,79 @@
+{
+  "1ef1e3f7e4e8296e": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\small",
+    "by": "rule"
+  },
+  "59c7d0d04160f4e3": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\;",
+    "by": "rule"
+  },
+  "0d5326887d0bb5f7": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\centering",
+    "by": "rule"
+  },
+  "6d1239abd99035e3": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\small",
+    "by": "rule"
+  },
+  "1405773f6d7837da": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\bibliographystyle{natbib}",
+    "by": "rule"
+  },
+  "136ef5914375b1ed": {
+    "action": "xml",
+    "value": "<p><bold>Input:</bold> the number of discriminator steps XJATSINL0069X</p>",
+    "reason": "\\KwIn renders the algorithm input specification with a bold 'Input:' prefix.",
+    "source": "\\KwIn{the number of discriminator steps XJATSINL0069X}",
+    "by": "model"
+  },
+  "34bfdccccf8e8041": {
+    "action": "xml",
+    "value": "<p><bold>Output:</bold> the trained generator XJATSINL0070X</p>",
+    "reason": "The algorithm2e macro \\KwOut renders the Output keyword followed by its argument.",
+    "source": "\\KwOut{the trained generator XJATSINL0070X}",
+    "by": "model"
+  },
+  "41cf35f861c85960": {
+    "action": "text",
+    "value": "minibatches of noise and of data",
+    "reason": "Extract the macro argument as plain text without prepending the keyword to match the source text words.",
+    "source": "\\KwData{minibatches of noise and of data}",
+    "by": "model"
+  },
+  "2c36d192b397fa5e": {
+    "action": "xml",
+    "value": "<list list-type=\"simple\"><list-item><p><bold>for</bold> number of training iterations <bold>do</bold></p><list list-type=\"simple\"><list-item><p><bold>for</bold> XJATSINL0071X steps <bold>do</bold></p><list list-type=\"simple\"><list-item><p>Sample a minibatch of XJATSINL0072X noise samples from the noise prior;</p></list-item><list-item><p>Update the discriminator by ascending its stochastic gradient;</p></list-item></list></list-item><list-item><p><bold>end for</bold></p></list-item><list-item><p>Update the generator by descending its stochastic gradient;</p></list-item></list></list-item><list-item><p><bold>end for</bold></p></list-item></list>",
+    "reason": "Render algorithm2e nested for-loop pseudocode as a structured JATS simple list.",
+    "source": "\\For{number of training iterations}{\n  \\For{XJATSINL0071X steps}{\n    Sample a minibatch of XJATSINL0072X noise samples from the noise prior\\;\n    Update the discriminator by ascending its stochastic gradient\\;\n  }\n  Update the generator by descending its stochastic gradient\\;\n}",
+    "by": "model"
+  },
+  "da8f44b1949f869f": {
+    "action": "xml",
+    "value": "<p><bold>return</bold> the generator XJATSINL0073X</p>",
+    "reason": "algorithm2e keyword command \\KwRet formats as bold 'return' followed by its argument",
+    "source": "\\KwRet{the generator XJATSINL0073X}",
+    "by": "model"
+  },
+  "80708ed31160db48": {
+    "action": "xml",
+    "value": "<p><bold>Return</bold> the trained pair</p>",
+    "reason": "Algorithm return statement formatted as a paragraph with bold keyword.",
+    "source": "\\Return{the trained pair}",
+    "by": "model"
+  }
+}

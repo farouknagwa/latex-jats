@@ -1,0 +1,440 @@
+PAGE 1 OF 20 (image 1)
+                                            Quantum Computing in the NISQ era and beyond
+                                            John Preskill
+
+                                            Institute for Quantum Information and Matter and Walter Burke Institute for Theoretical Physics,
+                                            California Institute of Technology, Pasadena CA 91125, USA
+                                            30 July 2018
+
+
+
+                                                      Noisy Intermediate-Scale Quantum (NISQ) technology will be available in
+                                                  the near future. Quantum computers with 50-100 qubits may be able to perform
+                                                  tasks which surpass the capabilities of today’s classical digital computers, but
+
+
+
+
+arXiv:1801.00862v3 [quant-ph] 31 Jul 2018
+                                                  noise in quantum gates will limit the size of quantum circuits that can be
+                                                  executed reliably. NISQ devices will be useful tools for exploring many-body
+                                                  quantum physics, and may have other useful applications, but the 100-qubit
+                                                  quantum computer will not change the world right away — we should regard
+                                                  it as a significant step toward the more powerful quantum technologies of the
+                                                  future. Quantum technologists should continue to strive for more accurate
+                                                  quantum gates and, eventually, fully fault-tolerant quantum computing.
+
+
+
+                                            1 Introduction
+                                            Now is an opportune time for a fruitful discussion among researchers, entrepreneurs, man-
+                                            agers, and investors who share an interest in quantum computing. There has been a recent
+                                            surge of investment by both large public companies and startup companies, a trend that
+                                            has surprised many quantumists working in academia. While we have long recognized the
+                                            commercial potential of quantum technology, this ramping up of industrial activity has
+                                            happened sooner and more suddenly than most of us expected.
+                                                In this article I assess the current status and future potential of quantum computing.
+                                            Because quantum computing technology is so different from the information technology
+                                            we use now, we have only a very limited ability to glimpse its future applications, or
+                                            to project when these applications will come to fruition. While this uncertainty fuels
+                                            optimism, our optimism should be tempered with caution. We may feel confident that
+                                            quantum technology will have a substantial impact on society in the decades ahead, but
+                                            we cannot be nearly so confident about the commercial potential of quantum technology in
+                                            the near term, say the next five to ten years. That is the main message I hope to convey.
+                                            With that said, I’m sure that vigorous discussion among all the interested parties can help
+                                            light the way toward future progress.
+
+
+                                            2 Opportunities at the entanglement frontier
+                                            I am a theoretical physicist with a background in particle physics and cosmology, but
+                                            for more than 20 years much of my research effort has been directed toward quantum
+                                            information science. I’m drawn to this field because I feel we are now in the early stages
+                                            John Preskill: preskill@caltech.edu, Based on a Keynote Address at Quantum Computing for Business, 5 De-
+                                            cember 2017.
+
+
+                                            Accepted in Quantum 2018-07-30, click title to verify                                                 1
+
+
+PAGE 2 OF 20 (image 2)
+of exploring a new frontier of the physical sciences, what we might call the complexity
+frontier or the entanglement frontier. This new frontier, while different than the frontier
+of particle physics or cosmology, is very fundamental and exciting. Now, for the first time
+in human history, we are acquiring and perfecting the tools to build and precisely control
+very complex, highly entangled quantum states of many particles, states so complex that
+we can’t simulate them with our best digital computers or characterize them well using
+existing theoretical tools. This emerging capability will open the door to new discoveries.
+    For a physicist like me, what is really exciting about quantum computing is that we
+have good reason to believe that a quantum computer would be able to efficiently simulate
+any process that occurs in Nature. We don’t think that’s not true for classical (i.e., non-
+quantum) digital computers, which (as far as we know) can’t simulate highly entangled
+quantum systems. With quantum computers we should be able to probe more deeply into
+the properties of complex molecules and exotic materials, and also to explore fundamental
+physics in new ways, for example by simulating the properties of elementary particles, or
+the quantum behavior of a black hole, or the evolution of the universe right after the big
+bang.
+    Our confidence that exploration of the entanglement frontier will be rewarding rests
+largely on two principles: (1) quantum complexity (our basis for thinking that quantum
+computing is powerful), and (2) quantum error correction (our basis for thinking that
+quantum computers are scalable to large devices solving hard problems). Underlying both
+of these principles is the idea of quantum entanglement. Entanglement is the word we use
+for the characteristic correlations among the parts of a quantum system, which are quite
+different from the correlations we encounter in everyday life. To understand the concept of
+entanglement, imagine a system with many parts, for example a book which is 100 pages
+long. For an ordinary classical 100-page book, every time you read another page you learn
+another 1% of the content of the book, and after you have read all of the pages one by
+one you know everything that’s in the book. But now suppose instead that it’s a quantum
+book, where the pages are very highly entangled with one another. Then when you look
+at the pages one at a time you see only random gibberish, and after you have read all the
+pages one by one you know very little about the content of the book. That’s because the
+information in the quantum book is not imprinted on the individual pages; it is encoded
+almost entirely in how the pages are correlated with one another. If you want to read the
+book you have to make a collective observation on many pages at once. That’s quantum
+entanglement, the essential feature making information carried by quantum systems very
+different from information processed by ordinary digital computers.
+
+
+3 The potential of quantum computing
+3.1 Why we think quantum computing is powerful
+An ordinary computer processes bits, where each bit could be, say, a switch which is either
+one or off. But to build highly complex entangled quantum systems, the fundamental
+information-carrying components of a quantum computer must be quantum bits, what we
+call qubits. A qubit can be realized physically in many different ways. It can be carried
+by a single atom, or a single electron, or a single photon (a particle of light). Or a qubit
+can be carried by a more complicated system, like a very cold superconducting electrical
+circuit in which many electrons are moving.
+    When we speak of quantum complexity, what springs to mind is the staggering com-
+plexity of using ordinary classical data to describe highly entangled quantum states of
+
+
+Accepted in Quantum 2018-07-30, click title to verify                                     2
+
+
+PAGE 3 OF 20 (image 3)
+many qubits. Giving a complete description of all the correlations among just a few hun-
+dred qubits may require more bits than the number of atoms in the visible universe. It
+will never be possible, even in principle, to write that description down, or to faithfully
+describe the processing of a few hundred qubits using classical language.
+    This apparently extravagant complexity of the quantum world, though highly sugges-
+tive, does not by itself ensure that quantum computers are more powerful than classical
+ones. But we have at least three good reasons for thinking that quantum computers have
+capabilities surpassing what classical computers can do.
+
+ (1) Quantum algorithms for classically intractable problems. First, we know of problems
+      that are believed to be hard for classical computers, but for which quantum algo-
+      rithms have been discovered that could solve these problems easily. The best known
+      example is the problem of finding the prime factors of a large composite integer [1].
+      We believe factoring is hard because many smart people have tried for many decades
+      to find better factoring algorithms and haven’t succeeded. Perhaps a fast classical
+      factoring algorithm will be discovered in the future, but that would be a big surprise.
+
+ (2) Complexity theory arguments. The theoretical computer scientists have provided ar-
+      guments, based on complexity theory, showing (under reasonable assumptions) that
+      quantum states which are easy to prepare with a quantum computer have super-
+      classical properties; specifically, if we measure all the qubits in such a state we are
+      sampling from a correlated probability distribution that can’t be sampled from by
+      any efficient classical means [2, 3].
+
+ (3) No known classical algorithm can simulate a quantum computer. But perhaps the
+     most persuasive argument we have that quantum computing is powerful is simply
+     that we don’t know how to simulate a quantum computer using a digital computer;
+     that remains true even after many decades of effort by physicists to find better ways
+     to simulate quantum systems.
+
+    It’s a remarkable claim — one of the most amazing ideas I’ve encountered in my
+scientific life — that there is a distinction between problems that are classically hard and
+problems that are quantumly hard. And it is a compelling challenge to understand better
+what problems are classically hard but quantumly easy [4, 5]. We should recognize in
+particular that the power of a quantum computer is not unlimited. We don’t expect, for
+example, that a quantum computer will be able to solve efficiently the hard instances of NP-
+hard problems like the traveling salesman problem. For such hard combinatorial search
+problems we probably can’t do much better than exhaustively searching for a solution.
+Quantum computers can speed up exhaustive search [6], but only modestly [7], so NP-
+hard problems are likely to be quantumly hard as well as classically hard.
+    For a physicist seeking problems which are classically hard and quantumly easy, the
+natural place to look is the task of simulating a many-particle quantum system. As two
+great physicists, Bob Laughlin and David Pines, put it some years ago [8], we have a “the-
+ory of everything that is relevant to ordinary life.” We have high confidence this theory
+is correct, and we can write down the equations precisely — they are the equations that
+describe how atomic nuclei and electrons interact electromagnetically. But we can’t solve
+those equations. And so as Laughlin and Pines put it: “We have a theory of everything only
+to discover that it has revealed exactly nothing about many things of great importance.”
+Those things of importance they envisaged are the situations in the quantum world where
+entanglement has profound consequences. Dramatizing the futility of the task they pro-
+
+
+Accepted in Quantum 2018-07-30, click title to verify                                      3
+
+
+PAGE 4 OF 20 (image 4)
+claimed: “No computer existing, or that will ever exist, can break this barrier” of solving
+the equations describing many entangled particles.
+    But in fact, years before Laughlin and Pines wrote these words, the physicist Richard
+Feynman had articulated a rebuttal [9]. As Feynman put it: “Nature isn’t classical dammit,
+and if you want to make a simulation of Nature you better make it quantum mechanical, and
+by golly it’s a wonderful problem because it doesn’t look so easy.” Feynman had envisioned
+using a quantum computer to solve the quantum physics problems that physicists and
+chemists had failed to solve using digital computers. Laughlin and Pines knew well that
+Feynman had made this proposal years earlier, but had dismissed his idea as impractical.
+Now, some 35 years after Feynman’s proposal, we’re just beginning to reach the stage
+where quantum computers can provide useful solutions to hard quantum problems.
+
+3.2 Why quantum computing is hard
+So why is it taking so long? What is it about quantum computing that’s so difficult? The
+core of the problem stems from a fundamental feature of the quantum world — that we
+cannot observe a quantum system without producing an uncontrollable disturbance in the
+system. That means that if we want to use a quantum system to store and reliably process
+information, then we need to keep that system nearly perfectly isolated from the outside
+world. At the same time, though, we want the qubits to strongly interact with one another
+so we can process the information; we also need to be able to control the system from the
+outside, and eventually read out the qubits so we can find the result of our computation.
+It is very challenging to build a quantum system that satisfies all of these desiderata. It
+has taken many years of development in materials and control and fabrication to get where
+we are now.
+    Eventually we expect to be able to protect quantum systems and scale up quantum
+computers using the principle of quantum error correction [10]. The essential idea of
+quantum error correction is that if we want to protect a quantum system from damage
+then we should encode it in a very highly entangled state; like that 100-page book I
+described earlier, this entangled state has the property that the environment, interacting
+with parts of the system one at a time, is unable to glimpse the encoded information and
+therefore can’t damage it. Furthermore, we’ve understood in principle how to process
+quantum information which is encoded in a highly entangled state. Unfortunately, there
+is a significant overhead cost for doing quantum error correction — writing the protected
+quantum information into a highly entangled book requires many additional physical qubits
+— so reliable quantum computers using quantum error correction are not likely to be
+available very soon.
+
+
+4 The NISQ era unfolds
+4.1 The 50-qubit barrier
+Even with fault-tolerant quantum computing still a rather distant dream, we are now
+entering a pivotal new era in quantum technology. For this talk, I needed a name to describe
+this impending new era, so I made up a word: NISQ. This stands for Noisy Intermediate-
+Scale Quantum. Here “intermediate scale” refers to the size of quantum computers which
+will be available in the next few years, with a number of qubits ranging from 50 to a
+
+
+
+
+Accepted in Quantum 2018-07-30, click title to verify                                     4
+
+
+PAGE 5 OF 20 (image 5)
+few hundred.1 50 qubits is a significant milestone, because that’s beyond what can be
+simulated by brute force using the most powerful existing digital supercomputers.2 “Noisy”
+emphasizes that we’ll have imperfect control over those qubits; the noise will place serious
+limitations on what quantum devices can achieve in the near term.
+    Physicists are excited about this NISQ technology, which gives us new tools for ex-
+ploring the physics of many entangled particles. It might also have useful applications of
+interest to the business community, but we’re not sure about that. We shouldn’t expect
+NISQ is to change the world by itself; instead it should be regarded as a step toward more
+powerful quantum technologies we’ll develop in the future. I do think that quantum com-
+puters will have transformative effects on society eventually, but these may still be decades
+away. We’re just not sure how long it’s going to take.
+
+4.2 Qubit “quality”
+I’ve emphasized the number of qubits as a measure of how difficult it is to do the simulation
+of a quantum computer on a classical device, but the number of qubits isn’t the only thing
+we care about. We also care about the quality of the qubits, and in particular the accuracy
+with which we can perform quantum gates — well-controlled entangling operations acting
+on pairs of qubits. With the best hardware we have now for controlling trapped ions [14] or
+superconducting circuits [15], the error rate per gate for two-qubit gates is above the .1%
+level (and often much worse). Furthermore, we don’t yet know whether error rates that low
+can be maintained in larger devices with many qubits; perhaps we’ll find out soon. Naively,
+then, and as I’ll say later this might be too naive, with these noisy devices we don’t expect
+to be able to execute a circuit that contains many more than about 1000 gates — that is,
+1000 fundamental two-qubit operations — because the noise will overwhelm the signal in
+a circuit much larger than that. That limitation on circuit size imposes a ceiling on the
+computational power of NISQ technology. Eventually we’ll do better, using quantum error
+correction to scale up to larger circuits. But as I’ve already emphasized, since quantum
+error correction imposes a heavy overhead cost in number of qubits and number of gates,
+scaling up using quantum error correction is a more distant goal. When I speak of the
+NISQ era, I’m imagining quantum computers with noisy gates unprotected by quantum
+error correction.
+    There are other things we care about, too, aside from the number of qubits and the
+gate error rate. The time it takes to execute a single gate is also important for setting
+the time scale needed for a quantum computer to solve a problem, and it is noteworthy
+that superconducting circuits are about a thousand times faster than ion trap quantum
+processors. We need to be able to prepare and measure qubits accurately; currently the
+measurement error probability is about 1% for superconducting qubits, and much better
+than that for trapped ions. We care about the connectivity among the qubits — for
+which pairs of qubits in our device can we perform an accurate two-qubit gate? It is also
+important to know how reliably we can fabricate qubits — if we attempt to construct a
+many-qubit device, how many of the qubits actually perform well enough to be useful?
+These considerations and others, too, should be kept in mind when we make comparisons
+across different quantum computing platforms.
+
+  1
+    72-qubit and 50-qubit devices, based on superconducting circuits, have been announced recently by
+Google and IBM, respectively.
+   2
+    This “milestone” is actually a bit fuzzy, in several respects. In particular, the resources needed in a
+classical simulation depend on the depth (number of time steps) of the quantum circuit, as well as on the
+number of qubits [11, 12, 13].
+
+
+
+Accepted in Quantum 2018-07-30, click title to verify                                                    5
+
+
+PAGE 6 OF 20 (image 6)
+5 What I won’t say much about
+Before moving on to the main focus of this article, I want to include a disclaimer to avoid
+misunderstanding. There are some very interesting and important aspects of quantum
+technology that I’m not really going to talk about, but I’ll mention them so you’ll know
+I’m not going to talk about them.
+
+ (1) Quantum-resistant cryptography. We foresee disruptive effects of quantum computers
+      on how we protect our privacy — the public key cryptosystems that are in widespread
+      use today will become obsolete in the years ahead because they can be easily broken
+      by sufficiently powerful quantum computers. We should be thinking now about how
+      we’re going to protect our privacy in the future. One possible way is to replace our
+      existing cryptosystems with new ones which we’re confident are resistant to attacks
+      by quantum computers [16].
+
+ (2) Quantum key distribution, quantum networks, and quantum repeaters. We might also
+      use traveling qubits — most likely photons — to create shared keys that can be used
+      for encryption and decryption. Quantum key distribution exploits the principle that
+      you cannot eavesdrop on quantum communication without producing a detectable
+      disturbance [17]. But we don’t yet have the technology to distribute quantum entan-
+      glement, and hence secret key, around the world; that’s another interesting techno-
+      logical challenge [18]. It is also notable that, aside from applications to key exchange,
+      a global quantum network might be used for other purposes, like sharing information
+      among quantum devices.
+
+ (3) Quantum randomness expansion. Unlike deterministic classical devices, quantum
+     devices can generate intrinsic randomness. Remarkably, this feature of quantum
+     physics can be exploited to expand a short random seed to a much longer string of
+     certifiably random bits, even if one distrusts the equipment used for this purpose —
+     it suffices to assume that spacelike separated parties are unable to communicate with
+     one another [19], or to make suitable assumptions about (quantum) computational
+     hardness [20]. Certifiable randomness has many potential applications, for example
+     to secure communication protocols, unbiased statistical sampling, and Monte Carlo
+     simulations.
+
+ (4) Quantum sensing. Quantum technology has advantages for some kinds of sensing.
+     Quantum systems can sense weak forces with better sensitivity and higher spatial
+     resolution than other sensing technologies [21]; thus quantum sensing could have
+     relatively near-term high-impact applications, to medicine for example.
+
+    Quantum communication, networking, randomness expansion, and sensing cannot be
+cleanly separated from quantum computing, because similar technological challenges are
+faced by all these quantum-information goals. Nevertheless, I’ll give short shrift to these
+topics here.
+
+
+6 Quantum speedups?
+What I would like to focus on instead is whether quantum computers will have widely
+used applications, particularly in the relatively near term. The main question is: When
+will quantum computers be able to solve problems we care about faster than classical
+computers, and for what problems?
+
+Accepted in Quantum 2018-07-30, click title to verify                                        6
+
+
+PAGE 7 OF 20 (image 7)
+    At least in the near term quantum computers are likely to be special purpose devices,
+which most users will access via the cloud. When we speak of a quantum speedup, we
+typically mean that the quantum computer solves the problem faster than competing
+classical computers using the best available hardware and running the best algorithm which
+performs the same task. (Arguably, though, quantum technology might be preferred even
+if classical supercomputers run faster, if for example the quantum hardware has lower
+cost and lower power consumption.) In any case, we should recognize that the power
+of classical computers will continue to increase, with exascale systems (surpassing 1018
+FLOPS) expected to be available in a few years. Quantum computers are striving to catch
+up with a moving target, as both classical hardware and classical algorithms continually
+improve.
+    A few years ago I spoke enthusiastically about quantum supremacy as an impending
+milestone for human civilization [22]. I suggested this term as a way to characterize com-
+putational tasks performable by quantum devices, where one could argue persuasively that
+no existing (or easily foreseeable) classical device could perform the same task, disregard-
+ing whether the task is useful in any other respect. I was trying to emphasize that now
+is a very privileged time in the coarse-grained history of technology on our planet, and I
+don’t regret doing so. But from a commercial perspective, obviously we should pay at-
+tention to whether the task is useful! Quantum supremacy is a worthy goal, notable for
+entrepreneurs and investors not so much because of its intrinsic importance but rather as
+a sign of progress toward more valuable applications further down the road.
+    We should also bear in mind that, because of the imperfect performance of NISQ
+technology, it may be hard to validate that a quantum computer is really giving the right
+answer. That’s particularly true for the quantum simulation problems physicists are excited
+about. So it’s important for researchers to continue seeking better methods for verifying
+the output of a quantum computer.
+
+6.1 Quantum optimizers
+I have already emphasized that we don’t expect quantum computers to be able to solve
+efficiently worst-case instances of NP-hard problems like combinatorial optimization prob-
+lems; still, it’s conceivable (though not guaranteed) that quantum devices will be able to
+find better approximate solutions or find such approximate solutions faster. For example,
+we might formulate m constraints on n bits, and seek an n-bit string which solves as many
+of the m constraints as possible. We may say we have solved this optimization problem
+exactly if we can find the maximal number k of constraints that can be satisfied simulta-
+neously, and that we have an approximate solution if we can guarantee that the maximal
+number of satisfiable constraints is at least k 0 for some k 0 < k; the approximation ratio
+k 0 /k is a measure of the quality of our approximate solution.
+     For some optimization problems, even finding an approximation solution is NP-hard
+if the approximation ratio is sufficiently close to one [23], and in those cases we don’t
+expect a quantum computer to be able to find the approximate solution efficiently for
+hard instances of the problem. But for many problems there is a big gap between the
+approximation achieved by the best classical algorithm we currently know and the barrier
+of NP-hardness. So it would not be shocking to discover that quantum computers have an
+advantage over classical ones for the task of finding approximate solutions, an advantage
+that some users might find quite valuable.
+     Whether that quantum advantage really exists is currently an open question, but we will
+soon have the opportunity to explore the question experimentally using quantum hardware.
+Of course, even if there is such a quantum advantage for approximate optimization, NISQ
+
+Accepted in Quantum 2018-07-30, click title to verify                                     7
+
+
+PAGE 8 OF 20 (image 8)
+technology might be inadequate for demonstrating the advantage; still, it will be fun to
+try it and see how well it works.
+    The emerging paradigm for solving optimization problems using near-term quantum
+technology is a kind of hybrid quantum-classical algorithm. In this scheme, we use a
+quantum processor to prepare an n-qubit state, then measure all the qubits and process
+the measurement outcomes using a classical optimizer; this classical optimizer instructs
+the quantum processor to alter slightly how the n-qubit state is prepared. This cycle is
+repeated many times until it converges to a quantum state from which the approximate
+solution can be extracted. When applied to classical combinatorial optimization problems,
+this procedure goes by the name Quantum Approximate Optimization Algorithm (QAOA)
+[24]. But it can also be applied to quantum problems, like finding low-energy states of
+many-particle quantum systems (large molecules, for example). When applied to quantum
+problems this hybrid quantum-classical procedure goes by the name Variational Quantum
+Eigensolver (VQE) [25].
+    Will NISQ technology running QAOA or VQE be able to outperform classical algo-
+rithms that find approximate solutions to the same problems? Nobody knows, but we’re
+going to try it and see how well we can do. It’s an ambitious goal, because the classical
+methods we use to solve these problems are well honed after decades of development. On
+the other hand, even if early-generation NISQ devices are not yet ready to compete with
+the best classical computers, experimental results might encourage our hopes that QAOA
+and/or VQE can surpass classical methods in the future, and so spur further technological
+improvements.
+
+6.2 How quantum testbeds might help
+The history of classical computing teaches us that when hardware becomes available that
+stimulates and accelerates the development of new algorithms. There are many exam-
+ples of heuristics that were discovered experimentally, which worked better than theorists
+could initially explain. We can anticipate that the same thing will happen with quantum
+computers.
+    For example, theorists eventually explained why the simplex method for linear pro-
+gramming works well in practice [26], but only long after it had been found to be useful
+experimentally. A current example is deep learning [27]; we lack a good theoretical expla-
+nation for why it works as well as it does. In the quantum case, too, experiments may
+validate the performance of heuristic algorithms, where we don’t understand why they
+work. That might happen in particular for the quantum optimization algorithms we’re
+planning to test.
+    But I emphasize again that the imperfect gates in NISQ systems will severely limit
+their computational power, because circuits with many gates will be too noisy to give
+useful results. Near-term experiments will explore what we can do with of order 100
+qubits, and with circuit depth (number of time steps) less than 100, maybe much less. A
+vibrant discussion between quantum algorithm designers and application users might point
+those experiments in promising directions; I hope that this article can help to facilitate
+and inspire that discussion.
+
+6.3 Quantum annealing
+I have emphasized 50 to 100 qubits as a coming milestone for quantum technology, but in
+fact we have a 2000-qubit quantum device now, the D-Wave 2000Q machine. This machine
+is not a circuit-based quantum computer. Rather it is what we call a quantum annealer; it
+
+
+Accepted in Quantum 2018-07-30, click title to verify                                   8

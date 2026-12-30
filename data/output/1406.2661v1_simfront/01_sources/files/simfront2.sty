@@ -1,0 +1,7 @@
+% latex-jats sim: front-matter commands that are not in any static table
+\def\sim@corr{}\def\sim@run{}\def\sim@fund{}
+\newcommand{\corrauthor}[1]{\gdef\sim@corr{#1}}
+\newcommand{\runningtitle}[1]{\gdef\sim@run{#1}}
+\newcommand{\fundingnote}[1]{\gdef\sim@fund{#1}}
+\newcommand{\simmakefront}{\par\noindent\textbf{Corresponding author:} \sim@corr. \textbf{Funding:} \sim@fund. \par}
+\endinput

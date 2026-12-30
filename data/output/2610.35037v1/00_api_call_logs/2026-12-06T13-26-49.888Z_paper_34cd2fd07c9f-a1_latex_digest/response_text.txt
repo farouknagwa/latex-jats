@@ -1,0 +1,815 @@
+{
+  "macros": [
+    {
+      "name": "Mult",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "body": "Mult",
+      "meaning": "multiplicity operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator{\\Mult}{Mult}"
+    },
+    {
+      "name": "Rr",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{R}",
+      "meaning": "real numbers symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Rr}{\\mathbb{R}}"
+    },
+    {
+      "name": "Nn",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{N}",
+      "meaning": "natural numbers symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Nn}{\\mathbb{N}}"
+    },
+    {
+      "name": "Qq",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{Q}",
+      "meaning": "rational numbers symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Qq}{\\mathbb{Q}}"
+    },
+    {
+      "name": "Zz",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{Z}",
+      "meaning": "integers symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Zz}{\\mathbb{Z}}"
+    },
+    {
+      "name": "Cc",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{C}",
+      "meaning": "complex numbers symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Cc}{\\mathbb{C}}"
+    },
+    {
+      "name": "Pp",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\mathbb{C}\\{\\!\\{#1\\}\\!\\}",
+      "meaning": "field of Puiseux series in #1",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Pp}[1]{\\mathbb{C}\\{\\!\\{#1\\}\\!\\}}"
+    },
+    {
+      "name": "CC",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "(\\Cc^*)^#1",
+      "meaning": "algebraic torus of dimension #1",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\CC}[1]{(\\Cc^*)^#1}"
+    },
+    {
+      "name": "M",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\Mult_{#1}",
+      "meaning": "multiplicity at #1",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\M}[1]{\\Mult_{#1}}"
+    },
+    {
+      "name": "Mun",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\Mult_{\\textbf{1}}",
+      "meaning": "multiplicity at (1,...,1)",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Mun}{\\Mult_{\\textbf{1}}}"
+    },
+    {
+      "name": "Cp",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\Cc[x_1,\\ldots,x_n]",
+      "meaning": "polynomial ring in n variables",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Cp}{\\Cc[x_1,\\ldots,x_n]}"
+    },
+    {
+      "name": "adap",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\left( #1 \\right)",
+      "meaning": "parentheses scaled to argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\adap}[1]{\\left( #1 \\right)}"
+    },
+    {
+      "name": "adac",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\left[ #1 \\right]",
+      "meaning": "square brackets scaled to argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\adac}[1]{\\left[ #1 \\right]}"
+    },
+    {
+      "name": "adaa",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\left\\{ #1 \\right\\}",
+      "meaning": "curly braces scaled to argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\adaa}[1]{\\left\\{ #1 \\right\\}}"
+    },
+    {
+      "name": "grop",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\big( #1 \\big)",
+      "meaning": "big parentheses",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\grop}[1]{\\big( #1 \\big)}"
+    },
+    {
+      "name": "aut",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\text{Aut($#1$)}",
+      "meaning": "automorphism group of #1",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\aut}[1]{\\text{Aut($#1$)}}"
+    },
+    {
+      "name": "gal",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\text{Gal$(#1)$}",
+      "meaning": "Galois group of #1",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\gal}[1]{\\text{Gal$(#1)$}}"
+    },
+    {
+      "name": "stab",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\text{Stab}_{#1}",
+      "meaning": "stabilizer of #1",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\stab}[1]{\\text{Stab}_{#1}}"
+    },
+    {
+      "name": "fix",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\text{Fix}_{#1}",
+      "meaning": "fixed point set of #1",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\fix}[1]{\\text{Fix}_{#1}}"
+    },
+    {
+      "name": "im",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{Im}",
+      "meaning": "image operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\im}{\\text{Im}}"
+    },
+    {
+      "name": "B",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\overline",
+      "meaning": "overline accent",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\B}{\\overline}"
+    },
+    {
+      "name": "disc",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\text{disc}\\left(#1\\right)",
+      "meaning": "discriminant of #1",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\disc}[1]{\\text{disc}\\left(#1\\right)}"
+    },
+    {
+      "name": "sign",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{sign}",
+      "meaning": "sign operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\sign}{\\text{sign}}"
+    },
+    {
+      "name": "pgcd",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{PGCD}",
+      "meaning": "greatest common divisor operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\pgcd}{\\text{PGCD}}"
+    },
+    {
+      "name": "V",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{val}",
+      "meaning": "valuation operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\V}{\\text{val}}"
+    },
+    {
+      "name": "W",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{Wrons}",
+      "meaning": "Wronskian operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\W}{\\text{Wrons}}"
+    },
+    {
+      "name": "res",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\text{Res}_y\\left(#1\\right)",
+      "meaning": "resultant with respect to y",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\res}[1]{\\text{Res}_y\\left(#1\\right)}"
+    },
+    {
+      "name": "mynewtheorem",
+      "kind": "newcommand",
+      "nargs": 2,
+      "default": null,
+      "body": "\n  \\newaliascnt{#1}{dummy}\n  \\newtheorem{#1}[#1]{#2}\n  \\aliascntresetthe{#1}\n  \\expandafter\\def\\csname #1autorefname\\endcsname{#2}\n",
+      "meaning": "macro to define theorem environment sharing dummy counter with hyperref autoref support",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mynewtheorem}[2]{\n  \\newaliascnt{#1}{dummy}\n  \\newtheorem{#1}[#1]{#2}\n  \\aliascntresetthe{#1}\n  \\expandafter\\def\\csname #1autorefname\\endcsname{#2}\n}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "theorems": [
+    {
+      "env": "dummy",
+      "printed_name": "***",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{dummy}{***}"
+    },
+    {
+      "env": "theorem",
+      "printed_name": "Theorem",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\mynewtheorem{theorem}{Theorem}"
+    },
+    {
+      "env": "proposition",
+      "printed_name": "Proposition",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\mynewtheorem{proposition}{Proposition}"
+    },
+    {
+      "env": "corollaire",
+      "printed_name": "Corollary",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\mynewtheorem{corollaire}{Corollary}"
+    },
+    {
+      "env": "lemme",
+      "printed_name": "Lemma",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\mynewtheorem{lemme}{Lemma}"
+    },
+    {
+      "env": "thm",
+      "printed_name": "Theorem",
+      "counter": "thm",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{thm}{Theorem}"
+    },
+    {
+      "env": "notation",
+      "printed_name": "Notation",
+      "counter": "notation",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{notation}{Notation}"
+    },
+    {
+      "env": "definition",
+      "printed_name": "Definition",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "definition",
+      "source": "\\mynewtheorem{definition}{Definition}"
+    },
+    {
+      "env": "exemple",
+      "printed_name": "Example",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "definition",
+      "source": "\\mynewtheorem{exemple}{Example}"
+    },
+    {
+      "env": "remark",
+      "printed_name": "Remark",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "remark",
+      "source": "\\mynewtheorem{remark}{Remark}"
+    },
+    {
+      "env": "question",
+      "printed_name": "Question",
+      "counter": "dummy",
+      "within": "",
+      "numbered": true,
+      "style": "remark",
+      "source": "\\mynewtheorem{question}{Question}"
+    },
+    {
+      "env": "thm:associativity",
+      "printed_name": "Theorem \\ref{thm:associativity}",
+      "counter": "",
+      "within": "",
+      "numbered": false,
+      "style": "remark",
+      "source": "\\newtheorem*{thm:associativity}{Theorem \\ref{thm:associativity}}"
+    }
+  ],
+  "environments": [],
+  "other_definitions": [],
+  "external_names": [
+    {
+      "name": "maketitle",
+      "what": "command",
+      "origin": "class",
+      "package": "article"
+    },
+    {
+      "name": "abstract",
+      "what": "environment",
+      "origin": "class",
+      "package": "article"
+    },
+    {
+      "name": "ge",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "frac",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "section",
+      "what": "command",
+      "origin": "class",
+      "package": "article"
+    },
+    {
+      "name": "cite",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "equation",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "binom",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "emph",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mathcal",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textit",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textbf",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "label",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "eqref",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "autoref",
+      "what": "command",
+      "origin": "package",
+      "package": "hyperref"
+    },
+    {
+      "name": "geq",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "in",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "align",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "leq",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "prod",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newpage",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tableofcontents",
+      "what": "command",
+      "origin": "class",
+      "package": "article"
+    },
+    {
+      "name": "subsection",
+      "what": "command",
+      "origin": "class",
+      "package": "article"
+    },
+    {
+      "name": "bar",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "dots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "dim",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "align*",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "not",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "phi",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mapsto",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "pmatrix",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "cdots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mathbb",
+      "what": "command",
+      "origin": "package",
+      "package": "amssymb"
+    },
+    {
+      "name": "det",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "neq",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "proof",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsthm"
+    },
+    {
+      "name": "text",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "mathbf",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "simeq",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "left",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "right",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "sum",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "infty",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "partial",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "min",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "Theta",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "llbracket",
+      "what": "command",
+      "origin": "package",
+      "package": "stmaryrd"
+    },
+    {
+      "name": "rrbracket",
+      "what": "command",
+      "origin": "package",
+      "package": "stmaryrd"
+    },
+    {
+      "name": "matrix",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "vdots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "equiv",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "le",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "ddots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "split",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "substack",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "mathfrak",
+      "what": "command",
+      "origin": "package",
+      "package": "amssymb"
+    },
+    {
+      "name": "varepsilon",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "big",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "alpha",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "beta",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "Phi",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "circ",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "to",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "deg",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "equation*",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "Tilde",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "tilde",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "epsilon",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newline",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "nocite",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bibliographystyle",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "thebibliography",
+      "what": "environment",
+      "origin": "class",
+      "package": "article"
+    },
+    {
+      "name": "bibitem",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newblock",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "href",
+      "what": "command",
+      "origin": "package",
+      "package": "hyperref"
+    },
+    {
+      "name": "em",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "l",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "aa",
+      "what": "command",
+      "origin": "latex-kernel"
+    }
+  ],
+  "unresolved": []
+}

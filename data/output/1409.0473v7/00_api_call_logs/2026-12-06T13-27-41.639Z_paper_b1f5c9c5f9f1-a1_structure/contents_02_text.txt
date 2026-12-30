@@ -1,0 +1,105 @@
+PREAMBLE LINES THAT AFFECT HEADING NUMBERS:
+(none)
+
+DOCUMENT CLASS: article
+
+OTHER STRUCTURAL MARKERS IN THE BODY (position = character offset):
+- \maketitle at character 2
+- \begin{abstract} at character 14
+- \begin{thebibliography} at character 35071
+- \appendix at character 44341
+
+HEADINGS IN ORDER:
+
+[h01] position 1283: \section{Introduction}
+  first words under it: Neural machine translation is a newly emerging approach to machine translation, recently proposed by , and . Unlike the traditional phrase-based translation system see, e.g., which consists of many small sub-components t
+
+[h02] position 4636: \section{Background: Neural Machine Translation}
+  first words under it: From a probabilistic perspective, translation is equivalent to finding a target sentence that maximizes the conditional probability of given a source sentence , i.e., . In neural machine translation, we fit a parameteriz
+
+[h03] position 6711: \subsection{RNN Encoder--Decoder}
+  first words under it: Here, we describe briefly the underlying framework, called RNN Encoder--Decoder , proposed by and upon which we build a novel architecture that learns to align and translate simultaneously. In the Encoder--Decoder framew
+
+[h04] position 8972: \section{Learning to Align and Translate}
+  first words under it: In this section, we propose a novel architecture for neural machine translation. The new architecture consists of a bidirectional RNN as an encoder (Sec. ) and a decoder that emulates searching through a source sentence 
+
+[h05] position 9341: \subsection{Decoder: General Description}
+  first words under it: The graphical illustration of the proposed model trying to generate the -th target word given a source sentence . In a new model architecture, we define each conditional probability in Eq. as: where is an RNN hidden stat
+
+[h06] position 13015: \subsection{Encoder: Bidirectional RNN for Annotating Sequences}
+  first words under it: The usual RNN, described in Eq. , reads an input sequence in order starting from the first symbol to the last one . However, in the proposed scheme, we would like the annotation of each word to summarize not only the pre
+
+[h07] position 14724: \section{Experiment Settings}
+  first words under it: We evaluate the proposed approach on the task of English-to-French translation. We use the bilingual, parallel corpora provided by ACL WMT '14. As a comparison, we also report the performance of an RNN Encoder--Decoder w
+
+[h08] position 15861: \subsection{Dataset}
+  first words under it: WMT '14 contains the following English-French parallel corpora: Europarl (61M words), news commentary (5.5M), UN (421M) and two crawled corpora of 90M and 272.5M words respectively, totaling 850M words. Following the pro
+
+[h09] position 18831: \subsection{Models}
+  first words under it: We train two types of models. The first one is an RNN Encoder--Decoder RNNencdec, , and the other is the proposed model, to which we refer as RNNsearch. We train each model twice: first with the sentences of length up to
+
+[h10] position 20456: \section{Results}
+  first words under it: Quantitative Results Model All No UNK RNNencdec-30 13.93 24.19 RNNsearch-30 21.50 31.44 RNNencdec-50 17.82 26.71 RNNsearch-50 26.75 34.16 RNNsearch-50 28.45 36.15 Moses 33.30 35.63 BLEU scores of the trained models compu
+
+[h11] position 20499: \subsection{Quantitative Results}
+  first words under it: Model All No UNK RNNencdec-30 13.93 24.19 RNNsearch-30 21.50 31.44 RNNencdec-50 17.82 26.71 RNNsearch-50 26.75 34.16 RNNsearch-50 28.45 36.15 Moses 33.30 35.63 BLEU scores of the trained models computed on the test set. 
+
+[h12] position 23141: \subsection{Qualitative Analysis}
+  first words under it: Alignment The proposed approach provides an intuitive way to inspect the (soft-)alignment between the words in a generated translation and those in a source sentence. This is done by visualizing the annotation weights fr
+
+[h13] position 23176: \subsubsection{Alignment}
+  first words under it: The proposed approach provides an intuitive way to inspect the (soft-)alignment between the words in a generated translation and those in a source sentence. This is done by visualizing the annotation weights from Eq. , a
+
+[h14] position 25448: \subsubsection{Long Sentences}
+  first words under it: As clearly visible from Fig. the proposed model (RNNsearch) is much better than the conventional model (RNNencdec) at translating long sentences. This is likely due to the fact that the RNNsearch does not require encodin
+
+[h15] position 28991: \section{Related Work}
+  first words under it: Learning to Align A similar approach of aligning an output symbol with an input symbol was proposed recently by in the context of handwriting synthesis. Handwriting synthesis is a task where the model is asked to generat
+
+[h16] position 29015: \subsection{Learning to Align}
+  first words under it: A similar approach of aligning an output symbol with an input symbol was proposed recently by in the context of handwriting synthesis. Handwriting synthesis is a task where the model is asked to generate handwriting of a
+
+[h17] position 30328: \subsection{Neural Networks for Machine Translation}
+  first words under it: Since introduced a neural probabilistic language model which uses a neural network to model the conditional probability of a word given a fixed number of the preceding words, neural networks have widely been used in mach
+
+[h18] position 32011: \section{Conclusion}
+  first words under it: The conventional approach to neural machine translation, called an encoder--decoder approach, encodes a whole input sentence into a fixed-length vector from which a translation will be decoded. We conjectured that the us
+
+[h19] position 34585: \section*{Acknowledgments}
+  first words under it: The authors would like to thank the developers of Theano . We acknowledge the support of the following agencies for research funding and computing support: NSERC, Calcul Québec, Compute Canada, the Canada Research Chairs
+
+[h20] position 44351: \section{Model Architecture}
+  first words under it: Architectural Choices The proposed scheme in Section is a general framework where one can freely define, for instance, the activation functions of recurrent neural networks (RNN) and the alignment model . Here, we descri
+
+[h21] position 44406: \subsection{Architectural Choices}
+  first words under it: The proposed scheme in Section is a general framework where one can freely define, for instance, the activation functions of recurrent neural networks (RNN) and the alignment model . Here, we describe the choices we made
+
+[h22] position 44722: \subsubsection{Recurrent Neural Network}
+  first words under it: For the activation function of an RNN, we use the gated hidden unit recently proposed by . The gated hidden unit is an alternative to the conventional simple units such as an element-wise . This gated unit is similar to 
+
+[h23] position 47472: \subsubsection{Alignment Model}
+  first words under it: The alignment model should be designed considering that the model needs to be evaluated times for each sentence pair of lengths and . In order to reduce computation, we use a single-layer multilayer perceptron such that 
+
+[h24] position 48075: \subsection{Detailed Description of the Model}
+  first words under it: Encoder In this section, we describe in detail the architecture of the proposed model (RNNsearch) used in the experiments (see Sec. -- ). From here on, we omit all bias terms in order to increase readability. The model t
+
+[h25] position 48122: \subsubsection{Encoder}
+  first words under it: In this section, we describe in detail the architecture of the proposed model (RNNsearch) used in the experiments (see Sec. -- ). From here on, we omit all bias terms in order to increase readability. The model takes a s
+
+[h26] position 50319: \subsubsection{Decoder}
+  first words under it: The hidden state of the decoder given the annotations from the encoder is computed by where is the word embedding matrix for the target language. , , and are weights. Again, and are the word embedding dimensionality and 
+
+[h27] position 52806: \subsubsection{Model Size}
+  first words under it: For all the models used in this paper, the size of a hidden layer is 1000, the word embedding dimensionality is 620 and the size of the maxout hidden layer in the deep output is 500. The number of hidden units in the ali
+
+[h28] position 54708: \section{Training Procedure}
+  first words under it: Parameter Initialization We initialized the recurrent weight matrices and as random orthogonal matrices. For and , we initialized them by sampling each element from the Gaussian distribution of mean and variance . All th
+
+[h29] position 54766: \subsection{Parameter Initialization}
+  first words under it: We initialized the recurrent weight matrices and as random orthogonal matrices. For and , we initialized them by sampling each element from the Gaussian distribution of mean and variance . All the elements of and all the
+
+[h30] position 55291: \subsection{Training}
+  first words under it: We used the stochastic gradient descent (SGD) algorithm. Adadelta was used to automatically adapt the learning rate of each parameter ( and ). We explicitly normalized the -norm of the gradient of the cost function each 
+
+[h31] position 56285: \section{Translations of Long Sentences}
+  first words under it: Source An admitting privilege is the right of a doctor to admit a patient to a hospital or a medical centre to carry out a diagnosis or a procedure, based on his status as a health care worker at a hospital. Reference Le

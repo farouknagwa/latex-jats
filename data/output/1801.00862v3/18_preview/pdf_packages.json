@@ -1,0 +1,43 @@
+{
+  "requested": [
+    [
+      "lipsum",
+      ""
+    ]
+  ],
+  "loaded": [
+    [
+      "lipsum",
+      ""
+    ]
+  ],
+  "dropped": [],
+  "filtered_out": [
+    {
+      "package": "inputenc",
+      "why": "fonts, encodings and languages: pandoc sets the fonts (STIX Two) and conflicts with unicode-math"
+    },
+    {
+      "package": "babel",
+      "why": "fonts, encodings and languages: pandoc sets the fonts (STIX Two) and conflicts with unicode-math"
+    },
+    {
+      "package": "fontenc",
+      "why": "fonts, encodings and languages: pandoc sets the fonts (STIX Two) and conflicts with unicode-math"
+    },
+    {
+      "package": "amsmath",
+      "why": "loaded by the pandoc template or by preview.py (a second load clashes on options)"
+    },
+    {
+      "package": "hyperref",
+      "why": "loaded by the pandoc template or by preview.py (a second load clashes on options)"
+    },
+    {
+      "package": "tikz",
+      "why": "no effect on pandoc's output and slow or clash-prone: drawing, algorithm, theorem and float packages"
+    }
+  ],
+  "outcome": "built with all packages",
+  "builds": 1
+}

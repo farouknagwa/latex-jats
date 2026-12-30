@@ -1,0 +1,823 @@
+{
+  "macros": [
+    {
+      "name": "ep",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\varepsilon}",
+      "meaning": "epsilon symbol wrapped in braces",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ep{{\\varepsilon}}"
+    },
+    {
+      "name": "Si",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\Sigma}",
+      "meaning": "capital Sigma wrapped in braces",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Si{{\\Sigma}}"
+    },
+    {
+      "name": "Ga",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\Gamma",
+      "meaning": "capital Gamma",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Ga{\\Gamma}"
+    },
+    {
+      "name": "tht",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\widetilde{\\theta}}",
+      "meaning": "theta with wide tilde wrapped in braces",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\tht{{\\widetilde{\\theta}}}"
+    },
+    {
+      "name": "thh",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\widehat{\\theta}}",
+      "meaning": "theta with wide hat wrapped in braces",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\thh{{\\widehat{\\theta}}}"
+    },
+    {
+      "name": "P",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{P}",
+      "meaning": "blackboard bold P for probability",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\P{\\mathbb{P}}"
+    },
+    {
+      "name": "E",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{E}",
+      "meaning": "blackboard bold E for expectation",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\E}{\\mathbb{E}}"
+    },
+    {
+      "name": "R",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{R}",
+      "meaning": "blackboard bold R for real numbers",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\R}{\\mathbb{R}}"
+    },
+    {
+      "name": "1",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{1}",
+      "meaning": "boldface 1 for indicator vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\1}{\\mathbf{1}}"
+    },
+    {
+      "name": "TV",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathrm{TV}",
+      "meaning": "total variation symbol in roman font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\TV}{\\mathrm{TV}}"
+    },
+    {
+      "name": "Lip",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathrm{Lip}",
+      "meaning": "Lipschitz operator in roman font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Lip}{\\mathrm{Lip}}"
+    },
+    {
+      "name": "toP",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\xrightarrow{\\P}",
+      "meaning": "arrow denoting convergence in probability",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\toP}{\\xrightarrow{\\P}}"
+    },
+    {
+      "name": "toD",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\xrightarrow{d}",
+      "meaning": "arrow denoting convergence in distribution",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\toD}{\\xrightarrow{d}}"
+    },
+    {
+      "name": "Op",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{O}_{\\P}",
+      "meaning": "big O in probability",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Op}{\\mathcal{O}_{\\P}}"
+    },
+    {
+      "name": "op",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "o_{\\P}",
+      "meaning": "little o in probability",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\op}{o_{\\P}}"
+    },
+    {
+      "name": "cI",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{I}",
+      "meaning": "calligraphic letter I",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\cI}{\\mathcal{I}}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "theorems": [
+    {
+      "env": "df",
+      "printed_name": "Definition",
+      "counter": "df",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{df}{Definition}"
+    },
+    {
+      "env": "thm",
+      "printed_name": "Theorem",
+      "counter": "thm",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{thm}{Theorem}"
+    },
+    {
+      "env": "lem",
+      "printed_name": "Lemma",
+      "counter": "lem",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{lem}{Lemma}"
+    },
+    {
+      "env": "cor",
+      "printed_name": "Corollary",
+      "counter": "cor",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{cor}{Corollary}"
+    },
+    {
+      "env": "prp",
+      "printed_name": "Proposition",
+      "counter": "prp",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{prp}{Proposition}"
+    },
+    {
+      "env": "exm",
+      "printed_name": "Example",
+      "counter": "exm",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{exm}{Example}"
+    },
+    {
+      "env": "algo",
+      "printed_name": "Algorithm",
+      "counter": "algo",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{algo}{Algorithm}"
+    },
+    {
+      "env": "as",
+      "printed_name": "Assumption",
+      "counter": "as",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{as}{Assumption}"
+    },
+    {
+      "env": "rem",
+      "printed_name": "Remark",
+      "counter": "rem",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{rem}{Remark}"
+    }
+  ],
+  "environments": [],
+  "other_definitions": [],
+  "external_names": [
+    {
+      "name": "maketitle",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "doublespacing",
+      "what": "command",
+      "origin": "package",
+      "package": "setspace"
+    },
+    {
+      "name": "vspace",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "center",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "large",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "medskip",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "noindent",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bf",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "footnote",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "today",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bigskip",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newpage",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "section",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "citep",
+      "what": "command",
+      "origin": "package",
+      "package": "natbib"
+    },
+    {
+      "name": "citet",
+      "what": "command",
+      "origin": "package",
+      "package": "natbib"
+    },
+    {
+      "name": "emph",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "ref",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "subsection",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mathcal",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "ldots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "ell",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "theta",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "sum",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "eta",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "equation",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "label",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "pi",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mid",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "propto",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "exp",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "alpha",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mathbb",
+      "what": "command",
+      "origin": "package",
+      "package": "amssymb"
+    },
+    {
+      "name": "dagger",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "in",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "ast",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "big",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "widehat",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "approx",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "sim",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "cdot",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "rm",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "equiv",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "frac",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "leq",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "le",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "left",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "right",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mathrm",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "Big",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "eqref",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "mathbf",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "algorithm",
+      "what": "environment",
+      "origin": "package",
+      "package": "algorithm",
+      "numbered_block": true,
+      "printed_name": "Algorithm",
+      "counter": "algorithm",
+      "within": ""
+    },
+    {
+      "name": "caption",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "algorithmic",
+      "what": "environment",
+      "origin": "package",
+      "package": "algpseudocode"
+    },
+    {
+      "name": "Require",
+      "what": "command",
+      "origin": "package",
+      "package": "algpseudocode"
+    },
+    {
+      "name": "State",
+      "what": "command",
+      "origin": "package",
+      "package": "algpseudocode"
+    },
+    {
+      "name": "min",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "For",
+      "what": "command",
+      "origin": "package",
+      "package": "algpseudocode"
+    },
+    {
+      "name": "If",
+      "what": "command",
+      "origin": "package",
+      "package": "algpseudocode"
+    },
+    {
+      "name": "EndIf",
+      "what": "command",
+      "origin": "package",
+      "package": "algpseudocode"
+    },
+    {
+      "name": "EndFor",
+      "what": "command",
+      "origin": "package",
+      "package": "algpseudocode"
+    },
+    {
+      "name": "textbf",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "kappa",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "varepsilon",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "arg",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "hat",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "Theta",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "operatorname",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "nabla",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "cite",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "phi",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "prod",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bigcup",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "int",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "overline",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "lambda",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "ne",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "Psi",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "rho",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "max",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "widetilde",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mathop",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "gamma",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "varnothing",
+      "what": "command",
+      "origin": "package",
+      "package": "amssymb"
+    },
+    {
+      "name": "minipage",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "linewidth",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "small",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "FloatBarrier",
+      "what": "command",
+      "origin": "package",
+      "package": "placeins"
+    },
+    {
+      "name": "top",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tau",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "beta",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "table",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tabular",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "hline",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "multicolumn",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "cline",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "nu",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "sigma",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "figure",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "centering",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "includegraphics",
+      "what": "command",
+      "origin": "package",
+      "package": "graphicx"
+    },
+    {
+      "name": "textwidth",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "cases",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "delta",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mu",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "omega",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "texttt",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bibliographystyle",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bibliography",
+      "what": "command",
+      "origin": "latex-kernel"
+    }
+  ],
+  "unresolved": []
+}

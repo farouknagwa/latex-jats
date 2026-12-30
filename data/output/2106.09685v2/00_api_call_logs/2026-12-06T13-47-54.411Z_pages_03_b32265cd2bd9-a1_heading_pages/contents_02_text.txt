@@ -1,0 +1,509 @@
+PAGE 17 OF 26 (image 1)
+                         Method                      MNLI-m (Val. Acc./%)            RTE (Val. Acc./%)
+                         GPT-3 Few-Shot                             40.6                        69.0
+                         GPT-3 Fine-Tuned                           89.5                        85.4
+
+ Table 8: Fine-tuning significantly outperforms few-shot learning on GPT-3 (Brown et al., 2020).
+
+
+B           I NFERENCE L ATENCY I NTRODUCED BY A DAPTER L AYERS
+
+Adapter layers are external modules added to a pre-trained model in a sequential manner, whereas
+our proposal, LoRA, can be seen as external modules added in a parallel manner. Consequently,
+adapter layers must be computed in addition to the base model, inevitably introducing additional
+latency. While as pointed out in Rücklé et al. (2020), the latency introduced by adapter layers can
+be mitigated when the model batch size and/or sequence length is large enough to full utilize the
+hardware parallelism. We confirm their observation with a similar latency study on GPT-2 medium
+and point out that there are scenarios, notably online inference where the batch size is small, where
+the added latency can be significant.
+We measure the latency of a single forward pass on an NVIDIA Quadro RTX8000 by averaging
+over 100 trials. We vary the input batch size, sequence length, and the adapter bottleneck dimension
+r. We test two adapter designs: the original one by Houlsby et al. (2019), which we call AdapterH ,
+and a recent, more efficient variant by Lin et al. (2020), which we call AdapterL . See Section 5.1
+for more details on the designs. We plot the slow-down in percentage compared to the no-adapter
+baseline in Figure 5.
+                             Seq Len = 128                   Seq Len = 256                   Seq Len = 512
+               0
+
+
+
+        AdapterH r
+               10
+                                                                                                                     35
+               100
+                                                                                                                     30
+               250                                                                                                   25
+                                                                                                                     20
+               0                                                                                                     15
+                                                                                                                     10
+
+        AdapterL r
+               10
+                                                                                                                     5
+               100                                                                                                   0
+
+               250
+                     1   2      4    8     16   32   1   2      4     8    16   32   1   2      4      8   16   32
+                              Batch Size                      Batch Size                      Batch Size
+Figure 5: Percentage slow-down of inference latency compared to the no-adapter (r = 0) baseline.
+The top row shows the result for AdapterH and the bottom row AdapterL . Larger batch size and
+sequence length help to mitigate the latency, but the slow-down can be as high as over 30% in an
+online, short-sequence-length scenario. We tweak the colormap for better visibility.
+
+
+C           DATASET D ETAILS
+
+GLUE Benchmark is a wide-ranging collection of natural language understanding tasks. It includes
+MNLI (inference, Williams et al. (2018)), SST-2 (sentiment analysis, Socher et al. (2013)), MRPC
+(paraphrase detection, Dolan & Brockett (2005)), CoLA (linguistic acceptability, Warstadt et al.
+(2018)), QNLI (inference, Rajpurkar et al. (2018)), QQP8 (question-answering), RTE (inference),
+    8
+        https://quoradata.quora.com/First-Quora-Dataset-Release-Question-Pairs
+
+
+                                                                    17
+
+
+PAGE 18 OF 26 (image 2)
+and STS-B (textual similarity, Cer et al. (2017)). The broad coverage makes GLUE benchmark a
+standard metric to evaluate NLU models such as RoBERTa and DeBERTa. The individual datasets
+are released under different permissive licenses.
+WikiSQL is introduced in Zhong et al. (2017) and contains 56, 355/8, 421 training/validation ex-
+amples. The task is to generate SQL queries from natural language questions and table schemata.
+We encode context as x = {table schema, query} and target as y = {SQL}. The dataset is release
+under the BSD 3-Clause License.
+SAMSum is introduced in Gliwa et al. (2019) and contains 14, 732/819 training/test examples. It
+consists of staged chat conversations between two people and corresponding abstractive summaries
+written by linguists. We encode context as ”\n” concatenated utterances followed by a ”\n\n”,
+and target as y = {summary}. The dataset is released under the non-commercial licence: Creative
+Commons BY-NC-ND 4.0.
+E2E NLG Challenge was first introduced in Novikova et al. (2017) as a dataset for training end-to-
+end, data-driven natural language generation systems and is commonly used for data-to-text evalua-
+tion. The E2E dataset consists of roughly 42, 000 training, 4, 600 validation, and 4, 600 test exam-
+ples from the restaurant domain. Each source table used as input can have multiple references. Each
+sample input (x, y) consists of a sequence of slot-value pairs, along with a corresponding natural
+language reference text. The dataset is released under Creative Commons BY-NC-SA 4.0.
+DART is an open-domain data-to-text dataset described in Nan et al. (2020). DART inputs are
+structured as sequences of ENTITY — RELATION — ENTITY triples. With 82K examples in
+total, DART is a significantly larger and more complex data-to-text task compared to E2E. The
+dataset is released under the MIT license.
+WebNLG is another commonly used dataset for data-to-text evaluation (Gardent et al., 2017). With
+22K examples in total WebNLG comprises 14 distinct categories, nine of which are seen during
+training. Since five of the 14 total categories are not seen during training, but are represented in
+the test set, evaluation is typically broken out by “seen” categories (S), “unseen” categories (U)
+and “all” (A). Each input example is represented by a sequence of SUBJECT — PROPERTY —
+OBJECT triples. The dataset is released under Creative Commons BY-NC-SA 4.0.
+
+
+D     H YPERPARAMETERS U SED IN E XPERIMENTS
+
+D.1   RO BERTA
+
+We train using AdamW with a linear learning rate decay schedule. We sweep learning rate, number
+of training epochs, and batch size for LoRA. Following Liu et al. (2019), we initialize the LoRA
+modules to our best MNLI checkpoint when adapting to MRPC, RTE, and STS-B, instead of the
+usual initialization; the pre-trained model stays frozen for all tasks. We report the median over 5
+random seeds; the result for each run is taken from the best epoch. For a fair comparison with the
+setup in Houlsby et al. (2019) and Pfeiffer et al. (2021), we restrict the model sequence length to 128
+and used a fixed batch size for all tasks. Importantly, we start with the pre-trained RoBERTa large
+model when adapting to MRPC, RTE, and STS-B, instead of a model already adapted to MNLI.
+The runs with this restricted setup are marked with †. See the hyperparameters used in our runs
+in Table 9.
+
+
+D.2   D E BERTA
+
+We again train using AdamW with a linear learning rate decay schedule. Following He et al. (2021),
+we tune learning rate, dropout probability, warm-up steps, and batch size. We use the same model
+sequence length used by (He et al., 2021) to keep our comparison fair. Following He et al. (2021),
+we initialize the LoRA modules to our best MNLI checkpoint when adapting to MRPC, RTE, and
+STS-B, instead of the usual initialization; the pre-trained model stays frozen for all tasks. We report
+the median over 5 random seeds; the result for each run is taken from the best epoch. See the
+hyperparameters used in our runs in Table 10.
+
+
+                                                  18
+
+
+PAGE 19 OF 26 (image 3)
+ Method           Dataset          MNLI    SST-2    MRPC        CoLA   QNLI    QQP     RTE     STS-B
+                  Optimizer                                       AdamW
+                  Warmup Ratio                                      0.06
+                  LR Schedule                                      Linear
+                  Batch Size        16      16           16       32      32    16      32      16
+                  # Epochs          30      60           30       80      25    25      80      40
+ RoBERTa base
+                  Learning Rate    5E-04   5E-04        4E-04   4E-04 4E-04    5E-04   5E-04   4E-04
+    LoRA
+                  LoRA Config.                                   rq = rv = 8
+                  LoRA α                                              8
+                  Max Seq. Len.                                      512
+                  Batch Size         4       4            4        4       4     4       8       8
+                  # Epochs          10      10           20       20      10    20      20      30
+ RoBERTa large
+                  Learning Rate    3E-04   4E-04        3E-04   2E-04 2E-04    3E-04   4E-04   2E-04
+    LoRA
+                  LoRA Config.                                   rq = rv = 8
+                  LoRA α                                             16
+                  Max Seq. Len.     128     128         512      128     512   512     512      512
+                  Batch Size                                          4
+                  # Epochs          10      10           20       20      10    20      20      10
+ RoBERTa large
+                  Learning Rate    3E-04   4E-04        3E-04   2E-04 2E-04    3E-04   4E-04   2E-04
+    LoRA†
+                  LoRA Config.                                   rq = rv = 8
+                  LoRA α                                              16
+                  Max Seq. Len.                                      128
+                  Batch Size                                         32
+ RoBERTa large    # Epochs          10      20           20      20     10      20      20      20
+  AdptP (3M)†     Learning Rate    3E-05   3E-05        3E-04   3E-04 3E-04    3E-04   3E-04   3E-04
+                  Bottleneck r                                       64
+                  Max Seq. Len.                                     128
+                  Batch Size                                         32
+ RoBERTa large    # Epochs           5      20           20      20     10      20      20      20
+ AdptP (0.8M)†    Learning Rate    3E-04   3E-04        3E-04   3E-04 3E-04    3E-04   3E-04   3E-04
+                  Bottleneck r                                       16
+                  Max Seq. Len.                                     128
+                  Batch Size                                         32
+ RoBERTa large    # Epochs          10       5           10      10     5       20      20      10
+  AdptH (6M)†     Learning Rate    3E-05   3E-04        3E-04   3E-04 3E-04    3E-04   3E-04   3E-04
+                  Bottleneck r                                       64
+                  Max Seq. Len.                                     128
+                  Batch Size                                         32
+ RoBERTa large    # Epochs          10       5           10      10     5       20      20      10
+ AdptH (0.8M)†    Learning Rate    3E-04   3E-04        3E-04   3E-04 3E-04    3E-04   3E-04   3E-04
+                  Bottleneck r                                       8
+                  Max Seq. Len.                                     128
+
+          Table 9: The hyperparameters we used for RoBERTa on the GLUE benchmark.
+
+
+D.3   GPT-2
+
+We train all of our GPT-2 models using AdamW (Loshchilov & Hutter, 2017) with a linear learning
+rate schedule for 5 epochs. We use the batch size, learning rate, and beam search beam size described
+in Li & Liang (2021). Accordingly, we also tune the above hyperparameters for LoRA. We report the
+mean over 3 random seeds; the result for each run is taken from the best epoch. The hyperparameters
+used for LoRA in GPT-2 are listed in Table 11. For those used for other baselines, see Li & Liang
+(2021).
+
+D.4   GPT-3
+
+For all GPT-3 experiments, we train using AdamW (Loshchilov & Hutter, 2017) for 2 epochs with
+a batch size of 128 samples and a weight decay factor of 0.1. We use a sequence length of 384 for
+
+
+                                                   19
+
+
+PAGE 20 OF 26 (image 4)
+ Method           Dataset         MNLI    SST-2         MRPC      CoLA      QNLI    QQP     RTE     STS-B
+                  Optimizer                                         AdamW
+                  Warmup Ratio                                        0.1
+                  LR Schedule                                        Linear
+                  Batch Size        8        8            32         4      6          8       4      4
+                  # Epochs          5       16            30        10      8         11      11     10
+ DeBERTa XXL
+                  Learning Rate   1E-04   6E-05         2E-04     1E-04 1E-04       1E-04   2E-04   2E-04
+    LoRA
+                  Weight Decay      0      0.01          0.01        0     0.01      0.01    0.01    0.1
+                  CLS Dropout      0.15      0             0        0.1    0.1       0.2     0.2     0.2
+                  LoRA Config.                                     rq = rv = 8
+                  LoRA α                                                8
+                  Max Seq. Len.    256       128        128         64     512      320     320      128
+
+    Table 10: The hyperparameters for DeBERTa XXL on tasks included in the GLUE benchmark.
+
+                      Dataset                       E2E         WebNLG       DART
+                                                                 Training
+                      Optimizer                                   AdamW
+                      Weight Decay                  0.01           0.01     0.0
+                      Dropout Prob                  0.1             0.1     0.0
+                      Batch Size                                      8
+                      # Epoch                                         5
+                      Warmup Steps                                   500
+                      Learning Rate Schedule                       Linear
+                      Label Smooth                  0.1             0.1     0.0
+                      Learning Rate                                0.0002
+                      Adaptation                                rq = rv = 4
+                      LoRA α                                          32
+                                                                 Inference
+                      Beam Size                                     10
+                      Length Penalty                0.9            0.8        0.8
+                      no repeat ngram size                           4
+
+          Table 11: The hyperparameters for GPT-2 LoRA on E2E, WebNLG and DART.
+
+
+WikiSQL (Zhong et al., 2017), 768 for MNLI (Williams et al., 2018), and 2048 for SAMSum (Gliwa
+et al., 2019). We tune learning rate for all method-dataset combinations. See Section D.4 for more
+details on the hyperparameters used. For prefix-embedding tuning, we find the optimal lp and li
+to be 256 and 8, respectively, totalling 3.2M trainable parameters. We use lp = 8 and li = 8 for
+prefix-layer tuning with 20.2M trainable parameters to obtain the overall best performance. We
+present two parameter budgets for LoRA: 4.7M (rq = rv = 1 or rv = 2) and 37.7M (rq = rv = 8
+or rq = rk = rv = ro = 2). We report the best validation performance from each run. The training
+hyperparameters used in our GPT-3 experiments are listed in Table 12.
+
+
+E     C OMBINING L O RA WITH P REFIX T UNING
+
+LoRA can be naturally combined with existing prefix-based approaches. In this section, we evaluate
+two combinations of LoRA and variants of prefix-tuning on WikiSQL and MNLI.
+LoRA+PrefixEmbed (LoRA+PE) combines LoRA with prefix-embedding tuning, where we insert
+lp + li special tokens whose embeddings are treated as trainable parameters. For more on prefix-
+embedding tuning, see Section 5.1.
+LoRA+PrefixLayer (LoRA+PL) combines LoRA with prefix-layer tuning. We also insert lp + li
+special tokens; however, instead of letting the hidden representations of these tokens evolve natu-
+
+
+                                                   20
+
+
+PAGE 21 OF 26 (image 5)
+      Hyperparameters    Fine-Tune      PreEmbed      PreLayer      BitFit     AdapterH       LoRA
+      Optimizer                                            AdamW
+      Batch Size                                             128
+      # Epoch                                                 2
+      Warmup Tokens                                        250,000
+      LR Schedule                                           Linear
+      Learning Rate       5.00E-06      5.00E-04      1.00E-04     1.6E-03     1.00E-04      2.00E-04
+
+Table 12: The training hyperparameters used for different GPT-3 adaption methods. We use the
+same hyperparameters for all datasets after tuning learning rate.
+
+
+rally, we replace them after every Transformer block with an input agnostic vector. Thus, both the
+embeddings and subsequent Transformer block activations are treated as trainable parameters. For
+more on prefix-layer tuning, see Section 5.1.
+In Table 15, we show the evaluation results of LoRA+PE and LoRA+PL on WikiSQL and MultiNLI.
+First of all, LoRA+PE significantly outperforms both LoRA and prefix-embedding tuning on
+WikiSQL, which indicates that LoRA is somewhat orthogonal to prefix-embedding tuning. On
+MultiNLI, the combination of LoRA+PE doesn’t perform better than LoRA, possibly because LoRA
+on its own already achieves performance comparable to the human baseline. Secondly, we notice
+that LoRA+PL performs slightly worse than LoRA even with more trainable parameters. We at-
+tribute this to the fact that prefix-layer tuning is very sensitive to the choice of learning rate and thus
+makes the optimization of LoRA weights more difficult in LoRA+PL.
+
+
+F      A DDITIONAL E MPIRICAL E XPERIMENTS
+
+F.1     A DDITIONAL E XPERIMENTS ON GPT-2
+
+We also repeat our experiment on DART (Nan et al., 2020) and WebNLG (Gardent et al., 2017)
+following the setup of Li & Liang (2021). The result is shown in Table 13. Similar to our result
+on E2E NLG Challenge, reported in Section 5, LoRA performs better than or at least on-par with
+prefix-based approaches given the same number of trainable parameters.
+
+
+                        Method        # Trainable                DART
+                                      Parameters      BLEU↑       MET↑       TER↓
+                                            GPT-2 Medium
+                        Fine-Tune        354M       46.2           0.39      0.46
+                        AdapterL         0.37M      42.4           0.36      0.48
+                        AdapterL          11M       45.2           0.38      0.46
+                        FTTop2            24M       41.0           0.34      0.56
+                        PrefLayer        0.35M      46.4           0.38      0.46
+                        LoRA             0.35M     47.1±.2         0.39      0.46
+                                             GPT-2 Large
+                        Fine-Tune        774M       47.0           0.39      0.46
+                        AdapterL         0.88M     45.7±.1         0.38      0.46
+                        AdapterL          23M      47.1±.1         0.39      0.45
+                        PrefLayer        0.77M      46.7           0.38      0.45
+                        LoRA             0.77M     47.5±.1         0.39      0.45
+
+Table 13: GPT-2 with different adaptation methods on DART. The variances of MET and TER are
+less than 0.01 for all adaption approaches.
+
+
+
+                                                    21
+
+
+PAGE 22 OF 26 (image 6)
+      Method                                            WebNLG
+                                       BLEU↑                 MET↑                    TER↓
+                               U         S            A    U   S  A             U      S  A
+                                                      GPT-2 Medium
+      Fine-Tune (354M)       27.7       64.2       46.5    .30 .45       .38   .76    .33   .53
+      AdapterL (0.37M)       45.1       54.5       50.2    .36 .39       .38   .46    .40   .43
+      AdapterL (11M)         48.3       60.4       54.9    .38 .43       .41   .45    .35   .39
+      FTTop2 (24M)           18.9       53.6       36.0    .23 .38       .31   .99    .49   .72
+      Prefix (0.35M)         45.6       62.9       55.1    .38 .44       .41   .49    .35   .40
+      LoRA (0.35M)          46.7±.4    62.1±.2    55.3±.2 .38 .44        .41   .46    .33   .39
+                                                       GPT-2 Large
+      Fine-Tune (774M)       43.1       65.3       55.5    .38 .46       .42   .53    .33   .42
+      AdapterL (0.88M)      49.8±.0    61.1±.0    56.0±.0 .38 .43        .41   .44    .35   .39
+      AdapterL (23M)        49.2±.1    64.7±.2    57.7±.1 .39 .46        .43   .46    .33   .39
+      Prefix (0.77M)         47.7       63.4       56.3    .39 .45       .42   .48    .34   .40
+      LoRA (0.77M)          48.4±.3    64.0±.3    57.0±.1 .39 .45        .42   .45    .32   .38
+
+Table 14: GPT-2 with different adaptation methods on WebNLG. The variances of MET and TER
+are less than 0.01 for all the experiments we ran. “U” indicates unseen categories, “S” indicates seen
+categories, and “A” indicates all categories in the test set of WebNLG.
+
+
+
+F.2   A DDITIONAL E XPERIMENTS ON GPT-3
+
+We present additional runs on GPT-3 with different adaptation methods in Table 15. The focus is on
+identifying the trade-off between performance and the number of trainable parameters.
+
+
+F.3   L OW-DATA R EGIME
+
+To evaluate the performance of different adaptation approaches in the low-data regime. we randomly
+sample 100, 1k and 10k training examples from the full training set of MNLI to form the low-data
+MNLI-n tasks. In Table 16, we show the performance of different adaptation approaches on MNLI-
+n. To our surprise, PrefixEmbed and PrefixLayer performs very poorly on MNLI-100 dataset, with
+PrefixEmbed performing only slightly better than random chance (37.6% vs. 33.3%). PrefixLayer
+performs better than PrefixEmbed but is still significantly worse than Fine-Tune or LoRA on MNLI-
+100. The gap between prefix-based approaches and LoRA/Fine-tuning becomes smaller as we in-
+crease the number of training examples, which might suggest that prefix-based approaches are not
+suitable for low-data tasks in GPT-3. LoRA achieves better performance than fine-tuning on both
+MNLI-100 and MNLI-Full, and comparable results on MNLI-1k and MNLI-10K considering the
+(±0.3) variance due to random seeds.
+The training hyperparameters of different adaptation approaches on MNLI-n are reported in Ta-
+ble 17. We use a smaller learning rate for PrefixLayer on the MNLI-100 set, as the training loss does
+not decrease with a larger learning rate.
+
+
+
+G     M EASURING S IMILARITY B ETWEEN S UBSPACES
+
+                                                            i>
+                                                          kUA  UB k2F
+In this paper we use the measure φ(A, B, i, j) = ψ(UAi , UBj ) =
+                                                           min{i,j} to measure the subspace
+similarity between two column orthonormal matrices UAi ∈ Rd×i and UBj ∈ Rd×j , obtained by
+taking columns of the left singular matrices of A and B. We point out that this similarity is simply
+a reverse of the standard Projection Metric that measures distance between subspaces Ham & Lee
+(2008).
+
+
+                                                 22
+
+
+PAGE 23 OF 26 (image 7)
+ Method                 Hyperparameters           # Trainable Parameters     WikiSQL      MNLI-m
+ Fine-Tune                      -                            175B               73.8           89.5
+                         lp = 32, li = 8                     0.4 M              55.9           84.9
+                         lp = 64, li = 8                     0.9 M              58.7           88.1
+ PrefixEmbed            lp = 128, li = 8                     1.7 M              60.6           88.0
+                        lp = 256, li = 8                     3.2 M              63.1           88.6
+                        lp = 512, li = 8                     6.4 M              55.9           85.8
+                          lp = 2, li = 2                     5.1 M              68.5           89.2
+                          lp = 8, li = 0                    10.1 M              69.8           88.2
+ PrefixLayer              lp = 8, li = 8                    20.2 M              70.1           89.5
+                         lp = 32, li = 4                    44.1 M              66.4           89.6
+                         lp = 64, li = 0                    76.1 M              64.9           87.9
+                              r=1                            7.1 M              71.9           89.8
+                              r=4                           21.2 M              73.2           91.0
+ AdapterH                     r=8                           40.1 M              73.2           91.5
+                             r = 16                         77.9 M              73.2           91.5
+                             r = 64                         304.4 M             72.6           91.5
+                             rv = 2                          4.7 M              73.4           91.7
+                          rq = rv = 1                        4.7 M              73.4           91.3
+ LoRA                     rq = rv = 2                        9.4 M              73.3           91.4
+                     rq = rk = rv = ro = 1                   9.4 M              74.1           91.2
+                          rq = rv = 4                       18.8 M              73.7           91.3
+                     rq = rk = rv = ro = 2                  18.8 M              73.7           91.7
+                          rq = rv = 8                       37.7 M              73.8           91.6
+                     rq = rk = rv = ro = 4                  37.7 M              74.0           91.7
+                         rq = rv = 64                       301.9 M             73.6           91.4
+                    rq = rk = rv = ro = 64                  603.8 M             73.9           91.4
+                   rq = rv = 8, lp = 8, li = 4              37.8 M              75.0           91.4
+ LoRA+PE          rq = rv = 32, lp = 8, li = 4              151.1 M             75.9           91.1
+                  rq = rv = 64, lp = 8, li = 4              302.1 M             76.2           91.3
+ LoRA+PL           rq = rv = 8, lp = 8, li = 4              52.8 M              72.9           90.2
+
+Table 15: Hyperparameter analysis of different adaptation approaches on WikiSQL and MNLI. Both
+prefix-embedding tuning (PrefixEmbed) and prefix-layer tuning (PrefixLayer) perform worse as we
+increase the number of trainable parameters, while LoRA’s performance stabilizes. Performance is
+measured in validation accuracy.
+
+
+   Method                    MNLI(m)-100       MNLI(m)-1k       MNLI(m)-10k      MNLI(m)-392K
+   GPT-3 (Fine-Tune)                60.2           85.8               88.9              89.5
+   GPT-3 (PrefixEmbed)              37.6           75.2               79.5              88.6
+   GPT-3 (PrefixLayer)              48.3           82.5               85.9              89.6
+   GPT-3 (LoRA)                     63.8           85.6               89.2              91.7
+
+Table 16: Validation accuracy of different methods on subsets of MNLI using GPT-3 175B. MNLI-
+n describes a subset with n training examples. We evaluate with the full validation set. LoRA
+performs exhibits favorable sample-efficiency compared to other methods, including fine-tuning.
+
+
+To be concrete, let the singular values of UAi> UBj to be σ1 , σ2 , · · · , σp where p = min{i, j}. We
+know that the Projection Metric Ham & Lee (2008) is defined as:
+                                               v
+                                               u       p
+                                                     X               √
+                               d(UAi , UBj ) = tp −
+                                               u
+                                                         σi2 ∈ [0, p]
+                                                      i=1
+
+
+
+                                                 23
+
+
+PAGE 24 OF 26 (image 8)
+    Hyperparameters        Adaptation       MNLI-100         MNLI-1k      MNLI-10K          MNLI-392K
+    Optimizer                   -                                     AdamW
+    Warmup Tokens               -                                     250,000
+    LR Schedule                 -                                      Linear
+    Batch Size                  -               20             20             100              128
+    # Epoch                     -               40             40              4                2
+                           FineTune                                  5.00E-6
+                          PrefixEmbed       2.00E-04         2.00E-04    4.00E-04            5.00E-04
+    Learning Rate
+                          PrefixLayer       5.00E-05         5.00E-05    5.00E-05            1.00E-04
+                             LoRA                                    2.00E-4
+                        PrefixEmbed lp          16             32             64               256
+    Adaptation-         PrefixEmbed li                                   8
+    Specific              PrefixTune                                lp = li = 8
+                             LoRA                                   rq = rv = 8
+
+    Table 17: The hyperparameters used for different GPT-3 adaptation methods on MNLI(m)-n.
+
+
+where our similarity is defined as:
+                                                    Pp    2
+                                                     i=1 σi       1                    
+                  φ(A, B, i, j) = ψ(UAi , UBj ) =             =      1 − d(UAi , UBj )2
+                                                         p        p
+
+This similarity satisfies that if UAi and UBj share the same column span, then φ(A, B, i, j) = 1. If
+they are completely orthogonal, then φ(A, B, i, j) = 0. Otherwise, φ(A, B, i, j) ∈ (0, 1).
+
+
+H     A DDITIONAL E XPERIMENTS ON L OW-R ANK M ATRICES
+
+We present additional results from our investigation into the low-rank update matrices.
+
+H.1    C ORRELATION BETWEEN L O RA M ODULES
+
+See Figure 6 and Figure 7 for how the results presented in Figure 3 and Figure 4 generalize to other
+layers.
+
+H.2    E FFECT OF r ON GPT-2
+
+We repeat our experiment on the effect of r (Section 7.2) in GPT-2. Using the E2E NLG Challenge
+dataset as an example, we report the validation loss and test metrics achieved by different choices
+of r after training for 26,000 steps. We present our result in Table 18. The optimal rank for GPT-2
+Medium is between 4 and 16 depending on the metric used, which is similar to that for GPT-3 175B.
+Note that the relationship between model size and the optimal rank for adaptation is still an open
+question.
+
+H.3    C ORRELATION BETWEEN W AND ∆W
+
+See Figure 8 for the normalized subspace similarity between W and ∆W with varying r.
+Note again that ∆W does not contain the top singular directions of W , since the similarity between
+the top 4 directions in ∆W and the top-10% of those in W barely exceeds 0.2. This gives evidence
+that ∆W contains those “task-specific” directions that are otherwise not emphasized in W .
+An interesting next question to answer, is how “strong” do we need to amplify those task-specific
+directions, in order for the model adaptation to work well?
+
+
+                                                    24

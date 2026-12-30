@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "paper_id": "1406.2661v1_simfloat",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "e20aa48218519691d7612dcab36496de296d56cbe9091a2dcaf3ae0cb785446d",
+  "main_flat_sha256": "f9a8a4694d58b8ecae6403a7a900acc443c983fd76a3f0c495990ea9fb38c4f5",
+  "asked": [
+    [
+      "counter",
+      "equation"
+    ],
+    [
+      "counter",
+      "figure"
+    ],
+    [
+      "counter",
+      "table"
+    ],
+    [
+      "counter",
+      "footnote"
+    ],
+    [
+      "counter",
+      "algorithm"
+    ],
+    [
+      "counter",
+      "corollary"
+    ],
+    [
+      "counter",
+      "lemma"
+    ],
+    [
+      "counter",
+      "proposition"
+    ],
+    [
+      "counter",
+      "suppfigure"
+    ],
+    [
+      "counter",
+      "theorem"
+    ]
+  ],
+  "counters": [
+    {
+      "counter": "equation",
+      "region": "body",
+      "format": "\\arabic{equation}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "figure",
+      "region": "body",
+      "format": "\\arabic{figure}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "table",
+      "region": "body",
+      "format": "\\arabic{table}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "footnote",
+      "region": "body",
+      "format": "\\arabic{footnote}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "footnote",
+      "region": "title",
+      "format": "\\fnsymbol{footnote}",
+      "source": "\\def\\thefootnote{\\fnsymbol{footnote}}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "algorithm",
+      "region": "body",
+      "format": "\\arabic{algorithm}",
+      "origin": "package",
+      "package": "algorithm",
+      "reason": "default format for algorithm floats in algorithm package",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\arabic{algorithm}"
+    },
+    {
+      "counter": "corollary",
+      "region": "body",
+      "format": "\\arabic{corollary}",
+      "source": "\\newtheorem{corollary}{Corollary}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{corollary}{Corollary}"
+    },
+    {
+      "counter": "lemma",
+      "region": "body",
+      "format": "\\arabic{lemma}",
+      "source": "\\newtheorem{lemma}{Lemma}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{lemma}{Lemma}"
+    },
+    {
+      "counter": "proposition",
+      "region": "body",
+      "format": "\\arabic{proposition}",
+      "source": "\\newtheorem{proposition}{Proposition}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{proposition}{Proposition}"
+    },
+    {
+      "counter": "suppfigure",
+      "region": "body",
+      "format": "\\thesection.\\arabic{suppfigure}",
+      "reset_by": [
+        "section"
+      ],
+      "source": "\\DeclareFloatingEnvironment[within=section,name={Supplementary Figure}]{suppfigure}",
+      "origin": "package",
+      "package": "newfloat",
+      "reason": "within=section sets \\thesection.\\arabic{suppfigure} and resets by section",
+      "witness": "format as the paper writes it: \\thesection.\\arabic{suppfigure}"
+    },
+    {
+      "counter": "theorem",
+      "region": "body",
+      "format": "\\arabic{theorem}",
+      "source": "\\newtheorem{theorem}{Theorem}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{theorem}{Theorem}"
+    }
+  ],
+  "conditionals": [],
+  "dropped": [],
+  "written_at": "2026-12-16T17:19:55.329999+00:00",
+  "calls": [
+    {
+      "item": "counters",
+      "outcome": "accepted",
+      "candidates": 10
+    }
+  ]
+}

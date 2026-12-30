@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "paper_id": "1406.2661v1_simbook",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "b3c64e1355a624c7f989d4dad28a6ff004a4d6fced8d16084acf6a5075ca84dd",
+  "main_flat_sha256": "02f7ac6b11ae5a400783b6fdd7219109d3171a94da36ac17fc6b1bf3fe578087",
+  "asked": [
+    {
+      "name": "appendix",
+      "what": "command"
+    },
+    {
+      "name": "author",
+      "what": "command"
+    },
+    {
+      "name": "caption",
+      "what": "command"
+    },
+    {
+      "name": "centering",
+      "what": "command"
+    },
+    {
+      "name": "date",
+      "what": "command"
+    },
+    {
+      "name": "documentclass",
+      "what": "command"
+    },
+    {
+      "name": "eqref",
+      "what": "command"
+    },
+    {
+      "name": "includegraphics",
+      "what": "command"
+    },
+    {
+      "name": "label",
+      "what": "command"
+    },
+    {
+      "name": "maketitle",
+      "what": "command"
+    },
+    {
+      "name": "ref",
+      "what": "command"
+    },
+    {
+      "name": "thanks",
+      "what": "command"
+    },
+    {
+      "name": "title",
+      "what": "command"
+    },
+    {
+      "name": "usepackage",
+      "what": "command"
+    },
+    {
+      "name": "abstract",
+      "what": "environment"
+    },
+    {
+      "name": "equation",
+      "what": "environment"
+    },
+    {
+      "name": "figure",
+      "what": "environment"
+    },
+    {
+      "name": "table",
+      "what": "environment"
+    },
+    {
+      "name": "tabular",
+      "what": "environment"
+    }
+  ],
+  "roles": [
+    {
+      "name": "appendix",
+      "what": "command",
+      "role": "no_print",
+      "origin": "class",
+      "package": "report"
+    },
+    {
+      "name": "author",
+      "what": "command",
+      "role": "front",
+      "origin": "latex-kernel",
+      "part": "author",
+      "content_arg": 1
+    },
+    {
+      "name": "caption",
+      "what": "command",
+      "role": "caption",
+      "origin": "latex-kernel",
+      "content_arg": 1
+    },
+    {
+      "name": "centering",
+      "what": "command",
+      "role": "formatting",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "date",
+      "what": "command",
+      "role": "front",
+      "origin": "latex-kernel",
+      "part": "date",
+      "content_arg": 1
+    },
+    {
+      "name": "documentclass",
+      "what": "command",
+      "role": "no_print",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "eqref",
+      "what": "command",
+      "role": "reference",
+      "origin": "latex-kernel",
+      "ref_form": "plain",
+      "label_arg": 1,
+      "witness": "argument 1 holds \\label keys in 3 of 3 call(s)"
+    },
+    {
+      "name": "includegraphics",
+      "what": "command",
+      "role": "graphic",
+      "origin": "package",
+      "package": "graphicx",
+      "file_arg": 1
+    },
+    {
+      "name": "label",
+      "what": "command",
+      "role": "no_print",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "maketitle",
+      "what": "command",
+      "role": "no_print",
+      "origin": "class",
+      "package": "report"
+    },
+    {
+      "name": "ref",
+      "what": "command",
+      "role": "reference",
+      "origin": "latex-kernel",
+      "ref_form": "plain",
+      "label_arg": 1,
+      "witness": "argument 1 holds \\label keys in 5 of 5 call(s)"
+    },
+    {
+      "name": "thanks",
+      "what": "command",
+      "role": "front",
+      "origin": "latex-kernel",
+      "part": "thanks",
+      "content_arg": 1
+    },
+    {
+      "name": "title",
+      "what": "command",
+      "role": "front",
+      "origin": "latex-kernel",
+      "part": "title",
+      "content_arg": 1
+    },
+    {
+      "name": "usepackage",
+      "what": "command",
+      "role": "no_print",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "abstract",
+      "what": "environment",
+      "role": "front",
+      "origin": "class",
+      "package": "report",
+      "part": "abstract"
+    },
+    {
+      "name": "equation",
+      "what": "environment",
+      "role": "math_display",
+      "origin": "latex-kernel",
+      "numbering": "whole"
+    },
+    {
+      "name": "figure",
+      "what": "environment",
+      "role": "float",
+      "origin": "class",
+      "package": "report",
+      "float_kind": "figure",
+      "counter": "figure",
+      "printed_name": "Figure",
+      "setup_args": [
+        {
+          "kind": "optional_brackets",
+          "prints": false
+        }
+      ],
+      "witness": "setup_args verified in 3 call(s): optional_brackets sets up"
+    },
+    {
+      "name": "table",
+      "what": "environment",
+      "role": "float",
+      "origin": "class",
+      "package": "report",
+      "float_kind": "table",
+      "counter": "table",
+      "printed_name": "Table",
+      "setup_args": [
+        {
+          "kind": "optional_brackets",
+          "prints": false
+        }
+      ],
+      "witness": "setup_args verified in 1 call(s): optional_brackets sets up"
+    },
+    {
+      "name": "tabular",
+      "what": "environment",
+      "role": "formatting",
+      "origin": "latex-kernel",
+      "setup_args": [
+        {
+          "kind": "mandatory_braces",
+          "prints": false
+        }
+      ],
+      "witness": "setup_args verified in 1 call(s): mandatory_braces sets up"
+    }
+  ],
+  "dropped": [],
+  "written_at": "2026-12-27T07:14:35.539820+00:00",
+  "calls": [
+    {
+      "item": "facts",
+      "outcome": "accepted",
+      "names": 19
+    }
+  ]
+}

@@ -1,0 +1,782 @@
+\documentclass{article}
+\usepackage{amsthm}
+\theoremstyle{plain}
+\newtheorem{df}{Definition}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\newtheorem{cor}{Corollary}
+\newtheorem{prp}{Proposition}
+\newtheorem{exm}{Example}
+\newtheorem{algo}{Algorithm}
+\newtheorem{as}{Assumption}
+\newtheorem{rem}{Remark}
+\theoremstyle{definition}
+\newtheorem{algorithm}{Algorithm}
+\begin{document}
+\section{XJATSHEAD0001X Introduction}
+
+
+
+Bayesian inference provides a principled framework for uncertainty quantification
+through posterior distributions. 
+In many modern applications, however, the assumed statistical model is inevitably misspecified, and standard Bayesian credible sets may then fail to attain nominal frequentist coverage, often yielding overly optimistic uncertainty quantification. 
+This has motivated a growing literature on generalized Bayesian inference and Gibbs posteriors (XJATSCITE0524X; XJATSCITE0525X), in which the likelihood is replaced by a general loss function to enhance robustness against misspecification
+(XJATSCITE0526X; XJATSCITE0527X; XJATSCITE0528X; XJATSCITE0529X).
+In these approaches, the learning rate or temperature parameter plays a central role in uncertainty quantification: large values typically lead to undercoverage, whereas small values yield overly conservative inference. 
+Reliable calibration of the learning rate is therefore essential for valid uncertainty quantification under generalized posteriors.
+
+
+A variety of data-driven methods have been proposed for selecting the learning rate.
+One influential line of work is information matching, which chooses the learning rate so
+that an asymptotic information (or covariance) identity holding under a correctly
+specified model is restored under misspecification (XJATSCITE0530X; XJATSCITE0531X; XJATSCITE0532X; XJATSCITE0533X). 
+While these methods are computationally light, they are driven primarily by large-sample
+frequentist quantities and do not directly reflect the contribution of the prior to
+the posterior.
+Other calibration strategies have also been proposed (e.g. XJATSCITE0534X), but they are typically applicable to specific cases. 
+A complementary approach is to calibrate the posterior directly through the
+frequentist coverage of its credible sets. XJATSCITE0535X introduced
+generalized posterior calibration (GPC), which selects the learning rate so that the resulting credible sets attain approximately nominal coverage, with the unknown
+coverage curve approximated by the nonparametric bootstrap. 
+In a systematic empirical comparison, XJATSCITE0536X found that bootstrap-based GPC tends to deliver competitive and often superior coverage under model misspecification relative to information-matching alternatives. 
+Despite its strong empirical performance, the practical use of GPC is limited by substantial computational cost, as it requires repeated Markov chain Monte Carlo (MCMC) sampling for each bootstrap dataset and each candidate learning rate. 
+While a computationally efficient implementation was developed by XJATSCITE0537X, it still relies on resampling-based bootstrap replicates, which remain a dominant source of overhead.
+
+
+To overcome this bottleneck, we propose an efficient calibration framework that substantially accelerates GPC by rethinking how bootstrap perturbations are incorporated. 
+Our key observation is that calibration depends primarily on posterior tail probabilities and quantiles under perturbed datasets, rather than on full posterior computation. 
+Moreover, under suitable regularity conditions, Dirichlet reweighting of the loss contributions reproduces the same first-order sampling fluctuations as ordinary nonparametric bootstrap resampling for regular estimators (XJATSCITE0538X).
+This use of random weights is closely related to the Bayesian bootstrap and weighted likelihood and loss-likelihood bootstrap methods (XJATSCITE0539X; XJATSCITE0540X; XJATSCITE0541X).
+Building on this idea, we develop a \emph{Dirichlet reweighting} (DRW) approach to generalized posterior calibration.
+By combining importance reweighting with reference posterior draws, the method estimates posterior tail probabilities and bootstrap coverage while substantially reducing repeated MCMC sampling; additional MCMC runs are triggered only when the effective sample size of the reweighted samples becomes too small. 
+We further use this fast algorithm to calibrate group-specific learning rates in generalized posteriors for clustered data, where a shrinkage step stabilizes the group-specific estimates.
+
+Our contributions are summarized as follows.
+First, we recast bootstrap-based generalized posterior calibration as a Dirichlet reweighting problem and show that the coverage curve can be evaluated by importance reweighting of a single set of reference posterior draws, with new MCMC runs performed only when the effective sample size deteriorates. This substantially reduces the repeated MCMC sampling that dominates the cost of existing calibration methods.
+Second, we extend the framework to hierarchical models by calibrating group-specific learning rates and coupling them with a shrinkage step that stabilizes the estimates when within-group sample sizes are small.
+Third, through experiments on quantile regression, support vector machines, and hierarchical Huber regression, we demonstrate that the proposed method matches the coverage accuracy of existing bootstrap-based calibration at a small fraction of the computational cost.
+
+This paper is organized as follows.
+Section~XJATSREF0562X develops the proposed Dirichlet reweighting framework and its calibration algorithm.
+Section~XJATSREF0563X extends it to hierarchical models with group-specific learning rates.
+Section~XJATSREF0564X presents numerical illustrations with a single learning rate, and Section~XJATSREF0565X considers hierarchical Huber regression.
+Finally, Section~XJATSREF0566X gives concluding remarks.
+
+
+\section{XJATSHEAD0002X Fast Posterior Calibration via Dirichlet Reweighting}XJATSLABEL0587X
+
+
+\subsection{XJATSHEAD0003X Generalized posterior and learning rate}
+
+Let XJATSINL0019X denote the observed data and let
+XJATSINL0020X be a loss function measuring the discrepancy between the model
+indexed by XJATSINL0021X and an observation XJATSINL0022X.
+We define the empirical risk as
+XJATSINL0023X.
+For a learning rate XJATSINL0024X, the corresponding generalized posterior (e.g. XJATSCITE0542X) is given by
+ XJATSDISP0025X 
+where XJATSINL0026X denotes a prior distribution.
+Let XJATSINL0027X be a XJATSINL0028X credible set constructed from
+XJATSINL0029X.
+
+The goal of calibration is to choose the learning rate XJATSINL0030X so that the resulting
+credible set achieves nominal frequentist coverage, namely
+XJATSINL0031X,
+where XJATSINL0032X denotes an appropriate target parameter.
+Under model misspecification, XJATSINL0033X is typically interpreted as the
+risk minimizer associated with the population counterpart of XJATSINL0034X.
+
+Since the true data generating distribution is unknown, this coverage probability
+cannot be evaluated directly.
+XJATSCITE0543X proposed to approximate it using the nonparametric
+bootstrap.
+Let XJATSINL0035X denote a bootstrap sample drawn with replacement from
+XJATSINL0036X.
+Then the calibration condition is approximated by
+ XJATSDISP0037X 
+where XJATSINL0038X is a point estimate computed from the original data,
+such as the posterior mean under XJATSINL0039X.
+In the next subsection, we show that this bootstrap-based calibration problem can be
+reformulated in terms of weighted empirical risks, leading to an efficient bootstrap representation based on continuous random weights.
+
+
+
+\subsection{XJATSHEAD0004X Dirichlet reweighted calibration}XJATSLABEL0588X
+
+Instead of the nonparametric bootstrap used in previous work (e.g. XJATSCITE0544X), we consider a Dirichlet reweighting approach that facilitates learning-rate calibration.
+In this approach, data perturbations are represented by random weights rather than by resampling observations.  
+Let XJATSINL0040X denote a weighted dataset that shares the same support as XJATSINL0041X, where the weight vector XJATSINL0042X satisfies XJATSINL0043X.
+The weighted empirical risk associated with XJATSINL0044X is defined by XJATSINL0045X, and the corresponding generalized posterior is
+ XJATSDISP0046X 
+
+
+Let XJATSINL0047X be a reference learning rate and let
+XJATSINL0048X,
+XJATSINL0049X, denote posterior samples from the reference generalized posterior.
+Then the density ratio between XJATSINL0050X and
+XJATSINL0051X is given by
+ XJATSDISP0052X 
+This ratio provides importance weights for approximating expectations under the perturbed posterior indexed by XJATSINL0053X using draws obtained under XJATSINL0054X.  
+For any scalar functional XJATSINL0055X, the corresponding posterior distribution function under
+XJATSINL0056X can be written as
+ XJATSDISP0057X 
+where XJATSINL0058X denotes the expectation with respect to the reference posterior. 
+Averaging over bootstrap perturbations yields the marginal perturbed posterior probability XJATSINL0059X.
+Since the perturbed posteriors are obtained by reweighting a fixed set of reference
+draws, the reliability of this importance approximation is governed by the effective
+sample size (ESS). 
+For the original (unweighted) data, XJATSINL0060X, we use the unnormalized importance weights XJATSINL0061X, which are proportional to XJATSINL0062X. Their effective sample size is defined as 
+ XJATSDISP0063X 
+This diagnostic monitors the effect of changing the learning rate for the unweighted data.
+It does not directly assess weight concentration under individual bootstrap perturbations.
+A small XJATSINL0064X indicates that the reference draws obtained under XJATSINL0065X poorly represent the target posterior under XJATSINL0066X; in that case the reference learning rate is refreshed by re-running MCMC at the current XJATSINL0067X.
+
+
+Let XJATSINL0068X denote the posterior mean of the functional based on the original data, which can be estimated by importance reweighting of the reference posterior draws.
+Let XJATSINL0069X be a XJATSINL0070X credible interval for XJATSINL0071X constructed from XJATSINL0072X, in the form XJATSINL0073X.
+The coverage probability under learning rate XJATSINL0074X is then defined as
+ XJATSDISP0075X 
+where the expectation XJATSINL0076X is taken with respect to XJATSINL0077X.
+This quantity measures the self-consistency of posterior tail probabilities under
+Dirichlet reweighting perturbations and is used to calibrate the learning rate XJATSINL0078X.
+
+
+
+Algorithm~XJATSREF0567X estimates the bootstrap coverage probability in XJATSREF0568X using reference posterior draws.  
+
+
+\begin{algorithm}[Dirichlet reweighted calibration]XJATSLABEL0589X
+
+
+\begin{itemize}
+\item \jatsalgline{} \textbf{Require:} Candidate grid XJATSINL0079X, coverage level XJATSINL0080X,
+         posterior sample size XJATSINL0081X, bootstrap size XJATSINL0082X, ESS threshold XJATSINL0083X, and stopping tolerance XJATSINL0084X
+\item \jatsalgline{1:} Set XJATSINL0085X and generate reference posterior draws
+       XJATSINL0086X by MCMC at XJATSINL0087X.
+\item \jatsalgline{2:} \textbf{for} XJATSINL0088X in increasing order \textbf{do}
+\begin{itemize}
+\item \jatsalgline{3:} \textbf{if} XJATSINL0089X \textbf{then}
+\begin{itemize}
+\item \jatsalgline{4:} Generate new posterior draws by MCMC at XJATSINL0090X and set XJATSINL0091X.
+\end{itemize}
+\item \jatsalgline{5:} \textbf{end if}
+\item \jatsalgline{6:} Compute the unweighted-data posterior mean, with XJATSINL0092X,
+     XJATSDISP0093X 
+\item \jatsalgline{7:} \textbf{for} XJATSINL0094X \textbf{do}
+\begin{itemize}
+\item \jatsalgline{8:} Generate XJATSINL0095X and compute
+         XJATSDISP0096X 
+\end{itemize}
+\item \jatsalgline{9:} \textbf{end for}
+\item \jatsalgline{10:} Compute the coverage estimate
+     XJATSDISP0097X 
+\item \jatsalgline{11:} \textbf{if} XJATSINL0098X \textbf{then break}
+\end{itemize}
+\item \jatsalgline{12:} \textbf{end for}
+\item \jatsalgline{13:} Select the evaluated learning rate minimizing XJATSINL0099X.
+\end{itemize}
+\end{algorithm}
+
+
+
+The proposed procedure is computationally efficient, as it avoids MCMC sampling except when the effective sample size becomes too small.
+In particular, once posterior samples are obtained from the reference generalized posterior
+XJATSINL0100X, all subsequent bootstrap perturbations and learning
+rate adjustments are handled through importance reweighting.
+Additional MCMC runs are required only when the ESS falls below a prespecified threshold, at which point the reference learning rate XJATSINL0101X is updated.
+As a result, the proposed method is substantially faster than the original GPC algorithm of XJATSCITE0545X, which requires independent MCMC sampling for each bootstrap replicate and each candidate learning rate.
+
+Based on the algorithm described above, the optimal learning rate XJATSINL0102X can be selected by solving the calibration equation XJATSINL0103X.
+In practice, we evaluate the estimated coverage XJATSINL0104X along an increasing grid of candidate learning rates.
+Since larger learning rates generally produce narrower credible intervals, the estimated coverage is expected to decrease, although it need not be monotone in finite samples.
+Specifically, for a prespecified tolerance XJATSINL0105X, we stop when XJATSINL0106X or when the candidate grid is exhausted.
+Let XJATSINL0107X denote the set of evaluated candidates.
+We select XJATSINL0108X, that is, the value of XJATSINL0109X whose estimated coverage probability is closest to the nominal level among the evaluated candidates.
+This sequential strategy further reduces computational cost by avoiding unnecessary evaluations at overly large learning rates while retaining accurate calibration.
+In practice, we initialize the reference learning rate XJATSINL0110X at the smallest value of the candidate grid and set the ESS threshold XJATSINL0111X to a moderate fraction of the reference sample size XJATSINL0112X (e.g.\ XJATSINL0113X), so that MCMC is refreshed only when the reweighted draws become noticeably degenerate; the results were not sensitive to this choice in our experiments.
+
+
+When the parameter XJATSINL0114X is XJATSINL0115X-dimensional, we apply the above construction component-wise.
+Specifically, for each coordinate XJATSINL0116X, we consider the scalar functional XJATSINL0117X and define the corresponding coverage probability XJATSINL0118X based on the XJATSINL0119X credible interval for XJATSINL0120X constructed from XJATSINL0121X.
+That is,
+ XJATSDISP0122X 
+where XJATSINL0123X denotes the XJATSINL0124Xth component of the point estimate
+XJATSINL0125X, and XJATSINL0126X is the marginal
+credible interval for XJATSINL0127X.
+We then define the overall coverage probability as the average of the component-wise
+coverages, XJATSINL0128X.
+This component-wise aggregation provides a simple and scalable criterion for calibrating average marginal coverage.
+It is particularly attractive in high-dimensional settings, where constructing and evaluating multivariate credible regions can be computationally demanding.
+However, calibration of average marginal coverage does not generally ensure nominal coverage for every component or simultaneous coverage.
+
+
+
+\subsection{XJATSHEAD0005X Heuristic justification}XJATSLABEL0590X
+
+This section provides a heuristic justification for the proposed calibration criterion.
+Let XJATSINL0129X be the unique interior minimizer of the population risk XJATSINL0130X.
+Under standard regularity conditions for M-estimation, the empirical risk minimizer XJATSINL0131X has an approximately normal sampling distribution with mean XJATSINL0132X and covariance XJATSINL0133X, where XJATSINL0134X is positive definite and XJATSINL0135X.
+For each fixed learning rate XJATSINL0136X, suppose also that the generalized posterior is approximately normal with center XJATSINL0137X and covariance XJATSINL0138X.
+Thus, posterior uncertainty need not match sampling variability, and the learning rate provides a way to adjust the posterior spread.
+
+For a scalar functional XJATSINL0139X differentiable at XJATSINL0140X with nonzero gradient and positive asymptotic sampling variance, consider the frequentist coverage
+ XJATSDISP0141X 
+where XJATSINL0142X is an equal-tailed credible interval for XJATSINL0143X with posterior probability XJATSINL0144X.
+Under the normal approximation, its width scales as XJATSINL0145X.
+Direct evaluation of XJATSINL0146X is generally infeasible because the data generating distribution and XJATSINL0147X are unknown.
+The Dirichlet weights used in Section~XJATSREF0569X correspond to the Bayesian bootstrap (XJATSCITE0546X).
+Under suitable regularity conditions, Dirichlet reweighting and ordinary nonparametric resampling reproduce the same first-order sampling fluctuations for regular estimators (XJATSCITE0547X).
+In particular, the conditional fluctuations of the Dirichlet-weighted loss minimizer around XJATSINL0148X have the same limiting sandwich covariance as the sampling fluctuations of XJATSINL0149X around XJATSINL0150X (XJATSCITE0548X).
+Thus, although the two bootstrap schemes differ in finite samples, they provide similar approximations to the sampling distribution relevant to calibration.
+
+This connection motivates using
+ XJATSDISP0151X 
+as a proxy for XJATSINL0152X, where the expectation is conditional on the observed data, XJATSINL0153X is the original-data point estimate used in calibration, and XJATSINL0154X is the corresponding interval under the weighted generalized posterior.
+For this interpretation, XJATSINL0155X is assumed to be asymptotically equivalent to XJATSINL0156X on the sampling fluctuation scale.
+Suppose also that the weighted generalized posterior admits a normal approximation centered at the weighted empirical risk minimizer, with the same leading covariance as the original generalized posterior.
+Under these approximations, the proposed algorithm seeks a learning rate for which the bootstrap coverage is close to XJATSINL0157X, following the calibration principle of (XJATSCITE0549X).
+For a fixed number of components XJATSINL0158X, the same reasoning applies to each component by taking XJATSINL0159X.
+The preceding approximations suggest XJATSINL0160X, where XJATSINL0161X is the XJATSINL0162Xth component of XJATSINL0163X and XJATSINL0164X is the marginal equal-tailed credible interval for XJATSINL0165X with posterior probability XJATSINL0166X.
+Thus, matching XJATSINL0167X to XJATSINL0168X aims to calibrate average marginal coverage; it does not generally calibrate every component individually or ensure simultaneous coverage.
+This discussion provides a heuristic justification for the calibration criterion at fixed learning rates, rather than a formal coverage guarantee for the data-dependent selected rate.
+
+
+
+
+\section{XJATSHEAD0006X Calibrating Generalized Posteriors in Hierarchical Models}
+XJATSLABEL0591X
+
+\subsection{XJATSHEAD0007X Generalized posteriors in hierarchical models}
+
+We next discuss an extension of the proposed calibration method to hierarchical models.
+Suppose that the observed data are divided into XJATSINL0169X clusters.
+For cluster XJATSINL0170X, let XJATSINL0171X denote the group-specific data, where XJATSINL0172X is the within-cluster sample size.
+We consider a group-specific parameter XJATSINL0173X and the group loss XJATSINL0174X, where XJATSINL0175X is the loss contribution from the XJATSINL0176Xth observation in the XJATSINL0177Xth cluster.
+A natural hierarchical generalized posterior is given by
+ XJATSDISP0178X 
+where XJATSINL0179X, XJATSINL0180X, XJATSINL0181X is a hierarchical prior or random-effects distribution for the group-specific parameter, and XJATSINL0182X is a hyperparameter.
+The prior XJATSINL0183X induces borrowing of information across clusters.
+The learning rate XJATSINL0184X controls the contribution of the group-specific loss XJATSINL0185X to the posterior.
+Since the degree of misspecification and the curvature of the loss may differ across clusters, it is natural to allow group-specific learning rates XJATSINL0186X.
+
+The main difficulty is that the learning rate and the hierarchical prior both affect posterior uncertainty.
+In particular, changing XJATSINL0187X not only changes the posterior concentration for XJATSINL0188X, but also changes the relative strength of borrowing from the hierarchical prior.
+To address this issue, we first calibrate a common learning rate and fit the corresponding hierarchical model.
+We then use the resulting posterior distribution of XJATSINL0189X to inform group-specific calibration and stabilize the calibrated learning rates by shrinking them toward the common value.
+Finally, we use these learning rates in the full hierarchical posterior.
+
+
+\subsection{XJATSHEAD0008X Calibration of a common learning rate}XJATSLABEL0592X
+
+We first calibrate a common learning rate within the full hierarchical model.
+Write XJATSINL0190X and XJATSINL0191X.
+For a common rate XJATSINL0192X, the joint generalized posterior is
+ XJATSDISP0193X 
+Thus, common calibration accounts for information sharing across groups and uncertainty in the hyperparameter XJATSINL0194X.
+It does not require fitting each group separately under a weakly informative prior.
+
+For each bootstrap replicate XJATSINL0195X, independently generate XJATSINL0196X across groups and write XJATSINL0197X.
+One bootstrap replicate therefore perturbs observations in all groups while preserving the total weight XJATSINL0198X within each group.
+The resulting posterior is
+ XJATSDISP0199X 
+These perturbations operate within groups; they do not resample entire groups or reproduce residual dependence within a group.
+
+Let XJATSINL0200X, XJATSINL0201X, be reference draws from XJATSINL0202X.
+For a candidate XJATSINL0203X, define the normalized importance weights
+ XJATSDISP0204X 
+The choice XJATSINL0205X gives the unweighted-data posterior at the candidate rate.
+Although calibration concerns marginal distributions of group-specific parameters, the importance weights involve losses from all groups because the reference and target are joint hierarchical posteriors.
+The hierarchical prior cancels in the density ratio, but its information sharing and hyperparameter uncertainty remain represented by the joint draws.
+
+For each group, let XJATSINL0206X, XJATSINL0207X, be the scalar functionals to be calibrated; in our implementation these are the regression coefficients.
+We compute the unweighted-data posterior mean and bootstrap posterior probability as
+ XJATSDISP0208X 
+The estimated coverage criterion is
+ XJATSDISP0209X 
+This evaluates whether the bootstrap equal-tailed credible interval contains the posterior mean from the unweighted data.
+For a specified set of calibration groups XJATSINL0210X, we average these criteria with equal group weights, irrespective of sample size, and select
+ XJATSDISP0211X 
+By default, XJATSINL0212X; even when a subset is specified, all groups remain in the hierarchical posterior.
+The set XJATSINL0213X contains the evaluated candidates from an increasing grid XJATSINL0214X.
+We stop when the estimated average coverage first falls below XJATSINL0215X, or when the grid is exhausted.
+This stopping rule is a computational convention rather than a guarantee of monotonicity or of a global optimum over the full grid.
+Average calibration does not imply group-specific calibration, since overcoverage in some groups may offset undercoverage in others.
+
+To monitor the importance approximation across bootstrap perturbations, define XJATSINL0216X and
+ XJATSDISP0217X 
+If XJATSINL0218X, we generate new joint posterior draws from the unweighted-data posterior XJATSINL0219X, set XJATSINL0220X, and recompute the posterior means and coverage using the same bootstrap weights.
+Otherwise, the reference draws and reference rate are retained.
+Our defaults are XJATSINL0221X and XJATSINL0222X, both of which can be changed.
+At most one reference refit is performed at each candidate rate; persistently low bootstrap ESS is reported as a warning.
+No importance resampling or bootstrap-specific MCMC is used in this calibration step.
+The ESS measures weight concentration rather than MCMC autocorrelation, and refreshing the unweighted reference does not guarantee adequate ESS for every bootstrap posterior.
+Algorithm~XJATSREF0570X summarizes the common learning-rate calibration procedure.
+
+
+\begin{algorithm}[Common learning-rate calibration]XJATSLABEL0593X
+
+
+\begin{itemize}
+\item \jatsalgline{} \textbf{Require:} Increasing candidate grid XJATSINL0223X, calibration groups XJATSINL0224X, coverage level XJATSINL0225X, posterior sample size XJATSINL0226X, bootstrap size XJATSINL0227X, thresholds XJATSINL0228X, and stopping tolerance XJATSINL0229X.
+\item \jatsalgline{1:} Generate XJATSINL0230X independently for XJATSINL0231X and XJATSINL0232X; retain these weights throughout the search.
+\item \jatsalgline{2:} Set XJATSINL0233X and XJATSINL0234X.
+\item \jatsalgline{3:} Generate joint posterior draws XJATSINL0235X, XJATSINL0236X, from XJATSINL0237X.
+\item \jatsalgline{4:} \textbf{for} XJATSINL0238X in increasing order \textbf{do}
+\begin{itemize}
+\item \jatsalgline{5:} Compute the normalized importance weights XJATSINL0239X and XJATSINL0240X.
+\item \jatsalgline{6:} Calculate XJATSINL0241X and
+     XJATSDISP0242X 
+\item \jatsalgline{7:} \textbf{if} XJATSINL0243X \textbf{then}
+\begin{itemize}
+\item \jatsalgline{8:} Generate new joint posterior draws from XJATSINL0244X and set XJATSINL0245X.
+\item \jatsalgline{9:} Recompute the importance weights using the retained bootstrap weights.
+\end{itemize}
+\item \jatsalgline{10:} \textbf{end if}
+\item \jatsalgline{11:} Compute the posterior means XJATSINL0246X and bootstrap posterior distribution functions XJATSINL0247X to evaluate 
+     XJATSDISP0248X 
+\item \jatsalgline{12:} Record XJATSINL0249X and add XJATSINL0250X to XJATSINL0251X.
+\item \jatsalgline{13:} \textbf{if} XJATSINL0252X \textbf{then break}
+\end{itemize}
+\item \jatsalgline{14:} \textbf{end for}
+\item \jatsalgline{15:} Compute XJATSINL0253X.
+\end{itemize}
+\end{algorithm}
+
+
+\subsection{XJATSHEAD0009X Group-specific calibration via shrinkage} XJATSLABEL0594X
+
+We fit the hierarchical model with XJATSINL0254X for all XJATSINL0255X and denote the resulting marginal posterior distribution of XJATSINL0256X by XJATSINL0257X.
+Using this pilot posterior, we define
+ XJATSDISP0258X 
+In computation, we replace the integral by the empirical mixture XJATSINL0259X, using paired hyperparameter draws from the pilot fit.
+We retain this mixture throughout individual calibration and variance estimation, rather than substituting the posterior mean of XJATSINL0260X.
+In the Huber regression implementation, local MCMC updates only XJATSINL0261X, evaluating the mixture prior density in the Metropolis ratio.
+Thus, uncertainty within the pilot distribution of XJATSINL0262X is propagated, while the pilot distribution itself is not re-estimated under the perturbations.
+This is a data-dependent prior used for calibration, and XJATSINL0263X need not coincide with the marginal posterior under the full hierarchy.
+Consequently, a new local reference sample is generated under this mixture prior; pilot draws of XJATSINL0264X are used for initialization only.
+
+Let XJATSINL0265X.
+For group XJATSINL0266X, define XJATSINL0267X by the same posterior-tail criterion as above, using the unweighted-data posterior mean under XJATSINL0268X and bootstrap posteriors proportional to
+ XJATSDISP0269X 
+We average the criterion over XJATSINL0270X when multiple functionals are considered.
+With local reference draws from XJATSINL0271X, the importance weights are proportional to XJATSINL0272X and depend only on the target group's loss.
+We initialize the local reference at XJATSINL0273X, search the increasing candidate grid, and use the same low-bootstrap-ESS rule as in Algorithm~XJATSREF0571X to refresh the unweighted-data local reference.
+The search stops when the estimated group coverage first falls below XJATSINL0274X, or when the grid is exhausted.
+The raw calibrated log rate XJATSINL0275X is the logarithm of the evaluated rate whose coverage is closest to XJATSINL0276X.
+
+Although individual calibration accommodates group-wise heterogeneity, XJATSINL0277X can be unstable when XJATSINL0278X is small.
+This instability is not merely Monte Carlo error from a finite number of bootstrap weights: it also reflects variation in the calibrated rate as a function of the data.
+We therefore estimate its variability and shrink the raw log rates toward the common calibrated value.
+Let XJATSINL0279X be a locally unique solution to XJATSINL0280X, with XJATSINL0281X.
+A first-order expansion around XJATSINL0282X suggests
+ XJATSDISP0283X 
+In computation, we replace XJATSINL0284X by XJATSINL0285X when estimating the numerator and slope.
+This motivates a local variance approximation rather than an exact identity for the discrete grid-selected estimate.
+
+We approximate the slope by XJATSINL0286X.
+Both evaluations initially use the same reference draws generated at XJATSINL0287X and the same Dirichlet weights.
+If the low-ESS rule triggers a reference refit at either perturbed rate, its posterior draws are regenerated, while the bootstrap weights remain unchanged.
+Thus, sharing reference draws reduces Monte Carlo variation when no such refit is needed.
+
+We estimate the numerator by a double weighted bootstrap.
+For XJATSINL0288X, generate XJATSINL0289X and consider the outer posterior proportional to
+ XJATSDISP0290X 
+Starting from the unweighted local reference at XJATSINL0291X, compute its importance ESS.
+If this ESS is at most XJATSINL0292X, generate fresh local MCMC draws from the outer posterior, still using the same mixture prior; the default is XJATSINL0293X.
+Otherwise, evaluate the outer posterior by importance sampling.
+In either case, recompute the outer posterior mean to serve as the center of the inner coverage calculation.
+
+Independently generate inner weights XJATSINL0294X for XJATSINL0295X.
+The inner weighted loss is XJATSINL0296X, with product weights used without renormalization.
+We use this two-stage weighting scheme as a local approximation to the sampling variability of the calibration criterion.
+Since the product weights do not generally sum to XJATSINL0297X, the inner perturbation also changes the total weight assigned to the loss.
+For reference draws generated at rate XJATSINL0298X with observation weights XJATSINL0299X, an unnormalized importance weight is
+ XJATSDISP0300X 
+Here, the outer and inner targets have XJATSINL0301X and XJATSINL0302X, respectively, and XJATSINL0303X.
+The reference weights are XJATSINL0304X without an outer refit and XJATSINL0305X after one.
+This distinction ensures that an outer perturbation is not counted twice.
+Inner posterior probabilities are evaluated by importance sampling without additional MCMC.
+Outer-refitted draws are used only within the corresponding outer replicate.
+
+Denote the resulting inner-bootstrap coverage estimate by XJATSINL0306X and its average over XJATSINL0307X by XJATSINL0308X.
+We calculate
+ XJATSDISP0309X 
+This avoids recalibrating the learning rate for every outer perturbation.
+Our implementation uses XJATSINL0310X, XJATSINL0311X, XJATSINL0312X, and XJATSINL0313X.
+The pilot-informed mixture prior and residual scales are held fixed throughout this calculation.
+Consequently, this conditional variance approximation does not incorporate uncertainty from re-estimating the pilot hierarchy or the common learning rate.
+Finite inner-bootstrap and posterior-sampling error may also contribute to XJATSINL0314X.
+Persistently low inner ESS is reported rather than triggering inner MCMC refits.
+
+Based on the raw rates and estimated variances, we use
+ XJATSDISP0315X 
+where XJATSINL0316X minimizes
+ XJATSDISP0317X 
+Here, XJATSINL0318X is the set of individually calibrated groups.
+Apart from the adjustment term and an additive constant, XJATSINL0319X is twice the negative log-likelihood of the working model XJATSINL0320X.
+The term XJATSINL0321X discourages a zero dispersion estimate, following the adjusted-likelihood approach of XJATSCITE0550X.
+The corresponding XJATSINL0322X is an empirical Bayes posterior mean under this normal working hierarchy, with the center fixed at the common calibrated log rate.
+We set XJATSINL0323X; groups without individual calibration use XJATSINL0324X.
+In the implementation, XJATSINL0325X, so singleton groups retain the common rate.
+Algorithm~XJATSREF0572X summarizes the group-specific calibration procedure, including double-bootstrap variance estimation, shrinkage, and the final hierarchical fit.
+
+The common rate pools information across groups and can therefore be comparatively stable, but its average criterion may conceal group-specific undercoverage or overcoverage.
+Individual calibration accommodates heterogeneity but may be unstable with small within-group samples.
+The shrinkage rule balances these features: groups with larger estimated variances are shrunk more strongly, whereas more precise individual estimates retain their adjustments.
+Greater dispersion of the raw log rates relative to their estimated variability tends to favor a larger XJATSINL0326X and less shrinkage.
+
+The working model constructs a regularization rule rather than a fully Bayesian model for the learning rates.
+It treats the common target and estimated variances as fixed and does not account for dependence among the calibrated values.
+Moreover, shrinkage need not preserve the individual or average calibration equations, so its effect on coverage is evaluated empirically.
+Finally, we fit the full hierarchical generalized posterior using XJATSINL0327X, jointly updating XJATSINL0328X and XJATSINL0329X.
+This final fit uses the original hierarchical prior, not the local mixture priors, and conditions on the selected learning rates.
+
+
+\begin{algorithm}[Group-specific calibration with double bootstrap and shrinkage]XJATSLABEL0595X
+
+
+\begin{minipage}{\linewidth}
+\small
+\begin{itemize}
+\item \jatsalgline{} \textbf{Require:} Groups XJATSINL0330X, grid XJATSINL0331X, level XJATSINL0332X, sample sizes XJATSINL0333X, and tuning constants specified in Section~XJATSREF0573X
+\item \jatsalgline{1:} Obtain XJATSINL0334X from Algorithm~XJATSREF0574X and set XJATSINL0335X.
+\item \jatsalgline{2:} Fit the hierarchy at the common rate and fix XJATSINL0336X using pilot draws XJATSINL0337X.
+\item \jatsalgline{3:} \textbf{for} XJATSINL0338X \textbf{do}
+\begin{itemize}
+\item \jatsalgline{4:} Initialize local reference draws from XJATSINL0339X.
+\item \jatsalgline{5:} Search XJATSINL0340X using local coverage and the reference-refit rule of Algorithm~XJATSREF0575X, stopping at the first coverage below XJATSINL0341X or when the grid is exhausted.
+\item \jatsalgline{6:} Select XJATSINL0342X, where XJATSINL0343X minimizes XJATSINL0344X over evaluated rates.
+\item \jatsalgline{7:} Draw a local reference sample at XJATSINL0345X and estimate
+     XJATSDISP0346X 
+    using shared bootstrap weights and the reference-refit rule.
+\item \jatsalgline{8:} \textbf{for} XJATSINL0347X \textbf{do}
+\begin{itemize}
+\item \jatsalgline{9:} Generate outer weights XJATSINL0348X.
+\item \jatsalgline{10:} Starting from the reference at XJATSINL0349X, evaluate the outer posterior by importance sampling; refit by MCMC if its ESS is at most XJATSINL0350X.
+\item \jatsalgline{11:} Compute the outer posterior means and generate XJATSINL0351X independent inner Dirichlet weight vectors XJATSINL0352X.
+\item \jatsalgline{12:} Using unnormalized product weights XJATSINL0353X, evaluate inner posteriors by importance sampling from the current reference.
+\item \jatsalgline{13:} Compute XJATSINL0354X as the average inner interval coverage of the outer posterior means.
+\end{itemize}
+\item \jatsalgline{14:} \textbf{end for}
+\item \jatsalgline{15:} Compute XJATSINL0355X, the empirical variance with divisor XJATSINL0356X of the outer coverage estimates, and set XJATSINL0357X.
+\end{itemize}
+\item \jatsalgline{16:} \textbf{end for}
+\item \jatsalgline{17:} Obtain XJATSINL0358X and, for XJATSINL0359X, set
+ XJATSDISP0360X 
+\item \jatsalgline{18:} Set XJATSINL0361X for XJATSINL0362X.
+\item \jatsalgline{19:} Fit the full hierarchy with the original hierarchical prior at XJATSINL0363X, jointly updating all group parameters and XJATSINL0364X.
+\end{itemize}
+\end{minipage}
+\end{algorithm}
+
+\FloatBarrier
+
+
+\section{XJATSHEAD0010X Illustrations: Single Learning Rate}XJATSLABEL0596X
+
+We demonstrate the proposed calibration algorithm through two examples considered by XJATSCITE0551X.
+In what follows, all computation times were measured on a Mac Pro equipped with a 3.5 GHz 8-core Intel Xeon W processor and 48 GB of memory, using R version 4.6.1.
+
+\subsection{XJATSHEAD0011X Quantile regression}
+Let XJATSINL0365X be a response variable and XJATSINL0366X be a vector of covariates. 
+For Bayesian quantile regression, we use the asymmetric Laplace working likelihood, whose posterior distribution coincides with the Gibbs posterior based on the empirical check loss. 
+Specifically, letting XJATSINL0367X, the generalized posterior distribution is given by
+ XJATSDISP0368X 
+where XJATSINL0369X is the learning rate and XJATSINL0370X is the observed data.
+Posterior computation is performed using a Gibbs sampler based on data augmentation (XJATSCITE0552X).
+
+
+
+We generate covariates XJATSINL0371X, where XJATSINL0372X independently, and set the coefficient vector in the data generating location model to XJATSINL0373X.
+The response is generated as XJATSINL0374X, where XJATSINL0375X follows a standard XJATSINL0376X distribution with three degrees of freedom.
+We fix the target quantile level at XJATSINL0377X and consider sample sizes XJATSINL0378X.
+The corresponding conditional quantile coefficient vector is XJATSINL0379X, where XJATSINL0380X and XJATSINL0381X denotes the quantile function of the standard XJATSINL0382X distribution.
+Thus, the non-intercept coefficients remain unchanged, and we focus on these coefficients when evaluating estimation accuracy and coverage.
+
+
+For quantile regression, we construct the generalized posterior based on a Gaussian prior, XJATSINL0383X with XJATSINL0384X.
+The learning rate XJATSINL0385X is selected via coverage calibration at nominal level XJATSINL0386X, using a grid XJATSINL0387X.
+We compare three calibration strategies: the proposed DRW method, the sequential Monte Carlo (SMC) calibration method proposed by XJATSCITE0553X, and the brute-force generalized posterior calibration (GPC) algorithm based on the nonparametric bootstrap proposed by XJATSCITE0554X.
+Posterior computation uses XJATSINL0388X retained draws after XJATSINL0389X burn-in iterations.
+The frequentist performance is assessed based on XJATSINL0390X Monte Carlo replications.
+We report the root mean squared error (RMSE) of the posterior mean estimator and the empirical coverage probability (CP), computed from indicators that the XJATSINL0391X marginal credible intervals contain their corresponding true coefficients and averaged over the non-intercept components and Monte Carlo replications.
+In addition, we record the total computation time required for the calibration procedure in each replication.
+Table~XJATSREF0576X reports the results. 
+Across all settings, DRW yields RMSE and empirical coverage similar to those of
+SMC and brute-force GPC, while considerably reducing the computation time.
+The calibrated learning rates also agree closely across the three methods.
+
+
+
+\begin{table}
+\medskip
+\begin{tabular}{cccccccccccc}
+\hline
+{}XJATSINL0392X  & \multicolumn{3}{c}{(100, 200)} && \multicolumn{3}{c}{(100, 500)} && \multicolumn{3}{c}{(500, 200)} \\
+
+& {\small DRW} & {\small SMC} & {\small GPC} &&   {\small DRW} & {\small SMC} & {\small GPC} &&   {\small DRW} & {\small SMC} & {\small GPC} \\
+\hline
+CPT & 1.1 & 15.3 & 53.5 &  & 2.7 & 37.1 & 130.7 &  & 7.9 & 50.6 & 159.5 \\
+RMSE & 0.153 & 0.153 & 0.154 & & 0.158 & 0.157 & 0.157 &  & 0.071 & 0.069 & 0.071 \\
+CP (\%) & 96.7 & 95.7 & 95.7 &  & 95.0 & 95.7 & 93.3 &  & 96.0 & 95.3 & 96.7 \\
+XJATSINL0393X & 1.49 & 1.56 & 1.60 &  & 1.46 & 1.56 & 1.61 &  & 1.36 & 1.47 & 1.39 \\
+\hline
+\end{tabular}
+\caption{Computation time (CPT) in seconds, root mean squared error (RMSE) of the posterior means, coverage probability (CP) of XJATSINL0394X marginal credible intervals, and calibrated learning rate XJATSINL0395X, averaged over 100 Monte Carlo replications.
+RMSE and CP are summarized over the three non-intercept coefficients.
+DRW denotes the proposed Dirichlet reweighting method, SMC denotes the sequential Monte Carlo calibration algorithm, and GPC denotes the brute-force generalized posterior calibration algorithm based on the nonparametric bootstrap.}
+XJATSLABEL0597X
+\end{table}
+
+
+
+\subsection{XJATSHEAD0012X Support vector machines}
+
+We next illustrate the proposed calibration method using support vector machine (SVM) classification.
+Let XJATSINL0396X be a binary response and XJATSINL0397X be a XJATSINL0398X-dimensional covariate vector including an intercept.
+The linear SVM classifies a new observation with covariate vector XJATSINL0399X
+according to the sign of XJATSINL0400X, where XJATSINL0401X is the coefficient vector.
+To perform Bayesian inference on XJATSINL0402X, we consider the empirical risk based on the hinge loss
+ XJATSDISP0403X 
+The corresponding population target is the coefficient vector minimizing the population counterpart of this risk.
+To construct a generalized posterior, we assign independent zero-centered Laplace priors with scale parameters XJATSINL0404X: XJATSINL0405X, where XJATSINL0406X is fixed, XJATSINL0407X for the intercept, and XJATSINL0408X is the sample standard deviation of the corresponding predictor for XJATSINL0409X.
+The resulting generalized posterior of XJATSINL0410X is given by
+ XJATSDISP0411X 
+where XJATSINL0412X denotes the observed dataset. 
+The learning rate XJATSINL0413X determines the relative contribution of the hinge loss to the generalized posterior and, consequently, controls the concentration of the posterior distribution.
+We use the data-augmentation Gibbs sampler developed by XJATSCITE0555X to generate posterior draws of XJATSINL0414X from the above posterior distribution.
+
+
+To illustrate and compare the empirical performance of the learning-rate selection methods, we employ the South African Heart Disease dataset, which consists of XJATSINL0415X individuals, as used by XJATSCITE0556X and XJATSCITE0557X.
+The response is coded as XJATSINL0416X for the presence of coronary heart disease and XJATSINL0417X for its absence.
+We use four predictors: cumulative tobacco consumption, low-density lipoprotein cholesterol, family history of heart disease, and age.
+Together with the intercept, the dimension of the coefficient vector is therefore XJATSINL0418X.
+The predictors are used on their original scales, and the prior scale for coefficient XJATSINL0419X is set to XJATSINL0420X.
+We fix the prior tuning parameter at XJATSINL0421X.
+
+We calibrate the learning rate to target a nominal coverage probability of XJATSINL0422X over the grid XJATSINL0423X.
+We compare the proposed Dirichlet reweighting (DRW) method with the sequential Monte Carlo (SMC) calibration (XJATSCITE0558X) and the brute-force GPC method based on the nonparametric bootstrap (XJATSCITE0559X).
+We consider bootstrap sizes XJATSINL0424X.
+For each setting, we use XJATSINL0425X Dirichlet perturbations for DRW and XJATSINL0426X nonparametric bootstrap samples for SMC and GPC.
+The number of reference posterior draws or particles is set to XJATSINL0427X after discarding the first XJATSINL0428X iterations as burn-in.
+The calibrated learning rate is selected as the candidate value whose estimated average marginal coverage was closest to XJATSINL0429X (i.e., XJATSINL0430X), using the stopping rule described in Section~XJATSREF0577X.
+The computation times and selected learning rates for the three bootstrap sizes, XJATSINL0431X, are reported in Table~XJATSREF0578X. 
+The results show that DRW requires considerably less computation time than the nonparametric bootstrap-based calibration methods (SMC and GPC), and the improvement becomes more pronounced for larger XJATSINL0432X.
+Nonetheless, the learning rate XJATSINL0433X selected by DRW is close to the values selected by the other methods.
+
+
+
+\begin{table}
+\medskip
+\begin{tabular}{cccccccccccc}
+\hline
+& \multicolumn{3}{c}{XJATSINL0434X} && \multicolumn{3}{c}{XJATSINL0435X} && \multicolumn{3}{c}{XJATSINL0436X} \\
+
+ & DRW & SMC & GPC &  & DRW & SMC & GPC &  & DRW & SMC & GPC \\
+\hline
+CPT & 4 & 121 & 2251 &  & 5 & 252 & 4273 &  & 12 & 631 & 11028 \\
+XJATSINL0437X & 0.29 & 0.26 & 0.26 &  & 0.26 & 0.27 & 0.26 &  & 0.25 & 0.26 & 0.25 \\
+\hline
+\end{tabular}
+\caption{Computation times (CPT) in seconds and learning rates XJATSINL0438X selected by Dirichlet reweighting (DRW), sequential Monte Carlo (SMC), and generalized posterior calibration (GPC) for bootstrap sizes XJATSINL0439X in the SVM analysis of the South African Heart Disease dataset.  }
+XJATSLABEL0598X
+\end{table}
+
+
+
+Figure~XJATSREF0579X compares the marginal posterior densities of the coefficients for tobacco, LDL, family history, and age under the learning rates selected by the three methods with XJATSINL0440X.
+The posterior densities nearly overlap for all four coefficients, indicating that the differences in the calibrated learning rates have little effect on the resulting marginal posterior distributions in this example.
+Thus, the computational savings of DRW are achieved while providing posterior inference closely comparable to that of SMC and GPC.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{svm_posterior-K4.pdf}
+\caption{Marginal posterior densities of the coefficients for tobacco, LDL, family history, and age in the SVM example, using the learning rates calibrated by DRW (black solid), GPC (red dashed), and SMC (blue dotted) with XJATSINL0441X.}
+XJATSLABEL0599X
+\end{figure}
+
+
+
+
+
+
+\section{XJATSHEAD0013X Illustration: Hierarchical Huber Regression}XJATSLABEL0600X
+
+\subsection{XJATSHEAD0014X Setup}
+We next consider a hierarchical Bayesian formulation of classical Huber regression (XJATSCITE0560X).
+Suppose that the observations are divided into multiple groups. 
+For each group XJATSINL0442X, we consider the linear regression model XJATSINL0443X for XJATSINL0444X, where XJATSINL0445X is the group-specific regression coefficient vector, XJATSINL0446X is the corresponding covariate vector and XJATSINL0447X is the group-specific sample size.
+Robust inference for XJATSINL0448X under contamination is obtained using the Huber loss function
+ XJATSDISP0449X 
+where XJATSINL0450X is a fixed tuning parameter. 
+Given a group-specific learning rate XJATSINL0451X, the generalized likelihood contribution from the group is defined as
+ XJATSDISP0452X 
+To borrow information across groups, we assume the coefficient-wise hierarchical model XJATSINL0453X independently for XJATSINL0454X, where XJATSINL0455X.
+For the global parameters XJATSINL0456X and XJATSINL0457X, we assign the priors XJATSINL0458X and XJATSINL0459X.
+The resulting model therefore combines robustness against outlying observations within each group with information sharing across groups through the hierarchical prior on XJATSINL0460X. 
+
+For fixed learning rates, posterior computation is performed using a Metropolis-within-Gibbs sampler.
+We update each coordinate of XJATSINL0461X using a Gaussian random-walk Metropolis step, while XJATSINL0462X and XJATSINL0463X are sampled directly from their normal and inverse-gamma full conditional distributions, respectively.
+Although latent-variable Gibbs sampling is available for related pseudo-Huber regression models (XJATSCITE0561X), we use Metropolis updates to retain the original Huber loss in XJATSREF0580X.
+
+
+\subsection{XJATSHEAD0015X Simulation experiments}XJATSLABEL0601X
+
+We conducted simulation experiments to investigate the finite-sample performance of the proposed calibration and shrinkage procedures for hierarchical Huber regression.
+We considered two simulation settings with XJATSINL0464X groups.
+For all settings, the number of observations within each group was fixed at XJATSINL0465X for XJATSINL0466X.
+Thus, the amount of information available within each group was kept small, even when the total number of groups increased.
+In each group, we considered a regression model with an intercept and a single covariate, so that XJATSINL0467X, where XJATSINL0468X was generated independently from the uniform distribution on XJATSINL0469X.
+The true group-specific regression coefficients were generated independently from XJATSINL0470X and XJATSINL0471X.
+The response variable was then generated from XJATSINL0472X.
+To introduce outlying observations, the error distribution was specified as XJATSINL0473X, where the contamination probabilities XJATSINL0474X were generated from the uniform distribution on XJATSINL0475X.
+For each setting, these probabilities were held fixed across Monte Carlo replications, while the regression coefficients, covariates, and responses were regenerated in each replication.
+For each simulated dataset, we applied the hierarchical Huber model consisting of the generalized likelihood (XJATSREF0581X) and the hierarchical prior for XJATSINL0476X.
+The tuning parameter in the Huber loss was fixed at XJATSINL0477X.
+The residual scale in the loss was fixed at one for all groups and methods.
+For all methods, we set XJATSINL0478X, XJATSINL0479X, XJATSINL0480X, and XJATSINL0481X for each coefficient XJATSINL0482X.
+For calibrating the learning rates, we used the grid XJATSINL0483X.
+The nominal credibility level was set to XJATSINL0484X, corresponding to XJATSINL0485X.
+
+We first calibrated a common learning rate using the average bootstrap coverage across groups and coefficients.
+We then fitted the full hierarchy at this rate and used posterior draws of the hyperparameters to construct the posterior-averaged priors for group-specific calibration.
+These empirical mixture priors were held fixed during the local calculations, thereby incorporating the uncertainty represented by the pilot hyperparameter posterior.
+The individually calibrated log learning rates were subsequently shrunk toward the logarithm of the calibrated common rate, as described in Section~XJATSREF0582X.
+DRW calibration used XJATSINL0486X bootstrap replicates and XJATSINL0487X retained posterior draws after 1000 burn-in iterations.
+Bootstrap weights were generated independently within each group from the scaled Dirichlet distribution.
+For these experiments, we set XJATSINL0488X and XJATSINL0489X in the reference-refit rule of Section~XJATSREF0583X.
+Thus, the reference sample was regenerated when at least XJATSINL0490X of the bootstrap replicates had ESS no greater than XJATSINL0491X of the reference sample size.
+We estimated the variance of each calibrated log learning rate using XJATSINL0492X outer bootstrap replicates and XJATSINL0493X inner bootstrap replicates.
+The finite-difference bandwidth for estimating the derivative of the coverage curve was set to XJATSINL0494X.
+The pilot and final hierarchical fits used 3000 retained MCMC draws after discarding the first 1000 iterations as burn-in.
+
+We compared five methods: individual calibration without shrinkage (IND), individual calibration with shrinkage toward the common rate (SHR), common learning-rate calibration (COM), and fixed learning rates at the lower and upper grid endpoints, XJATSINL0495X (Fix1) and XJATSINL0496X (Fix2).
+All methods used the same hyperpriors, loss scale, and number of retained posterior draws for the final hierarchical estimation.
+For IND and SHR, the full hierarchy was fitted at the corresponding group-specific learning rates, jointly updating the regression coefficients and hyperparameters.
+
+
+We evaluated the methods using the root mean squared error (RMSE) of posterior means, the empirical coverage probability (CP), and the average interval length (AIL) of the marginal XJATSINL0497X credible intervals for the group-specific regression coefficients.
+Within each replication, these measures were calculated across all groups and both coefficients, and the resulting values were averaged over 200 Monte Carlo replications.
+To examine how performance varies with the degree of contamination, we ranked the XJATSINL0498X groups in increasing order of their contamination probabilities XJATSINL0499X and divided them into four subsets of XJATSINL0500X groups each.
+These subsets, denoted by Q1--Q4, correspond to progressively higher contamination levels, with Q1 containing the groups with the lowest contamination probabilities and Q4 containing those with the highest.
+We calculated CP and AIL separately within each subset by averaging over its groups and both regression coefficients.
+The results are reported in Table~XJATSREF0584X.
+The fixed learning rates show contrasting behavior.
+Fix1 produces long intervals, with substantial overcoverage when XJATSINL0501X, whereas its overall coverage is close to the nominal level when XJATSINL0502X.
+In contrast, Fix2 produces short intervals with substantial undercoverage, particularly in groups with higher contamination probabilities.
+These results illustrate the limitations of applying a single prespecified learning rate across groups with heterogeneous contamination.
+Under IND and SHR, average interval lengths increase more markedly from Q1 to Q4 than under COM or either fixed-rate method, reflecting greater adaptation to the degree of contamination.
+However, IND exhibits mild undercoverage, particularly in the most contaminated subset.
+This behavior is consistent with instability in individual calibration when the within-group sample size is small.
+The proposed shrinkage method improves coverage relative to IND, bringing it close to the nominal XJATSINL0503X level in all four contamination subsets.
+Compared with COM, SHR produces shorter intervals while maintaining coverage closer to the nominal level.
+Thus, shrinkage provides a more favorable balance between coverage and interval length by stabilizing individual calibration while retaining adaptation to between-group heterogeneity.
+These qualitative patterns persist across the different numbers of groups considered.
+
+
+\begin{table}[htb!]
+\centering
+\caption{RMSE of posterior means, coverage probabilities (CP; \%), and average interval lengths (AIL) of XJATSINL0504X credible intervals for XJATSINL0505X, obtained from IND, SHR (proposed), COM, Fix1 (XJATSINL0506X) and Fix2 (XJATSINL0507X).
+Q1--Q4 denote groups divided into four equally sized subsets in increasing order of contamination probability.}
+XJATSLABEL0602X
+\small
+\begin{tabular}{ccccccccccccc}
+\hline
+& & \multicolumn{5}{c}{XJATSINL0508X} & & \multicolumn{5}{c}{XJATSINL0509X} \\
+
+& & IND & SHR & COM & Fix1 & Fix2
+  && IND & SHR & COM & Fix1 & Fix2 \\
+\hline
+RMSE & Overall  & 0.28 & 0.28 & 0.28 & 0.41 & 0.33 &  & 0.28 & 0.27 & 0.32 & 0.44 & 0.31 \\
+\hline
+ & Q1 & 94.0 & 96.8 & 99.3 & 99.2 & 90.0 &  & 94.2 & 96.1 & 98.1 & 95.6 & 91.2 \\
+ & Q2 & 93.4 & 96.4 & 98.8 & 99.3 & 84.6 &  & 92.8 & 95.9 & 97.8 & 95.3 & 85.0 \\
+CP (\%) & Q3 & 93.3 & 96.0 & 97.9 & 98.6 & 77.2 &  & 92.0 & 95.2 & 97.4 & 94.7 & 79.7 \\
+ & Q4 & 91.6 & 94.2 & 96.2 & 98.7 & 72.2 &  & 91.1 & 94.4 & 96.7 & 94.8 & 72.5 \\
+ & Overall  & 93.1 & 95.9 & 98.0 & 98.9 & 81.0 &  & 92.5 & 95.4 & 97.5 & 95.1 & 82.1 \\
+\hline
+ & Q1 & 0.88 & 0.99 & 1.27 & 2.02 & 0.71 &  & 0.86 & 0.94 & 1.36 & 1.68 & 0.70 \\
+ & Q2 & 0.95 & 1.08 & 1.30 & 2.04 & 0.74 &  & 0.90 & 1.02 & 1.39 & 1.70 & 0.73 \\
+AIL & Q3 & 1.07 & 1.18 & 1.34 & 2.08 & 0.77 &  & 0.98 & 1.10 & 1.41 & 1.72 & 0.75 \\
+ & Q4 & 1.15 & 1.24 & 1.37 & 2.09 & 0.79 &  & 1.08 & 1.18 & 1.43 & 1.73 & 0.78 \\
+ & Overall  & 1.01 & 1.12 & 1.32 & 2.06 & 0.75 &  & 0.95 & 1.06 & 1.40 & 1.71 & 0.74 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{XJATSHEAD0016X Real-data application}
+XJATSLABEL0603X
+
+We apply the hierarchical Huber regression model to the longitudinal AIDS data available in the \texttt{catdata} package in R.
+The response is the CD4 count divided by 100, and the covariates are time, age, and the CESD depression score.
+After removing observations with missing values in these variables, we retain individuals with at least four observations.
+The resulting dataset contains XJATSINL0510X individuals and XJATSINL0511X observations, with individual sample sizes ranging from XJATSINL0512X to XJATSINL0513X.
+The three covariates are standardized, and both the intercept and their regression coefficients are allowed to vary across individuals.
+We use the coefficient-wise normal hierarchical prior described above, with diagonal random-coefficient covariance, and set the Huber tuning parameter to XJATSINL0514X.
+The residual scale in the Huber loss is fixed at one for all individuals and methods.
+We use the same hyperparameter values as in the simulation study in Section~XJATSREF0585X.
+
+We compare four approaches: COM (common calibration), SHR (group-specific calibration with shrinkage), and two fixed learning rates at the grid endpoints, XJATSINL0515X (Fix1) and XJATSINL0516X (Fix2).
+The calibration targets a nominal coverage level of XJATSINL0517X, with learning rates evaluated on the grid XJATSINL0518X.
+We use XJATSINL0519X bootstrap replicates for calibration and XJATSINL0520X outer replicates with XJATSINL0521X inner replicates for variance estimation.
+Calibration uses 2000 retained posterior draws, while the pilot and final hierarchical fits use 3000 retained draws, each following 1000 burn-in iterations.
+
+Figure~XJATSREF0586X compares posterior means and 95\% credible intervals for three individuals selected near the empirical 25th, 50th, and 75th percentiles of the estimated learning rates after shrinkage.
+The same individuals are compared across all methods.
+For the time coefficient, SHR produces a substantially wider interval than COM for Q25, whereas its posterior means are less negative than those under COM for Q50 and Q75.
+For age and CESD, the intervals include zero under all four methods for the selected individuals, although their locations and widths differ.
+Fix1 generally yields wider intervals than Fix2.
+The comparison between SHR and COM further shows that individual-specific calibration does not simply expand or contract all intervals uniformly.
+Instead, it changes both point estimates and uncertainty assessments in ways that vary across individuals and covariates.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{Huber-CI.pdf}
+\caption{Posterior means and 95\% credible intervals for the individual-specific coefficients of time, age, and CESD.
+Q25, Q50, and Q75 denote individuals selected near the corresponding empirical quantiles of the estimated learning rates after shrinkage.
+The methods are COM, SHR, Fix1 (XJATSINL0522X), and Fix2 (XJATSINL0523X).
+The horizontal dashed lines indicate zero.}
+XJATSLABEL0604X
+\end{figure}
+
+ 
+
+
+For common learning-rate calibration alone, DRW takes 192 seconds, compared with 5474 seconds for SMC, making DRW approximately 28.6 times faster in this application.
+The complete proposed analysis with group-specific learning rates takes 1787 seconds, so the entire group-specific analysis is completed in less time than SMC requires to calibrate a single common learning rate.
+Extending SMC to individual calibration and the associated double-bootstrap calculations would require repeatedly targeting many additional posterior distributions and could therefore impose a substantial computational burden.
+Although we did not benchmark such an extension, these results demonstrate the computational advantage of the proposed approach for implementing group-specific calibration.
+
+
+
+
+
+\section{XJATSHEAD0017X Concluding Remarks}XJATSLABEL0605X
+
+We proposed a fast calibration method for the learning rate in generalized posterior inference. 
+By using Dirichlet-weighted bootstrap perturbations on the loss contributions and combining them with importance reweighting of a small set of reference posterior draws, the method approximates frequentist coverage through a weighted bootstrap criterion while substantially reducing repeated MCMC sampling.
+We further extended the framework to hierarchical models, calibrating group-specific learning rates and stabilizing them through a shrinkage step. The numerical examples demonstrated substantial computational savings. In quantile regression, DRW achieved coverage similar to that of existing bootstrap-based calibration methods, while the SVM example produced closely comparable marginal posteriors. In hierarchical Huber regression, shrinkage improved coverage relative to individual calibration without shrinkage.
+
+Several directions merit further study.
+First, extending the fixed-learning-rate justification to a formal coverage guarantee at the data-dependent selected rate would require uniform control of the distributional approximations and numerical errors.
+Second, the current criterion targets average marginal coverage; calibration of simultaneous credible regions is an important extension.
+Third, further analysis of group-specific calibration and shrinkage would clarify their effects on coverage when within-group sample sizes are small.
+Finally, adaptive selection of reference distributions and ESS thresholds could improve computational efficiency.
+
+
+
+
+
+
+\section{XJATSHEAD0018X Acknowledgements}
+We would like to thank Masahiro Tanaka for useful discussions and comments. 
+This work is partially supported by Japan Society for the Promotion of Science (JSPS) KAKENHI Grant Numbers 24K21420 and 25H00546. 
+
+
+
+\bibliographystyle{chicago}
+\bibliography{ref}
+
+
+
+\end{document}

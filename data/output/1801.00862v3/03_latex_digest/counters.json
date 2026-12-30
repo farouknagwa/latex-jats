@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "paper_id": "1801.00862v3",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "3511051724d7d31a97fb033bae0f7a90e4c8cbc1952c78b4c46efa433d2d2ee3",
+  "main_flat_sha256": "496f5522ff9824706a30b219179d95abfb35743b99d38d991288db0a5cebc59e",
+  "asked": [
+    [
+      "counter",
+      "footnote"
+    ],
+    [
+      "counter",
+      "theorem"
+    ]
+  ],
+  "counters": [
+    {
+      "counter": "footnote",
+      "region": "body",
+      "format": "\\arabic{footnote}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "theorem",
+      "region": "body",
+      "format": "\\arabic{theorem}",
+      "source": "\\newtheorem{theorem}{Theorem}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{theorem}{Theorem}"
+    }
+  ],
+  "conditionals": [],
+  "dropped": [],
+  "written_at": "2026-12-16T17:24:35.112832+00:00",
+  "calls": [
+    {
+      "item": "counters",
+      "outcome": "accepted",
+      "candidates": 2
+    }
+  ]
+}

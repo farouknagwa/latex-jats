@@ -1,0 +1,62 @@
+{
+  "macros": [],
+  "heading_commands": [
+    {
+      "name": "topic",
+      "produces": "section",
+      "starred": false,
+      "star_from_call": false,
+      "title_arg": true,
+      "title_arg_n": 1,
+      "short_arg": false,
+      "nargs": 2,
+      "default": "",
+      "location": "main_flat.tex",
+      "source": "\\providecommand{\\topic}[2][]{\\section{#2}}"
+    }
+  ],
+  "non_heading_commands": [],
+  "theorems": [],
+  "environments": [
+    {
+      "name": "abstract",
+      "nargs": 0,
+      "begin": "\\vskip.075in\\centerline{\\large\\bf\nAbstract}\\vspace{0.5ex}\\begin{quote}",
+      "end": "\\par\\end{quote}\\vskip 1ex",
+      "source": "\\renewenvironment{abstract}{\\vskip.075in\\centerline{\\large\\bf\nAbstract}\\vspace{0.5ex}\\begin{quote}}{\\par\\end{quote}\\vskip 1ex}"
+    }
+  ],
+  "other_definitions": [
+    {
+      "names": ["ifnipsfinal"],
+      "what": "command",
+      "form": "newif",
+      "file": "nips14submit_e.sty",
+      "source": "\\newif\\ifnipsfinal"
+    }
+  ],
+  "external_names": [
+    {
+      "name": "fi",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "iffalse",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newcolumntype",
+      "what": "command",
+      "origin": "package",
+      "package": "array"
+    },
+    {
+      "name": "textwidth",
+      "what": "command",
+      "origin": "latex-kernel"
+    }
+  ],
+  "unresolved": []
+}

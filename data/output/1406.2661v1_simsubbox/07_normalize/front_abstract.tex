@@ -1,0 +1,18 @@
+\documentclass{article}
+\begin{document}
+We propose a new framework for estimating generative models
+via an adversarial process, in which we simultaneously train
+two models: a generative model XJATSINL0282X that captures the data
+distribution, and a discriminative model XJATSINL0283X that estimates the
+probability that a sample came from the training data rather than XJATSINL0284X.
+The training procedure for XJATSINL0285X is to maximize the probability of XJATSINL0286X making
+a mistake. This framework corresponds to a minimax two-player game. In the
+space of arbitrary functions XJATSINL0287X and XJATSINL0288X, a unique solution exists, with XJATSINL0289X
+recovering the training data distribution and XJATSINL0290X equal to XJATSINL0291X
+everywhere. In the case where XJATSINL0292X and XJATSINL0293X are defined by multilayer perceptrons,
+the entire system can be trained with backpropagation. There is no need for any Markov chains
+or unrolled approximate inference networks during either training or generation
+of samples. Experiments demonstrate the potential of the framework
+through qualitative and quantitative evaluation of the generated
+samples.
+\end{document}

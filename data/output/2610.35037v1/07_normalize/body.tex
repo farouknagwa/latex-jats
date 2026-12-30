@@ -1,0 +1,577 @@
+\documentclass{article}
+\usepackage{amsthm}
+\theoremstyle{plain}
+\newtheorem{dummy}{***}
+\newtheorem{thm}{Theorem}
+\newtheorem{notation}{Notation}
+\newtheorem{theorem}[dummy]{Theorem}
+\newtheorem{proposition}[dummy]{Proposition}
+\newtheorem{corollaire}[dummy]{Corollary}
+\newtheorem{lemme}[dummy]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[dummy]{Definition}
+\newtheorem{exemple}[dummy]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[dummy]{Remark}
+\newtheorem{question}[dummy]{Question}
+\newtheorem*{thm:associativity}{Theorem }
+\begin{document}
+\section{XJATSHEAD0001X Introduction}
+
+
+In classical algebraic geometry, the complexity of a polynomial system is typically measured by the degrees of the equations, as epitomized by Bézout's
+ theorem. This theorem bounds the sum of the intersection multiplicities of all isolated solutions by the product of the degrees. However, fewnomial theory 
+ shifts this perspective, seeking bounds that depend solely on the number of non-zero terms (monomials) appearing in the polynomials.
+
+Indeed, by Descartes' rule of signs [XJATSCITE0387X], a univariate polynomial with XJATSINL0007X terms has at most XJATSINL0008X positive roots. Khovanskii 
+[XJATSCITE0388X] generalized this type of bound to multivariate polynomials: a system of XJATSINL0009X polynomials in XJATSINL0010X variables involving a total of XJATSINL0011X distinct
+ monomials has at most 
+ XJATSDISP0012X 
+non-degenerate positive solutions. Setting XJATSINL0013X as the \emph{codimension} of the system, this bound was later dramatically improved by Bihan
+ and Sottile [XJATSCITE0389X] to
+ XJATSDISP0014X 
+
+While bounding the number of real roots has been extensively studied since Khovanskii's foundational work [XJATSCITE0390X], controlling the 
+intersection multiplicity of complex solutions in terms of sparse data remains largely open. The first result in this direction was an analogue of Descartes' 
+rule of signs due to Hajós [XJATSCITE0391X]: the multiplicity of any nonzero root of a univariate polynomial with XJATSINL0015X monomials is at most XJATSINL0016X.
+ For multivariate systems of XJATSINL0017X equations in XJATSINL0018X variables with a total of XJATSINL0019X distinct monomials, Gabrielov [XJATSCITE0392X] established 
+ an upper bound, given by 
+ XJATSDISP0020X 
+on the multiplicity of any isolated solution in XJATSINL0021X. However, his bound is of order XJATSINL0022X, leaving the existence of a purely polynomial 
+bound in XJATSINL0023X (for fixed XJATSINL0024X) as an open question.
+
+A striking parallel emerges when comparing the known polynomial bounds (for fixed XJATSINL0025X) for the number of positive solutions with those for intersection 
+multiplicities in the algebraic torus XJATSINL0026X:
+
+     \textit{Dimension one (XJATSINL0027X):} Descartes' rule of signs gives the sharp bound XJATSINL0028X for positive roots, while Hajós' lemma [XJATSCITE0393X]
+     yields the exact same bound XJATSINL0029X for root multiplicity.
+
+
+     \textit{Codimension zero (XJATSINL0030X):} Such systems are reducible to binomial systems and have at most XJATSINL0031X non-degenerate positive solution, and similarly
+     intersection multiplicity at most XJATSINL0032X in the torus [XJATSCITE0394X].
+
+
+     \textit{Codimension one (XJATSINL0033X):} Bihan [XJATSCITE0395X] proved that a system of XJATSINL0034X equations in XJATSINL0035X variables with XJATSINL0036X monomials
+     has at most XJATSINL0037X non-degenerate positive solutions. Using Gale duality, Bihan, Dickenstein, and Forsgård [XJATSCITE0396X] established the exact 
+     counterpart for intersection multiplicities, showing that the multiplicity of an isolated torus solution is also bounded by XJATSINL0038X (moreover, for systems
+      that are non-degenerate at the origin, they obtained the general polynomial bound XJATSINL0039X).
+
+
+It is therefore natural to ask whether there is a systematic connection between upper bounds on the number of positive real solutions and upper bounds on the 
+intersection multiplicity of a sparse polynomial system. This is precisely \textbf{Question 1.1} posed by Bihan, Dickenstein, and Forsgård in [XJATSCITE0397X].
+
+Consequently, for both problems, the first fundamental open frontier arises in dimension two and codimension two (XJATSINL0040X), namely for systems of two 
+bivariate polynomials whose combined support consists of at most XJATSINL0041X monomials. Finding a sharp upper bound on either the number of positive solutions 
+or the intersection multiplicity for general systems of this type remains an open problem. A natural and fundamental subcase consists in considering a system 
+in two variables formed by a trinomial and a polynomial with XJATSINL0042X monomials (and in particular, two trinomials when XJATSINL0043X). Indeed, for two trinomials, 
+up to dividing each equation by one of its monomials, we may assume without loss of generality that both contain a nonzero constant term; their combined support
+ then involves at most XJATSINL0044X monomials, making it a genuine subcase of the dimension XJATSINL0045X and codimension XJATSINL0046X problem.
+
+For the number of isolated positive solutions of a bivariate system consisting of a trinomial and an XJATSINL0047X-nomial, Li, Rojas, and Wang [XJATSCITE0398X]
+ established the upper bound XJATSINL0048X. More recently, this bound was significantly improved to a cubic polynomial in XJATSINL0049X by El-Hilany, Koiran, and Tavenas
+  [XJATSCITE0399X] via Wronskians and \emph{dessins d'enfants}. In the special case of two trinomials (XJATSINL0050X), the result of Li, Rojas, and Wang 
+  (see also [XJATSCITE0400X]) shows that such a system has at most XJATSINL0051X isolated positive solutions. This bound of XJATSINL0052X is known to be sharp, as previously
+   demonstrated by Haas [XJATSCITE0401X] with the explicit system
+ XJATSDISP0053X 
+which possesses exactly five positive solutions.
+
+In this paper, we establish the counterpart to these results for intersection multiplicities, obtaining a bound that is \emph{quadratic} in XJATSINL0054X. We consider a
+ system XJATSINL0055X, where XJATSINL0056X are polynomials with complex coefficients such that XJATSINL0057X is a trinomial and XJATSINL0058X has XJATSINL0059X monomials.
+ Our main result (XJATSREF0406X) is as follows:
+
+\begin{thm:associativity}
+   Let XJATSINL0060X be a trinomial and XJATSINL0061X be a polynomial with XJATSINL0062X monomials.
+   If XJATSINL0063X is an isolated solution of XJATSINL0064X, then 
+   
+     XJATSDISP0065X 
+
+    Furthermore, for XJATSINL0066X or XJATSINL0067X, this bound is sharp.
+\end{thm:associativity}
+
+Restricting to the algebraic torus XJATSINL0068X is strictly necessary, as roots lying on the coordinate axes can have arbitrarily high multiplicities independently of XJATSINL0069X.
+ Note also the parallel with the positive root counts: whereas the best known general bound for positive solutions of a trinomial and an XJATSINL0070X-nomial is cubic in XJATSINL0071X
+  [XJATSCITE0402X], our upper bound for the intersection multiplicity is quadratic in XJATSINL0072X.
+
+Setting XJATSINL0073X, XJATSREF0407X yields a maximal intersection multiplicity of XJATSINL0074X for a system of two trinomials, matching the sharp bound of Li, Rojas, 
+and Wang for positive solutions. Moreover, we show that this upper bound of XJATSINL0075X is sharp, as achieved at XJATSINL0076X by the system
+ XJATSDISP0077X 
+This sharp bound for two trinomials provides a strong affirmative insight into \textbf{Question 1.1}.
+
+Furthermore, in the 1970s, Anatoli Kouchnirenko conjectured that a system of XJATSINL0078X polynomial equations in XJATSINL0079X variables with XJATSINL0080X monomials, 
+respectively, has at most XJATSINL0081X strictly positive solutions-a conjecture refuted for XJATSINL0082X by Haas via the system XJATSREF0408X.
+ The analogous question for intersection multiplicities in the algebraic torus had remained open until now. System XJATSREF0409X demonstrates that 
+ XJATSINL0083X fails to be a valid upper bound for the intersection multiplicity as well, while XJATSREF0410X establishes that for two trinomials,
+  the sharp bound is indeed XJATSINL0084X.
+
+\newpage
+
+\tableofcontents
+
+
+
+
+
+\section{XJATSHEAD0002X Some basic concepts}
+
+\subsection{XJATSHEAD0003X Multiplicity and invariants}
+
+We denote the formal power series ring by XJATSINL0085X.
+
+  \begin{definition}[Multiplicity]XJATSLABEL0451X
+      Let XJATSINL0086X analytics near XJATSINL0087X for XJATSINL0088X.
+    
+    The multiplicity at XJATSINL0089X of the system XJATSINL0090X is the dimension over XJATSINL0091X of the quotient of XJATSINL0092X by the ideal XJATSINL0093X, that is:
+      
+         XJATSDISP0094X 
+    \end{definition}
+
+
+    When XJATSINL0095X, we recall some properties of the multiplicity of intersection of two polynomials.
+
+
+  Multiplicity is invariant under translation:
+ XJATSDISP0096X 
+where XJATSINL0097X. Moreover, if XJATSINL0098X,
+ XJATSDISP0099X 
+
+
+Note that the change of coordinate XJATSREF0411X, preserves the supports whereas XJATSREF0412X does not.
+
+
+We also recall that multiplicity is invariant under monomial changes of coordinates
+
+
+\begin{theorem}[monomial change of coordinates]XJATSLABEL0452X
+    Let  XJATSDISP0100X  where XJATSINL0101X.
+    
+    If XJATSINL0102X, then for any XJATSINL0103X and any XJATSINL0104X,
+     XJATSDISP0105X 
+    where XJATSINL0106X denotes the pullback.
+\end{theorem}
+
+
+\begin{proof}
+    First, suppose XJATSINL0107X. Up to transposition, we have 
+     XJATSDISP0108X 
+    Since XJATSINL0109X, by the holomorphic inverse function theorem, XJATSINL0110X is
+     a local biholomorphism in a neighborhood of XJATSINL0111X. Therefore, the pullback XJATSINL0112X
+     
+     induces a XJATSINL0113X-algebra automorphism of the formal power series ring XJATSINL0114X.
+
+    Since the image of the ideal XJATSINL0115X under XJATSINL0116X is the ideal XJATSINL0117X, XJATSINL0118X induces an isomorphism between the quotient XJATSINL0119X-vector spaces:
+     XJATSDISP0120X 
+    Taking dimensions over XJATSINL0121X shows that
+     XJATSDISP0122X 
+    For an arbitrary XJATSINL0123X and XJATSINL0124X (so that XJATSINL0125X), denoting component-wise multiplication and division in XJATSINL0126X by XJATSINL0127X and XJATSINL0128X, we have:
+     XJATSDISP0129X 
+    where we used the multiplicative property XJATSINL0130X.
+\end{proof}
+
+\subsection{XJATSHEAD0004X Puiseux series}XJATSLABEL0453X
+We briefly introduce the field of Puiseux series (see~[XJATSCITE0403X] for more details).
+\begin{definition}
+    A Puiseux series is a formal series of the form
+     XJATSDISP0131X 
+   where the coefficients XJATSINL0132X are complex and the exponents XJATSINL0133X are rational with a common denominator XJATSINL0134X.
+\end{definition}
+
+The set of Puiseux series forms a field with ordinary addition and multiplication. This field is algebraically closed (see [XJATSCITE0404X], Chapter IV, 3.2).
+
+We will denote by XJATSINL0135X the field of Puiseux series. For Puiseux series, we will use the formal derivative defined as follows:
+
+ XJATSDISP0136X 
+which we will sometimes denote XJATSINL0137X. In particular, the formal derivative of a Puiseux series is still a Puiseux series.
+
+
+The usual rules for diferentiating sums and products hold :
+ XJATSDISP0138X 
+for XJATSINL0139X and XJATSINL0140X in XJATSINL0141X.
+
+
+We define a multiplicity (order) of a Puiseux series as follows.
+
+\begin{definition}
+Let XJATSINL0142X, the multiplicity of XJATSINL0143X at XJATSINL0144X
+ XJATSDISP0145X 
+For XJATSINL0146X, and XJATSINL0147X,
+     XJATSDISP0148X 
+    We use the convention XJATSINL0149X.
+\end{definition}
+
+This multiplicity satisfies the usual properties of a valuation, that is, for XJATSINL0150X,
+
+ XJATSDISP0151X 
+for XJATSINL0152X and XJATSINL0153X in  XJATSINL0154X.
+
+Moreover,
+ XJATSDISP0155X 
+with equality if, and only if, XJATSINL0156X has non zero valuation.
+
+
+\subsection{XJATSHEAD0005X Wronskian and toric operator}
+We now introduce the main technical tool. 
+Bounding the valuation of a sum of series from above is difficult, wereas the valuation of product is simply the sum of the valuation.
+
+One way to go from a sum to a product is to use the Wronskian. We will also use the toric operator.
+    
+     XJATSDISP0157X 
+    where XJATSINL0158X.
+    
+    
+    
+The toric operator satisfies the same inequality as XJATSREF0413X.
+
+\begin{proposition}XJATSLABEL0454X
+    Let XJATSINL0159X, XJATSINL0160X, and XJATSINL0161X such that XJATSINL0162X.
+
+ We have
+ XJATSDISP0163X 
+with equality if, and only if, XJATSINL0164X.
+
+
+\end{proposition}
+
+\begin{proof}
+    We can see that since XJATSINL0165X, then XJATSINL0166X. We optain     
+     XJATSDISP0167X 
+using XJATSREF0414X and XJATSREF0415X.
+The equality case is directly given by XJATSREF0416X.
+
+\end{proof}
+
+The toric Wronskien XJATSINL0168X is for XJATSINL0169X,
+   XJATSDISP0170X 
+
+  where XJATSINL0171X are (XJATSINL0172X)-times differentiable functions.
+    
+    
+    The following lemma allows us to extend to the toric Wronskian several results on the usual Wronskian.
+
+
+\begin{lemme}XJATSLABEL0455X
+   Let XJATSINL0173X. Then
+     XJATSDISP0174X 
+ where XJATSINL0175X are (XJATSINL0176X)-times differentiable functions.
+\end{lemme}
+    \begin{proof}
+        An easy induction shows that
+     XJATSDISP0177X 
+    where the XJATSINL0178X are XJATSINL0179X functions and XJATSINL0180X. We deduce by row operations that
+
+     XJATSDISP0181X  
+    hence the result.
+    \end{proof}
+
+This gives a toric analogue of a classical result on the Wronskian.
+
+
+\begin{proposition}XJATSLABEL0456X
+   If XJATSINL0182X are analytic functions on a connected open set, then the family XJATSINL0183X is linearly dependent and XJATSINL0184X if and only if XJATSINL0185X.
+\end{proposition}
+
+ 
+XJATSREF0417X implies formulas XJATSREF0418X and XJATSREF0419X below.
+\begin{proposition}XJATSLABEL0457X
+   Let XJATSINL0186X, XJATSINL0187X be real-valued functions XJATSINL0188X differentiable on an interval XJATSINL0189X, and let XJATSINL0190X be non-zero on XJATSINL0191X. Then, on XJATSINL0192X,
+we have
+     XJATSDISP0193X 
+  Furthermore, if XJATSINL0194X is not zero on XJATSINL0195X, then on XJATSINL0196X,
+we have
+     XJATSDISP0197X 
+    
+\end{proposition}
+
+
+
+The following proposition is adapted from [XJATSCITE0405X] (proposition 2.6) to the toric Wronskian.
+\begin{proposition}XJATSLABEL0458X
+   Let XJATSINL0198X and XJATSINL0199X such that XJATSINL0200X.
+   Let XJATSINL0201X be Puiseux series with nonnegative multiplicity at XJATSINL0202X. Then, we have the inequality
+     XJATSDISP0203X 
+
+    If moreover XJATSINL0204X for all XJATSINL0205X, then
+     XJATSDISP0206X  
+\end{proposition}
+
+\begin{proof}
+   We first prove XJATSREF0420X. Set
+     XJATSDISP0207X 
+    and XJATSINL0208X. 
+    
+  Consider the square linear system
+
+     XJATSDISP0209X 
+
+    where the equality follows frpù the linearity of XJATSINL0210X.
+   The determinant of the square matrix of XJATSREF0421X is exactly the toric Wronskian. Now, if the toric Wronskian is identically zero,
+    XJATSREF0422X and
+XJATSREF0423X hold trivially, since the right-hand sides are infinite. Otherwise, we define XJATSINL0211X
+ as the determinant of our linear transformation XJATSREF0424X
+and we obtain
+       XJATSDISP0212X 
+    where XJATSINL0213X is the adjugate of XJATSINL0214X.
+
+ The first row of XJATSREF0425X gives
+     XJATSDISP0215X 
+where XJATSINL0216X is the cofactor of the entry XJATSINL0217X of the matrix in XJATSREF0426X.
+   
+   By XJATSREF0427X, for XJATSINL0218X,
+     XJATSDISP0219X 
+  
+
+   and, for XJATSINL0220X and  XJATSINL0221X,
+     XJATSDISP0222X 
+    by XJATSREF0428X, since XJATSINL0223X by hypothesis.
+
+   This gives a lower bound for the multiplicity at XJATSINL0224X of each XJATSINL0225X:
+     XJATSDISP0226X 
+    Where the last inequality follows from XJATSREF0429X.
+
+    Comblining XJATSREF0430X and XJATSREF0431X, we get, for all XJATSINL0227X
+     XJATSDISP0228X 
+
+    By XJATSREF0432X and XJATSREF0433X, we get
+     XJATSDISP0229X 
+    wich is XJATSREF0434X after rearranging.
+
+Under the additional hypothesis of XJATSREF0435X, every entry of the matrix has nonnegative multiplicity, so XJATSINL0230X instead of XJATSREF0436X,
+ and XJATSREF0437X becomes
+
+    
+
+      XJATSDISP0231X 
+\end{proof}
+
+\section{XJATSHEAD0006X Case of a trinomial and a sparse polynomial}
+
+
+We begin by simplifying our trinomial via a monomial change of coordinates. Write
+ XJATSDISP0232X 
+Since we work in the torus, we may divide XJATSINL0233X by one of its monomials and assume that it has a constant term.
+
+If the Newton polytope of XJATSINL0234X has dimension 1, XJATSREF0438X bellow bounds
+
+the multiplicity by XJATSINL0235X, where XJATSINL0236X is the number of monomials of XJATSINL0237X.
+
+We may therefore assume that the Newton polytope of XJATSINL0238X has dimension 2, i.e. XJATSINL0239X and
+the coefficients are non-zero.
+
+
+This puts XJATSINL0240X in the simplified form
+ XJATSDISP0241X 
+This allows us to consider XJATSINL0242X in the following simplified form
+
+ XJATSDISP0243X 
+
+Thus, for any system formed by a trinomial with two-dimensional Newton polytope and a polynomial with XJATSINL0244X monomials, there exist nonzero XJATSINL0245X with rational exponents
+and XJATSINL0246X monomials such that the system XJATSINL0247X (where XJATSINL0248X) has the 
+ same multiplicity as the original system.
+
+We now bound the multiplicity of such systems. From now on, the system under study is
+ XJATSDISP0249X 
+where XJATSINL0250X, and XJATSINL0251X for XJATSINL0252Xand XJATSINL0253X the exponent vectors XJATSINL0254X being pairwise distinct.
+
+In what follows, we will assume that the multiplicity of intersection of these two curves is nonzero, and therefore that 
+ XJATSDISP0255X 
+
+\begin{proposition}XJATSLABEL0459X
+    Let XJATSINL0256X XJATSINL0257X and XJATSINL0258X be two polynomials with coefficients in XJATSINL0259X, with XJATSINL0260X and XJATSINL0261X monomials respectively, and assume that the Newton polytope of XJATSINL0262X 
+    or of XJATSINL0263X has dimension 1. 
+
+Then, if XJATSINL0264X, we have the following bound for the local multiplicity.
+     XJATSDISP0265X 
+\end{proposition}
+
+
+\begin{proof}
+
+Using the coordinate change XJATSREF0439X, we can assume that XJATSINL0266X.
+
+    By symmetry, we may assume that the Newton polytope of XJATSINL0267X is one-dimensional. 
+    There exists a monomial change of coordinates XJATSINL0268X such that
+     XJATSDISP0269X 
+    where XJATSINL0270X depends only on XJATSINL0271X. Since XJATSINL0272X has XJATSINL0273X monomials, the same is true for XJATSINL0274X and we can write 
+     XJATSDISP0275X 
+    where XJATSINL0276X is a Laurent polynomial such that XJATSINL0277X and XJATSINL0278X. We deduce
+     XJATSDISP0279X  
+
+    Indeed, XJATSINL0280X is finite because XJATSINL0281X is finite, 
+    and by Haj\'os' lemma, XJATSINL0282X since XJATSINL0283X is a Laurent polynomial in one variable with at most XJATSINL0284X monomials.
+\end{proof}
+
+
+
+\begin{lemme}XJATSLABEL0460X
+   Let XJATSINL0285X such that XJATSINL0286X and XJATSINL0287X. Then 
+     XJATSDISP0288X 
+\end{lemme}
+
+\begin{proof}
+
+
+   We apply part XJATSREF0440X of XJATSREF0441X to 
+    
+     XJATSDISP0289X 
+    First note that XJATSINL0290X and that, for any XJATSINL0291X, the function XJATSINL0292X
+     can be expanded as a power series in a neighborhood of 1.
+
+Hence, for all XJATSINL0293X,
+      XJATSDISP0294X 
+
+    The result follows from XJATSREF0442X.
+
+\end{proof}
+
+
+\begin{lemme}XJATSLABEL0461X
+    Let XJATSINL0295X and XJATSINL0296X, we have for XJATSINL0297X such that XJATSINL0298X and XJATSINL0299X
+     XJATSDISP0300X 
+    where XJATSINL0301X is of degree at most XJATSINL0302X.
+\end{lemme}
+
+\begin{proof}
+    We proceed by induction on XJATSINL0303X. The case XJATSINL0304X, is trivial.
+
+    Let XJATSINL0305X and assume that the statement holds for XJATSINL0306X. 
+    We have
+     XJATSDISP0307X 
+    Since XJATSINL0308X has degree at most XJATSINL0309X, this concludes the proof.
+\end{proof}
+
+\begin{theorem}XJATSLABEL0462XXJATSLABEL0463X
+   Let XJATSINL0310X be a trinomial and XJATSINL0311X be a polynomial with XJATSINL0312X monomials.
+   If XJATSINL0313X is an isolated solution of XJATSINL0314X, then 
+   
+     XJATSDISP0315X 
+
+    Furthermore, for XJATSINL0316X or XJATSINL0317X, this bound is sharp.
+\end{theorem}
+
+\begin{proof}
+
+Up to change of coordinates XJATSREF0443X, which preserves the number of monomials, we may assume that XJATSINL0318X.
+
+
+   If the Newton polytope of XJATSINL0319X is of dimension XJATSINL0320X, by XJATSREF0444X,
+         XJATSDISP0321X 
+
+
+Applying the isomorphism
+ XJATSDISP0322X 
+to system XJATSREF0445X, we obtain the multiplicity equality
+ XJATSDISP0323X 
+Then, by XJATSREF0446X, this yields the bound
+ XJATSDISP0324X 
+where
+ XJATSDISP0325X 
+We prove by induction on XJATSINL0326X that
+   XJATSDISP0327X 
+
+
+ If XJATSINL0328X, then XJATSINL0329X is a monomial and does not vanish on XJATSINL0330X, so 
+ XJATSDISP0331X 
+
+
+
+
+Let XJATSINL0332X and assume the result for systems with fewer than XJATSINL0333X monomials in XJATSINL0334X.
+
+We will distinguish two cases, according to whether XJATSINL0335X vanishes identically.
+
+
+
+
+In the case where XJATSINL0336X, XJATSREF0447X show that the functions XJATSINL0337X are linearly dependent.
+ Let XJATSINL0338X not all zero, be such that
+ XJATSDISP0339X 
+After renumbering and rescaling, we may assume XJATSINL0340X, so that
+ XJATSDISP0341X 
+
+Hence
+ XJATSDISP0342X 
+and setting
+ XJATSDISP0343X 
+
+If XJATSINL0344X then XJATSINL0345X and XJATSINL0346X. Since, XJATSINL0347X is an isolated solution, XJATSINL0348X so 
+we can assume that XJATSINL0349X.
+
+
+We obtain
+ XJATSDISP0350X 
+
+
+
+Since, XJATSINL0351X has at most XJATSINL0352X monomials and XJATSINL0353X, we can use the induction hypothesis
+ XJATSDISP0354X 
+
+
+
+
+
+
+
+In the case where XJATSINL0355X, we have, by the XJATSREF0448X
+
+ XJATSDISP0356X 
+
+
+Now, XJATSINL0357X does not vanish at XJATSINL0358X,
+ so XJATSINL0359X equal the multiplicity of the polynomial XJATSINL0360X, which has degree at most
+ 
+ XJATSDISP0361X 
+
+
+Since XJATSINL0362X, this polynomial is non zero, so its multiplicity at 1 is at most its degree; using XJATSREF0449X, we obtain
+ XJATSDISP0363X 
+
+
+
+
+
+
+
+
+
+
+To establish the sharpness of the bound for XJATSINL0364X, it suffices to observe that
+ XJATSDISP0365X 
+
+
+For XJATSINL0366X, XJATSREF0450X shows that the multiplicity 5 forces the polynomial \newline
+ XJATSINL0367X,
+of degree at most XJATSINL0368X, to be a multiple of XJATSINL0369X.
+
+Taking XJATSINL0370X of the form
+ XJATSDISP0371X 
+an explicit computation of the Wronskian yields a necessary condition for the system to achieve multiplicity XJATSINL0372X.
+
+We are looking for a solution to
+ XJATSDISP0373X 
+for XJATSINL0374X.
+
+Then give the solution in normal form (XJATSINL0375X, XJATSINL0376X, exponents (XJATSINL0377X) and XJATSINL0378X) and
+using the passage to integer exponents via XJATSINL0379X, we found the following explicit example of a system with multiplicity XJATSINL0380X at XJATSINL0381X:
+ XJATSDISP0382X 
+This property is readily verified by substituting XJATSINL0383X into XJATSINL0384X and computing its Taylor expansion around XJATSINL0385X to the fifth order:
+ XJATSDISP0386X 
+
+
+\end{proof}
+
+
+
+
+
+\newpage
+
+\bibliographystyle{alpha}
+
+
+
+
+
+
+
+
+
+\end{document}

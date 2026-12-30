@@ -1,0 +1,665 @@
+{
+  "macros": [
+    {
+      "name": "ptrain",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\hat{p}_{\\rm{data}}",
+      "meaning": "Empirical data distribution",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ptrain}{\\hat{p}_{\\rm{data}}}"
+    },
+    {
+      "name": "Ptrain",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\hat{P}_{\\rm{data}}",
+      "meaning": "Empirical data distribution (capital)",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Ptrain}{\\hat{P}_{\\rm{data}}}"
+    },
+    {
+      "name": "pmodel",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "p_{\\rm{model}}",
+      "meaning": "Model probability distribution",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\pmodel}{p_{\\rm{model}}}"
+    },
+    {
+      "name": "Pmodel",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "P_{\\rm{model}}",
+      "meaning": "Model probability distribution (capital)",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Pmodel}{P_{\\rm{model}}}"
+    },
+    {
+      "name": "ptildemodel",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\tilde{p}_{\\rm{model}}",
+      "meaning": "Unnormalized or approximate model distribution",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ptildemodel}{\\tilde{p}_{\\rm{model}}}"
+    },
+    {
+      "name": "pencode",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "p_{\\rm{encoder}}",
+      "meaning": "Encoder probability distribution",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\pencode}{p_{\\rm{encoder}}}"
+    },
+    {
+      "name": "pdecode",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "p_{\\rm{decoder}}",
+      "meaning": "Decoder probability distribution",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\pdecode}{p_{\\rm{decoder}}}"
+    },
+    {
+      "name": "precons",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "p_{\\rm{reconstruct}}",
+      "meaning": "Reconstruction probability distribution",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\precons}{p_{\\rm{reconstruct}}}"
+    },
+    {
+      "name": "laplace",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathrm{Laplace}",
+      "meaning": "Laplace distribution operator/text",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\laplace}{\\mathrm{Laplace}}"
+    },
+    {
+      "name": "E",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{E}",
+      "meaning": "Expectation operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\E}{\\mathbb{E}}"
+    },
+    {
+      "name": "Ls",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{L}",
+      "meaning": "Loss function symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Ls}{\\mathcal{L}}"
+    },
+    {
+      "name": "R",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{R}",
+      "meaning": "Real numbers symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\R}{\\mathbb{R}}"
+    },
+    {
+      "name": "emp",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\tilde{p}",
+      "meaning": "Empirical distribution symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\emp}{\\tilde{p}}"
+    },
+    {
+      "name": "lr",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\alpha",
+      "meaning": "Learning rate parameter symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\lr}{\\alpha}"
+    },
+    {
+      "name": "reg",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\lambda",
+      "meaning": "Regularization parameter symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\reg}{\\lambda}"
+    },
+    {
+      "name": "rect",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathrm{rectifier}",
+      "meaning": "Rectifier function text",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\rect}{\\mathrm{rectifier}}"
+    },
+    {
+      "name": "softmax",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathrm{softmax}",
+      "meaning": "Softmax function text",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\softmax}{\\mathrm{softmax}}"
+    },
+    {
+      "name": "sigmoid",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\sigma",
+      "meaning": "Sigmoid function symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\sigmoid}{\\sigma}"
+    },
+    {
+      "name": "softplus",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\zeta",
+      "meaning": "Softplus function symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\softplus}{\\zeta}"
+    },
+    {
+      "name": "KL",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "D_{\\mathrm{KL}}",
+      "meaning": "Kullback-Leibler divergence symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\KL}{D_{\\mathrm{KL}}}"
+    },
+    {
+      "name": "Var",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathrm{Var}",
+      "meaning": "Variance operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Var}{\\mathrm{Var}}"
+    },
+    {
+      "name": "standarderror",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathrm{SE}",
+      "meaning": "Standard error symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\standarderror}{\\mathrm{SE}}"
+    },
+    {
+      "name": "Cov",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathrm{Cov}",
+      "meaning": "Covariance operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Cov}{\\mathrm{Cov}}"
+    },
+    {
+      "name": "normlzero",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "L^0",
+      "meaning": "L0 norm symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\normlzero}{L^0}"
+    },
+    {
+      "name": "normlone",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "L^1",
+      "meaning": "L1 norm symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\normlone}{L^1}"
+    },
+    {
+      "name": "normltwo",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "L^2",
+      "meaning": "L2 norm symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\normltwo}{L^2}"
+    },
+    {
+      "name": "normlp",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "L^p",
+      "meaning": "Lp norm symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\normlp}{L^p}"
+    },
+    {
+      "name": "normmax",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "L^\\infty",
+      "meaning": "L-infinity norm symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\normmax}{L^\\infty}"
+    },
+    {
+      "name": "parents",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "Pa",
+      "meaning": "Parents symbol in probabilistic graphical models",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\parents}{Pa}"
+    },
+    {
+      "name": "argmax",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "body": "arg\\,max",
+      "meaning": "argmax math operator with limits",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator*{\\argmax}{arg\\,max}"
+    },
+    {
+      "name": "argmin",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "body": "arg\\,min",
+      "meaning": "argmin math operator with limits",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator*{\\argmin}{arg\\,min}"
+    },
+    {
+      "name": "sign",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "body": "sign",
+      "meaning": "sign math operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator{\\sign}{sign}"
+    },
+    {
+      "name": "Tr",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "body": "Tr",
+      "meaning": "Trace math operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator{\\Tr}{Tr}"
+    },
+    {
+      "name": "ab",
+      "kind": "let",
+      "nargs": 0,
+      "default": null,
+      "let_target": "\\allowbreak",
+      "meaning": "Alias for \\allowbreak",
+      "location": "main_flat.tex preamble",
+      "source": "\\let\\ab\\allowbreak"
+    },
+    {
+      "name": "cmark",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{\\ding{51}}",
+      "meaning": "Checkmark symbol from pifont",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\cmark}{\\text{\\ding{51}}}"
+    },
+    {
+      "name": "xmark",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{\\ding{55}}",
+      "meaning": "Cross mark symbol from pifont",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\xmark}{\\text{\\ding{55}}}"
+    },
+    {
+      "name": "parhead",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\medskip \\noindent {\\bfseries\\boldmath\\ignorespaces #1.}\\hskip 0.9em plus 0.3em minus 0.3em",
+      "meaning": "Run-in bold paragraph header with trailing period",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\parhead}[1]{\\medskip \\noindent {\\bfseries\\boldmath\\ignorespaces #1.}\\hskip 0.9em plus 0.3em minus 0.3em}"
+    },
+    {
+      "name": "parheadno",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\medskip \\noindent {\\bfseries\\boldmath\\ignorespaces #1}\\hskip 0.9em plus 0.3em minus 0.3em",
+      "meaning": "Run-in bold paragraph header without trailing period",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\parheadno}[1]{\\medskip \\noindent {\\bfseries\\boldmath\\ignorespaces #1}\\hskip 0.9em plus 0.3em minus 0.3em}"
+    },
+    {
+      "name": "parheadsc",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\medskip \\noindent {\\boldmath\\ignorespaces \\textsc{#1}.}\\hskip 0.9em plus 0.3em minus 0.3em",
+      "meaning": "Run-in small-caps paragraph header with trailing period",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\parheadsc}[1]{\\medskip \\noindent {\\boldmath\\ignorespaces \\textsc{#1}.}\\hskip 0.9em plus 0.3em minus 0.3em}"
+    },
+    {
+      "name": "equationautorefname",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "Equation",
+      "meaning": "Autoref label name for equations",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\equationautorefname{Equation}"
+    },
+    {
+      "name": "sectionautorefname",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "Section",
+      "meaning": "Autoref label name for sections",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\sectionautorefname{Section}"
+    },
+    {
+      "name": "subsectionautorefname",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "Section",
+      "meaning": "Autoref label name for subsections",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\subsectionautorefname{Section}"
+    },
+    {
+      "name": "figureautorefname",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "Figure",
+      "meaning": "Autoref label name for figures",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\figureautorefname{Figure}"
+    },
+    {
+      "name": "wrapfigureautorefname",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "Figure",
+      "meaning": "Autoref label name for wrapfigures",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\wrapfigureautorefname{Figure}"
+    },
+    {
+      "name": "appendixautorefname",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "Appendix",
+      "meaning": "Autoref label name for appendices",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\appendixautorefname{Appendix}"
+    },
+    {
+      "name": "cZ",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{Z}",
+      "meaning": "Calligraphic Z for dataset representation",
+      "location": "main_flat.tex body",
+      "source": "\\newcommand{\\cZ}{\\mathcal{Z}}"
+    },
+    {
+      "name": "natexlab",
+      "kind": "providecommand",
+      "nargs": 1,
+      "default": null,
+      "body": "#1",
+      "meaning": "Bibliography label extra letters handler from natbib",
+      "location": "main_flat.tex body",
+      "source": "\\providecommand{\\natexlab}[1]{#1}"
+    },
+    {
+      "name": "url",
+      "kind": "providecommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\texttt{#1}",
+      "meaning": "Format URL in teletype font",
+      "location": "main_flat.tex body",
+      "source": "\\providecommand{\\url}[1]{\\texttt{#1}}"
+    },
+    {
+      "name": "doi",
+      "kind": "providecommand",
+      "nargs": 1,
+      "default": null,
+      "body": "doi: #1",
+      "meaning": "Format DOI with argument",
+      "location": "main_flat.tex body",
+      "source": "\\providecommand{\\doi}[1]{doi: #1}"
+    },
+    {
+      "name": "doi",
+      "kind": "providecommand",
+      "nargs": 0,
+      "default": null,
+      "body": "doi: \\begingroup \\urlstyle{rm}\\Url",
+      "meaning": "Alternative DOI formatting macro",
+      "location": "main_flat.tex body",
+      "source": "\\providecommand{\\doi}{doi: \\begingroup \\urlstyle{rm}\\Url}"
+    },
+    {
+      "name": "section",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\sc\\raggedright}",
+      "meaning": "Section heading format for ICLR conference style",
+      "location": "iclr2022_conference.sty",
+      "source": "\\def\\section{\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\sc\\raggedright}}"
+    },
+    {
+      "name": "subsection",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subsection}{2}{\\z@}{-1.8ex plus\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\sc\\raggedright}",
+      "meaning": "Subsection heading format for ICLR conference style",
+      "location": "iclr2022_conference.sty",
+      "source": "\\def\\subsection{\\@startsection{subsection}{2}{\\z@}{-1.8ex plus\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\sc\\raggedright}}"
+    },
+    {
+      "name": "subsubsection",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\sc\\raggedright}",
+      "meaning": "Subsubsection heading format for ICLR conference style",
+      "location": "iclr2022_conference.sty",
+      "source": "\\def\\subsubsection{\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\sc\\raggedright}}"
+    },
+    {
+      "name": "paragraph",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{paragraph}{4}{\\z@}{1.5ex plus\n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}",
+      "meaning": "Paragraph heading format for ICLR conference style",
+      "location": "iclr2022_conference.sty",
+      "source": "\\def\\paragraph{\\@startsection{paragraph}{4}{\\z@}{1.5ex plus\n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}"
+    },
+    {
+      "name": "subparagraph",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus\n  0.5ex minus .2ex}{-1em}{\\normalsize\\sc}",
+      "meaning": "Subparagraph heading format for ICLR conference style",
+      "location": "iclr2022_conference.sty",
+      "source": "\\def\\subparagraph{\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus\n  0.5ex minus .2ex}{-1em}{\\normalsize\\sc}}"
+    },
+    {
+      "name": "bibsection",
+      "kind": "renewcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\section*{\\refname\\@mkboth{\\MakeUppercase{\\refname}}{\\MakeUppercase{\\refname}}}",
+      "meaning": "Bibliography section heading without chapter",
+      "location": "natbib.sty",
+      "source": "\\renewcommand\\bibsection{\\section*{\\refname\\@mkboth{\\MakeUppercase{\\refname}}{\\MakeUppercase{\\refname}}}}"
+    },
+    {
+      "name": "bibsection",
+      "kind": "renewcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\chapter*{\\bibname\\@mkboth{\\MakeUppercase{\\bibname}}{\\MakeUppercase{\\bibname}}}",
+      "meaning": "Bibliography chapter heading with natbib",
+      "location": "natbib.sty",
+      "source": "\\renewcommand\\bibsection{\\chapter*{\\bibname\\@mkboth{\\MakeUppercase{\\bibname}}{\\MakeUppercase{\\bibname}}}}"
+    },
+    {
+      "name": "bibsection",
+      "kind": "renewcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\section*{\\bibname\\ifx\\@mkboth\\@gobbletwo\\else\\markright{\\MakeUppercase{\\bibname}}\\fi}",
+      "meaning": "Bibliography section heading with sectionbib",
+      "location": "natbib.sty",
+      "source": "\\renewcommand\\bibsection{\\section*{\\bibname\\ifx\\@mkboth\\@gobbletwo\\else\\markright{\\MakeUppercase{\\bibname}}\\fi}}"
+    },
+    {
+      "name": "bibsection",
+      "kind": "renewcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\section*{\\refname}",
+      "meaning": "Bibliography section heading for amsart",
+      "location": "natbib.sty",
+      "source": "\\renewcommand\\bibsection{\\section*{\\refname}}"
+    },
+    {
+      "name": "bibsection",
+      "kind": "renewcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\chapter*{\\bibname}",
+      "meaning": "Bibliography chapter heading for amsbook",
+      "location": "natbib.sty",
+      "source": "\\renewcommand\\bibsection{\\chapter*{\\bibname}}"
+    },
+    {
+      "name": "footnotesize",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@setsize\\footnotesize{10pt}\\ixpt\\@ixpt",
+      "meaning": "Sets font size to 9pt with 10pt baselineskip for footnotesize",
+      "location": "iclr2022_conference.sty",
+      "source": "\\def\\footnotesize{\\@setsize\\footnotesize{10pt}\\ixpt\\@ixpt}"
+    },
+    {
+      "name": "citep",
+      "kind": "DeclareRobustCommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\begingroup\\NAT@swatrue\\let\\NAT@ctype\\z@\\NAT@partrue\n         \\@ifstar{\\NAT@fulltrue\\NAT@citetp}{\\NAT@fullfalse\\NAT@citetp}}",
+      "meaning": "Parenthetical citation in natbib",
+      "location": "natbib.sty",
+      "source": "\\DeclareRobustCommand\\citep\n   {\\begingroup\\NAT@swatrue\\let\\NAT@ctype\\z@\\NAT@partrue\n         \\@ifstar{\\NAT@fulltrue\\NAT@citetp}{\\NAT@fullfalse\\NAT@citetp}}"
+    },
+    {
+      "name": "bibitem",
+      "kind": "renewcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@ifnextchar[{\\@lbibitem}{\\@lbibitem[]}",
+      "meaning": "Processes bibliography items with optional label in natbib",
+      "location": "natbib.sty",
+      "source": "\\renewcommand\\bibitem{\\@ifnextchar[{\\@lbibitem}{\\@lbibitem[]}}"
+    },
+    {
+      "name": "maketitle",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\par\n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}",
+      "meaning": "Formats and prints document title and authors",
+      "location": "iclr2022_conference.sty",
+      "source": "\\def\\maketitle{\\par\n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}"
+    },
+    {
+      "name": "cite",
+      "kind": "DeclareRobustCommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\begingroup\\let\\NAT@ctype\\z@\\NAT@partrue\\NAT@swatrue\n      \\@ifstar{\\NAT@fulltrue\\NAT@cites}{\\NAT@fullfalse\\NAT@cites}}",
+      "meaning": "Standard citation command in natbib",
+      "location": "natbib.sty",
+      "source": "\\DeclareRobustCommand\\cite\n    {\\begingroup\\let\\NAT@ctype\\z@\\NAT@partrue\\NAT@swatrue\n      \\@ifstar{\\NAT@fulltrue\\NAT@cites}{\\NAT@fullfalse\\NAT@cites}}"
+    },
+    {
+      "name": "citet",
+      "kind": "DeclareRobustCommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\begingroup\\NAT@swafalse\\let\\NAT@ctype\\z@\\NAT@partrue\n     \\@ifstar{\\NAT@fulltrue\\NAT@citetp}{\\NAT@fullfalse\\NAT@citetp}}",
+      "meaning": "Textual citation in natbib",
+      "location": "natbib.sty",
+      "source": "\\DeclareRobustCommand\\citet\n   {\\begingroup\\NAT@swafalse\\let\\NAT@ctype\\z@\\NAT@partrue\n     \\@ifstar{\\NAT@fulltrue\\NAT@citetp}{\\NAT@fullfalse\\NAT@citetp}}"
+    }
+  ],
+  "unresolved": []
+}

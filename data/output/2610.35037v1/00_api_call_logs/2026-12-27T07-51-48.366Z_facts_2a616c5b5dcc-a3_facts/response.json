@@ -1,0 +1,499 @@
+{
+  "sdk_http_response": {
+    "headers": {
+      "x-gemini-service-tier": "standard",
+      "content-type": "application/json; charset=UTF-8",
+      "vary": "Origin, X-Origin, Referer",
+      "content-encoding": "gzip",
+      "date": "Sun, 27 Dec 2026 07:51:48 GMT",
+      "server": "scaffolding on HTTPServer2",
+      "x-xss-protection": "0",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "server-timing": "gfet4t7; dur=10143",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"roles\": [\n    {\n      \"name\": \"aa\",\n      \"what\": \"command\",\n      \"role\": \"text\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"affil\",\n      \"what\": \"command\",\n      \"role\": \"front\",\n      \"origin\": \"package\",\n      \"package\": \"authblk\",\n      \"part\": \"affiliation\",\n      \"content_arg\": 1\n    },\n    {\n      \"name\": \"author\",\n      \"what\": \"command\",\n      \"role\": \"front\",\n      \"origin\": \"latex-kernel\",\n      \"part\": \"author\",\n      \"content_arg\": 1\n    },\n    {\n      \"name\": \"autoref\",\n      \"what\": \"command\",\n      \"role\": \"reference\",\n      \"origin\": \"package\",\n      \"package\": \"hyperref\",\n      \"ref_form\": \"auto\",\n      \"label_arg\": 1\n    },\n    {\n      \"name\": \"bibitem\",\n      \"what\": \"command\",\n      \"role\": \"bibliography\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"bibliographystyle\",\n      \"what\": \"command\",\n      \"role\": \"bibliography\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"cite\",\n      \"what\": \"command\",\n      \"role\": \"citation\",\n      \"origin\": \"latex-kernel\",\n      \"cite_form\": \"other\",\n      \"key_arg\": 1\n    },\n    {\n      \"name\": \"documentclass\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"em\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"emph\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"eqref\",\n      \"what\": \"command\",\n      \"role\": \"reference\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\",\n      \"ref_form\": \"plain\",\n      \"label_arg\": 1\n    },\n    {\n      \"name\": \"href\",\n      \"what\": \"command\",\n      \"role\": \"text\",\n      \"origin\": \"package\",\n      \"package\": \"hyperref\"\n    },\n    {\n      \"name\": \"l\",\n      \"what\": \"command\",\n      \"role\": \"text\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"label\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"maketitle\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"mynewtheorem\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"local\"\n    },\n    {\n      \"name\": \"newblock\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"newline\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"newpage\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"nocite\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"tableofcontents\",\n      \"what\": \"command\",\n      \"role\": \"generated_list\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"textbf\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"textit\",\n      \"what\": \"command\",\n      \"role\": \"formatting\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"theoremstyle\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"package\",\n      \"package\": \"amsthm\"\n    },\n    {\n      \"name\": \"title\",\n      \"what\": \"command\",\n      \"role\": \"front\",\n      \"origin\": \"latex-kernel\",\n      \"part\": \"title\",\n      \"content_arg\": 1\n    },\n    {\n      \"name\": \"usepackage\",\n      \"what\": \"command\",\n      \"role\": \"no_print\",\n      \"origin\": \"latex-kernel\"\n    },\n    {\n      \"name\": \"abstract\",\n      \"what\": \"environment\",\n      \"role\": \"front\",\n      \"origin\": \"class\",\n      \"package\": \"article\",\n      \"part\": \"abstract\"\n    },\n    {\n      \"name\": \"align\",\n      \"what\": \"environment\",\n      \"role\": \"math_display\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\",\n      \"numbering\": \"rows\"\n    },\n    {\n      \"name\": \"align*\",\n      \"what\": \"environment\",\n      \"role\": \"math_display\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\",\n      \"numbering\": \"none\"\n    },\n    {\n      \"name\": \"equation\",\n      \"what\": \"environment\",\n      \"role\": \"math_display\",\n      \"origin\": \"latex-kernel\",\n      \"numbering\": \"whole\"\n    },\n    {\n      \"name\": \"equation*\",\n      \"what\": \"environment\",\n      \"role\": \"math_display\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\",\n      \"numbering\": \"none\"\n    },\n    {\n      \"name\": \"matrix\",\n      \"what\": \"environment\",\n      \"role\": \"math\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"pmatrix\",\n      \"what\": \"environment\",\n      \"role\": \"math\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"proof\",\n      \"what\": \"environment\",\n      \"role\": \"proof\",\n      \"origin\": \"package\",\n      \"package\": \"amsthm\"\n    },\n    {\n      \"name\": \"split\",\n      \"what\": \"environment\",\n      \"role\": \"math\",\n      \"origin\": \"package\",\n      \"package\": \"amsmath\"\n    },\n    {\n      \"name\": \"thebibliography\",\n      \"what\": \"environment\",\n      \"role\": \"bibliography\",\n      \"origin\": \"latex-kernel\"\n    }\n  ]\n}",
+            "thought_signature": "EqwBCqkBAVjVB3tOQcuZODNbsxuhrbiEzMhae3ZA7DTOSXEIWYPKW_qJVvNUpdVrT83XDY8zL073zMPBJTCu_3nUPTYymC7_qL1wgcBWJBb-H26QzJPcaU0tbPWANiZ4hSYD64XqVM2bbT0HaSZ8YCXEOlHteiMpqtlWexuiP5Ym9JoFWVCVE1nXMo-a2tq-tRuQV5-974ooOJGnsIQIhRvX-kYobNr1k_NaJxd0dw=="
+          }
+        ],
+        "role": "model"
+      },
+      "finish_reason": "STOP",
+      "index": 0
+    }
+  ],
+  "model_version": "gemini-3.8-flash",
+  "response_id": "isMwa5LlDoTe28oP9sjsuQw",
+  "usage_metadata": {
+    "candidates_token_count": 1717,
+    "prompt_token_count": 18391,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 18391
+      }
+    ],
+    "total_token_count": 20108
+  },
+  "parsed": {
+    "roles": [
+      {
+        "name": "aa",
+        "what": "command",
+        "role": "text",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "affil",
+        "what": "command",
+        "role": "front",
+        "origin": "package",
+        "package": "authblk",
+        "part": "affiliation",
+        "content_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "author",
+        "what": "command",
+        "role": "front",
+        "origin": "latex-kernel",
+        "package": "",
+        "part": "author",
+        "content_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "autoref",
+        "what": "command",
+        "role": "reference",
+        "origin": "package",
+        "package": "hyperref",
+        "ref_form": "auto",
+        "label_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "bibitem",
+        "what": "command",
+        "role": "bibliography",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "bibliographystyle",
+        "what": "command",
+        "role": "bibliography",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "cite",
+        "what": "command",
+        "role": "citation",
+        "origin": "latex-kernel",
+        "package": "",
+        "cite_form": "other",
+        "key_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "documentclass",
+        "what": "command",
+        "role": "no_print",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "em",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "emph",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "eqref",
+        "what": "command",
+        "role": "reference",
+        "origin": "package",
+        "package": "amsmath",
+        "ref_form": "plain",
+        "label_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "href",
+        "what": "command",
+        "role": "text",
+        "origin": "package",
+        "package": "hyperref",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "l",
+        "what": "command",
+        "role": "text",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "label",
+        "what": "command",
+        "role": "no_print",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "maketitle",
+        "what": "command",
+        "role": "no_print",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "mynewtheorem",
+        "what": "command",
+        "role": "no_print",
+        "origin": "local",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "newblock",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "newline",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "newpage",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "nocite",
+        "what": "command",
+        "role": "no_print",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "tableofcontents",
+        "what": "command",
+        "role": "generated_list",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "textbf",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "textit",
+        "what": "command",
+        "role": "formatting",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "theoremstyle",
+        "what": "command",
+        "role": "no_print",
+        "origin": "package",
+        "package": "amsthm",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "title",
+        "what": "command",
+        "role": "front",
+        "origin": "latex-kernel",
+        "package": "",
+        "part": "title",
+        "content_arg": 1,
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "usepackage",
+        "what": "command",
+        "role": "no_print",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "abstract",
+        "what": "environment",
+        "role": "front",
+        "origin": "class",
+        "package": "article",
+        "part": "abstract",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "align",
+        "what": "environment",
+        "role": "math_display",
+        "origin": "package",
+        "package": "amsmath",
+        "counter": "",
+        "printed_name": "",
+        "numbering": "rows",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "align*",
+        "what": "environment",
+        "role": "math_display",
+        "origin": "package",
+        "package": "amsmath",
+        "counter": "",
+        "printed_name": "",
+        "numbering": "none",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "equation",
+        "what": "environment",
+        "role": "math_display",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "numbering": "whole",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "equation*",
+        "what": "environment",
+        "role": "math_display",
+        "origin": "package",
+        "package": "amsmath",
+        "counter": "",
+        "printed_name": "",
+        "numbering": "none",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "matrix",
+        "what": "environment",
+        "role": "math",
+        "origin": "package",
+        "package": "amsmath",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "pmatrix",
+        "what": "environment",
+        "role": "math",
+        "origin": "package",
+        "package": "amsmath",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "proof",
+        "what": "environment",
+        "role": "proof",
+        "origin": "package",
+        "package": "amsthm",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "split",
+        "what": "environment",
+        "role": "math",
+        "origin": "package",
+        "package": "amsmath",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      },
+      {
+        "name": "thebibliography",
+        "what": "environment",
+        "role": "bibliography",
+        "origin": "latex-kernel",
+        "package": "",
+        "counter": "",
+        "printed_name": "",
+        "text": "",
+        "note": "",
+        "setup_args": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,3556 @@
+{
+  "schema_version": 4,
+  "simple_macros": {
+    "obs": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{obs}"
+    },
+    "mis": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{mis}"
+    },
+    "qt": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\left<#1\\right>"
+    },
+    "ql": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\left[#1\\right]"
+    },
+    "hess": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{H}"
+    },
+    "jacob": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{J}"
+    },
+    "hl": {
+      "nargs": 0,
+      "default": null,
+      "body": "HL"
+    },
+    "cost": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{L}"
+    },
+    "lout": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{r}"
+    },
+    "louti": {
+      "nargs": 0,
+      "default": null,
+      "body": "r"
+    },
+    "outi": {
+      "nargs": 0,
+      "default": null,
+      "body": "y"
+    },
+    "out": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{y}"
+    },
+    "gauss": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{G_N}"
+    },
+    "eye": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{I}"
+    },
+    "softmax": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\phi"
+    },
+    "targ": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{t}"
+    },
+    "metric": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{G}"
+    },
+    "sample": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{z}"
+    },
+    "bmx": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\begin{bmatrix}"
+    },
+    "emx": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\end{bmatrix}"
+    },
+    "qexp": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\left<#1\\right>"
+    },
+    "vect": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\mathbf{#1}"
+    },
+    "vects": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\boldsymbol{#1}"
+    },
+    "matr": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\mathbf{#1}"
+    },
+    "var": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname{Var}"
+    },
+    "std": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname{std}"
+    },
+    "cov": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname{Cov}"
+    },
+    "diag": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname{diag}"
+    },
+    "matrs": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\boldsymbol{#1}"
+    },
+    "va": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{a}"
+    },
+    "vb": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{b}"
+    },
+    "vc": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{c}"
+    },
+    "vh": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{h}"
+    },
+    "vv": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{v}"
+    },
+    "vx": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{x}"
+    },
+    "vw": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{w}"
+    },
+    "vs": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{s}"
+    },
+    "vf": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{f}"
+    },
+    "vy": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{y}"
+    },
+    "vg": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{g}"
+    },
+    "vm": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{m}"
+    },
+    "vu": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{u}"
+    },
+    "vL": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{L}"
+    },
+    "mW": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{W}"
+    },
+    "mG": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{G}"
+    },
+    "mX": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{X}"
+    },
+    "mQ": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{Q}"
+    },
+    "mU": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{U}"
+    },
+    "mV": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{V}"
+    },
+    "mA": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{A}"
+    },
+    "mD": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{D}"
+    },
+    "mS": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{S}"
+    },
+    "mI": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{I}"
+    },
+    "td": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{d}"
+    },
+    "vsig": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vects{\\sigma}"
+    },
+    "valpha": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vects{\\alpha}"
+    },
+    "vmu": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vects{\\mu}"
+    },
+    "vzero": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{0}"
+    },
+    "tf": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{m}"
+    },
+    "tdf": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{dm}"
+    },
+    "grad": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\nabla"
+    },
+    "alert": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\textcolor{red}{#1}"
+    },
+    "N": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{N}"
+    },
+    "LL": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{L}"
+    },
+    "HH": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{H}"
+    },
+    "RR": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{R}"
+    },
+    "II": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{I}"
+    },
+    "Scal": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{S}"
+    },
+    "sigmoid": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\sigma"
+    },
+    "E": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{E}"
+    },
+    "enabla": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\ensuremath{\\overset{\\raisebox{-0.3ex}[0.5ex][0ex]{\\ensuremath{\\scriptscriptstyle e}}}{\\nabla}}"
+    },
+    "enhnabla": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\nabla_{\\hspace{-0.5mm}e}\\,"
+    },
+    "tred": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\textcolor{red}{#1}"
+    },
+    "todo": {
+      "nargs": 1,
+      "default": null,
+      "body": "{\\Large\\textcolor{red}{#1}}"
+    },
+    "done": {
+      "nargs": 1,
+      "default": null,
+      "body": "{\\Large\\textcolor{green}{#1}}"
+    },
+    "dd": {
+      "nargs": 1,
+      "default": null,
+      "body": "\\ensuremath{\\mbox{d}#1}"
+    },
+    "argmax": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname*{\\arg \\max}"
+    },
+    "argmin": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname*{\\arg \\min}"
+    },
+    "newln": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\\\&\\quad\\quad{}"
+    },
+    "Ax": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{A}_x"
+    },
+    "Ay": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{A}_y"
+    },
+    "ola": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\overleftarrow"
+    },
+    "ora": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\overrightarrow"
+    },
+    "ov": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\overline"
+    },
+    "fix": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\marginpar{FIX}"
+    },
+    "new": {
+      "nargs": 0,
+      "default": null,
+      "body": "\\marginpar{NEW}"
+    }
+  },
+  "complex_macros": [],
+  "skipped": [],
+  "theorems": [],
+  "environments": [
+    {
+      "name": "abstract",
+      "nargs": 0,
+      "begin": "\\vskip.075in\\centerline{\\large\\sc\nAbstract}\\vspace{0.5ex}\\begin{quote}",
+      "end": "\\par\\end{quote}\\vskip 1ex",
+      "source": "\\renewenvironment{abstract}{\\vskip.075in\\centerline{\\large\\sc\nAbstract}\\vspace{0.5ex}\\begin{quote}}{\\par\\end{quote}\\vskip 1ex}"
+    }
+  ],
+  "model_macros": [],
+  "unresolved": [
+    {
+      "file": "fancyhdr.sty",
+      "names": [
+        "ifancy@mpty",
+        "fancy@def",
+        "fancy@gbl",
+        "@fancyerrmsg",
+        "@fancywarning",
+        "@forc",
+        "f@rc",
+        "f@@rc",
+        "f@nfor",
+        "def@ult",
+        "if@in",
+        "fancyhead",
+        "fancyfoot",
+        "fancyhf",
+        "fancyheadoffset",
+        "fancyfootoffset",
+        "fancyhfoffset",
+        "f@ncyhf",
+        "f@ncyhfoffs",
+        "lhead",
+        "@xlhead",
+        "@ylhead",
+        "chead",
+        "@xchead",
+        "@ychead",
+        "rhead",
+        "@xrhead",
+        "@yrhead",
+        "lfoot",
+        "@xlfoot",
+        "@ylfoot",
+        "cfoot",
+        "@xcfoot",
+        "@ycfoot",
+        "rfoot",
+        "@xrfoot",
+        "@yrfoot",
+        "headwidth",
+        "headrulewidth",
+        "footrulewidth",
+        "footruleskip",
+        "plainheadrulewidth",
+        "plainfootrulewidth",
+        "fancyplain",
+        "fnch@everypar",
+        "fancy@reset",
+        "@fancyvbox",
+        "@fancyhead",
+        "@fancyfoot",
+        "headrule",
+        "footrule",
+        "ps@fancy",
+        "ps@fancyplain",
+        "ps@plain@fancy",
+        "ps@@empty",
+        "ps@@fancy",
+        "fancy@Oolh",
+        "fancy@Oorh",
+        "fancy@Oelh",
+        "fancy@Oerh",
+        "fancy@Oolf",
+        "fancy@Oorf",
+        "fancy@Oelf",
+        "fancy@Oerf",
+        "fancy@offsolh",
+        "fancy@offselh",
+        "fancy@offsolf",
+        "fancy@offself",
+        "fancy@setoffs",
+        "latex@makecol",
+        "@makecol",
+        "iftopfloat",
+        "ifbotfloat",
+        "iffloatpage",
+        "fancypagestyle"
+      ],
+      "reason": "internal, not reached by user-level names",
+      "by": "code"
+    },
+    {
+      "file": "iclr2015.sty",
+      "names": [
+        "topfraction",
+        "textfraction",
+        "iclrfinalcopy",
+        "iclrconference",
+        "addcontentsline",
+        "@maketitle",
+        "abstract",
+        "subsubsubsection",
+        "footnoterule",
+        "@listi",
+        "@listii",
+        "@listiii",
+        "@listiv",
+        "@listv",
+        "@listvi",
+        "normalsize",
+        "footnotesize",
+        "tiny",
+        "large",
+        "LARGE",
+        "huge",
+        "Huge",
+        "toptitlebar",
+        "bottomtitlebar"
+      ],
+      "reason": "internal, not reached by user-level names",
+      "by": "code"
+    }
+  ],
+  "ignored_model_unresolved": [],
+  "model": "gemini-3.8-flash",
+  "sty_macros": {},
+  "sty_report": {
+    "styles": [
+      "iclr2015.sty"
+    ],
+    "unused_count": 2,
+    "used": [],
+    "onedot": false
+  },
+  "preamble": "",
+  "macro_table": [
+    {
+      "name": "obs",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\text{obs}",
+      "let_target": "",
+      "meaning": "Prints text obs in math mode",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\obs}{\\text{obs}}"
+    },
+    {
+      "name": "mis",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\text{mis}",
+      "let_target": "",
+      "meaning": "Prints text mis in math mode",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mis}{\\text{mis}}"
+    },
+    {
+      "name": "qt",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\left<#1\\right>",
+      "let_target": "",
+      "meaning": "Angle brackets enclosing the argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\qt}[1]{\\left<#1\\right>}"
+    },
+    {
+      "name": "ql",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\left[#1\\right]",
+      "let_target": "",
+      "meaning": "Square brackets enclosing the argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ql}[1]{\\left[#1\\right]}"
+    },
+    {
+      "name": "hess",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{H}",
+      "let_target": "",
+      "meaning": "Bold H for Hessian matrix",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\hess}{\\mathbf{H}}"
+    },
+    {
+      "name": "jacob",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{J}",
+      "let_target": "",
+      "meaning": "Bold J for Jacobian matrix",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\jacob}{\\mathbf{J}}"
+    },
+    {
+      "name": "hl",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "HL",
+      "let_target": "",
+      "meaning": "Prints HL",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\hl}{HL}"
+    },
+    {
+      "name": "cost",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathcal{L}",
+      "let_target": "",
+      "meaning": "Calligraphic L for cost function",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\cost}{\\mathcal{L}}"
+    },
+    {
+      "name": "lout",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{r}",
+      "let_target": "",
+      "meaning": "Bold r vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\lout}{\\mathbf{r}}"
+    },
+    {
+      "name": "louti",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "r",
+      "let_target": "",
+      "meaning": "Scalar r",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\louti}{r}"
+    },
+    {
+      "name": "outi",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "y",
+      "let_target": "",
+      "meaning": "Scalar y",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\outi}{y}"
+    },
+    {
+      "name": "out",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{y}",
+      "let_target": "",
+      "meaning": "Bold y vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\out}{\\mathbf{y}}"
+    },
+    {
+      "name": "gauss",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{G_N}",
+      "let_target": "",
+      "meaning": "Bold G_N",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\gauss}{\\mathbf{G_N}}"
+    },
+    {
+      "name": "eye",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{I}",
+      "let_target": "",
+      "meaning": "Bold identity matrix I",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\eye}{\\mathbf{I}}"
+    },
+    {
+      "name": "softmax",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\phi",
+      "let_target": "",
+      "meaning": "Greek letter phi",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\softmax}{\\phi}"
+    },
+    {
+      "name": "targ",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{t}",
+      "let_target": "",
+      "meaning": "Bold t vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\targ}{\\mathbf{t}}"
+    },
+    {
+      "name": "metric",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{G}",
+      "let_target": "",
+      "meaning": "Bold G matrix",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\metric}{\\mathbf{G}}"
+    },
+    {
+      "name": "sample",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{z}",
+      "let_target": "",
+      "meaning": "Bold z vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\sample}{\\mathbf{z}}"
+    },
+    {
+      "name": "bmx",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\begin{bmatrix}",
+      "let_target": "",
+      "meaning": "Begins a bmatrix environment",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\bmx}[0]{\\begin{bmatrix}}"
+    },
+    {
+      "name": "emx",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\end{bmatrix}",
+      "let_target": "",
+      "meaning": "Ends a bmatrix environment",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\emx}[0]{\\end{bmatrix}}"
+    },
+    {
+      "name": "qexp",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\left<#1\\right>",
+      "let_target": "",
+      "meaning": "Expectation brackets enclosing argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\qexp}[1]{\\left<#1\\right>}"
+    },
+    {
+      "name": "vect",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{#1}",
+      "let_target": "",
+      "meaning": "Bold vector format for argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vect}[1]{\\mathbf{#1}}"
+    },
+    {
+      "name": "vects",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\boldsymbol{#1}",
+      "let_target": "",
+      "meaning": "Bold symbol format for argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vects}[1]{\\boldsymbol{#1}}"
+    },
+    {
+      "name": "matr",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbf{#1}",
+      "let_target": "",
+      "meaning": "Bold matrix format for argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\matr}[1]{\\mathbf{#1}}"
+    },
+    {
+      "name": "var",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\operatorname{Var}",
+      "let_target": "",
+      "meaning": "Variance operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\var}[0]{\\operatorname{Var}}"
+    },
+    {
+      "name": "std",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\operatorname{std}",
+      "let_target": "",
+      "meaning": "Standard deviation operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\std}[0]{\\operatorname{std}}"
+    },
+    {
+      "name": "cov",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\operatorname{Cov}",
+      "let_target": "",
+      "meaning": "Covariance operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\cov}[0]{\\operatorname{Cov}}"
+    },
+    {
+      "name": "diag",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\operatorname{diag}",
+      "let_target": "",
+      "meaning": "Diagonal matrix operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\diag}[0]{\\operatorname{diag}}"
+    },
+    {
+      "name": "matrs",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\boldsymbol{#1}",
+      "let_target": "",
+      "meaning": "Bold symbol format for matrix argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\matrs}[1]{\\boldsymbol{#1}}"
+    },
+    {
+      "name": "va",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{a}",
+      "let_target": "",
+      "meaning": "Bold vector a",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\va}[0]{\\vect{a}}"
+    },
+    {
+      "name": "vb",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{b}",
+      "let_target": "",
+      "meaning": "Bold vector b",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vb}[0]{\\vect{b}}"
+    },
+    {
+      "name": "vc",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{c}",
+      "let_target": "",
+      "meaning": "Bold vector c",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vc}[0]{\\vect{c}}"
+    },
+    {
+      "name": "vh",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{h}",
+      "let_target": "",
+      "meaning": "Bold vector h",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vh}[0]{\\vect{h}}"
+    },
+    {
+      "name": "vv",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{v}",
+      "let_target": "",
+      "meaning": "Bold vector v",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vv}[0]{\\vect{v}}"
+    },
+    {
+      "name": "vx",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{x}",
+      "let_target": "",
+      "meaning": "Bold vector x",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vx}[0]{\\vect{x}}"
+    },
+    {
+      "name": "vw",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{w}",
+      "let_target": "",
+      "meaning": "Bold vector w",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vw}[0]{\\vect{w}}"
+    },
+    {
+      "name": "vs",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{s}",
+      "let_target": "",
+      "meaning": "Bold vector s",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vs}[0]{\\vect{s}}"
+    },
+    {
+      "name": "vf",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{f}",
+      "let_target": "",
+      "meaning": "Bold vector f",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vf}[0]{\\vect{f}}"
+    },
+    {
+      "name": "vy",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{y}",
+      "let_target": "",
+      "meaning": "Bold vector y",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vy}[0]{\\vect{y}}"
+    },
+    {
+      "name": "vg",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{g}",
+      "let_target": "",
+      "meaning": "Bold vector g",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vg}[0]{\\vect{g}}"
+    },
+    {
+      "name": "vm",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{m}",
+      "let_target": "",
+      "meaning": "Bold vector m",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vm}[0]{\\vect{m}}"
+    },
+    {
+      "name": "vu",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{u}",
+      "let_target": "",
+      "meaning": "Bold vector u",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vu}[0]{\\vect{u}}"
+    },
+    {
+      "name": "vL",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{L}",
+      "let_target": "",
+      "meaning": "Bold vector L",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vL}[0]{\\vect{L}}"
+    },
+    {
+      "name": "mW",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{W}",
+      "let_target": "",
+      "meaning": "Bold matrix W",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mW}[0]{\\matr{W}}"
+    },
+    {
+      "name": "mG",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{G}",
+      "let_target": "",
+      "meaning": "Bold matrix G",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mG}[0]{\\matr{G}}"
+    },
+    {
+      "name": "mX",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{X}",
+      "let_target": "",
+      "meaning": "Bold matrix X",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mX}[0]{\\matr{X}}"
+    },
+    {
+      "name": "mQ",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{Q}",
+      "let_target": "",
+      "meaning": "Bold matrix Q",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mQ}[0]{\\matr{Q}}"
+    },
+    {
+      "name": "mU",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{U}",
+      "let_target": "",
+      "meaning": "Bold matrix U",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mU}[0]{\\matr{U}}"
+    },
+    {
+      "name": "mV",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{V}",
+      "let_target": "",
+      "meaning": "Bold matrix V",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mV}[0]{\\matr{V}}"
+    },
+    {
+      "name": "mA",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{A}",
+      "let_target": "",
+      "meaning": "Bold matrix A",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mA}{\\matr{A}}"
+    },
+    {
+      "name": "mD",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{D}",
+      "let_target": "",
+      "meaning": "Bold matrix D",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mD}{\\matr{D}}"
+    },
+    {
+      "name": "mS",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{S}",
+      "let_target": "",
+      "meaning": "Bold matrix S",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mS}{\\matr{S}}"
+    },
+    {
+      "name": "mI",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\matr{I}",
+      "let_target": "",
+      "meaning": "Bold matrix I",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mI}{\\matr{I}}"
+    },
+    {
+      "name": "td",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\text{d}",
+      "let_target": "",
+      "meaning": "Differential d in roman text",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\td}[0]{\\text{d}}"
+    },
+    {
+      "name": "vsig",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vects{\\sigma}",
+      "let_target": "",
+      "meaning": "Bold vector sigma",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vsig}[0]{\\vects{\\sigma}}"
+    },
+    {
+      "name": "valpha",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vects{\\alpha}",
+      "let_target": "",
+      "meaning": "Bold vector alpha",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\valpha}[0]{\\vects{\\alpha}}"
+    },
+    {
+      "name": "vmu",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vects{\\mu}",
+      "let_target": "",
+      "meaning": "Bold vector mu",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vmu}[0]{\\vects{\\mu}}"
+    },
+    {
+      "name": "vzero",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\vect{0}",
+      "let_target": "",
+      "meaning": "Bold zero vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vzero}[0]{\\vect{0}}"
+    },
+    {
+      "name": "tf",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\text{m}",
+      "let_target": "",
+      "meaning": "Text m in math mode",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\tf}[0]{\\text{m}}"
+    },
+    {
+      "name": "tdf",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\text{dm}",
+      "let_target": "",
+      "meaning": "Text dm in math mode",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\tdf}[0]{\\text{dm}}"
+    },
+    {
+      "name": "grad",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\nabla",
+      "let_target": "",
+      "meaning": "Gradient symbol nabla",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\grad}[0]{\\nabla}"
+    },
+    {
+      "name": "alert",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\textcolor{red}{#1}",
+      "let_target": "",
+      "meaning": "Prints argument in red",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\alert}[1]{\\textcolor{red}{#1}}"
+    },
+    {
+      "name": "N",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathcal{N}",
+      "let_target": "",
+      "meaning": "Calligraphic N",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\N}[0]{\\mathcal{N}}"
+    },
+    {
+      "name": "LL",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathcal{L}",
+      "let_target": "",
+      "meaning": "Calligraphic L",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\LL}[0]{\\mathcal{L}}"
+    },
+    {
+      "name": "HH",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathcal{H}",
+      "let_target": "",
+      "meaning": "Calligraphic H",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\HH}[0]{\\mathcal{H}}"
+    },
+    {
+      "name": "RR",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbb{R}",
+      "let_target": "",
+      "meaning": "Blackboard bold R for real numbers",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\RR}[0]{\\mathbb{R}}"
+    },
+    {
+      "name": "II",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbb{I}",
+      "let_target": "",
+      "meaning": "Blackboard bold I for indicator function",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\II}[0]{\\mathbb{I}}"
+    },
+    {
+      "name": "Scal",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathcal{S}",
+      "let_target": "",
+      "meaning": "Calligraphic S",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Scal}[0]{\\mathcal{S}}"
+    },
+    {
+      "name": "sigmoid",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\sigma",
+      "let_target": "",
+      "meaning": "Greek letter sigma for sigmoid function",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\sigmoid}{\\sigma}"
+    },
+    {
+      "name": "E",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathbb{E}",
+      "let_target": "",
+      "meaning": "Blackboard bold E for expectation",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\E}[0]{\\mathbb{E}}"
+    },
+    {
+      "name": "enabla",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\ensuremath{\\overset{\\raisebox{-0.3ex}[0.5ex][0ex]{\\ensuremath{\\scriptscriptstyle e}}}{\\nabla}}",
+      "let_target": "",
+      "meaning": "Nabla with superscript e",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\enabla}[0]{\\ensuremath{\\overset{\\raisebox{-0.3ex}[0.5ex][0ex]{\\ensuremath{\\scriptscriptstyle e}}}{\\nabla}}}"
+    },
+    {
+      "name": "enhnabla",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\nabla_{\\hspace{-0.5mm}e}\\,",
+      "let_target": "",
+      "meaning": "Nabla with subscript e",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\enhnabla}[0]{\\nabla_{\\hspace{-0.5mm}e}\\,}"
+    },
+    {
+      "name": "tred",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\textcolor{red}{#1}",
+      "let_target": "",
+      "meaning": "Prints argument in red",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\tred}[1]{\\textcolor{red}{#1}}"
+    },
+    {
+      "name": "todo",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "{\\Large\\textcolor{red}{#1}}",
+      "let_target": "",
+      "meaning": "Large red todo marker",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\todo}[1]{{\\Large\\textcolor{red}{#1}}}"
+    },
+    {
+      "name": "done",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "{\\Large\\textcolor{green}{#1}}",
+      "let_target": "",
+      "meaning": "Large green done marker",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\done}[1]{{\\Large\\textcolor{green}{#1}}}"
+    },
+    {
+      "name": "dd",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\ensuremath{\\mbox{d}#1}",
+      "let_target": "",
+      "meaning": "Differential symbol d followed by argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\dd}[1]{\\ensuremath{\\mbox{d}#1}}"
+    },
+    {
+      "name": "argmax",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\arg \\max",
+      "let_target": "",
+      "meaning": "Argmax math operator with limits",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator*{\\argmax}{\\arg \\max}"
+    },
+    {
+      "name": "argmin",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\arg \\min",
+      "let_target": "",
+      "meaning": "Argmin math operator with limits",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator*{\\argmin}{\\arg \\min}"
+    },
+    {
+      "name": "newln",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\\\&\\quad\\quad{}",
+      "let_target": "",
+      "meaning": "Newline and indentation for alignment",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\newln}{\\\\&\\quad\\quad{}}"
+    },
+    {
+      "name": "Ax",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathcal{A}_x",
+      "let_target": "",
+      "meaning": "Calligraphic A subscript x",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Ax}{\\mathcal{A}_x}"
+    },
+    {
+      "name": "Ay",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\mathcal{A}_y",
+      "let_target": "",
+      "meaning": "Calligraphic A subscript y",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Ay}{\\mathcal{A}_y}"
+    },
+    {
+      "name": "ola",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\overleftarrow",
+      "let_target": "",
+      "meaning": "Left arrow accent",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ola}{\\overleftarrow}"
+    },
+    {
+      "name": "ora",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\overrightarrow",
+      "let_target": "",
+      "meaning": "Right arrow accent",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ora}{\\overrightarrow}"
+    },
+    {
+      "name": "ov",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\overline",
+      "let_target": "",
+      "meaning": "Overline accent",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ov}{\\overline}"
+    },
+    {
+      "name": "fix",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\marginpar{FIX}",
+      "let_target": "",
+      "meaning": "Margin paragraph FIX marker",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\fix}{\\marginpar{FIX}}"
+    },
+    {
+      "name": "new",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\marginpar{NEW}",
+      "let_target": "",
+      "meaning": "Margin paragraph NEW marker",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\new}{\\marginpar{NEW}}"
+    },
+    {
+      "name": "maketitle",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\par \n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax",
+      "let_target": "",
+      "meaning": "Typesets paper title and author block for ICLR",
+      "location": "iclr2015.sty",
+      "source": "\\def\\maketitle{\\par \n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}"
+    },
+    {
+      "name": "section",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\sc\\raggedright}",
+      "let_target": "",
+      "meaning": "ICLR section heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\section{\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\sc\\raggedright}}"
+    },
+    {
+      "name": "subsection",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\@startsection{subsection}{2}{\\z@}{-1.8ex plus    \n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\sc\\raggedright}",
+      "let_target": "",
+      "meaning": "ICLR subsection heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\subsection{\\@startsection{subsection}{2}{\\z@}{-1.8ex plus    \n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\sc\\raggedright}}"
+    },
+    {
+      "name": "subsubsection",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\sc\\raggedright}",
+      "let_target": "",
+      "meaning": "ICLR subsubsection heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\subsubsection{\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\sc\\raggedright}}"
+    },
+    {
+      "name": "paragraph",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}",
+      "let_target": "",
+      "meaning": "ICLR paragraph heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\paragraph{\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}"
+    },
+    {
+      "name": "subparagraph",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus .2ex}{-1em}{\\normalsize\\sc}",
+      "let_target": "",
+      "meaning": "ICLR subparagraph heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\subparagraph{\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus .2ex}{-1em}{\\normalsize\\sc}}"
+    },
+    {
+      "name": "small",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\@setsize\\small{10pt}\\ixpt\\@ixpt",
+      "let_target": "",
+      "meaning": "Sets font size to small (10pt)",
+      "location": "iclr2015.sty",
+      "source": "\\def\\small{\\@setsize\\small{10pt}\\ixpt\\@ixpt}"
+    },
+    {
+      "name": "scriptsize",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\@setsize\\scriptsize{8pt}\\viipt\\@viipt",
+      "let_target": "",
+      "meaning": "Sets font size to scriptsize (8pt)",
+      "location": "iclr2015.sty",
+      "source": "\\def\\scriptsize{\\@setsize\\scriptsize{8pt}\\viipt\\@viipt}"
+    },
+    {
+      "name": "Large",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "arg_spec": "",
+      "body": "\\@setsize\\Large{16pt}\\xivpt\\@xivpt",
+      "let_target": "",
+      "meaning": "Sets font size to Large (16pt)",
+      "location": "iclr2015.sty",
+      "source": "\\def\\Large{\\@setsize\\Large{16pt}\\xivpt\\@xivpt}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "heading_coverage_info": [],
+  "class_knowledge_headings": [],
+  "other_definitions": [
+    {
+      "names": [
+        "ificlrfinal"
+      ],
+      "what": "other",
+      "form": "newif",
+      "file": "iclr2015.sty",
+      "source": "\\newif\\ificlrfinal",
+      "used_in_body": false
+    },
+    {
+      "names": [
+        "ificlrconf"
+      ],
+      "what": "other",
+      "form": "newif",
+      "file": "iclr2015.sty",
+      "source": "\\newif\\ificlrconf",
+      "used_in_body": false
+    }
+  ],
+  "external_names": [
+    {
+      "name": "document",
+      "what": "environment",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "align",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "align*",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "wrapfigure",
+      "what": "environment",
+      "origin": "package",
+      "package": "wrapfig",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "figure",
+      "what": "environment",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "minipage",
+      "what": "environment",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "table",
+      "what": "environment",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "tabular",
+      "what": "environment",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "quote",
+      "what": "environment",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "thebibliography",
+      "what": "environment",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "cases",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "array",
+      "what": "environment",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "mbox",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "it",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "citet",
+      "what": "command",
+      "origin": "package",
+      "package": "natbib",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "citep",
+      "what": "command",
+      "origin": "package",
+      "package": "natbib",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "footnote",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "left",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "cdots",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "right",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "label",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "in",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "prod",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "mid",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "ref",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "centering",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "includegraphics",
+      "what": "command",
+      "origin": "package",
+      "package": "graphicx",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "textwidth",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "caption",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "dots",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "eqref",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "ldots",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "sum",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "exp",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "em",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "top",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "url",
+      "what": "command",
+      "origin": "package",
+      "package": "url",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "raggedleft",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "columnwidth",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "hline",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "circ",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "star",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "vspace",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "uline",
+      "what": "command",
+      "origin": "package",
+      "package": "ulem",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "bibitem",
+      "what": "command",
+      "origin": "package",
+      "package": "natbib",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "newblock",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "bf",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "tt",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "bibliographystyle",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "newpage",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "appendix",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "tilde",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "tanh",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "times",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "sigma",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "mathbb",
+      "what": "command",
+      "origin": "package",
+      "package": "amssymb",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "underline",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "max",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "propto",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "multicolumn",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "alpha",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "cdot",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "epsilon",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "frac",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "hfill",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "overline",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    },
+    {
+      "name": "rho",
+      "what": "command",
+      "origin": "latex-kernel",
+      "package": "",
+      "numbered_block": false,
+      "printed_name": "",
+      "counter": "",
+      "within": ""
+    }
+  ],
+  "not_readable_by_code": [],
+  "superseded_rows": [],
+  "not_expanded": [
+    {
+      "name": "obs",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mis",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "qt",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "ql",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "hess",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "jacob",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "hl",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "cost",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "lout",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "louti",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "outi",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "out",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "gauss",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "eye",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "softmax",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "targ",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "metric",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "sample",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "bmx",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "emx",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "qexp",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vects",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "matr",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "var",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "std",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "cov",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "diag",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "matrs",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "va",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vb",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vc",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vh",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vv",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vw",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vs",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vf",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vg",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vm",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vu",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vL",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mW",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mG",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mX",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mQ",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mU",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mV",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mA",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mD",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mS",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "mI",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "td",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vsig",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "valpha",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vmu",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "vzero",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "tf",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "tdf",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "grad",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "alert",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "N",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "LL",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "HH",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "II",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "Scal",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "sigmoid",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "E",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "enabla",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "enhnabla",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "tred",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "todo",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "done",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "dd",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "argmin",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "newln",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "Ax",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "Ay",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "fix",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "new",
+      "reason": "name does not occur in the document body"
+    },
+    {
+      "name": "maketitle",
+      "reason": "NAME_DENY"
+    },
+    {
+      "name": "section",
+      "reason": "NAME_DENY"
+    },
+    {
+      "name": "subsection",
+      "reason": "NAME_DENY"
+    },
+    {
+      "name": "subsubsection",
+      "reason": "NAME_DENY"
+    },
+    {
+      "name": "paragraph",
+      "reason": "NAME_DENY"
+    },
+    {
+      "name": "subparagraph",
+      "reason": "NAME_DENY"
+    },
+    {
+      "name": "small",
+      "reason": "NAME_DENY"
+    },
+    {
+      "name": "scriptsize",
+      "reason": "NAME_DENY"
+    },
+    {
+      "name": "Large",
+      "reason": "NAME_DENY"
+    }
+  ],
+  "required_sites": [
+    {
+      "file": "main_flat.tex",
+      "start": 294,
+      "end": 323,
+      "name": "obs",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 324,
+      "end": 353,
+      "name": "mis",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 355,
+      "end": 391,
+      "name": "qt",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 392,
+      "end": 428,
+      "name": "ql",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 429,
+      "end": 459,
+      "name": "hess",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 460,
+      "end": 491,
+      "name": "jacob",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 492,
+      "end": 512,
+      "name": "hl",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 513,
+      "end": 544,
+      "name": "cost",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 545,
+      "end": 575,
+      "name": "lout",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 576,
+      "end": 598,
+      "name": "louti",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 599,
+      "end": 620,
+      "name": "outi",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 621,
+      "end": 650,
+      "name": "out",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 651,
+      "end": 684,
+      "name": "gauss",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 685,
+      "end": 714,
+      "name": "eye",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 715,
+      "end": 742,
+      "name": "softmax",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 743,
+      "end": 773,
+      "name": "targ",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 774,
+      "end": 806,
+      "name": "metric",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 807,
+      "end": 839,
+      "name": "sample",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 841,
+      "end": 878,
+      "name": "bmx",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 879,
+      "end": 914,
+      "name": "emx",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 915,
+      "end": 953,
+      "name": "qexp",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 954,
+      "end": 988,
+      "name": "vect",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 989,
+      "end": 1028,
+      "name": "vects",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1029,
+      "end": 1063,
+      "name": "matr",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1064,
+      "end": 1104,
+      "name": "var",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1105,
+      "end": 1145,
+      "name": "std",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1146,
+      "end": 1186,
+      "name": "cov",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1187,
+      "end": 1229,
+      "name": "diag",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1230,
+      "end": 1269,
+      "name": "matrs",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1270,
+      "end": 1299,
+      "name": "va",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1300,
+      "end": 1329,
+      "name": "vb",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1330,
+      "end": 1359,
+      "name": "vc",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1360,
+      "end": 1389,
+      "name": "vh",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1390,
+      "end": 1419,
+      "name": "vv",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1420,
+      "end": 1449,
+      "name": "vx",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1450,
+      "end": 1479,
+      "name": "vw",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1480,
+      "end": 1509,
+      "name": "vs",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1510,
+      "end": 1539,
+      "name": "vf",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1540,
+      "end": 1569,
+      "name": "vy",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1570,
+      "end": 1599,
+      "name": "vg",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1600,
+      "end": 1629,
+      "name": "vm",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1630,
+      "end": 1659,
+      "name": "vu",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1660,
+      "end": 1689,
+      "name": "vL",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1690,
+      "end": 1719,
+      "name": "mW",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1720,
+      "end": 1749,
+      "name": "mG",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1750,
+      "end": 1779,
+      "name": "mX",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1780,
+      "end": 1809,
+      "name": "mQ",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1810,
+      "end": 1839,
+      "name": "mU",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1840,
+      "end": 1869,
+      "name": "mV",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1870,
+      "end": 1896,
+      "name": "mA",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1897,
+      "end": 1923,
+      "name": "mD",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1924,
+      "end": 1950,
+      "name": "mS",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1951,
+      "end": 1977,
+      "name": "mI",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 1978,
+      "end": 2007,
+      "name": "td",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2008,
+      "end": 2045,
+      "name": "vsig",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2046,
+      "end": 2085,
+      "name": "valpha",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2086,
+      "end": 2119,
+      "name": "vmu",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2120,
+      "end": 2152,
+      "name": "vzero",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2153,
+      "end": 2182,
+      "name": "tf",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2183,
+      "end": 2214,
+      "name": "tdf",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2215,
+      "end": 2244,
+      "name": "grad",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2245,
+      "end": 2288,
+      "name": "alert",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2289,
+      "end": 2320,
+      "name": "N",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2321,
+      "end": 2353,
+      "name": "LL",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2354,
+      "end": 2386,
+      "name": "HH",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2387,
+      "end": 2418,
+      "name": "RR",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2419,
+      "end": 2450,
+      "name": "II",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2451,
+      "end": 2485,
+      "name": "Scal",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2486,
+      "end": 2515,
+      "name": "sigmoid",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2516,
+      "end": 2546,
+      "name": "E",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2547,
+      "end": 2667,
+      "name": "enabla",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2668,
+      "end": 2722,
+      "name": "enhnabla",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2723,
+      "end": 2765,
+      "name": "tred",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2766,
+      "end": 2816,
+      "name": "todo",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2817,
+      "end": 2869,
+      "name": "done",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2870,
+      "end": 2914,
+      "name": "dd",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2916,
+      "end": 2957,
+      "name": "argmax",
+      "form": "DeclareMathOperator",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 2958,
+      "end": 2999,
+      "name": "argmin",
+      "form": "DeclareMathOperator",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 3000,
+      "end": 3036,
+      "name": "newln",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 3038,
+      "end": 3069,
+      "name": "Ax",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 3070,
+      "end": 3101,
+      "name": "Ay",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 3102,
+      "end": 3135,
+      "name": "ola",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 3136,
+      "end": 3170,
+      "name": "ora",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 3171,
+      "end": 3198,
+      "name": "ov",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 3528,
+      "end": 3562,
+      "name": "fix",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "main_flat.tex",
+      "start": 3563,
+      "end": 3597,
+      "name": "new",
+      "form": "newcommand",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 2362,
+      "end": 2496,
+      "name": "section",
+      "form": "def",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 2498,
+      "end": 2630,
+      "name": "subsection",
+      "form": "def",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 2631,
+      "end": 2770,
+      "name": "subsubsection",
+      "form": "def",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 2771,
+      "end": 2874,
+      "name": "paragraph",
+      "form": "def",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 2875,
+      "end": 2984,
+      "name": "subparagraph",
+      "form": "def",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 4429,
+      "end": 4473,
+      "name": "small",
+      "form": "def",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 726,
+      "end": 1144,
+      "name": "maketitle",
+      "form": "def",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 4533,
+      "end": 4588,
+      "name": "scriptsize",
+      "form": "def",
+      "group": "macro"
+    },
+    {
+      "file": "iclr2015.sty",
+      "start": 4678,
+      "end": 4724,
+      "name": "Large",
+      "form": "def",
+      "group": "macro"
+    }
+  ],
+  "payload_files": [
+    {
+      "name": "main_flat.tex",
+      "chars": 64309
+    },
+    {
+      "name": "fancyhdr.sty",
+      "chars": 21006
+    },
+    {
+      "name": "iclr2015.sty",
+      "chars": 9637
+    }
+  ],
+  "written_at": "2026-12-06T13:27:16.716866+00:00",
+  "calls": [
+    {
+      "item": "paper",
+      "slice": 95,
+      "outcome": "accepted"
+    },
+    {
+      "item": "fix_01",
+      "slice": 0,
+      "outcome": "accepted"
+    }
+  ]
+}

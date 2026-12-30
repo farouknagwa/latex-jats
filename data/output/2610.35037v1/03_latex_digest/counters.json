@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "paper_id": "2610.35037v1",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "614789b42c119cc44dd00d48b0e706d017846dd1971b81112046caf36760a9ac",
+  "main_flat_sha256": "2ac3035aa8648fe9738984c467e11db117b5065ecd6eb6f93a1ecb52e39c46a1",
+  "asked": [
+    [
+      "counter",
+      "equation"
+    ],
+    [
+      "counter",
+      "dummy"
+    ],
+    [
+      "counter",
+      "notation"
+    ],
+    [
+      "counter",
+      "thm"
+    ]
+  ],
+  "counters": [
+    {
+      "counter": "equation",
+      "region": "body",
+      "format": "\\arabic{equation}",
+      "reset_by": [],
+      "witness": "kernel default; nothing in the paper changes it"
+    },
+    {
+      "counter": "dummy",
+      "region": "body",
+      "format": "\\arabic{dummy}",
+      "source": "\\newtheorem{dummy}{***}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{dummy}{***}"
+    },
+    {
+      "counter": "notation",
+      "region": "body",
+      "format": "\\arabic{notation}",
+      "source": "\\newtheorem{notation}{Notation}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{notation}{Notation}"
+    },
+    {
+      "counter": "thm",
+      "region": "body",
+      "format": "\\arabic{thm}",
+      "source": "\\newtheorem{thm}{Theorem}",
+      "reset_by": [],
+      "witness": "format as the paper writes it: \\newtheorem{thm}{Theorem}"
+    }
+  ],
+  "conditionals": [],
+  "dropped": [],
+  "written_at": "2026-12-16T17:25:44.493047+00:00",
+  "calls": [
+    {
+      "item": "counters",
+      "outcome": "accepted",
+      "candidates": 4
+    }
+  ]
+}

@@ -1,0 +1,1005 @@
+{
+  "macros": [
+    {
+      "name": "figleft",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (Left)}",
+      "meaning": "Prints '(Left)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\figleft}{{\\em (Left)}}"
+    },
+    {
+      "name": "figcenter",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (Center)}",
+      "meaning": "Prints '(Center)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\figcenter}{{\\em (Center)}}"
+    },
+    {
+      "name": "figright",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (Right)}",
+      "meaning": "Prints '(Right)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\figright}{{\\em (Right)}}"
+    },
+    {
+      "name": "figtop",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (Top)}",
+      "meaning": "Prints '(Top)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\figtop}{{\\em (Top)}}"
+    },
+    {
+      "name": "figbottom",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (Bottom)}",
+      "meaning": "Prints '(Bottom)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\figbottom}{{\\em (Bottom)}}"
+    },
+    {
+      "name": "captiona",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (a)}",
+      "meaning": "Prints '(a)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\captiona}{{\\em (a)}}"
+    },
+    {
+      "name": "captionb",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (b)}",
+      "meaning": "Prints '(b)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\captionb}{{\\em (b)}}"
+    },
+    {
+      "name": "captionc",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (c)}",
+      "meaning": "Prints '(c)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\captionc}{{\\em (c)}}"
+    },
+    {
+      "name": "captiond",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\em (d)}",
+      "meaning": "Prints '(d)' in emphasis font",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\captiond}{{\\em (d)}}"
+    },
+    {
+      "name": "newterm",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "{\\bf #1}",
+      "meaning": "Prints argument in boldface",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\newterm}[1]{{\\bf #1}}"
+    },
+    {
+      "name": "figref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "figure~\\ref{#1}",
+      "meaning": "References a figure with lowercase prefix 'figure~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\figref#1{figure~\\ref{#1}}"
+    },
+    {
+      "name": "Figref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "Figure~\\ref{#1}",
+      "meaning": "References a figure with capitalized prefix 'Figure~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Figref#1{Figure~\\ref{#1}}"
+    },
+    {
+      "name": "twofigref",
+      "kind": "def",
+      "nargs": 2,
+      "default": null,
+      "body": "figures \\ref{#1} and \\ref{#2}",
+      "meaning": "References two figures with prefix 'figures ' and 'and'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\twofigref#1#2{figures \\ref{#1} and \\ref{#2}}"
+    },
+    {
+      "name": "quadfigref",
+      "kind": "def",
+      "nargs": 4,
+      "default": null,
+      "body": "figures \\ref{#1}, \\ref{#2}, \\ref{#3} and \\ref{#4}",
+      "meaning": "References four figures separated by commas and 'and'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\quadfigref#1#2#3#4{figures \\ref{#1}, \\ref{#2}, \\ref{#3} and \\ref{#4}}"
+    },
+    {
+      "name": "secref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "section~\\ref{#1}",
+      "meaning": "References a section with lowercase prefix 'section~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\secref#1{section~\\ref{#1}}"
+    },
+    {
+      "name": "Secref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "Section~\\ref{#1}",
+      "meaning": "References a section with capitalized prefix 'Section~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Secref#1{Section~\\ref{#1}}"
+    },
+    {
+      "name": "twosecrefs",
+      "kind": "def",
+      "nargs": 2,
+      "default": null,
+      "body": "sections \\ref{#1} and \\ref{#2}",
+      "meaning": "References two sections",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\twosecrefs#1#2{sections \\ref{#1} and \\ref{#2}}"
+    },
+    {
+      "name": "secrefs",
+      "kind": "def",
+      "nargs": 3,
+      "default": null,
+      "body": "sections \\ref{#1}, \\ref{#2} and \\ref{#3}",
+      "meaning": "References three sections",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\secrefs#1#2#3{sections \\ref{#1}, \\ref{#2} and \\ref{#3}}"
+    },
+    {
+      "name": "eqref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "equation~\\ref{#1}",
+      "meaning": "References an equation with lowercase prefix 'equation~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\eqref#1{equation~\\ref{#1}}"
+    },
+    {
+      "name": "Eqref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "Equation~\\ref{#1}",
+      "meaning": "References an equation with capitalized prefix 'Equation~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Eqref#1{Equation~\\ref{#1}}"
+    },
+    {
+      "name": "plaineqref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "\\ref{#1}",
+      "meaning": "References an equation without formatting",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\plaineqref#1{\\ref{#1}}"
+    },
+    {
+      "name": "chapref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "chapter~\\ref{#1}",
+      "meaning": "References a chapter with lowercase prefix 'chapter~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\chapref#1{chapter~\\ref{#1}}"
+    },
+    {
+      "name": "Chapref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "Chapter~\\ref{#1}",
+      "meaning": "References a chapter with capitalized prefix 'Chapter~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Chapref#1{Chapter~\\ref{#1}}"
+    },
+    {
+      "name": "rangechapref",
+      "kind": "def",
+      "nargs": 2,
+      "default": null,
+      "body": "chapters\\ref{#1}--\\ref{#2}",
+      "meaning": "References a range of chapters",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rangechapref#1#2{chapters\\ref{#1}--\\ref{#2}}"
+    },
+    {
+      "name": "algref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "algorithm~\\ref{#1}",
+      "meaning": "References an algorithm with lowercase prefix 'algorithm~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\algref#1{algorithm~\\ref{#1}}"
+    },
+    {
+      "name": "Algref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "Algorithm~\\ref{#1}",
+      "meaning": "References an algorithm with capitalized prefix 'Algorithm~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Algref#1{Algorithm~\\ref{#1}}"
+    },
+    {
+      "name": "twoalgref",
+      "kind": "def",
+      "nargs": 2,
+      "default": null,
+      "body": "algorithms \\ref{#1} and \\ref{#2}",
+      "meaning": "References two algorithms",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\twoalgref#1#2{algorithms \\ref{#1} and \\ref{#2}}"
+    },
+    {
+      "name": "Twoalgref",
+      "kind": "def",
+      "nargs": 2,
+      "default": null,
+      "body": "Algorithms \\ref{#1} and \\ref{#2}",
+      "meaning": "References two algorithms capitalized",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Twoalgref#1#2{Algorithms \\ref{#1} and \\ref{#2}}"
+    },
+    {
+      "name": "partref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "part~\\ref{#1}",
+      "meaning": "References a part with lowercase prefix 'part~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\partref#1{part~\\ref{#1}}"
+    },
+    {
+      "name": "Partref",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "Part~\\ref{#1}",
+      "meaning": "References a part with capitalized prefix 'Part~'",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\Partref#1{Part~\\ref{#1}}"
+    },
+    {
+      "name": "twopartref",
+      "kind": "def",
+      "nargs": 2,
+      "default": null,
+      "body": "parts \\ref{#1} and \\ref{#2}",
+      "meaning": "References two parts",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\twopartref#1#2{parts \\ref{#1} and \\ref{#2}}"
+    },
+    {
+      "name": "ceil",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "\\lceil #1 \\rceil",
+      "meaning": "Ceiling function delimiters",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ceil#1{\\lceil #1 \\rceil}"
+    },
+    {
+      "name": "floor",
+      "kind": "def",
+      "nargs": 1,
+      "default": null,
+      "body": "\\lfloor #1 \\rfloor",
+      "meaning": "Floor function delimiters",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\floor#1{\\lfloor #1 \\rfloor}"
+    },
+    {
+      "name": "1",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\bm{1}",
+      "meaning": "Bold 1 vector or indicator",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\1{\\bm{1}}"
+    },
+    {
+      "name": "train",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{D}",
+      "meaning": "Training set symbol caligraphic D",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\train}{\\mathcal{D}}"
+    },
+    {
+      "name": "valid",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{D_{\\mathrm{valid}}}",
+      "meaning": "Validation set symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\valid}{\\mathcal{D_{\\mathrm{valid}}}}"
+    },
+    {
+      "name": "test",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{D_{\\mathrm{test}}}",
+      "meaning": "Test set symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\test}{\\mathcal{D_{\\mathrm{test}}}}"
+    },
+    {
+      "name": "eps",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\epsilon}",
+      "meaning": "Epsilon symbol",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\eps{{\\epsilon}}"
+    },
+    {
+      "name": "reta",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{$\\eta$}}",
+      "meaning": "Eta in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\reta{{\\textnormal{$\\eta$}}}"
+    },
+    {
+      "name": "ra",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{a}}",
+      "meaning": "Letter 'a' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ra{{\\textnormal{a}}}"
+    },
+    {
+      "name": "rb",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{b}}",
+      "meaning": "Letter 'b' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rb{{\\textnormal{b}}}"
+    },
+    {
+      "name": "rc",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{c}}",
+      "meaning": "Letter 'c' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rc{{\\textnormal{c}}}"
+    },
+    {
+      "name": "rd",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{d}}",
+      "meaning": "Letter 'd' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rd{{\\textnormal{d}}}"
+    },
+    {
+      "name": "re",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{e}}",
+      "meaning": "Letter 'e' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\re{{\\textnormal{e}}}"
+    },
+    {
+      "name": "rf",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{f}}",
+      "meaning": "Letter 'f' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rf{{\\textnormal{f}}}"
+    },
+    {
+      "name": "rg",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{g}}",
+      "meaning": "Letter 'g' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rg{{\\textnormal{g}}}"
+    },
+    {
+      "name": "rh",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{h}}",
+      "meaning": "Letter 'h' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rh{{\\textnormal{h}}}"
+    },
+    {
+      "name": "ri",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{i}}",
+      "meaning": "Letter 'i' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ri{{\\textnormal{i}}}"
+    },
+    {
+      "name": "rj",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{j}}",
+      "meaning": "Letter 'j' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rj{{\\textnormal{j}}}"
+    },
+    {
+      "name": "rk",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{k}}",
+      "meaning": "Letter 'k' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rk{{\\textnormal{k}}}"
+    },
+    {
+      "name": "rl",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{l}}",
+      "meaning": "Letter 'l' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rl{{\\textnormal{l}}}"
+    },
+    {
+      "name": "rn",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{n}}",
+      "meaning": "Letter 'n' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rn{{\\textnormal{n}}}"
+    },
+    {
+      "name": "ro",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{o}}",
+      "meaning": "Letter 'o' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ro{{\\textnormal{o}}}"
+    },
+    {
+      "name": "rp",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{p}}",
+      "meaning": "Letter 'p' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rp{{\\textnormal{p}}}"
+    },
+    {
+      "name": "rq",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{q}}",
+      "meaning": "Letter 'q' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rq{{\\textnormal{q}}}"
+    },
+    {
+      "name": "rr",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{r}}",
+      "meaning": "Letter 'r' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rr{{\\textnormal{r}}}"
+    },
+    {
+      "name": "rs",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{s}}",
+      "meaning": "Letter 's' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rs{{\\textnormal{s}}}"
+    },
+    {
+      "name": "rt",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{t}}",
+      "meaning": "Letter 't' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rt{{\\textnormal{t}}}"
+    },
+    {
+      "name": "ru",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{u}}",
+      "meaning": "Letter 'u' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ru{{\\textnormal{u}}}"
+    },
+    {
+      "name": "rv",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{v}}",
+      "meaning": "Letter 'v' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rv{{\\textnormal{v}}}"
+    },
+    {
+      "name": "rw",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{w}}",
+      "meaning": "Letter 'w' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rw{{\\textnormal{w}}}"
+    },
+    {
+      "name": "rx",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{x}}",
+      "meaning": "Letter 'x' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rx{{\\textnormal{x}}}"
+    },
+    {
+      "name": "ry",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{y}}",
+      "meaning": "Letter 'y' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ry{{\\textnormal{y}}}"
+    },
+    {
+      "name": "rz",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{z}}",
+      "meaning": "Letter 'z' in normal text font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rz{{\\textnormal{z}}}"
+    },
+    {
+      "name": "rvepsilon",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{\\epsilon}}",
+      "meaning": "Bold epsilon vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvepsilon{{\\mathbf{\\epsilon}}}"
+    },
+    {
+      "name": "rvtheta",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{\\theta}}",
+      "meaning": "Bold theta vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvtheta{{\\mathbf{\\theta}}}"
+    },
+    {
+      "name": "rva",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{a}}",
+      "meaning": "Bold 'a' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rva{{\\mathbf{a}}}"
+    },
+    {
+      "name": "rvb",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{b}}",
+      "meaning": "Bold 'b' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvb{{\\mathbf{b}}}"
+    },
+    {
+      "name": "rvc",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{c}}",
+      "meaning": "Bold 'c' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvc{{\\mathbf{c}}}"
+    },
+    {
+      "name": "rvd",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{d}}",
+      "meaning": "Bold 'd' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvd{{\\mathbf{d}}}"
+    },
+    {
+      "name": "rve",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{e}}",
+      "meaning": "Bold 'e' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rve{{\\mathbf{e}}}"
+    },
+    {
+      "name": "rvf",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{f}}",
+      "meaning": "Bold 'f' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvf{{\\mathbf{f}}}"
+    },
+    {
+      "name": "rvg",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{g}}",
+      "meaning": "Bold 'g' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvg{{\\mathbf{g}}}"
+    },
+    {
+      "name": "rvh",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{h}}",
+      "meaning": "Bold 'h' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvh{{\\mathbf{h}}}"
+    },
+    {
+      "name": "rvu",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{i}}",
+      "meaning": "Bold 'i' vector (defined first, later overridden)",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvu{{\\mathbf{i}}}"
+    },
+    {
+      "name": "rvj",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{j}}",
+      "meaning": "Bold 'j' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvj{{\\mathbf{j}}}"
+    },
+    {
+      "name": "rvk",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{k}}",
+      "meaning": "Bold 'k' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvk{{\\mathbf{k}}}"
+    },
+    {
+      "name": "rvl",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{l}}",
+      "meaning": "Bold 'l' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvl{{\\mathbf{l}}}"
+    },
+    {
+      "name": "rvm",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{m}}",
+      "meaning": "Bold 'm' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvm{{\\mathbf{m}}}"
+    },
+    {
+      "name": "rvn",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{n}}",
+      "meaning": "Bold 'n' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvn{{\\mathbf{n}}}"
+    },
+    {
+      "name": "rvo",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{o}}",
+      "meaning": "Bold 'o' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvo{{\\mathbf{o}}}"
+    },
+    {
+      "name": "rvp",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{p}}",
+      "meaning": "Bold 'p' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvp{{\\mathbf{p}}}"
+    },
+    {
+      "name": "rvq",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{q}}",
+      "meaning": "Bold 'q' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvq{{\\mathbf{q}}}"
+    },
+    {
+      "name": "rvr",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{r}}",
+      "meaning": "Bold 'r' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvr{{\\mathbf{r}}}"
+    },
+    {
+      "name": "rvs",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{s}}",
+      "meaning": "Bold 's' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvs{{\\mathbf{s}}}"
+    },
+    {
+      "name": "rvt",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{t}}",
+      "meaning": "Bold 't' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvt{{\\mathbf{t}}}"
+    },
+    {
+      "name": "rvu",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{u}}",
+      "meaning": "Bold 'u' vector (redefined)",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvu{{\\mathbf{u}}}"
+    },
+    {
+      "name": "rvv",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{v}}",
+      "meaning": "Bold 'v' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvv{{\\mathbf{v}}}"
+    },
+    {
+      "name": "rvw",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{w}}",
+      "meaning": "Bold 'w' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvw{{\\mathbf{w}}}"
+    },
+    {
+      "name": "rvx",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{x}}",
+      "meaning": "Bold 'x' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvx{{\\mathbf{x}}}"
+    },
+    {
+      "name": "rvy",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{y}}",
+      "meaning": "Bold 'y' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvy{{\\mathbf{y}}}"
+    },
+    {
+      "name": "rvz",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\mathbf{z}}",
+      "meaning": "Bold 'z' vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\rvz{{\\mathbf{z}}}"
+    },
+    {
+      "name": "erva",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{a}}",
+      "meaning": "Scalar 'a' in normal font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\erva{{\\textnormal{a}}}"
+    },
+    {
+      "name": "ervb",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{b}}",
+      "meaning": "Scalar 'b' in normal font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ervb{{\\textnormal{b}}}"
+    },
+    {
+      "name": "ervc",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{c}}",
+      "meaning": "Scalar 'c' in normal font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ervc{{\\textnormal{c}}}"
+    },
+    {
+      "name": "ervd",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{d}}",
+      "meaning": "Scalar 'd' in normal font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ervd{{\\textnormal{d}}}"
+    },
+    {
+      "name": "erve",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{e}}",
+      "meaning": "Scalar 'e' in normal font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\erve{{\\textnormal{e}}}"
+    },
+    {
+      "name": "ervf",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{f}}",
+      "meaning": "Scalar 'f' in normal font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ervf{{\\textnormal{f}}}"
+    },
+    {
+      "name": "ervg",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{g}}",
+      "meaning": "Scalar 'g' in normal font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ervg{{\\textnormal{g}}}"
+    },
+    {
+      "name": "ervh",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "{\\textnormal{h}}",
+      "meaning": "Scalar 'h' in normal font",
+      "location": "main_flat.tex preamble",
+      "source": "\\def\\ervh{{\\textnormal{h}}}"
+    }
+  ],
+  "unresolved": []
+}

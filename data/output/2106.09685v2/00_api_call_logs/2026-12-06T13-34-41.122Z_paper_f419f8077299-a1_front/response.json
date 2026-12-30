@@ -1,0 +1,212 @@
+{
+  "sdk_http_response": {
+    "headers": {
+      "x-gemini-service-tier": "standard",
+      "content-type": "application/json; charset=UTF-8",
+      "vary": "Origin, X-Origin, Referer",
+      "content-encoding": "gzip",
+      "date": "Sun, 06 Dec 2026 13:34:41 GMT",
+      "server": "scaffolding on HTTPServer2",
+      "x-xss-protection": "0",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "server-timing": "gfet4t7; dur=14588",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"title_latex\": \"LoRA: Low-Rank Adaptation of Large Language Models\",\n  \"authors\": [\n    {\n      \"given_names\": \"Edward\",\n      \"surname\": \"Hu\",\n      \"emails\": [\n        \"edwardhu@microsoft.com\"\n      ],\n      \"aff_ids\": [\n        \"aff1\"\n      ],\n      \"notes\": [\n        \"Equal contribution.\"\n      ]\n    },\n    {\n      \"given_names\": \"Yelong\",\n      \"surname\": \"Shen\",\n      \"emails\": [\n        \"yeshe@microsoft.com\"\n      ],\n      \"aff_ids\": [\n        \"aff1\"\n      ],\n      \"notes\": [\n        \"Equal contribution.\"\n      ]\n    },\n    {\n      \"given_names\": \"Phillip\",\n      \"surname\": \"Wallis\",\n      \"emails\": [\n        \"phwallis@microsoft.com\"\n      ],\n      \"aff_ids\": [\n        \"aff1\"\n      ]\n    },\n    {\n      \"given_names\": \"Zeyuan\",\n      \"surname\": \"Allen-Zhu\",\n      \"emails\": [\n        \"zeyuana@microsoft.com\"\n      ],\n      \"aff_ids\": [\n        \"aff1\"\n      ]\n    },\n    {\n      \"given_names\": \"Yuanzhi\",\n      \"surname\": \"Li\",\n      \"emails\": [\n        \"yuanzhil@microsoft.com\",\n        \"yuanzhil@andrew.cmu.edu\"\n      ],\n      \"aff_ids\": [\n        \"aff1\"\n      ]\n    },\n    {\n      \"given_names\": \"Shean\",\n      \"surname\": \"Wang\",\n      \"emails\": [\n        \"swang@microsoft.com\"\n      ],\n      \"aff_ids\": [\n        \"aff1\"\n      ]\n    },\n    {\n      \"given_names\": \"Lu\",\n      \"surname\": \"Wang\",\n      \"emails\": [\n        \"luw@microsoft.com\"\n      ],\n      \"aff_ids\": [\n        \"aff1\"\n      ]\n    },\n    {\n      \"given_names\": \"Weizhu\",\n      \"surname\": \"Chen\",\n      \"emails\": [\n        \"wzchen@microsoft.com\"\n      ],\n      \"aff_ids\": [\n        \"aff1\"\n      ]\n    }\n  ],\n  \"affiliations\": [\n    {\n      \"id\": \"aff1\",\n      \"text\": \"Microsoft Corporation\",\n      \"institution\": \"Microsoft Corporation\",\n      \"department\": \"\",\n      \"city\": \"\",\n      \"postal_code\": \"\",\n      \"country\": \"\"\n    }\n  ],\n  \"abstract_latex\": \"An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to particular tasks or domains.\\nAs we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible.\\nUsing GPT-3 175B as an example -- deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive.\\nWe propose \\\\textbf{Lo}w-\\\\textbf{R}ank \\\\textbf{A}daptation, or LoRA, which freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks. \\nCompared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.\\nLoRA performs on-par or better than fine-tuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, \\\\textit{no additional inference latency}.\\nWe also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA.\\nWe release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at~\\\\url{https://github.com/microsoft/LoRA}.\",\n  \"other_metadata\": [\n    {\n      \"text\": \"(Version 2)\",\n      \"reason\": \"version note\"\n    },\n    {\n      \"text\": \"Compared to V1, this draft includes better baselines, experiments on GLUE, and more on adapter latency.\",\n      \"reason\": \"draft revision footnote\"\n    }\n  ]\n}",
+            "thought_signature": "EpIlCo8lAVjVB3vUtX_1rrz6dVnNUczySulmCfH4P15UEiOL_DlDE_54wU3sjEy2IsEaM8pG8dOL7aWjVjR55yXuydZIlb_Q-NT3hA-oN-J7074uMfETj2Cq9sj_bOeRSx8gwTpfNcfRxXvix_ipSx0ukF87eiXlnsFjeKEzwJuAiaO2ccoLME23LbRCL6HD2CCwilNlYOxl5aHnnp3pV5izZ-ZkyuhJiYSQp35BeOrSvZ-rcPd3XdlErXPyaf_8bOmcSvJFFjiQM6IW24iwgOO99DJklg8IP-QE0z0S_zdP35GNiUUTGazRr_9NGjJH4PYRd2MP5eKEzewt_Nac5qkL0QKS1bsenLO6VnFRo_z2yBOFZQC9xpI40t2Kr-6t25DzUZPKE_PjO6FN3YC9AyFv_o5YMRzFT26VxUkwM-6I-G9SVh-t6sTpZ1DBJ_rilfiw_YvAgyseFSh78HxIcVZIAvKRimi0p28UfoF6fjswvJScWuI8DzF4kj3X_a-j6NXZk_gzXr26AeLbLeaInZoPgrcar0Tnpa6_EcZar6sueRe85LRUWRLvXY_uWxBGLef1rDdIeVNj-uQzfhabw5B_54ta_OPJHSnFh4-wgDGbnMUCEvCNs-FNPt8Eu2S_lWSBmwpmb6jMNTrR_i43dbcFtjoKOZLg_ep2O7TMn4PMGYqYPuQj0Up1HgpvqUoxssUOs7BLZM5u8Bi5hCFBQ56xx0jsICwv_INfQ8EqSFDuk4lbYR0zM2skbigKA0LHkt2U73_Hs2WEEmp_e0beZIpgmC5I6fXpzioOnLktMFyuoa-3WVink8q58YR6Ci7VIAcpt82cwlEmI23hLWZYMwIf9BhBGVVNs-pK0l0xVa8ka9hhEziI5IMHwUl5n4Cc3EOxSvQWr2Lrqd2LCe8Te6MDlH5DoFPvyhm4woP7g5yJjcDM4WO8Uxnx3YB1G9DFvmvkk823UnBWLiRA_e8kRNlVNVckap1CINYuqqyOrNPHLkTMc5NwpAph6FJpR9L376BRd1lkXjsMQXLqG-u_0VY7TtDGfbMrR6crKDkjcRAeL3eM_Xj3LwHZjDeHUc-QgJQonR1s5a19yMRNLf7opGEhNm0QqlKo1KGjtTeyD5pcd-boUF7dyzmqFyxyaWETde6IF-QRFSbtMnG3cBmIBNDQc9VFXA3s4hDgdvuyDTXj4sclV_PGzuH-gbla8B30A7i__L5O3dbWN-It46v12PMTlNOndvaZMDMH85Hz7k3BzWGb4uewWqH-Gcj6xcdQXMZsWJUi_-l_RFPELiZRDoPHvUWW_6UhtVeRrumyXik0fRKBKMys0_uvGV-DV1AOm87lWesab91SrlEqA27l0gcR8vDaV4QoOMOmzwbs9w8AwZ1FqIbtmhfRZGTNnIWMmE8wpA5AwjlRm0ANccMYqvyg-uzYo1xKeCgqkLLjNOUSK-RFpp2uQqsd92vyuFv4Sj_QcFu9yDDTwswbpuVhZQHN0T7lgiaHmm5VuhZ8GoN5v_WFqF25HsiUQsOyPWOGQpD-9LnzaYPXdxjTw3Dh6Yz1bbifrNst-L3wqLfnScx5cqbEXCXFKfhoyFP5vNxrcnD3BAjFyNc2a7v_ZvkigjIBLS85EIwvTiQJbJ5rLKDXNDsnD7wjhlICCDwHK0jZFxbgbyC31pH8D5ImrG6OaRwopKJnn_K9cEcPCBjZQkNQXxHxVHS7Cct-J75NRhMjmYzFJtukEbVKKDkAw0IAQe4Uf85QKbx1cVqaDybjGqnN0dNuTIIyLqCGajsQHC8zsPiD3vPigeF02w_ZXOkT6gEZKRb8lg9TICbxDAYLqRFAmNeFk1U5Wn_n449c805cu7NWY0vP_ljrT0zbCN2Sy5yzzRTzNYbRABhq60X59zsTDzv_r-ha7YiNcvjn_nTVMNiwG8meVEN-aFrYQDMiiUgOzQNlcy_zFE_xtqn0yuvwAXy1ff7Kv_NEHbSV9Jy78RbGzkImPCkSNuYXtW2RwffMOv1UbqjfFCo0lREiQtYpCGxqM5nT26opak5vdkzMqwEkB2bibsoP4-7oTnKgKCuQ3cMci8CO3ZvmFYva5wT1YwJGQ_ODHF81FjUsFcBJxyzd1cnRuGXafRXntxmWN6yF__s35LxMSMf3kUq7J7FheqFPsVUImyC__y2anXz0gv66zhqdkLPOWHpy73QP5lYVpFqA_vOOENTY-z9g0M6CsDInGguiTXOrzIzZljGCVTxNS0doYgLha_7_mLrO-wcDTNOr3bpG3r-cY4Ebj4ZDy6gcdu8noKv0uVIFCcMwqLdoVWTTGsFSmHJwdhwS30xwqRZ6vzUP5tr_lts8u8dKt8K-8cken6w1KcKHMVF616zM4HzkIJeltNjTES1BExfOXIMwX9HIJ3M6dohvBgd9Gw1_OJzLe_Wfo9V9MLpCYgbt8Ph42iEBhgN5fVeSfJa3SD3OGDGNYMuU65Jging6bN5p8hnzKKP1RiMgTNf5nErbYA777lfvjvUkER1EUsuzojsBCP1vsZgLIIe_bq8eU39Zb7-61UcwojVG4vaB7kwuYovr7P4qVuj3Gy92Lm_xL-DVthrYdSXnwlPVLGpMQkl7cryQ4T7Fmr32cxj6KRTKTwwG-S1LBWIzqwWQsSIX9lEB61ibnHPLD1RhTPzi_abjdWqLb6ZurG_IDHD8y5Ub4XnoO9V2eBg0pRy7FnNlHcdHXn1rvnaSC1dm2G0LuqYK5uBdgYU8JPGjY5Pz08nvdFqc9BX37Ltf9O-nE3XyslUhilslrxrHHZyb0RkWr4N4OLGdQWRZEQlk7Nopw2PYBd8YtHUj00MHp3zJ4vgl0APxvUTe4lAgETMACHMCwBaVKw5MtTUerj2dlDPnPHgS_VEWgrGr70GQm6RZK0dZxujbA-wxS5SkNWE1kanAnKoW-BU146AeXIzpZ4Ol0Y_03Ft1QvKp4SiFoh8hoKF0ErrsWJ0HRel6Q9EyDFNqBXXKd4-G6N_siZNdmBp0rP_deb8pPLQ3NCXLEwBa7TtLVst9bYTn8nnU-RRvkCIQKSyYtwzZYYZeRqpPDgL_fGbIhckU7ZraPurjTErvcHZVfWZnBEbyVJVle7mNQ0jRGyxFI-Pq8X8F6qSZV5RcrWjJ0aSOoPsgMYCijsxoJTms8Ds5hqHU2prXesblr1F_r-7feVUxWX0uz0EBol3VdM_N-B65bgFulJR8MOLkdu7hcJzp_2akPZhjjNiNV2-IwIsQqjW4evhIQ9d23LEkMmuusG8njFZJX1xQ-qO3bvM8QWNwejKkcaFb7lWIf1xHXL3TskDTPe-yzSLUxp0g3bIuGnemCGNJvJ649l8k9zKGktaJOiPpInzgMEskoKQJhZmQxEA33VV1r0etqoRjvS_0nwAtCwbp57W3KrSvjbii85MLOFkhMr-D-yAE0J4xPRcrk-A5sTPsKHmdmq3Bw2zzVJXcFhunsI_vMQldHlXecO-idBR0tsZMpgnVgrL4wpKmHEWynPnOyydY0gCYzauCy8HNWUcP43dXqzNd2YiI0CymbR5kzUfrdsXOO8uPGto4T3Mw8LEgmeB7NsE6jfh8qT3cScYEN6yBXtvFWelcqQ-ryLTgmAJEgXG8lYjLiebVk2dwAkVlxvtvRsa1JZBUX4BnToTCWERqekc-y4sTdToguXyvGoYLFvpdk6JlfaFsorCKDNHwhBLv3ESXiASTMXriPb9eH7Vh5isUGh0L4_Pm84Cxzpoo0G8uf6Rdd2eU2zdu5_HEfJuizS2MxyVKA1v2bKGf6Uv4Rf2a6v7vjCi4VzzLY6W4twqEsnDDoQMQU473wg3AIeDWi2PRoWaDkGGLxfm65XAwl8CbKh-J7FCUW1NS6nK1PeQzlgBj3YzkyOLibc9lpHlIG45z9WxrIiOekkO56TsgJODILGCd8jElu3AaqmvegGnlwhUVzoBf3RAFOplStSlrv8s89RakQtlHuGeCbdXsTOw9jIGJdQnlPuUu9URCasSvc_bCm_vaX2WNZ20nZoBajqf4t_vCE35WHNtmkSwSvMo5m4gITBeskcfc7ts3msGoEjdgnmFFhNm-SW-j5KmIRLK3qfIVgGZJiSa35Sa9qTsgDXtbw3i4A9YWhuo2ueNTLy1vo8PETEUbnyym4EemGvkIF64Y0SWc4s9ZPmOQEf4vlPvlbDyg4J_CpBAkcdFVnu806JYcv0Rwqn2zjf0xHKgTEiJxCl0BCf61NnaXd2z83c1j0EF3DWcLuq3bPpD6pckSmRkzA8D10bIP7Z4SXdqRtmUZFy3mMTk3nuR6mfSnyO_gScMCV2YQpO8Yjevb8goLAa-7bLiOJWv5LamGINFrKC4FvIEHfHtL8UOK8G5wzDF2osOe4RXm48IeBCb3ScgQcT3kliatyah-Z9UaonAiu_RiDhTf-WY83H23zjDKKw21bqi_bfip2PPXKKKBNG9NxT0KMlCuExCryBozdXlHdJp5VFIGiF0LgR4R8f2GDif2OpwXUmEi00hlJuq7k6qE5oGidty3MtoXPxzvrzpDyfqMl61ZT8nNuZ9TpBPaHZPcZw2T9zt55h8pRlyQJeKS2l4XZHT9JJMwULjDyOI29nWoAOA414fciWApZWXw5GieoNuMOOMEpL6UVhAZifrwb_qPJCKqp7TJbHStUp82S5ixt3U9wi2ckHqlOJOs_luaE4saVOm8SH2Ok4tCe33B02mpZ91x0F-66MRpqmZ3jYbGiR4fJf2wzfeJXIS48iI3DLZQXSXvjSewew-HdylqRFmif-JbcrWACu3RsVaWOV0HpGdajhvM-XW-i0D3FI7tsJEPTl9tw_MByAq6PoT9ftbAtxCuzxJcpPa_gwv1JSvviLBx0VM5izlkikzH4Oj1t4hn6Eyg0dk7-9kHzIkATU7xAFAyY455FFAYKubqE5LNbW5YgNgvAcrtbNz_4u26JXgVPfWrJjQaje0eaye_NgqwmUqHKvnoA29jUarPzDjBJMpNMT4OVM0X8olJedhrvaQ2rIGVIG7K22nnir8HMi0eYlvJYolUPbwLrSJkX1OKIHah8yXGPuoE3kf48s1N_5UOoueZ3NcT1VWpkaHFRIspAKILb5kfLC1-8k4iRT2M29DAjJZ_EmEc-cKZ1oWlcgJCTd6OF361OaiQpJlyIilgugzoRzAYSowzqYITEEDjslgK8mvoMAaMHJTbXTosuPGkLPBOcgYKy3JAo-t0CIhgdtnSmsNLwZacUKbui21EPeznOIEdPrAcre-lCS_xwlOrvuVfl-JCe-Rhc4oMg_UiOATxpVzqBd4zHHRuqERUgQoTJt2cbLVwj-IF32OXpc6AItjOOPKX261HFq9yLapd5XvsYO_5wwtdDHQid9mkDqFKUGrDw4BqYCpYT0FhZW7PaNwRXWvKhkM7MasMM4tDzJlJ-w_w8xEw4-dK8BUU6I12ojLbr_e6dj1ywYvVHvLr1gD3ImsM_25hkQ1Y9IWgjJUDL9cEutkkvPEFN4PdiM28kusHYNglFTX43K-ffIsT_dZHyoM_DDt12HQukLXdMstABVuA_lEE0r7u4m6rD9Gy3LFVRanZovfGl7zj3QPl0Gyxr-jkxLLdLV9bIEveYv7iN5vyxFbO25BIq5vJGKQRjI0Ud_isNFz7m4iNwGJT_vEFCHQq4CYLbW_hQB2XsN05XGPUD-_tYNi9HWyJVOnrMdBuNlx4cu2jvPeqcAMZALBciA-_4usNEXz5sqLMXyEeb9gvvtnTkmiTpXY_l0tLDZuE_STfrixNx2-EFFaKM-fKs9B9CAPUJrdzXgdvFJ3wKA40NJkIAMLf2YAGT_CqDzAPJH3wp4Y4zp81gX5Jmu0-KrXPTMkSI7Ukwg-fX34mAj1boQm8ngKCwMHr2rf3UeBcuxC-BvQWkJ0r76A5-LVBKfeNhREe1LT7fKArEDZcascPCdIPbgYMzBj6UTdaEtXJt2lvsEiiI7Fw7QbhrImltlCpaeG3Qx-Su3b4aTVQFBJFvOUWF5BRDfuvEkf9oD6ZpZTXyexJCtgn2nGyFIxDsMaSrXsvz8k_NVxuopsBqd0_8o4bOpI4YUuUSrF-ZJ93TLv228I-47lAP4prpJS7vAfM6zTl9E5tsYMS32FPY1xA851vdVkvlqw54kt4Sq6dJBNvgYWGomltvdNFWfSaQqAuMX4FpBzbOuYgZ1Lfhw8h5Ggerp2dCtFmfAKgnFPJHW2SqRLvBmxzXPNvCDhDuDk8bQAYCjgNsa8Axlo0eQzjXEkgnsbBPjvMbEfBjd-oSiaoy9DRZKRPpZbStvvFvkI70cDqEMJJP7vX6HqYWdfUb-33YQZ-n-RQSB4="
+          }
+        ],
+        "role": "model"
+      },
+      "citation_metadata": {
+        "citations": [
+          {
+            "end_index": 2544,
+            "license": "",
+            "start_index": 2323,
+            "uri": "https://arize.com/blog/lora-low-rank-adaptation-of-large-language-models-paper-reading-and-discussion/"
+          }
+        ]
+      },
+      "finish_reason": "STOP",
+      "index": 0
+    }
+  ],
+  "model_version": "gemini-3.8-flash",
+  "response_id": "YmQVa5SuH9G-kdUPicqH4Ag",
+  "usage_metadata": {
+    "candidates_token_count": 1065,
+    "prompt_token_count": 2055,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2055
+      }
+    ],
+    "thoughts_token_count": 1322,
+    "total_token_count": 4442
+  },
+  "parsed": {
+    "title_latex": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "subtitle_latex": "",
+    "authors": [
+      {
+        "given_names": "Edward",
+        "surname": "Hu",
+        "suffix": "",
+        "emails": [
+          "edwardhu@microsoft.com"
+        ],
+        "orcid": "",
+        "aff_ids": [
+          "aff1"
+        ],
+        "corresponding": false,
+        "notes": [
+          "Equal contribution."
+        ]
+      },
+      {
+        "given_names": "Yelong",
+        "surname": "Shen",
+        "suffix": "",
+        "emails": [
+          "yeshe@microsoft.com"
+        ],
+        "orcid": "",
+        "aff_ids": [
+          "aff1"
+        ],
+        "corresponding": false,
+        "notes": [
+          "Equal contribution."
+        ]
+      },
+      {
+        "given_names": "Phillip",
+        "surname": "Wallis",
+        "suffix": "",
+        "emails": [
+          "phwallis@microsoft.com"
+        ],
+        "orcid": "",
+        "aff_ids": [
+          "aff1"
+        ],
+        "corresponding": false,
+        "notes": []
+      },
+      {
+        "given_names": "Zeyuan",
+        "surname": "Allen-Zhu",
+        "suffix": "",
+        "emails": [
+          "zeyuana@microsoft.com"
+        ],
+        "orcid": "",
+        "aff_ids": [
+          "aff1"
+        ],
+        "corresponding": false,
+        "notes": []
+      },
+      {
+        "given_names": "Yuanzhi",
+        "surname": "Li",
+        "suffix": "",
+        "emails": [
+          "yuanzhil@microsoft.com",
+          "yuanzhil@andrew.cmu.edu"
+        ],
+        "orcid": "",
+        "aff_ids": [
+          "aff1"
+        ],
+        "corresponding": false,
+        "notes": []
+      },
+      {
+        "given_names": "Shean",
+        "surname": "Wang",
+        "suffix": "",
+        "emails": [
+          "swang@microsoft.com"
+        ],
+        "orcid": "",
+        "aff_ids": [
+          "aff1"
+        ],
+        "corresponding": false,
+        "notes": []
+      },
+      {
+        "given_names": "Lu",
+        "surname": "Wang",
+        "suffix": "",
+        "emails": [
+          "luw@microsoft.com"
+        ],
+        "orcid": "",
+        "aff_ids": [
+          "aff1"
+        ],
+        "corresponding": false,
+        "notes": []
+      },
+      {
+        "given_names": "Weizhu",
+        "surname": "Chen",
+        "suffix": "",
+        "emails": [
+          "wzchen@microsoft.com"
+        ],
+        "orcid": "",
+        "aff_ids": [
+          "aff1"
+        ],
+        "corresponding": false,
+        "notes": []
+      }
+    ],
+    "affiliations": [
+      {
+        "id": "aff1",
+        "text": "Microsoft Corporation",
+        "institution": "Microsoft Corporation",
+        "department": "",
+        "city": "",
+        "postal_code": "",
+        "country": ""
+      }
+    ],
+    "date_text": "",
+    "date_iso": "",
+    "abstract_latex": "An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to particular tasks or domains.\nAs we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible.\nUsing GPT-3 175B as an example -- deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive.\nWe propose \\textbf{Lo}w-\\textbf{R}ank \\textbf{A}daptation, or LoRA, which freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks. \nCompared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.\nLoRA performs on-par or better than fine-tuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, \\textit{no additional inference latency}.\nWe also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA.\nWe release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at~\\url{https://github.com/microsoft/LoRA}.",
+    "keywords_title": "",
+    "keywords": [],
+    "funding": {
+      "statement": "",
+      "awards": []
+    },
+    "permissions": [],
+    "other_metadata": [
+      {
+        "text": "(Version 2)",
+        "reason": "version note"
+      },
+      {
+        "text": "Compared to V1, this draft includes better baselines, experiments on GLUE, and more on adapter latency.",
+        "reason": "draft revision footnote"
+      }
+    ],
+    "unused": []
+  }
+}

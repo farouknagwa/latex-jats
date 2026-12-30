@@ -1,0 +1,393 @@
+PAGE 9 OF 33 (image 1)
+                                                                Pp
+the average of the component-wise coverages, CPη = p−1                k=1 CPη,k . This component-
+
+wise aggregation provides a simple and scalable criterion for calibrating average marginal
+coverage. It is particularly attractive in high-dimensional settings, where constructing and
+evaluating multivariate credible regions can be computationally demanding. However,
+calibration of average marginal coverage does not generally ensure nominal coverage for
+every component or simultaneous coverage.
+
+
+2.3    Heuristic justification
+
+This section provides a heuristic justification for the proposed calibration criterion. Let
+θ∗ = arg minθ∈Θ R(θ) be the unique interior minimizer of the population risk R(θ) =
+EP {ℓ(θ; Y )}. Under standard regularity conditions for M-estimation, the empirical risk
+minimizer θ̂ = arg minθ∈Θ Rn (θ) has an approximately normal sampling distribution
+with mean θ∗ and covariance n−1 J −1 V J −1 , where J = ∇2 R(θ∗ ) is positive definite
+and V = VarP {∇θ ℓ(θ∗ ; Y )}. For each fixed learning rate η > 0, suppose also that the
+generalized posterior is approximately normal with center θ̂ and covariance (nη)−1 J −1 .
+Thus, posterior uncertainty need not match sampling variability, and the learning rate
+provides a way to adjust the posterior spread.
+      For a scalar functional g(θ) differentiable at θ∗ with nonzero gradient and positive
+asymptotic sampling variance, consider the frequentist coverage
+
+
+                                 cg (η) = P{g(θ∗ ) ∈ Cη,α (Y1:n )},
+
+
+where Cη,α (Y1:n ) is an equal-tailed credible interval for g(θ) with posterior probability
+1 − α. Under the normal approximation, its width scales as (nη)−1/2 . Direct evaluation
+of cg (η) is generally infeasible because the data generating distribution and g(θ∗ ) are un-
+known. The Dirichlet weights used in Section 2.2 correspond to the Bayesian bootstrap
+(Rubin, 1981). Under suitable regularity conditions, Dirichlet reweighting and ordinary
+nonparametric resampling reproduce the same first-order sampling fluctuations for regu-
+
+
+
+                                                 9
+
+
+PAGE 10 OF 33 (image 2)
+lar estimators (Præstgaard and Wellner, 1993). In particular, the conditional fluctuations
+of the Dirichlet-weighted loss minimizer around θ̂ have the same limiting sandwich co-
+variance as the sampling fluctuations of θ̂ around θ∗ (Lyddon et al., 2019). Thus, although
+the two bootstrap schemes differ in finite samples, they provide similar approximations to
+the sampling distribution relevant to calibration.
+    This connection motivates using
+
+                                   h                            i
+                         CPg,η = Ew I{g(θ̂η ) ∈ Cη,α (Y1:n ; w)}
+
+
+as a proxy for cg (η), where the expectation is conditional on the observed data, θ̂η is the
+original-data point estimate used in calibration, and Cη,α (Y1:n ; w) is the corresponding in-
+terval under the weighted generalized posterior. For this interpretation, g(θ̂η ) is assumed
+to be asymptotically equivalent to g(θ̂) on the sampling fluctuation scale. Suppose also
+that the weighted generalized posterior admits a normal approximation centered at the
+weighted empirical risk minimizer, with the same leading covariance as the original gen-
+eralized posterior. Under these approximations, the proposed algorithm seeks a learning
+rate for which the bootstrap coverage is close to 1 − α, following the calibration principle
+of Syring and Martin (2019). For a fixed number of components p, the same reasoning
+applies to each component by taking g(θ) = θk . The preceding approximations sug-
+gest CPη ≈ p−1 pk=1 P{θk∗ ∈ Cη,α,k (Y1:n )}, where θk∗ is the kth component of θ∗ and
+                 P
+
+Cη,α,k (Y1:n ) is the marginal equal-tailed credible interval for θk with posterior probability
+1 − α. Thus, matching CPη to 1 − α aims to calibrate average marginal coverage; it
+does not generally calibrate every component individually or ensure simultaneous cover-
+age. This discussion provides a heuristic justification for the calibration criterion at fixed
+learning rates, rather than a formal coverage guarantee for the data-dependent selected
+rate.
+
+
+
+
+                                              10
+
+
+PAGE 11 OF 33 (image 3)
+3     Calibrating Generalized Posteriors in Hierarchical Models
+
+3.1     Generalized posteriors in hierarchical models
+
+We next discuss an extension of the proposed calibration method to hierarchical models.
+Suppose that the observed data are divided into m clusters. For cluster i = 1, . . . , m, let
+Di = {yij , j = 1, . . . , ni } denote the group-specific data, where ni is the within-cluster
+sample size. We consider a group-specific parameter θi and the group loss Li (θi ; Di ) =
+Pni
+  j=1 ℓ(θi ; yij ), where ℓ(θi ; yij ) is the loss contribution from the jth observation in the ith
+
+cluster. A natural hierarchical generalized posterior is given by
+                                                (    m
+                                                                      ) m
+                                                     X                 Y
+               p(θ1 , . . . , θm , ϕ | D) ∝ exp −          ηi Li (θi )    p(θi ; ϕ)p(ϕ),
+                                                     i=1              i=1
+
+                Sm
+where D =         i=1 Di , Li (θi )   = Li (θi ; Di ), p(θi ; ϕ) is a hierarchical prior or random-
+effects distribution for the group-specific parameter, and ϕ is a hyperparameter. The prior
+p(θi ; ϕ) induces borrowing of information across clusters. The learning rate ηi controls
+the contribution of the group-specific loss Li (θi ; Di ) to the posterior. Since the degree of
+misspecification and the curvature of the loss may differ across clusters, it is natural to
+allow group-specific learning rates η1 , . . . , ηm .
+      The main difficulty is that the learning rate and the hierarchical prior both affect pos-
+terior uncertainty. In particular, changing ηi not only changes the posterior concentration
+for θi , but also changes the relative strength of borrowing from the hierarchical prior. To
+address this issue, we first calibrate a common learning rate and fit the corresponding
+hierarchical model. We then use the resulting posterior distribution of ϕ to inform group-
+specific calibration and stabilize the calibrated learning rates by shrinking them toward
+the common value. Finally, we use these learning rates in the full hierarchical posterior.
+
+
+
+
+                                                    11
+
+
+PAGE 12 OF 33 (image 4)
+3.2     Calibration of a common learning rate
+
+We first calibrate a common learning rate within the full hierarchical model. Write θ =
+(θ1 , . . . , θm ) and Li (θi ) = nj=1
+                                 P i
+                                       ℓ(θi ; yij ). For a common rate η > 0, the joint generalized
+posterior is                                 (                      ) m
+                                                     m
+                                                     X               Y
+                     qη (θ, ϕ | D) ∝ exp −η                 Li (θi )    p(θi ; ϕ)p(ϕ).
+                                                     i=1              i=1
+
+Thus, common calibration accounts for information sharing across groups and uncertainty
+in the hyperparameter ϕ. It does not require fitting each group separately under a weakly
+informative prior.
+                                                                                           (b)
+      For each bootstrap replicate b = 1, . . . , B, independently generate wi ∼ ni Dir(1, . . . , 1)
+                                            (b)        (b)
+across groups and write w(b) = (w1 , . . . , wm ). One bootstrap replicate therefore per-
+turbs observations in all groups while preserving the total weight ni within each group.
+The resulting posterior is
+                                        (           ni
+                                                  m X
+                                                                               ) m
+                                                  X           (b)
+                                                                                Y
+             qη,w(b) (θ, ϕ | D) ∝ exp −η                    wij ℓ(θi ; yij )          p(θi ; ϕ)p(ϕ).
+                                                  i=1 j=1                       i=1
+
+
+These perturbations operate within groups; they do not resample entire groups or repro-
+duce residual dependence within a group.
+      Let (θ(s) , ϕ(s) ), s = 1, . . . , S, be reference draws from qη0 . For a candidate η, define
+the normalized importance weights
+                                                               (      ni
+                                                                    m X
+                                                                                                       )
+                    rs (η, w)                                       X                            (s)
+  as (η, w) = PS                    ,   rs (η, w) = exp −                       (ηwij − η0 )ℓ(θi ; yij ) .
+                    t=1 rt (η, w)                                    i=1 j=1
+
+
+The choice w = 1 gives the unweighted-data posterior at the candidate rate. Although
+calibration concerns marginal distributions of group-specific parameters, the importance
+weights involve losses from all groups because the reference and target are joint hierar-
+chical posteriors. The hierarchical prior cancels in the density ratio, but its information
+sharing and hyperparameter uncertainty remain represented by the joint draws.
+      For each group, let gik (θi ), k = 1, . . . , di , be the scalar functionals to be calibrated;
+
+                                                     12
+
+
+PAGE 13 OF 33 (image 5)
+in our implementation these are the regression coefficients. We compute the unweighted-
+data posterior mean and bootstrap posterior probability as
+
+                 S
+                 X                                                    S
+                                                                      X
+                                      (s)                                                   (s)
+      gbik,η =         as (η, 1)gik (θi ),           Fbik,η,w (x) =         as (η, w)I{gik (θi ) ≤ x}.
+                 s=1                                                  s=1
+
+
+The estimated coverage criterion is
+
+                                    i B      d
+                 c c (η) = 1
+                              XX        nα                              αo
+                 CPi                  I    ≤ F
+                                             bik,η,w(b) (b
+                                                         g ik,η ) ≤ 1 −    .
+                          Bdi b=1 k=1    2                              2
+
+This evaluates whether the bootstrap equal-tailed credible interval contains the posterior
+mean from the unweighted data. For a specified set of calibration groups I0 , we average
+these criteria with equal group weights, irrespective of sample size, and select
+
+                                                  1 X cc
+                             ηbc ∈ argmin                  CPi (η) − (1 − α) .
+                                   η∈Geval       |I0 | i∈I
+                                                         0
+
+
+
+
+By default, I0 = {1, . . . , m}; even when a subset is specified, all groups remain in the
+hierarchical posterior. The set Geval contains the evaluated candidates from an increasing
+grid G. We stop when the estimated average coverage first falls below 1 − α − ε, or
+when the grid is exhausted. This stopping rule is a computational convention rather than a
+guarantee of monotonicity or of a global optimum over the full grid. Average calibration
+does not imply group-specific calibration, since overcoverage in some groups may offset
+undercoverage in others.
+  To monitor the importance approximation across bootstrap perturbations, define ESS(η, w) =
+{ s as (η, w)2 }−1 and
+ P
+
+
+                                                 B
+                                      1 X
+                               H(η) =       I{ESS(η, w(b) ) ≤ κS}.
+                                      B b=1
+
+
+If H(η) ≥ γ, we generate new joint posterior draws from the unweighted-data posterior
+qη , set η0 = η, and recompute the posterior means and coverage using the same bootstrap
+
+
+                                                        13
+
+
+PAGE 14 OF 33 (image 6)
+weights. Otherwise, the reference draws and reference rate are retained. Our defaults are
+κ = 0.05 and γ = 0.30, both of which can be changed. At most one reference refit is
+performed at each candidate rate; persistently low bootstrap ESS is reported as a warn-
+ing. No importance resampling or bootstrap-specific MCMC is used in this calibration
+step. The ESS measures weight concentration rather than MCMC autocorrelation, and
+refreshing the unweighted reference does not guarantee adequate ESS for every bootstrap
+posterior. Algorithm 2 summarizes the common learning-rate calibration procedure.
+
+Algorithm 2 Common learning-rate calibration
+Require: Increasing candidate grid G, calibration groups I0 , coverage level 1 − α, pos-
+    terior sample size S, bootstrap size B, thresholds κ, γ, and stopping tolerance ε > 0.
+                (b)
+ 1: Generate wi ∼ ni Dir(1, . . . , 1) independently for i = 1, . . . , m and b = 1, . . . , B;
+    retain these weights throughout the search.
+ 2: Set η0 = min G and Geval = ∅.
+ 3: Generate joint posterior draws (θ (s) , ϕ(s) ), s = 1, . . . , S, from qη0 .
+ 4: for η ∈ G in increasing order do
+ 5:     Compute the normalized importance
+                                    PS            weights as (η, 1) and as (η, w(b) ).
+ 6:     Calculate ESS(η, w ) = { s=1 as (η, w(b) )2 }−1 and
+                            (b)
+
+
+                                          B
+                                   1 X
+                            H(η) =       I{ESS(η, w(b) ) ≤ κS}.
+                                   B b=1
+
+ 7:       if H(η) ≥ γ then
+ 8:            Generate new joint posterior draws from qη and set η0 = η.
+ 9:            Recompute the importance weights using the retained bootstrap weights.
+10:       end if
+11:       Compute the posterior means gbik,η and bootstrap posterior distribution functions
+      Fik,η,w(b) to evaluate
+      b
+
+                             B  id
+              c        1 XX         nα                             αo
+            CPi (η) =
+            c                     I                  gik,η ) ≤ 1 −
+                                       ≤ Fik,η,w(b) (b
+                                         b                            ,         i ∈ I0 .
+                      Bdi b=1 k=1    2                             2
+
+12:    Record C(η)
+               b                    c ci (η) and add η to Geval .
+                    = |I0 |−1 i∈I0 CP
+                             P
+
+13:    if C(η)
+          b    < 1 − α − ε then break
+14: end for
+15: Compute ηbc ∈ argminη∈Geval |C(η)
+                                 b    − (1 − α)|.
+
+
+
+
+                                              14
+
+
+PAGE 15 OF 33 (image 7)
+3.3    Group-specific calibration via shrinkage
+
+We fit the hierarchical model with ηi = ηbc for all i and denote the resulting marginal
+posterior distribution of ϕ by qc (ϕ). Using this pilot posterior, we define
+
+                           Z
+                                                            c
+              pi (θi ) =       p(θi ; ϕ)qc (ϕ) dϕ,         πi,η (θi | Di ) ∝ exp{−ηLi (θi )}pi (θi ).
+
+                                                                                            PSϕ
+In computation, we replace the integral by the empirical mixture Sϕ−1                                      (s)
+                                                                                               s=1 p(θi ; ϕ ),
+
+using paired hyperparameter draws from the pilot fit. We retain this mixture throughout
+individual calibration and variance estimation, rather than substituting the posterior mean
+of ϕ. In the Huber regression implementation, local MCMC updates only θi , evaluating
+the mixture prior density in the Metropolis ratio. Thus, uncertainty within the pilot dis-
+tribution of ϕ is propagated, while the pilot distribution itself is not re-estimated under
+                                                                             c
+the perturbations. This is a data-dependent prior used for calibration, and πi,η need not
+coincide with the marginal posterior under the full hierarchy. Consequently, a new lo-
+cal reference sample is generated under this mixture prior; pilot draws of θi are used for
+initialization only.
+      Let λi = log ηi . For group i, define c
+                                            CPi (λi ) by the same posterior-tail criterion as
+                                                       c
+above, using the unweighted-data posterior mean under πi,e λi and bootstrap posteriors
+
+
+proportional to
+                       (          n
+                                                       )
+                                  Xi
+
+                  exp −eλi               wij ℓ(θi ; yij ) pi (θi ),    wi ∼ ni Dir(1, . . . , 1).
+                                   j=1
+
+
+We average the criterion over gik when multiple functionals are considered. With local
+                       c
+                                                                               P
+reference draws from πi,η 0
+                            , the importance weights are proportional to exp{−   j (ηwij −
+        (s)
+η0 )ℓ(θi ; yij )} and depend only on the target group’s loss. We initialize the local reference
+at ηbc , search the increasing candidate grid, and use the same low-bootstrap-ESS rule as in
+Algorithm 2 to refresh the unweighted-data local reference. The search stops when the
+estimated group coverage first falls below 1 − α − ε, or when the grid is exhausted. The
+
+
+                                                           15
+
+
+PAGE 16 OF 33 (image 8)
+raw calibrated log rate λ∗i is the logarithm of the evaluated rate whose coverage is closest
+to 1 − α.
+   Although individual calibration accommodates group-wise heterogeneity, λ∗i can be
+unstable when ni is small. This instability is not merely Monte Carlo error from a finite
+number of bootstrap weights: it also reflects variation in the calibrated rate as a function
+of the data. We therefore estimate its variability and shrink the raw log rates toward the
+common calibrated value. Let λi,0 be a locally unique solution to Ψi (λ) = CPi (λ) − (1 −
+α) = 0, with Ψ′i (λi,0 ) ̸= 0. A first-order expansion around λi,0 suggests
+
+                                               Var{ c
+                                                   CPi (λi,0 )}
+                               Var(λ∗i ) ≈                      .
+                                                {Ψ′i (λi,0 )}2
+
+In computation, we replace λi,0 by λ∗i when estimating the numerator and slope. This
+motivates a local variance approximation rather than an exact identity for the discrete
+grid-selected estimate.
+                                                     CPi (λ∗i − h)}/(2h). Both eval-
+                                     CPi (λ∗i + h) − c
+                               bi = { c
+   We approximate the slope by D
+                                                                            ∗
+uations initially use the same reference draws generated at eλi and the same Dirichlet
+weights. If the low-ESS rule triggers a reference refit at either perturbed rate, its poste-
+rior draws are regenerated, while the bootstrap weights remain unchanged. Thus, sharing
+reference draws reduces Monte Carlo variation when no such refit is needed.
+   We estimate the numerator by a double weighted bootstrap. For r = 1, . . . , R, gener-
+     (r)
+ate ui ∼ ni Dir(1, . . . , 1) and consider the outer posterior proportional to
+
+                               (                              )
+                                     λ∗i
+                                           X    (r)
+                           exp −e              uij ℓ(θi ; yij ) pi (θi ).
+                                           j
+
+
+                                                         ∗
+Starting from the unweighted local reference at eλi , compute its importance ESS. If this
+ESS is at most κout S, generate fresh local MCMC draws from the outer posterior, still
+using the same mixture prior; the default is κout = 0.05. Otherwise, evaluate the outer
+posterior by importance sampling. In either case, recompute the outer posterior mean to
+serve as the center of the inner coverage calculation.
+
+                                                16

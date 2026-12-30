@@ -1,0 +1,330 @@
+PAGE 25 OF 33 (image 1)
+contamination is obtained using the Huber loss function
+                                         
+                                         u2 /2,
+                                         
+                                                           |u| ≤ δ,
+                              ρδ (u) =
+                                         δ|u| − δ 2 /2,
+                                         
+                                                           |u| > δ,
+
+
+where δ > 0 is a fixed tuning parameter. Given a group-specific learning rate ηi > 0, the
+generalized likelihood contribution from the group is defined as
+                                    (      ni
+                                                                       )
+                                           X
+                                                 ρδ yij − x⊤
+                                                                   
+                               exp −ηi                     ij βi           .                    (4)
+                                           j=1
+
+
+To borrow information across groups, we assume the coefficient-wise hierarchical model
+βik |µk , τk2 ∼ N (µk , τk2 ) independently for k = 1, . . . , p, where βi = (βi1 , . . . , βip )⊤ .
+For the global parameters µk and τk2 , we assign the priors µk ∼ N (m0k , s20k ) and τk2 ∼
+IG(a0k , b0k ). The resulting model therefore combines robustness against outlying obser-
+vations within each group with information sharing across groups through the hierarchical
+prior on βi .
+      For fixed learning rates, posterior computation is performed using a Metropolis-within-
+Gibbs sampler. We update each coordinate of βi using a Gaussian random-walk Metropo-
+lis step, while µk and τk2 are sampled directly from their normal and inverse-gamma full
+conditional distributions, respectively. Although latent-variable Gibbs sampling is avail-
+able for related pseudo-Huber regression models (Kawakami and Hashimoto, 2023), we
+use Metropolis updates to retain the original Huber loss in (4).
+
+
+5.2    Simulation experiments
+
+We conducted simulation experiments to investigate the finite-sample performance of the
+proposed calibration and shrinkage procedures for hierarchical Huber regression. We con-
+sidered two simulation settings with m ∈ {20, 60} groups. For all settings, the number of
+observations within each group was fixed at ni = 15 for i = 1, . . . , m. Thus, the amount
+of information available within each group was kept small, even when the total number of
+
+
+                                                 25
+
+
+PAGE 26 OF 33 (image 2)
+groups increased. In each group, we considered a regression model with an intercept and
+a single covariate, so that xij = (1, zij )⊤ , where zij was generated independently from the
+uniform distribution on [−1, 1]. The true group-specific regression coefficients were gen-
+erated independently from βi1 ∼ N (0, 0.72 ) and βi2 ∼ N (1, 0.52 ). The response variable
+was then generated from yij = x⊤
+                               ij βi + εij . To introduce outlying observations, the error
+
+distribution was specified as εij ∼ (1 − ωi )N (0, 0.52 ) + ωi N (0, 52 ), where the contami-
+nation probabilities ωi were generated from the uniform distribution on [0, 0.3]. For each
+setting, these probabilities were held fixed across Monte Carlo replications, while the re-
+gression coefficients, covariates, and responses were regenerated in each replication. For
+each simulated dataset, we applied the hierarchical Huber model consisting of the gener-
+alized likelihood (4) and the hierarchical prior for βi . The tuning parameter in the Huber
+loss was fixed at δ = 1.345. The residual scale in the loss was fixed at one for all groups
+and methods. For all methods, we set m0k = 0, s20k = 100, a0k = 1, and b0k = 1 for each
+coefficient k. For calibrating the learning rates, we used the grid {0.2, 0.4, . . . , 4.0}. The
+nominal credibility level was set to 95%, corresponding to α = 0.05.
+   We first calibrated a common learning rate using the average bootstrap coverage across
+groups and coefficients. We then fitted the full hierarchy at this rate and used posterior
+draws of the hyperparameters to construct the posterior-averaged priors for group-specific
+calibration. These empirical mixture priors were held fixed during the local calculations,
+thereby incorporating the uncertainty represented by the pilot hyperparameter posterior.
+The individually calibrated log learning rates were subsequently shrunk toward the log-
+arithm of the calibrated common rate, as described in Section 3. DRW calibration used
+B = 200 bootstrap replicates and S = 2000 retained posterior draws after 1000 burn-in
+iterations. Bootstrap weights were generated independently within each group from the
+scaled Dirichlet distribution. For these experiments, we set κ = 0.01 and γ = 0.30 in the
+reference-refit rule of Section 3.2. Thus, the reference sample was regenerated when at
+least 30% of the bootstrap replicates had ESS no greater than 1% of the reference sam-
+ple size. We estimated the variance of each calibrated log learning rate using 50 outer
+
+
+                                              26
+
+
+PAGE 27 OF 33 (image 3)
+bootstrap replicates and 200 inner bootstrap replicates. The finite-difference bandwidth
+for estimating the derivative of the coverage curve was set to h = 0.1. The pilot and final
+hierarchical fits used 3000 retained MCMC draws after discarding the first 1000 iterations
+as burn-in.
+   We compared five methods: individual calibration without shrinkage (IND), individ-
+ual calibration with shrinkage toward the common rate (SHR), common learning-rate cal-
+ibration (COM), and fixed learning rates at the lower and upper grid endpoints, η = 0.2
+(Fix1) and η = 4 (Fix2). All methods used the same hyperpriors, loss scale, and num-
+ber of retained posterior draws for the final hierarchical estimation. For IND and SHR,
+the full hierarchy was fitted at the corresponding group-specific learning rates, jointly
+updating the regression coefficients and hyperparameters.
+   We evaluated the methods using the root mean squared error (RMSE) of posterior
+means, the empirical coverage probability (CP), and the average interval length (AIL) of
+the marginal 95% credible intervals for the group-specific regression coefficients. Within
+each replication, these measures were calculated across all groups and both coefficients,
+and the resulting values were averaged over 200 Monte Carlo replications. To examine
+how performance varies with the degree of contamination, we ranked the m groups in
+increasing order of their contamination probabilities ωi and divided them into four sub-
+sets of m/4 groups each. These subsets, denoted by Q1–Q4, correspond to progressively
+higher contamination levels, with Q1 containing the groups with the lowest contamina-
+tion probabilities and Q4 containing those with the highest. We calculated CP and AIL
+separately within each subset by averaging over its groups and both regression coeffi-
+cients. The results are reported in Table 3. The fixed learning rates show contrasting
+behavior. Fix1 produces long intervals, with substantial overcoverage when m = 20,
+whereas its overall coverage is close to the nominal level when m = 60. In contrast,
+Fix2 produces short intervals with substantial undercoverage, particularly in groups with
+higher contamination probabilities. These results illustrate the limitations of applying a
+single prespecified learning rate across groups with heterogeneous contamination. Un-
+
+
+                                            27
+
+
+PAGE 28 OF 33 (image 4)
+der IND and SHR, average interval lengths increase more markedly from Q1 to Q4 than
+under COM or either fixed-rate method, reflecting greater adaptation to the degree of
+contamination. However, IND exhibits mild undercoverage, particularly in the most con-
+taminated subset. This behavior is consistent with instability in individual calibration
+when the within-group sample size is small. The proposed shrinkage method improves
+coverage relative to IND, bringing it close to the nominal 95% level in all four contami-
+nation subsets. Compared with COM, SHR produces shorter intervals while maintaining
+coverage closer to the nominal level. Thus, shrinkage provides a more favorable balance
+between coverage and interval length by stabilizing individual calibration while retaining
+adaptation to between-group heterogeneity. These qualitative patterns persist across the
+different numbers of groups considered.
+
+Table 3: RMSE of posterior means, coverage probabilities (CP; %), and average inter-
+val lengths (AIL) of 95% credible intervals for βi , obtained from IND, SHR (proposed),
+COM, Fix1 (η = 0.2) and Fix2 (η = 4). Q1–Q4 denote groups divided into four equally
+sized subsets in increasing order of contamination probability.
+                               m = 20                               m = 60
+                    IND    SHR COM Fix1         Fix2     IND    SHR COM Fix1         Fix2
+ RMSE     Overall   0.28   0.28 0.28 0.41       0.33     0.28   0.27 0.32 0.44       0.31
+           Q1       94.0   96.8 99.3 99.2       90.0     94.2   96.1 98.1 95.6       91.2
+           Q2       93.4   96.4 98.8 99.3       84.6     92.8   95.9 97.8 95.3       85.0
+ CP (%)    Q3       93.3   96.0 97.9 98.6       77.2     92.0   95.2 97.4 94.7       79.7
+           Q4       91.6   94.2 96.2 98.7       72.2     91.1   94.4 96.7 94.8       72.5
+          Overall   93.1   95.9 98.0 98.9       81.0     92.5   95.4 97.5 95.1       82.1
+           Q1       0.88   0.99 1.27 2.02       0.71     0.86   0.94 1.36 1.68       0.70
+           Q2       0.95   1.08 1.30 2.04       0.74     0.90   1.02 1.39 1.70       0.73
+  AIL      Q3       1.07   1.18 1.34 2.08       0.77     0.98   1.10 1.41 1.72       0.75
+           Q4       1.15   1.24 1.37 2.09       0.79     1.08   1.18 1.43 1.73       0.78
+          Overall   1.01   1.12 1.32 2.06       0.75     0.95   1.06 1.40 1.71       0.74
+
+
+
+
+5.3   Real-data application
+
+We apply the hierarchical Huber regression model to the longitudinal AIDS data available
+in the catdata package in R. The response is the CD4 count divided by 100, and the co-
+variates are time, age, and the CESD depression score. After removing observations with
+missing values in these variables, we retain individuals with at least four observations.
+
+                                           28
+
+
+PAGE 29 OF 33 (image 5)
+The resulting dataset contains m = 315 individuals and N = 2248 observations, with
+individual sample sizes ranging from 4 to 12. The three covariates are standardized, and
+both the intercept and their regression coefficients are allowed to vary across individu-
+als. We use the coefficient-wise normal hierarchical prior described above, with diagonal
+random-coefficient covariance, and set the Huber tuning parameter to δ = 1.345. The
+residual scale in the Huber loss is fixed at one for all individuals and methods. We use the
+same hyperparameter values as in the simulation study in Section 5.2.
+   We compare four approaches: COM (common calibration), SHR (group-specific cal-
+ibration with shrinkage), and two fixed learning rates at the grid endpoints, η = 0.02
+(Fix1) and η = 0.8 (Fix2). The calibration targets a nominal coverage level of 95%, with
+learning rates evaluated on the grid {0.02, 0.04, . . . , 0.80}. We use B = 200 bootstrap
+replicates for calibration and R = 50 outer replicates with Bvar = 200 inner replicates for
+variance estimation. Calibration uses 2000 retained posterior draws, while the pilot and
+final hierarchical fits use 3000 retained draws, each following 1000 burn-in iterations.
+   Figure 2 compares posterior means and 95% credible intervals for three individuals
+selected near the empirical 25th, 50th, and 75th percentiles of the estimated learning rates
+after shrinkage. The same individuals are compared across all methods. For the time
+coefficient, SHR produces a substantially wider interval than COM for Q25, whereas
+its posterior means are less negative than those under COM for Q50 and Q75. For age
+and CESD, the intervals include zero under all four methods for the selected individuals,
+although their locations and widths differ. Fix1 generally yields wider intervals than Fix2.
+The comparison between SHR and COM further shows that individual-specific calibration
+does not simply expand or contract all intervals uniformly. Instead, it changes both point
+estimates and uncertainty assessments in ways that vary across individuals and covariates.
+   For common learning-rate calibration alone, DRW takes 192 seconds, compared with
+5474 seconds for SMC, making DRW approximately 28.6 times faster in this application.
+The complete proposed analysis with group-specific learning rates takes 1787 seconds, so
+the entire group-specific analysis is completed in less time than SMC requires to calibrate
+
+
+                                            29
+
+
+PAGE 30 OF 33 (image 6)
+Posterior mean and 95% credible interval
+                                                        time                              age                                   cesd
+
+                                            0
+                                                                      2
+                                                                                                                      4
+
+                                                                      1
+                                           −2
+                                                                                                                      2
+                                                                      0
+
+                                                                     −1
+                                           −4                                                                         0
+                                                                     −2
+
+                                                                     −3                                              −2
+
+                                                  Q25   Q50    Q75           Q25          Q50           Q75               Q25   Q50    Q75
+                                                                          Individual selected by learning rate
+
+                                                                             COM       SHR       Fix1         Fix2
+
+
+
+
+Figure 2: Posterior means and 95% credible intervals for the individual-specific coeffi-
+cients of time, age, and CESD. Q25, Q50, and Q75 denote individuals selected near the
+corresponding empirical quantiles of the estimated learning rates after shrinkage. The
+methods are COM, SHR, Fix1 (η = 0.02), and Fix2 (η = 0.8). The horizontal dashed
+lines indicate zero.
+
+a single common learning rate. Extending SMC to individual calibration and the asso-
+ciated double-bootstrap calculations would require repeatedly targeting many additional
+posterior distributions and could therefore impose a substantial computational burden.
+Although we did not benchmark such an extension, these results demonstrate the compu-
+tational advantage of the proposed approach for implementing group-specific calibration.
+
+
+6                                               Concluding Remarks
+
+We proposed a fast calibration method for the learning rate in generalized posterior in-
+ference. By using Dirichlet-weighted bootstrap perturbations on the loss contributions
+and combining them with importance reweighting of a small set of reference posterior
+draws, the method approximates frequentist coverage through a weighted bootstrap cri-
+terion while substantially reducing repeated MCMC sampling. We further extended the
+framework to hierarchical models, calibrating group-specific learning rates and stabiliz-
+ing them through a shrinkage step. The numerical examples demonstrated substantial
+computational savings. In quantile regression, DRW achieved coverage similar to that of
+existing bootstrap-based calibration methods, while the SVM example produced closely
+
+
+                                                                                       30
+
+
+PAGE 31 OF 33 (image 7)
+comparable marginal posteriors. In hierarchical Huber regression, shrinkage improved
+coverage relative to individual calibration without shrinkage.
+   Several directions merit further study. First, extending the fixed-learning-rate justifi-
+cation to a formal coverage guarantee at the data-dependent selected rate would require
+uniform control of the distributional approximations and numerical errors. Second, the
+current criterion targets average marginal coverage; calibration of simultaneous credible
+regions is an important extension. Third, further analysis of group-specific calibration
+and shrinkage would clarify their effects on coverage when within-group sample sizes
+are small. Finally, adaptive selection of reference distributions and ESS thresholds could
+improve computational efficiency.
+
+
+Acknowledgements
+
+We would like to thank Masahiro Tanaka for useful discussions and comments. This work
+is partially supported by Japan Society for the Promotion of Science (JSPS) KAKENHI
+Grant Numbers 24K21420 and 25H00546.
+
+
+References
+
+Bissiri, P. G., C. Holmes, and S. G. Walker (2016). A general framework for updating
+  belief distributions. Journal of the Royal Statistical Society: Series B 78(5), 1103–
+  1130.
+
+Grünwald, P. (2012). The safe bayesian: learning the learning rate via the mixability gap.
+  In International Conference on Algorithmic Learning Theory, pp. 169–183. Springer.
+
+Grünwald, P. and T. van Ommen (2020). Inconsistency of bayesian inference for mis-
+  specified models. Entropy 22(10), 1121.
+
+Holmes, C. C. and S. G. Walker (2017). Assigning a value to a power likelihood in a
+  general Bayesian model. Biometrika 104(2), 497–503.
+
+
+                                            31
+
+
+PAGE 32 OF 33 (image 8)
+Huber, P. J. (1973). Robust regression: asymptotics, conjectures and monte carlo. The
+  annals of statistics, 799–821.
+
+Jiang, W. and M. A. Tanner (2008). Gibbs posterior for variable selection in high-
+  dimensional classification and data mining. The Annals of Statistics, 2207–2231.
+
+Kawakami, J. and S. Hashimoto (2023). Approximate gibbs sampler for bayesian huber-
+  ized lasso. Journal of Statistical Computation and Simulation 93(1), 128–162.
+
+Kozumi, H. and G. Kobayashi (2011). Gibbs sampling methods for bayesian quantile
+  regression. Journal of statistical computation and simulation 81(11), 1565–1578.
+
+Li, H. and P. Lahiri (2010). An adjusted maximum likelihood method for solving small
+  area estimation problems. Journal of multivariate analysis 101(4), 882–892.
+
+Lyddon, S., C. Holmes, and S. Walker (2019). General bayesian updating and the loss-
+  likelihood bootstrap. Biometrika 106(2), 465–478.
+
+Matsubara, T., J. Knoblauch, F.-X. Briol, and C. J. Oates (2024). Generalized Bayesian
+  inference for discrete intractable likelihood. Journal of the American Statistical Asso-
+  ciation 119(547), 2345–2355.
+
+Miller, J. W. (2021). Asymptotic normality, concentration, and coverage of generalized
+  posteriors. Journal of Machine Learning Research 22(168), 1–53.
+
+Newton, M. A. and A. E. Raftery (1994). Approximate bayesian inference with the
+  weighted likelihood bootstrap. Journal of the Royal Statistical Society: Series B 56(1),
+  3–48.
+
+Nott, D. J., C. Drovandi, and D. T. Frazier (2024). Bayesian inference for misspecified
+  generative models. Annual Review of Statistics and Its Application 11(1), 179–202.
+
+Onizuka, T. (2026). Learning rate selection via weighted Fisher divergence. arXiv
+  preprint arXiv:2606.26478.
+
+
+                                           32

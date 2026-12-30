@@ -1,0 +1,606 @@
+<article xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ali="http://www.niso.org/schemas/ali/1.0/" article-type="research-article" dtd-version="1.4" xml:lang="en">
+  <front>
+    <journal-meta>
+      <journal-id journal-id-type="publisher-id">augmenta-press</journal-id>
+      <journal-title-group>
+        <journal-title>Augmenta Press</journal-title>
+        <abbrev-journal-title abbrev-type="publisher">Augmenta Press</abbrev-journal-title>
+      </journal-title-group>
+      <issn pub-type="epub">0000-0000</issn>
+      <publisher>
+        <publisher-name>Augmenta Press</publisher-name>
+      </publisher>
+    </journal-meta>
+    <article-meta>
+      <article-id pub-id-type="arxiv">2610.35037v1</article-id>
+      <article-id pub-id-type="doi">10.48550/arXiv.2610.35037</article-id>
+      <article-categories>
+        <subj-group subj-group-type="heading">
+          <subject>Research Article</subject>
+        </subj-group>
+        <subj-group subj-group-type="arxiv-primary-category">
+          <subject>math.AC</subject>
+        </subj-group>
+      </article-categories>
+      <title-group>
+        <article-title>Intersection multiplicity of a sparse curve and a trinomial curve</article-title>
+      </title-group>
+      <contrib-group>
+        <contrib contrib-type="author">
+          <name>
+            <surname>Mousseau</surname>
+            <given-names>Jean</given-names>
+          </name>
+        </contrib>
+        <aff id="aff1"><institution content-type="dept">Laboratoire de Mathématiques, UMR 5127 CNRS</institution>, <institution>Université Savoie Mont Blanc</institution></aff>
+      </contrib-group>
+      <pub-date publication-format="electronic" date-type="preprint" iso-8601-date="2026-10-26">
+        <day>26</day>
+        <month>10</month>
+        <year>2026</year>
+      </pub-date>
+      <elocation-id>2610.35037v1</elocation-id>
+      <permissions>
+        <license xlink:href="http://arxiv.org/licenses/nonexclusive-distrib/1.0/">
+          <ali:license_ref><ext-link xlink:href="http://arxiv.org/licenses/nonexclusive-distrib/1.0/">http://arxiv.org/licenses/nonexclusive-distrib/1.0/</ext-link></ali:license_ref>
+        </license>
+      </permissions>
+      <self-uri xlink:href="https://arxiv.org/abs/2610.35037v1"/>
+      <abstract>
+        <p>Let <inline-formula id="abstract-inl0464"><alternatives><tex-math id="abstract-inl0464-tex">f \in \mathbb{C}[x,y]</tex-math></alternatives></inline-formula> be a trinomial and let <inline-formula id="abstract-inl0465"><alternatives><tex-math id="abstract-inl0465-tex">g \in \mathbb{C}[x,y]</tex-math></alternatives></inline-formula> be a sparse polynomial with <inline-formula id="abstract-inl0466"><alternatives><tex-math id="abstract-inl0466-tex">N</tex-math></alternatives></inline-formula> monomials (<inline-formula id="abstract-inl0467"><alternatives><tex-math id="abstract-inl0467-tex">N \ge 1</tex-math></alternatives></inline-formula>). We address the problem of bounding the local intersection multiplicity of the bivariate polynomial system <inline-formula id="abstract-inl0468"><alternatives><tex-math id="abstract-inl0468-tex">f = g = 0</tex-math></alternatives></inline-formula> at an isolated root <inline-formula id="abstract-inl0469"><alternatives><tex-math id="abstract-inl0469-tex">q \in (\mathbb{C}^*)^2</tex-math></alternatives></inline-formula> only in terms of <inline-formula id="abstract-inl0470"><alternatives><tex-math id="abstract-inl0470-tex">N</tex-math></alternatives></inline-formula>. Our main result establishes that the local multiplicity of the system at any isolated solution <inline-formula id="abstract-inl0471"><alternatives><tex-math id="abstract-inl0471-tex">q \in (\mathbb{C}^*)^2</tex-math></alternatives></inline-formula> is at most <inline-formula id="abstract-inl0472"><alternatives><tex-math id="abstract-inl0472-tex">\frac{(N-1)(N+2)}{2}</tex-math></alternatives></inline-formula>, independently of the degrees of <inline-formula id="abstract-inl0473"><alternatives><tex-math id="abstract-inl0473-tex">f</tex-math></alternatives></inline-formula> and <inline-formula id="abstract-inl0474"><alternatives><tex-math id="abstract-inl0474-tex">g</tex-math></alternatives></inline-formula>. Furthermore, we know that this bound is sharp for <inline-formula id="abstract-inl0475"><alternatives><tex-math id="abstract-inl0475-tex">N=3</tex-math></alternatives></inline-formula>.</p>
+      </abstract>
+    </article-meta>
+  </front>
+  <body>
+    <sec id="sec1">
+      <title>1 Introduction</title>
+      <p>In classical algebraic geometry, the complexity of a polynomial system is typically measured by the degrees of the equations, as epitomized by Bézout’s theorem. This theorem bounds the sum of the intersection multiplicities of all isolated solutions by the product of the degrees. However, fewnomial theory shifts this perspective, seeking bounds that depend solely on the number of non-zero terms (monomials) appearing in the polynomials.</p>
+      <p>Indeed, by Descartes’ rule of signs [<xref ref-type="custom" rid="r6">Des37</xref>], a univariate polynomial with <inline-formula id="inl0007"><alternatives><tex-math id="inl0007-tex">t</tex-math></alternatives></inline-formula> terms has at most <inline-formula id="inl0008"><alternatives><tex-math id="inl0008-tex">t-1</tex-math></alternatives></inline-formula> positive roots. Khovanskii [<xref ref-type="custom" rid="r11">Kho80</xref>] generalized this type of bound to multivariate polynomials: a system of <inline-formula id="inl0009"><alternatives><tex-math id="inl0009-tex">n</tex-math></alternatives></inline-formula> polynomials in <inline-formula id="inl0010"><alternatives><tex-math id="inl0010-tex">n</tex-math></alternatives></inline-formula> variables involving a total of <inline-formula id="inl0011"><alternatives><tex-math id="inl0011-tex">t</tex-math></alternatives></inline-formula> distinct monomials has at most <disp-formula id="disp0012">
+          <alternatives>
+            <tex-math id="disp0012-tex">2^{\binom{t-1}{2}} (n + 1)^{t-1} \tag{1}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0012</p> non-degenerate positive solutions. Setting <inline-formula id="inl0013"><alternatives><tex-math id="inl0013-tex">m = t - n - 1</tex-math></alternatives></inline-formula> as the <italic>codimension</italic> of the system, this bound was later dramatically improved by Bihan and Sottile [<xref ref-type="custom" rid="r4">BS07</xref>] to <disp-formula id="disp0014">
+          <alternatives>
+            <tex-math id="disp0014-tex">\frac{e^2 + 3}{4} 2^{\binom{m}{2}} n^{m}. \tag{2}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0014</p></p>
+      <p>While bounding the number of real roots has been extensively studied since Khovanskii’s foundational work [<xref ref-type="custom" rid="r12">Kho91</xref>], controlling the intersection multiplicity of complex solutions in terms of sparse data remains largely open. The first result in this direction was an analogue of Descartes’ rule of signs due to Hajós [<xref ref-type="custom" rid="r10">Haj53</xref>]: the multiplicity of any nonzero root of a univariate polynomial with <inline-formula id="inl0015"><alternatives><tex-math id="inl0015-tex">t</tex-math></alternatives></inline-formula> monomials is at most <inline-formula id="inl0016"><alternatives><tex-math id="inl0016-tex">t - 1</tex-math></alternatives></inline-formula>. For multivariate systems of <inline-formula id="inl0017"><alternatives><tex-math id="inl0017-tex">n</tex-math></alternatives></inline-formula> equations in <inline-formula id="inl0018"><alternatives><tex-math id="inl0018-tex">n</tex-math></alternatives></inline-formula> variables with a total of <inline-formula id="inl0019"><alternatives><tex-math id="inl0019-tex">t</tex-math></alternatives></inline-formula> distinct monomials, Gabrielov [<xref ref-type="custom" rid="r8">Gab95</xref>] established an upper bound, given by <disp-formula id="disp0020">
+          <alternatives>
+            <tex-math id="disp0020-tex">2^{\binom{t}{2}}(n+1)^t, \tag{3}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0020</p> on the multiplicity of any isolated solution in <inline-formula id="inl0021"><alternatives><tex-math id="inl0021-tex">(\mathbb{C}^*)^n</tex-math></alternatives></inline-formula>. However, his bound is of order <inline-formula id="inl0022"><alternatives><tex-math id="inl0022-tex">2^{\mathcal{O}(t^2)}</tex-math></alternatives></inline-formula>, leaving the existence of a purely polynomial bound in <inline-formula id="inl0023"><alternatives><tex-math id="inl0023-tex">t</tex-math></alternatives></inline-formula> (for fixed <inline-formula id="inl0024"><alternatives><tex-math id="inl0024-tex">n</tex-math></alternatives></inline-formula>) as an open question.</p>
+      <p>A striking parallel emerges when comparing the known polynomial bounds (for fixed <inline-formula id="inl0025"><alternatives><tex-math id="inl0025-tex">n</tex-math></alternatives></inline-formula>) for the number of positive solutions with those for intersection multiplicities in the algebraic torus <inline-formula id="inl0026"><alternatives><tex-math id="inl0026-tex">(\mathbb{C}^*)^n</tex-math></alternatives></inline-formula>:</p>
+      <p><italic>Dimension one (<inline-formula id="inl0027"><alternatives><tex-math id="inl0027-tex">n=1</tex-math></alternatives></inline-formula>):</italic> Descartes’ rule of signs gives the sharp bound <inline-formula id="inl0028"><alternatives><tex-math id="inl0028-tex">t-1</tex-math></alternatives></inline-formula> for positive roots, while Hajós’ lemma [<xref ref-type="custom" rid="r10">Haj53</xref>] yields the exact same bound <inline-formula id="inl0029"><alternatives><tex-math id="inl0029-tex">t-1</tex-math></alternatives></inline-formula> for root multiplicity.</p>
+      <p><italic>Codimension zero (<inline-formula id="inl0030"><alternatives><tex-math id="inl0030-tex">m=0</tex-math></alternatives></inline-formula>):</italic> Such systems are reducible to binomial systems and have at most <inline-formula id="inl0031"><alternatives><tex-math id="inl0031-tex">1</tex-math></alternatives></inline-formula> non-degenerate positive solution, and similarly intersection multiplicity at most <inline-formula id="inl0032"><alternatives><tex-math id="inl0032-tex">1</tex-math></alternatives></inline-formula> in the torus [<xref ref-type="custom" rid="r1">BDF21</xref>].</p>
+      <p><italic>Codimension one (<inline-formula id="inl0033"><alternatives><tex-math id="inl0033-tex">m=1</tex-math></alternatives></inline-formula>):</italic> Bihan [<xref ref-type="custom" rid="r2">Bih07</xref>] proved that a system of <inline-formula id="inl0034"><alternatives><tex-math id="inl0034-tex">n</tex-math></alternatives></inline-formula> equations in <inline-formula id="inl0035"><alternatives><tex-math id="inl0035-tex">n</tex-math></alternatives></inline-formula> variables with <inline-formula id="inl0036"><alternatives><tex-math id="inl0036-tex">t = n + 2</tex-math></alternatives></inline-formula> monomials has at most <inline-formula id="inl0037"><alternatives><tex-math id="inl0037-tex">n + 1</tex-math></alternatives></inline-formula> non-degenerate positive solutions. Using Gale duality, Bihan, Dickenstein, and Forsgård [<xref ref-type="custom" rid="r1">BDF21</xref>] established the exact counterpart for intersection multiplicities, showing that the multiplicity of an isolated torus solution is also bounded by <inline-formula id="inl0038"><alternatives><tex-math id="inl0038-tex">n + 1</tex-math></alternatives></inline-formula> (moreover, for systems that are non-degenerate at the origin, they obtained the general polynomial bound <inline-formula id="inl0039"><alternatives><tex-math id="inl0039-tex">(t-1)^n</tex-math></alternatives></inline-formula>).</p>
+      <p>It is therefore natural to ask whether there is a systematic connection between upper bounds on the number of positive real solutions and upper bounds on the intersection multiplicity of a sparse polynomial system. This is precisely <bold>Question 1.1</bold> posed by Bihan, Dickenstein, and Forsgård in [<xref ref-type="custom" rid="r1">BDF21</xref>].</p>
+      <p>Consequently, for both problems, the first fundamental open frontier arises in dimension two and codimension two (<inline-formula id="inl0040"><alternatives><tex-math id="inl0040-tex">n=2, m=2</tex-math></alternatives></inline-formula>), namely for systems of two bivariate polynomials whose combined support consists of at most <inline-formula id="inl0041"><alternatives><tex-math id="inl0041-tex">t=5</tex-math></alternatives></inline-formula> monomials. Finding a sharp upper bound on either the number of positive solutions or the intersection multiplicity for general systems of this type remains an open problem. A natural and fundamental subcase consists in considering a system in two variables formed by a trinomial and a polynomial with <inline-formula id="inl0042"><alternatives><tex-math id="inl0042-tex">N &gt; 1</tex-math></alternatives></inline-formula> monomials (and in particular, two trinomials when <inline-formula id="inl0043"><alternatives><tex-math id="inl0043-tex">N=3</tex-math></alternatives></inline-formula>). Indeed, for two trinomials, up to dividing each equation by one of its monomials, we may assume without loss of generality that both contain a nonzero constant term; their combined support then involves at most <inline-formula id="inl0044"><alternatives><tex-math id="inl0044-tex">5</tex-math></alternatives></inline-formula> monomials, making it a genuine subcase of the dimension <inline-formula id="inl0045"><alternatives><tex-math id="inl0045-tex">2</tex-math></alternatives></inline-formula> and codimension <inline-formula id="inl0046"><alternatives><tex-math id="inl0046-tex">2</tex-math></alternatives></inline-formula> problem.</p>
+      <p>For the number of isolated positive solutions of a bivariate system consisting of a trinomial and an <inline-formula id="inl0047"><alternatives><tex-math id="inl0047-tex">N</tex-math></alternatives></inline-formula>-nomial, Li, Rojas, and Wang [<xref ref-type="custom" rid="r14">LRW03</xref>] established the upper bound <inline-formula id="inl0048"><alternatives><tex-math id="inl0048-tex">2^N - 2</tex-math></alternatives></inline-formula>. More recently, this bound was significantly improved to a cubic polynomial in <inline-formula id="inl0049"><alternatives><tex-math id="inl0049-tex">N</tex-math></alternatives></inline-formula> by El-Hilany, Koiran, and Tavenas [<xref ref-type="custom" rid="r7">EHKT20</xref>] via Wronskians and <italic>dessins d’enfants</italic>. In the special case of two trinomials (<inline-formula id="inl0050"><alternatives><tex-math id="inl0050-tex">N=3</tex-math></alternatives></inline-formula>), the result of Li, Rojas, and Wang (see also [<xref ref-type="custom" rid="r15">Sot11</xref>]) shows that such a system has at most <inline-formula id="inl0051"><alternatives><tex-math id="inl0051-tex">5</tex-math></alternatives></inline-formula> isolated positive solutions. This bound of <inline-formula id="inl0052"><alternatives><tex-math id="inl0052-tex">5</tex-math></alternatives></inline-formula> is known to be sharp, as previously demonstrated by Haas [<xref ref-type="custom" rid="r9">Haa02</xref>] with the explicit system <disp-formula id="disp0053">
+          <alternatives>
+            <tex-math id="disp0053-tex">10x^{106}+11y^{53}-11y = 10y^{106}+11x^{53}-11x = 0, \tag{4}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0053</p> which possesses exactly five positive solutions.</p>
+      <p>In this paper, we establish the counterpart to these results for intersection multiplicities, obtaining a bound that is <italic>quadratic</italic> in <inline-formula id="inl0054"><alternatives><tex-math id="inl0054-tex">N</tex-math></alternatives></inline-formula>. We consider a system <inline-formula id="inl0055"><alternatives><tex-math id="inl0055-tex">f(x, y) = g(x, y) = 0</tex-math></alternatives></inline-formula>, where <inline-formula id="inl0056"><alternatives><tex-math id="inl0056-tex">f, g \in \mathbb{C}[x, y]</tex-math></alternatives></inline-formula> are polynomials with complex coefficients such that <inline-formula id="inl0057"><alternatives><tex-math id="inl0057-tex">f</tex-math></alternatives></inline-formula> is a trinomial and <inline-formula id="inl0058"><alternatives><tex-math id="inl0058-tex">g</tex-math></alternatives></inline-formula> has <inline-formula id="inl0059"><alternatives><tex-math id="inl0059-tex">N &gt; 1</tex-math></alternatives></inline-formula> monomials. Our main result (<xref ref-type="statement" rid="st21">Theorem 13</xref>) is as follows:</p>
+      <boxed-text id="st1" content-type="thm:associativity"><p>LJHT:st1 <bold>Theorem 13.</bold> </p><p>Let <inline-formula id="inl0060"><alternatives><tex-math id="inl0060-tex">f\in \mathbb{C}[x,y]</tex-math></alternatives></inline-formula> be a trinomial and <inline-formula id="inl0061"><alternatives><tex-math id="inl0061-tex">g\in \mathbb{C}[x,y]</tex-math></alternatives></inline-formula> be a polynomial with <inline-formula id="inl0062"><alternatives><tex-math id="inl0062-tex">N\geq 1</tex-math></alternatives></inline-formula> monomials. If <inline-formula id="inl0063"><alternatives><tex-math id="inl0063-tex">q\in (\mathbb{C}^*)^2</tex-math></alternatives></inline-formula> is an isolated solution of <inline-formula id="inl0064"><alternatives><tex-math id="inl0064-tex">f=g=0</tex-math></alternatives></inline-formula>, then</p>
+        <p><disp-formula id="disp0065">
+            <alternatives>
+              <tex-math id="disp0065-tex">\begin{align*}\operatorname{Mult}_{q}(f,g) \leq \frac{(N-1)(N+2)}{2}. \tag{5}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0065</p></p>
+        <p>Furthermore, for <inline-formula id="inl0066"><alternatives><tex-math id="inl0066-tex">N=2</tex-math></alternatives></inline-formula> or <inline-formula id="inl0067"><alternatives><tex-math id="inl0067-tex">3</tex-math></alternatives></inline-formula>, this bound is sharp.</p>
+      </boxed-text><p>Restricting to the algebraic torus <inline-formula id="inl0068"><alternatives><tex-math id="inl0068-tex">(\mathbb{C}^*)^2</tex-math></alternatives></inline-formula> is strictly necessary, as roots lying on the coordinate axes can have arbitrarily high multiplicities independently of <inline-formula id="inl0069"><alternatives><tex-math id="inl0069-tex">N</tex-math></alternatives></inline-formula>. Note also the parallel with the positive root counts: whereas the best known general bound for positive solutions of a trinomial and an <inline-formula id="inl0070"><alternatives><tex-math id="inl0070-tex">N</tex-math></alternatives></inline-formula>-nomial is cubic in <inline-formula id="inl0071"><alternatives><tex-math id="inl0071-tex">N</tex-math></alternatives></inline-formula> [<xref ref-type="custom" rid="r7">EHKT20</xref>], our upper bound for the intersection multiplicity is quadratic in <inline-formula id="inl0072"><alternatives><tex-math id="inl0072-tex">N</tex-math></alternatives></inline-formula>.</p>
+      <p>Setting <inline-formula id="inl0073"><alternatives><tex-math id="inl0073-tex">N=3</tex-math></alternatives></inline-formula>, <xref ref-type="statement" rid="st21">Theorem 13</xref> yields a maximal intersection multiplicity of <inline-formula id="inl0074"><alternatives><tex-math id="inl0074-tex">5</tex-math></alternatives></inline-formula> for a system of two trinomials, matching the sharp bound of Li, Rojas, and Wang for positive solutions. Moreover, we show that this upper bound of <inline-formula id="inl0075"><alternatives><tex-math id="inl0075-tex">5</tex-math></alternatives></inline-formula> is sharp, as achieved at <inline-formula id="inl0076"><alternatives><tex-math id="inl0076-tex">q = (1,1)</tex-math></alternatives></inline-formula> by the system <disp-formula id="disp0077">
+          <alternatives>
+            <tex-math id="disp0077-tex">2x^9+y^9-3 = x^{16}+2xy^6-3y = 0. \tag{6}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0077</p> This sharp bound for two trinomials provides a strong affirmative insight into <bold>Question 1.1</bold>.</p>
+      <p>Furthermore, in the 1970s, Anatoli Kouchnirenko conjectured that a system of <inline-formula id="inl0078"><alternatives><tex-math id="inl0078-tex">n</tex-math></alternatives></inline-formula> polynomial equations in <inline-formula id="inl0079"><alternatives><tex-math id="inl0079-tex">n</tex-math></alternatives></inline-formula> variables with <inline-formula id="inl0080"><alternatives><tex-math id="inl0080-tex">m_1, \dots, m_n</tex-math></alternatives></inline-formula> monomials, respectively, has at most <inline-formula id="inl0081"><alternatives><tex-math id="inl0081-tex">\prod_{i=1}^n (m_i - 1)</tex-math></alternatives></inline-formula> strictly positive solutions-a conjecture refuted for <inline-formula id="inl0082"><alternatives><tex-math id="inl0082-tex">m_1=m_2=3</tex-math></alternatives></inline-formula> by Haas via the system <xref ref-type="disp-formula" rid="disp0053">(4)</xref>. The analogous question for intersection multiplicities in the algebraic torus had remained open until now. System <xref ref-type="disp-formula" rid="disp0077">(6)</xref> demonstrates that <inline-formula id="inl0083"><alternatives><tex-math id="inl0083-tex">\prod_{i=1}^n (m_i - 1)</tex-math></alternatives></inline-formula> fails to be a valid upper bound for the intersection multiplicity as well, while <xref ref-type="statement" rid="st21">Theorem 13</xref> establishes that for two trinomials, the sharp bound is indeed <inline-formula id="inl0084"><alternatives><tex-math id="inl0084-tex">5</tex-math></alternatives></inline-formula>.</p>
+    </sec>
+    <sec id="sec2">
+      <title>2 Some basic concepts</title>
+      <sec id="sec3">
+        <title>2.1 Multiplicity and invariants</title>
+        <p>We denote the formal power series ring by <inline-formula id="inl0085"><alternatives><tex-math id="inl0085-tex">\mathbb{C}[[x_1,\dots , x_n]]=\mathbb{C}[[\bar{x}]]</tex-math></alternatives></inline-formula>.</p>
+        <boxed-text id="st2" content-type="definition"><p>LJHT:st2 <bold>Definition 1.</bold> Multiplicity</p><p>Let <inline-formula id="inl0086"><alternatives><tex-math id="inl0086-tex">f_1,\dots,f_n</tex-math></alternatives></inline-formula> analytics near <inline-formula id="inl0087"><alternatives><tex-math id="inl0087-tex">p</tex-math></alternatives></inline-formula> for <inline-formula id="inl0088"><alternatives><tex-math id="inl0088-tex">p\in \mathbb{C}^n</tex-math></alternatives></inline-formula>.</p>
+          <p>The multiplicity at <inline-formula id="inl0089"><alternatives><tex-math id="inl0089-tex">p</tex-math></alternatives></inline-formula> of the system <inline-formula id="inl0090"><alternatives><tex-math id="inl0090-tex">f_1=\dots=f_n=0</tex-math></alternatives></inline-formula> is the dimension over <inline-formula id="inl0091"><alternatives><tex-math id="inl0091-tex">\mathbb{C}</tex-math></alternatives></inline-formula> of the quotient of <inline-formula id="inl0092"><alternatives><tex-math id="inl0092-tex">\mathbb{C}[[\bar{x}-p]]</tex-math></alternatives></inline-formula> by the ideal <inline-formula id="inl0093"><alternatives><tex-math id="inl0093-tex">(f_1,\dots , f_n)</tex-math></alternatives></inline-formula>, that is:</p>
+          <p><disp-formula id="disp0094">
+              <alternatives>
+                <tex-math id="disp0094-tex">\operatorname{Mult}_{p} (f_1,\dots , f_n)= \dim_{\mathbb{C}} \left( \frac{ \mathbb{C}[[\bar{x}-p]]}{(f_1,\dots , f_n)}\right).</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0094</p></p>
+        </boxed-text><p>When <inline-formula id="inl0095"><alternatives><tex-math id="inl0095-tex">n=2</tex-math></alternatives></inline-formula>, we recall some properties of the multiplicity of intersection of two polynomials.</p>
+        <p>Multiplicity is invariant under translation: <disp-formula id="disp0096">
+            <alternatives>
+              <tex-math id="disp0096-tex">\begin{align*}\operatorname{Mult}_{(0,0)} (f_1,f_2) = \operatorname{Mult}_{(p_1,p_2)} (f_1(x-p_1,y-p_2),f_2(x-p_1,y-p_2)) \tag{7}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0096</p> where <inline-formula id="inl0097"><alternatives><tex-math id="inl0097-tex">(p_1,p_2)\in \mathbb{C}^2</tex-math></alternatives></inline-formula>. Moreover, if <inline-formula id="inl0098"><alternatives><tex-math id="inl0098-tex">p_1,p_2\not = 0</tex-math></alternatives></inline-formula>, <disp-formula id="disp0099">
+            <alternatives>
+              <tex-math id="disp0099-tex">\begin{align*}\operatorname{Mult}_{(1,1)} (f_1,f_2) = \operatorname{Mult}_{(p_1,p_2)} (f_1(x/p_1,y/p_2),f_2(x/p_1,y/p_2)). \tag{8}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0099</p></p>
+        <p>Note that the change of coordinate <xref ref-type="disp-formula" rid="disp0099">(8)</xref>, preserves the supports whereas <xref ref-type="disp-formula" rid="disp0096">(7)</xref> does not.</p>
+        <p>We also recall that multiplicity is invariant under monomial changes of coordinates</p>
+        <boxed-text id="st3" content-type="theorem"><p>LJHT:st3 <bold>Theorem 2.</bold> monomial change of coordinates</p><p>Let <disp-formula id="disp0100">
+              <alternatives>
+                <tex-math id="disp0100-tex">\phi_A : x=(x_1,\dots,x_n) \mapsto (x^{a_1},\dots,x^{a_n})</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0100</p> where <inline-formula id="inl0101"><alternatives><tex-math id="inl0101-tex">A=\begin{pmatrix}
+        | &amp;  &amp; | \\
+        a_1 &amp;\cdots &amp; a_n\\
+        | &amp; &amp; |
+    \end{pmatrix} \in M_n(\mathbb{Z})</tex-math></alternatives></inline-formula>.</p>
+          <p>If <inline-formula id="inl0102"><alternatives><tex-math id="inl0102-tex">\det(A)\neq 0</tex-math></alternatives></inline-formula>, then for any <inline-formula id="inl0103"><alternatives><tex-math id="inl0103-tex">p\in (\mathbb{C}^*)^2</tex-math></alternatives></inline-formula> and any <inline-formula id="inl0104"><alternatives><tex-math id="inl0104-tex">q \in \phi_A^{-1}(p)</tex-math></alternatives></inline-formula>, <disp-formula id="disp0105">
+              <alternatives>
+                <tex-math id="disp0105-tex">\operatorname{Mult}_{p} (f_1,\dots,f_n) = \operatorname{Mult}_{\phi^{-1}_A(p)} (\phi_A^* f_1,\dots ,\phi_A^* f_n)</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0105</p> where <inline-formula id="inl0106"><alternatives><tex-math id="inl0106-tex">\phi^*_A f(x) = f(\phi_A (x))</tex-math></alternatives></inline-formula> denotes the pullback.</p>
+        </boxed-text><boxed-text id="st4" content-type="proof"><p>LJHT:st4 <bold>Proof.</bold> </p><p>First, suppose <inline-formula id="inl0107"><alternatives><tex-math id="inl0107-tex">p = q = (1, \dots ,1) = \mathbf{1}</tex-math></alternatives></inline-formula>. Up to transposition, we have <disp-formula id="disp0108">
+              <alternatives>
+                <tex-math id="disp0108-tex">\text{Jac}(\phi_A)(1,\dots,1) = A.</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0108</p> Since <inline-formula id="inl0109"><alternatives><tex-math id="inl0109-tex">\det(A)\neq 0</tex-math></alternatives></inline-formula>, by the holomorphic inverse function theorem, <inline-formula id="inl0110"><alternatives><tex-math id="inl0110-tex">\phi_A</tex-math></alternatives></inline-formula> is a local biholomorphism in a neighborhood of <inline-formula id="inl0111"><alternatives><tex-math id="inl0111-tex">\mathbf{1}</tex-math></alternatives></inline-formula>. Therefore, the pullback <inline-formula id="inl0112"><alternatives><tex-math id="inl0112-tex">\phi_A^*</tex-math></alternatives></inline-formula></p>
+          <p>induces a <inline-formula id="inl0113"><alternatives><tex-math id="inl0113-tex">\mathbb{C}</tex-math></alternatives></inline-formula>-algebra automorphism of the formal power series ring <inline-formula id="inl0114"><alternatives><tex-math id="inl0114-tex">\mathbb{C}[[\bar{x}-\mathbf{1}]]</tex-math></alternatives></inline-formula>.</p>
+          <p>Since the image of the ideal <inline-formula id="inl0115"><alternatives><tex-math id="inl0115-tex">(f_1,\dots,f_n)</tex-math></alternatives></inline-formula> under <inline-formula id="inl0116"><alternatives><tex-math id="inl0116-tex">\phi_A^{*}</tex-math></alternatives></inline-formula> is the ideal <inline-formula id="inl0117"><alternatives><tex-math id="inl0117-tex">(\phi_A^{*}f_1,\dots,\phi_A^{*}f_n)</tex-math></alternatives></inline-formula>, <inline-formula id="inl0118"><alternatives><tex-math id="inl0118-tex">\phi_A^*</tex-math></alternatives></inline-formula> induces an isomorphism between the quotient <inline-formula id="inl0119"><alternatives><tex-math id="inl0119-tex">\mathbb{C}</tex-math></alternatives></inline-formula>-vector spaces: <disp-formula id="disp0120">
+              <alternatives>
+                <tex-math id="disp0120-tex">\mathbb{C}[[\bar{x}-\mathbf{1}]]/(f_1,\dots,f_n) \simeq \mathbb{C}[[\bar{x}-\mathbf{1}]]/(\phi_A^*f_1,\dots,\phi_A^*f_n).</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0120</p> Taking dimensions over <inline-formula id="inl0121"><alternatives><tex-math id="inl0121-tex">\mathbb{C}</tex-math></alternatives></inline-formula> shows that <disp-formula id="disp0122">
+              <alternatives>
+                <tex-math id="disp0122-tex">\operatorname{Mult}_{\textbf{1}} (f_1,\dots,f_n) = \operatorname{Mult}_{\textbf{1}} (\phi_A^*f_1,\dots,\phi_A^*f_n).</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0122</p> For an arbitrary <inline-formula id="inl0123"><alternatives><tex-math id="inl0123-tex">p \in (\mathbb{C}^*)^n</tex-math></alternatives></inline-formula> and <inline-formula id="inl0124"><alternatives><tex-math id="inl0124-tex">q \in \phi_A^{-1}(p)</tex-math></alternatives></inline-formula> (so that <inline-formula id="inl0125"><alternatives><tex-math id="inl0125-tex">\phi_A(q) = p</tex-math></alternatives></inline-formula>), denoting component-wise multiplication and division in <inline-formula id="inl0126"><alternatives><tex-math id="inl0126-tex">(\mathbb{C}^*)^n</tex-math></alternatives></inline-formula> by <inline-formula id="inl0127"><alternatives><tex-math id="inl0127-tex">px</tex-math></alternatives></inline-formula> and <inline-formula id="inl0128"><alternatives><tex-math id="inl0128-tex">x/q</tex-math></alternatives></inline-formula>, we have: <disp-formula id="disp0129">
+              <alternatives>
+                <tex-math id="disp0129-tex">\begin{align*}\operatorname{Mult}_{p} (f_1,\dots ,f_n) &amp;= \operatorname{Mult}_{\textbf{1}} (f_1(px),\dots ,f_n(px))\\
+        &amp;= \operatorname{Mult}_{\textbf{1}} (f_1(p\phi_A(x)),\dots ,f_n(p\phi_A(x))) \\
+        &amp;= \operatorname{Mult}_{q} \left(f_1\left(p\phi_A\left(\frac{x}{q}\right)\right),\dots ,f_n\left(p\phi_A\left(\frac{x}{q}\right)\right)\right)\\
+        &amp;= \operatorname{Mult}_{q} \left(f_1\left(p\phi_A(q^{-1})\phi_A(x)\right),\dots ,f_n\left(p\phi_A(q^{-1})\phi_A(x)\right)\right)\\
+        &amp;= \operatorname{Mult}_{q} (\phi_A^* f_1,\dots ,\phi_A^* f_n),\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0129</p> where we used the multiplicative property <inline-formula id="inl0130"><alternatives><tex-math id="inl0130-tex">\phi_A(x/q) = \phi_A(q)^{-1}\phi_A(x) = p^{-1}\phi_A(x)</tex-math></alternatives></inline-formula>.</p>
+        </boxed-text></sec>
+      <sec id="sec4">
+        <title>2.2 Puiseux series</title>
+        <p>We briefly introduce the field of Puiseux series (see [<xref ref-type="custom" rid="r5">CA00</xref>] for more details).</p>
+        <boxed-text id="st5" content-type="definition"><p>LJHT:st5 <bold>Definition 3.</bold> </p><p>A Puiseux series is a formal series of the form <disp-formula id="disp0131">
+              <alternatives>
+                <tex-math id="disp0131-tex">\begin{align*}S(x) &amp; = \sum_{i=1}^{+\infty} a_i x^{\frac{p_i}{q}}. \tag{9}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0131</p> where the coefficients <inline-formula id="inl0132"><alternatives><tex-math id="inl0132-tex">a_i</tex-math></alternatives></inline-formula> are complex and the exponents <inline-formula id="inl0133"><alternatives><tex-math id="inl0133-tex">p_i/q</tex-math></alternatives></inline-formula> are rational with a common denominator <inline-formula id="inl0134"><alternatives><tex-math id="inl0134-tex">q</tex-math></alternatives></inline-formula>.</p>
+        </boxed-text><p>The set of Puiseux series forms a field with ordinary addition and multiplication. This field is algebraically closed (see [<xref ref-type="custom" rid="r16">Wal78</xref>], Chapter IV, 3.2).</p>
+        <p>We will denote by <inline-formula id="inl0135"><alternatives><tex-math id="inl0135-tex">\mathbb{C}\{\!\{x\}\!\}</tex-math></alternatives></inline-formula> the field of Puiseux series. For Puiseux series, we will use the formal derivative defined as follows:</p>
+        <p><disp-formula id="disp0136">
+            <alternatives>
+              <tex-math id="disp0136-tex">\begin{align*}\frac{ \partial S}{ \partial x}(x) := \sum_{i=1}^{+\infty} a_i\frac{p_i}{q} x^{\frac{p_i}{q}-1} \tag{10}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0136</p> which we will sometimes denote <inline-formula id="inl0137"><alternatives><tex-math id="inl0137-tex">S'(x)</tex-math></alternatives></inline-formula>. In particular, the formal derivative of a Puiseux series is still a Puiseux series.</p>
+        <p>The usual rules for diferentiating sums and products hold : <disp-formula id="disp0138">
+            <alternatives>
+              <tex-math id="disp0138-tex">\begin{align*}\frac{ \partial (S+T)}{ \partial x}(x) &amp;=  \frac{ \partial S}{ \partial x}(x)+ \frac{ \partial T}{ \partial x}(x)\\
+     \frac{ \partial (ST)}{ \partial x}(x) &amp;= \frac{ \partial S}{ \partial x}(x)T(x)+\frac{ \partial T}{ \partial x}(x)S(x) \tag{11), (12}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0138</p> for <inline-formula id="inl0139"><alternatives><tex-math id="inl0139-tex">S</tex-math></alternatives></inline-formula> and <inline-formula id="inl0140"><alternatives><tex-math id="inl0140-tex">T</tex-math></alternatives></inline-formula> in <inline-formula id="inl0141"><alternatives><tex-math id="inl0141-tex">\mathbb{C}\{\!\{x\}\!\}</tex-math></alternatives></inline-formula>.</p>
+        <p>We define a multiplicity (order) of a Puiseux series as follows.</p>
+        <boxed-text id="st6" content-type="definition"><p>LJHT:st6 <bold>Definition 4.</bold> </p><p>Let <inline-formula id="inl0142"><alternatives><tex-math id="inl0142-tex">S\in \mathbb{C}\{\!\{x\}\!\}</tex-math></alternatives></inline-formula>, the multiplicity of <inline-formula id="inl0143"><alternatives><tex-math id="inl0143-tex">S</tex-math></alternatives></inline-formula> at <inline-formula id="inl0144"><alternatives><tex-math id="inl0144-tex">0</tex-math></alternatives></inline-formula> <disp-formula id="disp0145">
+              <alternatives>
+                <tex-math id="disp0145-tex">\begin{align*}\operatorname{Mult}_{0} (S(x)) = \frac{\min_{ i\in \mathbb{N}^*} ( p_i \; | \: a_i \not =0)}{q}. \tag{13}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0145</p> For <inline-formula id="inl0146"><alternatives><tex-math id="inl0146-tex">p\in \mathbb{C}</tex-math></alternatives></inline-formula>, and <inline-formula id="inl0147"><alternatives><tex-math id="inl0147-tex">S\in \mathbb{C}\{\!\{x-p\}\!\}</tex-math></alternatives></inline-formula>, <disp-formula id="disp0148">
+              <alternatives>
+                <tex-math id="disp0148-tex">\begin{align*}\operatorname{Mult}_{p} (S(x)) = \operatorname{Mult}_{0}(S(x+p)). \tag{14}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0148</p> We use the convention <inline-formula id="inl0149"><alternatives><tex-math id="inl0149-tex">\operatorname{Mult}_{p} (0)=+\infty</tex-math></alternatives></inline-formula>.</p>
+        </boxed-text><p>This multiplicity satisfies the usual properties of a valuation, that is, for <inline-formula id="inl0150"><alternatives><tex-math id="inl0150-tex">p\in \mathbb{C}</tex-math></alternatives></inline-formula>,</p>
+        <p><disp-formula id="disp0151">
+            <alternatives>
+              <tex-math id="disp0151-tex">\begin{align*}\operatorname{Mult}_{p} (S(x)+T(x))&amp;\geq \min (\operatorname{Mult}_{p} (S(x)),\operatorname{Mult}_{p} (T(x)))\\
+    \operatorname{Mult}_{p} (S(x)T(x)) &amp;= \operatorname{Mult}_{p} (S(x))+\operatorname{Mult}_{p} (T(x)) \tag{15), (16}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0151</p> for <inline-formula id="inl0152"><alternatives><tex-math id="inl0152-tex">S</tex-math></alternatives></inline-formula> and <inline-formula id="inl0153"><alternatives><tex-math id="inl0153-tex">T</tex-math></alternatives></inline-formula> in <inline-formula id="inl0154"><alternatives><tex-math id="inl0154-tex">\mathbb{C}\{\!\{x\}\!\}</tex-math></alternatives></inline-formula>.</p>
+        <p>Moreover, <disp-formula id="disp0155">
+            <alternatives>
+              <tex-math id="disp0155-tex">\begin{align*}\operatorname{Mult}_{p} \left(\frac{\partial S}{\partial x} (x)\right) \geq \operatorname{Mult}_{p} \left(S(x)\right) -1. \tag{17}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0155</p> with equality if, and only if, <inline-formula id="inl0156"><alternatives><tex-math id="inl0156-tex">S</tex-math></alternatives></inline-formula> has non zero valuation.</p>
+      </sec>
+      <sec id="sec5">
+        <title>2.3 Wronskian and toric operator</title>
+        <p>We now introduce the main technical tool. Bounding the valuation of a sum of series from above is difficult, wereas the valuation of product is simply the sum of the valuation.</p>
+        <p>One way to go from a sum to a product is to use the Wronskian. We will also use the toric operator.</p>
+        <p><disp-formula id="disp0157">
+            <alternatives>
+              <tex-math id="disp0157-tex">\begin{align*}\Theta_P = P\frac{\partial}{\partial x} \tag{18}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0157</p> where <inline-formula id="inl0158"><alternatives><tex-math id="inl0158-tex">P\in \mathbb{C} [x]</tex-math></alternatives></inline-formula>.</p>
+        <p>The toric operator satisfies the same inequality as <xref ref-type="disp-formula" rid="disp0155">(17)</xref>.</p>
+        <boxed-text id="st7" content-type="proposition"><p>LJHT:st7 <bold>Proposition 5.</bold> </p><p>Let <inline-formula id="inl0159"><alternatives><tex-math id="inl0159-tex">f\in \mathbb{C}\{\!\{x\}\!\}</tex-math></alternatives></inline-formula>, <inline-formula id="inl0160"><alternatives><tex-math id="inl0160-tex">P\in \mathbb{C}[x]</tex-math></alternatives></inline-formula>, and <inline-formula id="inl0161"><alternatives><tex-math id="inl0161-tex">q\in \mathbb{C}</tex-math></alternatives></inline-formula> such that <inline-formula id="inl0162"><alternatives><tex-math id="inl0162-tex">P(q)\not=0</tex-math></alternatives></inline-formula>.</p>
+          <p>We have <disp-formula id="disp0163">
+              <alternatives>
+                <tex-math id="disp0163-tex">\begin{align*}\operatorname{Mult}_{q} \left(\Theta_P (f) \right) \geq \operatorname{Mult}_{q} \left(f\right) -1. \tag{19}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0163</p> with equality if, and only if, <inline-formula id="inl0164"><alternatives><tex-math id="inl0164-tex">\operatorname{Mult}_{q}(f)\not = 0</tex-math></alternatives></inline-formula>.</p>
+        </boxed-text><boxed-text id="st8" content-type="proof"><p>LJHT:st8 <bold>Proof.</bold> </p><p>We can see that since <inline-formula id="inl0165"><alternatives><tex-math id="inl0165-tex">P(q)\not=0</tex-math></alternatives></inline-formula>, then <inline-formula id="inl0166"><alternatives><tex-math id="inl0166-tex">\operatorname{Mult}_{q}(P)=0</tex-math></alternatives></inline-formula>. We optain <disp-formula id="disp0167">
+              <alternatives>
+                <tex-math id="disp0167-tex">\begin{align*}\operatorname{Mult}_{q} (\Theta_P(f)) &amp;  = \operatorname{Mult}_{q}\left(P\frac{\partial f}{\partial x}\right)\\
+         &amp; = \operatorname{Mult}_{q}(P)+\operatorname{Mult}_{q}\left(\frac{\partial f}{\partial x}\right)\\
+         &amp; \geq \operatorname{Mult}_{q}(f) -1, \tag{20), (21), (22}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0167</p> using <xref ref-type="disp-formula" rid="disp0151">(16)</xref> and <xref ref-type="disp-formula" rid="disp0155">(17)</xref>. The equality case is directly given by <xref ref-type="disp-formula" rid="disp0155">(17)</xref>.</p>
+        </boxed-text><p>The toric Wronskien <inline-formula id="inl0168"><alternatives><tex-math id="inl0168-tex">\Theta_P</tex-math></alternatives></inline-formula> is for <inline-formula id="inl0169"><alternatives><tex-math id="inl0169-tex">P\in \mathbb{C}[x]</tex-math></alternatives></inline-formula>, <disp-formula id="disp0170">
+            <alternatives>
+              <tex-math id="disp0170-tex">\begin{align*}W _P(f_1,\dots, f_k) = \det \left(\Theta_P ^{(i-1)} (f_j)\right)_{(i,j)\in \llbracket 1,k\rrbracket ^2}, \tag{23}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0170</p></p>
+        <p>where <inline-formula id="inl0171"><alternatives><tex-math id="inl0171-tex">f_1,\dots , f_k</tex-math></alternatives></inline-formula> are (<inline-formula id="inl0172"><alternatives><tex-math id="inl0172-tex">k-1</tex-math></alternatives></inline-formula>)-times differentiable functions.</p>
+        <p>The following lemma allows us to extend to the toric Wronskian several results on the usual Wronskian.</p>
+        <boxed-text id="st9" content-type="lemme"><p>LJHT:st9 <bold>Lemma 6.</bold> </p><p>Let <inline-formula id="inl0173"><alternatives><tex-math id="inl0173-tex">P\in \mathbb{C}[x]</tex-math></alternatives></inline-formula>. Then <disp-formula id="disp0174">
+              <alternatives>
+                <tex-math id="disp0174-tex">W _P(f_1,\dots, f_k)=P^{\frac{k(k-1)}{2}} \text{Wrons} (f_1,\dots, f_k)</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0174</p> where <inline-formula id="inl0175"><alternatives><tex-math id="inl0175-tex">f_1,\dots , f_k</tex-math></alternatives></inline-formula> are (<inline-formula id="inl0176"><alternatives><tex-math id="inl0176-tex">k-1</tex-math></alternatives></inline-formula>)-times differentiable functions.</p>
+        </boxed-text><boxed-text id="st10" content-type="proof"><p>LJHT:st10 <bold>Proof.</bold> </p><p>An easy induction shows that <disp-formula id="disp0177">
+              <alternatives>
+                <tex-math id="disp0177-tex">\begin{align*}\Theta_P ^ {(k)}(f) = \sum_{i=0}^{k} P_i f^{(i)}, \tag{24}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0177</p> where the <inline-formula id="inl0178"><alternatives><tex-math id="inl0178-tex">P_i</tex-math></alternatives></inline-formula> are <inline-formula id="inl0179"><alternatives><tex-math id="inl0179-tex">\mathcal{C}^{\infty}</tex-math></alternatives></inline-formula> functions and <inline-formula id="inl0180"><alternatives><tex-math id="inl0180-tex">P_k = P^k</tex-math></alternatives></inline-formula>. We deduce by row operations that</p>
+          <p><disp-formula id="disp0181">
+              <alternatives>
+                <tex-math id="disp0181-tex">\begin{align*}\left|\begin{matrix}
+            f_1 &amp; \cdots &amp; f_k \\
+             \Theta_P(f_1)  &amp;\cdots  &amp;    \Theta_P(f_k)\\
+             \vdots &amp; &amp; \vdots \\
+              \Theta_P ^{(k-1)}(f_1) &amp; \cdots  &amp;  \Theta_P ^{(k-1)}(f_k)
+        \end{matrix}\right| = 
+         \left|\begin{matrix}
+            f_1 &amp; \cdots &amp; f_k \\
+             Pf_1^{(1)}  &amp;\cdots  &amp;    Pf_k^{(1)}\\
+             \vdots &amp; &amp; \vdots \\
+              P ^{k-1}f_1^{(k-1)} &amp; \cdots  &amp;  P ^{k-1}f_k^{(k-1)}
+        \end{matrix}\right| \tag{25}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0181</p> hence the result.</p>
+        </boxed-text><p>This gives a toric analogue of a classical result on the Wronskian.</p>
+        <boxed-text id="st11" content-type="proposition"><p>LJHT:st11 <bold>Proposition 7.</bold> </p><p>If <inline-formula id="inl0182"><alternatives><tex-math id="inl0182-tex">f_1,\dots , f_k</tex-math></alternatives></inline-formula> are analytic functions on a connected open set, then the family <inline-formula id="inl0183"><alternatives><tex-math id="inl0183-tex">(f_i)</tex-math></alternatives></inline-formula> is linearly dependent and <inline-formula id="inl0184"><alternatives><tex-math id="inl0184-tex">P\not \equiv0</tex-math></alternatives></inline-formula> if and only if <inline-formula id="inl0185"><alternatives><tex-math id="inl0185-tex">W_P(f_1,\dots , f_k)\equiv 0</tex-math></alternatives></inline-formula>.</p>
+        </boxed-text><p><xref ref-type="statement" rid="st9">Lemma 6</xref> implies formulas <xref ref-type="disp-formula" rid="disp0193">(26)</xref> and <xref ref-type="disp-formula" rid="disp0197">(27)</xref> below.</p>
+        <boxed-text id="st12" content-type="proposition"><p>LJHT:st12 <bold>Proposition 8.</bold> </p><p>Let <inline-formula id="inl0186"><alternatives><tex-math id="inl0186-tex">P\in \mathbb{C}[x]</tex-math></alternatives></inline-formula>, <inline-formula id="inl0187"><alternatives><tex-math id="inl0187-tex">g,f_1,\dots,f_k</tex-math></alternatives></inline-formula> be real-valued functions <inline-formula id="inl0188"><alternatives><tex-math id="inl0188-tex">k-1</tex-math></alternatives></inline-formula> differentiable on an interval <inline-formula id="inl0189"><alternatives><tex-math id="inl0189-tex">I</tex-math></alternatives></inline-formula>, and let <inline-formula id="inl0190"><alternatives><tex-math id="inl0190-tex">g</tex-math></alternatives></inline-formula> be non-zero on <inline-formula id="inl0191"><alternatives><tex-math id="inl0191-tex">I</tex-math></alternatives></inline-formula>. Then, on <inline-formula id="inl0192"><alternatives><tex-math id="inl0192-tex">I</tex-math></alternatives></inline-formula>, we have <disp-formula id="disp0193">
+              <alternatives>
+                <tex-math id="disp0193-tex">\begin{align*}W_P(gf_1,\dots , gf_k) = (g)^k W_P(f_1,\dots , f_k). \tag{26}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0193</p> Furthermore, if <inline-formula id="inl0194"><alternatives><tex-math id="inl0194-tex">f_1</tex-math></alternatives></inline-formula> is not zero on <inline-formula id="inl0195"><alternatives><tex-math id="inl0195-tex">I</tex-math></alternatives></inline-formula>, then on <inline-formula id="inl0196"><alternatives><tex-math id="inl0196-tex">I</tex-math></alternatives></inline-formula>, we have <disp-formula id="disp0197">
+              <alternatives>
+                <tex-math id="disp0197-tex">\begin{align*}W_P(f_1,\dots , f_k) = (f_1)^k W_P \left(\Theta_P\left(\frac{f_2}{f_1}\right),\dots , \Theta_P\left(\frac{f_k}{f_1}\right)\right). \tag{27}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0197</p></p>
+        </boxed-text><p>The following proposition is adapted from [<xref ref-type="custom" rid="r13">KS20</xref>] (proposition 2.6) to the toric Wronskian.</p>
+        <boxed-text id="st13" content-type="proposition"><p>LJHT:st13 <bold>Proposition 9.</bold> </p><p>Let <inline-formula id="inl0198"><alternatives><tex-math id="inl0198-tex">P\in \mathbb{C}[x]</tex-math></alternatives></inline-formula> and <inline-formula id="inl0199"><alternatives><tex-math id="inl0199-tex">q\in \mathbb{C}</tex-math></alternatives></inline-formula> such that <inline-formula id="inl0200"><alternatives><tex-math id="inl0200-tex">P(q)\not=0</tex-math></alternatives></inline-formula>. Let <inline-formula id="inl0201"><alternatives><tex-math id="inl0201-tex">S_1(x),\dots , S_n(x)</tex-math></alternatives></inline-formula> be Puiseux series with nonnegative multiplicity at <inline-formula id="inl0202"><alternatives><tex-math id="inl0202-tex">q</tex-math></alternatives></inline-formula>. Then, we have the inequality <disp-formula id="disp0203">
+              <alternatives>
+                <tex-math id="disp0203-tex">\begin{align*}\operatorname{Mult}_{q} (S_1(x)+\cdots + S_n(x))\leq \frac{n(n-1)}{2} + \operatorname{Mult}_{q} (W_P(S_1(x),\dots , S_n(x))). \tag{28}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0203</p></p>
+          <p>If moreover <inline-formula id="inl0204"><alternatives><tex-math id="inl0204-tex">\operatorname{Mult}_{q} (\Theta_P^{(i-1)}(S_j))\geq 0</tex-math></alternatives></inline-formula> for all <inline-formula id="inl0205"><alternatives><tex-math id="inl0205-tex">i,j\in \llbracket 1,n \rrbracket</tex-math></alternatives></inline-formula>, then <disp-formula id="disp0206">
+              <alternatives>
+                <tex-math id="disp0206-tex">\begin{align*}\operatorname{Mult}_{q} (S_1(x)+\cdots + S_n(x))\leq n-1 + \operatorname{Mult}_{q} (W_P(S_1(x),\dots , S_n(x))). \tag{29}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0206</p></p>
+        </boxed-text><boxed-text id="st14" content-type="proof"><p>LJHT:st14 <bold>Proof.</bold> </p><p>We first prove <xref ref-type="disp-formula" rid="disp0203">(28)</xref>. Set <disp-formula id="disp0207">
+              <alternatives>
+                <tex-math id="disp0207-tex">S=S_1+\dots+S_n</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0207</p> and <inline-formula id="inl0208"><alternatives><tex-math id="inl0208-tex">M=\operatorname{Mult}_{q} (S)</tex-math></alternatives></inline-formula>.</p>
+          <p>Consider the square linear system</p>
+          <p><disp-formula id="disp0209">
+              <alternatives>
+                <tex-math id="disp0209-tex">\begin{align*}\begin{pmatrix}
+            S_1 &amp; \cdots &amp; S_n \\
+            \vdots &amp; \ddots &amp; \vdots \\
+            \Theta_P^{(n-1)} (S_1) &amp;  \cdots &amp; \Theta_P^{(n-1)} ( S_n)
+        \end{pmatrix}
+        \begin{pmatrix}
+            1 \\
+            \vdots \\
+            1
+        \end{pmatrix}
+        =
+        \begin{pmatrix}
+             S \\
+            \vdots \\
+            \Theta_P^{(n-1)} (S) 
+        \end{pmatrix} \tag{30}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0209</p></p>
+          <p>where the equality follows frpù the linearity of <inline-formula id="inl0210"><alternatives><tex-math id="inl0210-tex">\Theta_P</tex-math></alternatives></inline-formula>. The determinant of the square matrix of <xref ref-type="disp-formula" rid="disp0209">(30)</xref> is exactly the toric Wronskian. Now, if the toric Wronskian is identically zero, <xref ref-type="disp-formula" rid="disp0203">(28)</xref> and <xref ref-type="disp-formula" rid="disp0206">(29)</xref> hold trivially, since the right-hand sides are infinite. Otherwise, we define <inline-formula id="inl0211"><alternatives><tex-math id="inl0211-tex">\mathcal{W}_P(x)=W_P(S_1,\dots , S_n)</tex-math></alternatives></inline-formula> as the determinant of our linear transformation <xref ref-type="disp-formula" rid="disp0209">(30)</xref> and we obtain <disp-formula id="disp0212">
+              <alternatives>
+                <tex-math id="disp0212-tex">\begin{align*}\mathcal{W}_P(x)
+        \begin{pmatrix}
+            1 \\
+            \vdots \\
+            1
+        \end{pmatrix}
+        =
+        \text{com}\left(\begin{pmatrix}
+            S_1 &amp; \cdots &amp; S_n \\
+            \vdots &amp; \ddots &amp; \vdots \\
+            \Theta_P^{(n-1)} (S_1) &amp;  \cdots &amp; \Theta_P^{(n-1)} ( S_n)
+        \end{pmatrix}\right)^T\begin{pmatrix}
+             S \\
+            \vdots \\
+            \Theta_P^{(n-1)} (S) 
+        \end{pmatrix} \tag{31}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0212</p> where <inline-formula id="inl0213"><alternatives><tex-math id="inl0213-tex">\text{com}(M)^T</tex-math></alternatives></inline-formula> is the adjugate of <inline-formula id="inl0214"><alternatives><tex-math id="inl0214-tex">M</tex-math></alternatives></inline-formula>.</p>
+          <p>The first row of <xref ref-type="disp-formula" rid="disp0212">(31)</xref> gives <disp-formula id="disp0215">
+              <alternatives>
+                <tex-math id="disp0215-tex">\begin{align*}\mathcal{W}_P(x) = \sum_{i=1}^{n} \Theta_P^{(i-1)} (S)M_i, \tag{32}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0215</p> where <inline-formula id="inl0216"><alternatives><tex-math id="inl0216-tex">M_i</tex-math></alternatives></inline-formula> is the cofactor of the entry <inline-formula id="inl0217"><alternatives><tex-math id="inl0217-tex">(i,1)</tex-math></alternatives></inline-formula> of the matrix in <xref ref-type="disp-formula" rid="disp0209">(30)</xref>.</p>
+          <p>By <xref ref-type="disp-formula" rid="disp0163">(19)</xref>, for <inline-formula id="inl0218"><alternatives><tex-math id="inl0218-tex">i\in \mathbb{N}</tex-math></alternatives></inline-formula>, <disp-formula id="disp0219">
+              <alternatives>
+                <tex-math id="disp0219-tex">\begin{align*}\operatorname{Mult}_{q}(\Theta_P^{(i)}(S)) \geq M-i, \tag{33}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0219</p></p>
+          <p>and, for <inline-formula id="inl0220"><alternatives><tex-math id="inl0220-tex">i\in \mathbb{N}</tex-math></alternatives></inline-formula> and <inline-formula id="inl0221"><alternatives><tex-math id="inl0221-tex">j\in \llbracket 1,n \rrbracket</tex-math></alternatives></inline-formula>, <disp-formula id="disp0222">
+              <alternatives>
+                <tex-math id="disp0222-tex">\begin{align*}\operatorname{Mult}_{q}(\Theta_P^{(i)}(S_j)) \geq -i \tag{34}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0222</p> by <xref ref-type="disp-formula" rid="disp0163">(19)</xref>, since <inline-formula id="inl0223"><alternatives><tex-math id="inl0223-tex">\operatorname{Mult}_{q}(S_j) \geq 0</tex-math></alternatives></inline-formula> by hypothesis.</p>
+          <p>This gives a lower bound for the multiplicity at <inline-formula id="inl0224"><alternatives><tex-math id="inl0224-tex">q</tex-math></alternatives></inline-formula> of each <inline-formula id="inl0225"><alternatives><tex-math id="inl0225-tex">M_i</tex-math></alternatives></inline-formula>: <disp-formula id="disp0226">
+              <alternatives>
+                <tex-math id="disp0226-tex">\begin{align*}\begin{split}
+        \operatorname{Mult}_{q} (M_i) &amp;= \operatorname{Mult}_{q} \left(\sum_{\substack{\sigma \in \mathfrak{S}_n \\ \sigma(1) = i}}\varepsilon(\sigma)\prod_{j=2}^{n}\Theta_P^{(\sigma(j)-1)}(S_{j})\right)\\
+        &amp; \geq \min_{\substack{\sigma \in \mathfrak{S}_n \\ \sigma(1) = i}} \left(\sum _{j=2}^{n} \operatorname{Mult}_{q}\big(\Theta_P^{(\sigma(j)-1)}(S_{j})\big)\right)\\
+        &amp; \geq i-1-\sum_{j=1}^n (j-1) = i-1-\frac{n(n-1)}{2},
+        \end{split} \tag{35}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0226</p> Where the last inequality follows from <xref ref-type="disp-formula" rid="disp0222">(34)</xref>.</p>
+          <p>Comblining <xref ref-type="disp-formula" rid="disp0226">(35)</xref> and <xref ref-type="disp-formula" rid="disp0219">(33)</xref>, we get, for all <inline-formula id="inl0227"><alternatives><tex-math id="inl0227-tex">i \in \llbracket 1,n \rrbracket</tex-math></alternatives></inline-formula> <disp-formula id="disp0228">
+              <alternatives>
+                <tex-math id="disp0228-tex">\begin{align*}\operatorname{Mult}_{q} (  \Theta_P^{(i-1)} (S)M_i) &amp; \geq i-1-\frac{n(n-1)}{2}+M-(i-1)=M-\frac{n(n-1)}{2}. \tag{36}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0228</p></p>
+          <p>By <xref ref-type="disp-formula" rid="disp0151">(15)</xref> and <xref ref-type="disp-formula" rid="disp0228">(36)</xref>, we get <disp-formula id="disp0229">
+              <alternatives>
+                <tex-math id="disp0229-tex">\begin{align*}\operatorname{Mult}_{q} (\mathcal{W}_P(x)) &amp; = \operatorname{Mult}_{q} \left(\sum_{i=1}^{n} \Theta_P^{(i-1)} (S)M_i\right)\geq M-\frac{n(n-1)}{2}, \tag{37}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0229</p> wich is <xref ref-type="disp-formula" rid="disp0203">(28)</xref> after rearranging.</p>
+          <p>Under the additional hypothesis of <xref ref-type="disp-formula" rid="disp0206">(29)</xref>, every entry of the matrix has nonnegative multiplicity, so <inline-formula id="inl0230"><alternatives><tex-math id="inl0230-tex">\operatorname{Mult}_{q} (M_i)  \geq 0</tex-math></alternatives></inline-formula> instead of <xref ref-type="disp-formula" rid="disp0226">(35)</xref>, and <xref ref-type="disp-formula" rid="disp0229">(37)</xref> becomes</p>
+          <p><disp-formula id="disp0231">
+              <alternatives>
+                <tex-math id="disp0231-tex">\begin{align*}\operatorname{Mult}_{q} (\mathcal{W}_P(x)) &amp; = \operatorname{Mult}_{q} \left(\sum_{i=1}^{n} \Theta_P^{(i-1)} (S)M_i\right)\geq\min_{1\leq i \leq n}( M-(i-1))\geq M-(n-1). \tag{38}\end{align*}</tex-math>
+                </alternatives>
+            </disp-formula><p>LJHT:disp0231</p></p>
+        </boxed-text></sec>
+    </sec>
+    <sec id="sec6">
+      <title>3 Case of a trinomial and a sparse polynomial</title>
+      <p>We begin by simplifying our trinomial via a monomial change of coordinates. Write <disp-formula id="disp0232">
+          <alternatives>
+            <tex-math id="disp0232-tex">\begin{align*}f&amp;=1+a_0x^{\alpha_1}y^{\alpha_2}+b_0x^{\beta_1}y^{\beta_2}. \tag{39}\end{align*}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0232</p> Since we work in the torus, we may divide <inline-formula id="inl0233"><alternatives><tex-math id="inl0233-tex">f</tex-math></alternatives></inline-formula> by one of its monomials and assume that it has a constant term.</p>
+      <p>If the Newton polytope of <inline-formula id="inl0234"><alternatives><tex-math id="inl0234-tex">f</tex-math></alternatives></inline-formula> has dimension 1, <xref ref-type="statement" rid="st15">Proposition 10</xref> bellow bounds</p>
+      <p>the multiplicity by <inline-formula id="inl0235"><alternatives><tex-math id="inl0235-tex">2(N-1)</tex-math></alternatives></inline-formula>, where <inline-formula id="inl0236"><alternatives><tex-math id="inl0236-tex">N</tex-math></alternatives></inline-formula> is the number of monomials of <inline-formula id="inl0237"><alternatives><tex-math id="inl0237-tex">g</tex-math></alternatives></inline-formula>.</p>
+      <p>We may therefore assume that the Newton polytope of <inline-formula id="inl0238"><alternatives><tex-math id="inl0238-tex">f</tex-math></alternatives></inline-formula> has dimension 2, i.e. <inline-formula id="inl0239"><alternatives><tex-math id="inl0239-tex">\alpha_1\beta_2-\beta_1\alpha_2\not=0</tex-math></alternatives></inline-formula> and the coefficients are non-zero.</p>
+      <p>This puts <inline-formula id="inl0240"><alternatives><tex-math id="inl0240-tex">f</tex-math></alternatives></inline-formula> in the simplified form <disp-formula id="disp0241">
+          <alternatives>
+            <tex-math id="disp0241-tex">A=\frac{1}{\alpha_1\beta_2-\beta_1\alpha_2}\begin{pmatrix}
+        \beta_2 &amp; -\beta_1 \\
+        -\alpha_2 &amp; \alpha_1
+    \end{pmatrix}.</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0241</p> This allows us to consider <inline-formula id="inl0242"><alternatives><tex-math id="inl0242-tex">f</tex-math></alternatives></inline-formula> in the following simplified form</p>
+      <p><disp-formula id="disp0243">
+          <alternatives>
+            <tex-math id="disp0243-tex">\begin{align*}f=b+ax-y. \tag{40}\end{align*}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0243</p></p>
+      <p>Thus, for any system formed by a trinomial with two-dimensional Newton polytope and a polynomial with <inline-formula id="inl0244"><alternatives><tex-math id="inl0244-tex">N</tex-math></alternatives></inline-formula> monomials, there exist nonzero <inline-formula id="inl0245"><alternatives><tex-math id="inl0245-tex">a,b</tex-math></alternatives></inline-formula> with rational exponents and <inline-formula id="inl0246"><alternatives><tex-math id="inl0246-tex">N</tex-math></alternatives></inline-formula> monomials such that the system <inline-formula id="inl0247"><alternatives><tex-math id="inl0247-tex">f=g=0</tex-math></alternatives></inline-formula> (where <inline-formula id="inl0248"><alternatives><tex-math id="inl0248-tex">f=b+ax-y</tex-math></alternatives></inline-formula>) has the same multiplicity as the original system.</p>
+      <p>We now bound the multiplicity of such systems. From now on, the system under study is <disp-formula id="disp0249">
+          <alternatives>
+            <tex-math id="disp0249-tex">\begin{split}
+        f=&amp;b+ax-y\\
+        g=&amp;g_1x^{a_{11}}y^{a_{21}}+\cdots + g_N x^{a_{1N}}y^{a_{2N}}
+    \end{split} \tag{41}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0249</p> where <inline-formula id="inl0250"><alternatives><tex-math id="inl0250-tex">a_{ij}\in \mathbb{Q}</tex-math></alternatives></inline-formula>, and <inline-formula id="inl0251"><alternatives><tex-math id="inl0251-tex">g_j\in \mathbb{C}^*</tex-math></alternatives></inline-formula> for <inline-formula id="inl0252"><alternatives><tex-math id="inl0252-tex">i\in \llbracket 1,2\rrbracket</tex-math></alternatives></inline-formula>and <inline-formula id="inl0253"><alternatives><tex-math id="inl0253-tex">j \in  \llbracket 1,N\rrbracket</tex-math></alternatives></inline-formula> the exponent vectors <inline-formula id="inl0254"><alternatives><tex-math id="inl0254-tex">(a_{1j},a_{2j})</tex-math></alternatives></inline-formula> being pairwise distinct.</p>
+      <p>In what follows, we will assume that the multiplicity of intersection of these two curves is nonzero, and therefore that <disp-formula id="disp0255">
+          <alternatives>
+            <tex-math id="disp0255-tex">\begin{align*}a+b=1. \tag{42}\end{align*}</tex-math>
+            </alternatives>
+        </disp-formula><p>LJHT:disp0255</p></p>
+      <boxed-text id="st15" content-type="proposition"><p>LJHT:st15 <bold>Proposition 10.</bold> </p><p>Let <inline-formula id="inl0256"><alternatives><tex-math id="inl0256-tex">q\in (\mathbb{C}^*)^2</tex-math></alternatives></inline-formula> <inline-formula id="inl0257"><alternatives><tex-math id="inl0257-tex">f</tex-math></alternatives></inline-formula> and <inline-formula id="inl0258"><alternatives><tex-math id="inl0258-tex">g</tex-math></alternatives></inline-formula> be two polynomials with coefficients in <inline-formula id="inl0259"><alternatives><tex-math id="inl0259-tex">\mathbb{C}</tex-math></alternatives></inline-formula>, with <inline-formula id="inl0260"><alternatives><tex-math id="inl0260-tex">t_f</tex-math></alternatives></inline-formula> and <inline-formula id="inl0261"><alternatives><tex-math id="inl0261-tex">t_g</tex-math></alternatives></inline-formula> monomials respectively, and assume that the Newton polytope of <inline-formula id="inl0262"><alternatives><tex-math id="inl0262-tex">f</tex-math></alternatives></inline-formula> or of <inline-formula id="inl0263"><alternatives><tex-math id="inl0263-tex">g</tex-math></alternatives></inline-formula> has dimension 1.</p>
+        <p>Then, if <inline-formula id="inl0264"><alternatives><tex-math id="inl0264-tex">\operatorname{Mult}_{q}(f,g)&lt;+\infty</tex-math></alternatives></inline-formula>, we have the following bound for the local multiplicity. <disp-formula id="disp0265">
+            <alternatives>
+              <tex-math id="disp0265-tex">\operatorname{Mult}_{q} (f,g)\leq (t_f-1)(t_g-1).</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0265</p></p>
+      </boxed-text><boxed-text id="st16" content-type="proof"><p>LJHT:st16 <bold>Proof.</bold> </p><p>Using the coordinate change <xref ref-type="disp-formula" rid="disp0099">(8)</xref>, we can assume that <inline-formula id="inl0266"><alternatives><tex-math id="inl0266-tex">q=(1,1)</tex-math></alternatives></inline-formula>.</p>
+        <p>By symmetry, we may assume that the Newton polytope of <inline-formula id="inl0267"><alternatives><tex-math id="inl0267-tex">f</tex-math></alternatives></inline-formula> is one-dimensional. There exists a monomial change of coordinates <inline-formula id="inl0268"><alternatives><tex-math id="inl0268-tex">\Phi:(\mathbb{C}^*)^2 \to (\mathbb{C}^*)^2</tex-math></alternatives></inline-formula> such that <disp-formula id="disp0269">
+            <alternatives>
+              <tex-math id="disp0269-tex">f\circ \Phi =f_0</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0269</p> where <inline-formula id="inl0270"><alternatives><tex-math id="inl0270-tex">f_0</tex-math></alternatives></inline-formula> depends only on <inline-formula id="inl0271"><alternatives><tex-math id="inl0271-tex">x</tex-math></alternatives></inline-formula>. Since <inline-formula id="inl0272"><alternatives><tex-math id="inl0272-tex">f</tex-math></alternatives></inline-formula> has <inline-formula id="inl0273"><alternatives><tex-math id="inl0273-tex">t_f</tex-math></alternatives></inline-formula> monomials, the same is true for <inline-formula id="inl0274"><alternatives><tex-math id="inl0274-tex">f_0</tex-math></alternatives></inline-formula> and we can write <disp-formula id="disp0275">
+            <alternatives>
+              <tex-math id="disp0275-tex">f_0(x) = (1-x)^uf_1(x)</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0275</p> where <inline-formula id="inl0276"><alternatives><tex-math id="inl0276-tex">f_1</tex-math></alternatives></inline-formula> is a Laurent polynomial such that <inline-formula id="inl0277"><alternatives><tex-math id="inl0277-tex">f_1(1)\not=0</tex-math></alternatives></inline-formula> and <inline-formula id="inl0278"><alternatives><tex-math id="inl0278-tex">0\leq u\leq t_f-1</tex-math></alternatives></inline-formula>. We deduce <disp-formula id="disp0279">
+            <alternatives>
+              <tex-math id="disp0279-tex">\begin{align*}\operatorname{Mult}_{\textbf{1}} (f,g) &amp;= \operatorname{Mult}_{\textbf{1}} (f\circ \Phi,g\circ \Phi)\\
+         &amp;= \operatorname{Mult}_{\textbf{1}} ((1-x)^uf_1(x) ,g\circ \Phi(x,y))\\
+         &amp;= u\operatorname{Mult}_{\textbf{1}} (1-x,g\circ \Phi(x,y))\\
+         &amp;= u \operatorname{Mult}_{1} (g \circ \Phi (1,y))\\
+          &amp; \leq (t_f-1)(t_g-1).\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0279</p></p>
+        <p>Indeed, <inline-formula id="inl0280"><alternatives><tex-math id="inl0280-tex">\operatorname{Mult}_{1} (g \circ \Phi (1,y))</tex-math></alternatives></inline-formula> is finite because <inline-formula id="inl0281"><alternatives><tex-math id="inl0281-tex">\operatorname{Mult}_{\textbf{1}} (f,g)</tex-math></alternatives></inline-formula> is finite, and by Hajós’ lemma, <inline-formula id="inl0282"><alternatives><tex-math id="inl0282-tex">\operatorname{Mult}_{1} (g \circ \Phi (1,y))\leq t_g-1</tex-math></alternatives></inline-formula> since <inline-formula id="inl0283"><alternatives><tex-math id="inl0283-tex">g \circ \Phi (1,y)</tex-math></alternatives></inline-formula> is a Laurent polynomial in one variable with at most <inline-formula id="inl0284"><alternatives><tex-math id="inl0284-tex">t_g</tex-math></alternatives></inline-formula> monomials.</p>
+      </boxed-text><boxed-text id="st17" content-type="lemme"><p>LJHT:st17 <bold>Lemma 11.</bold> </p><p>Let <inline-formula id="inl0285"><alternatives><tex-math id="inl0285-tex">a,b\in\mathbb{C}^*</tex-math></alternatives></inline-formula> such that <inline-formula id="inl0286"><alternatives><tex-math id="inl0286-tex">a+b=1</tex-math></alternatives></inline-formula> and <inline-formula id="inl0287"><alternatives><tex-math id="inl0287-tex">P=x(ax+b)</tex-math></alternatives></inline-formula>. Then <disp-formula id="disp0288">
+            <alternatives>
+              <tex-math id="disp0288-tex">\operatorname{Mult}_{1}(g(x,ax+b))\leq N-1+\operatorname{Mult}_{1}(W _P(g_1x^{a_{11}}(ax+b)^{a_{21}},\cdots , g_N x^{a_{1N}}(ax+b)^{a_{2N}})).</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0288</p></p>
+      </boxed-text><boxed-text id="st18" content-type="proof"><p>LJHT:st18 <bold>Proof.</bold> </p><p>We apply part <xref ref-type="disp-formula" rid="disp0206">(29)</xref> of <xref ref-type="statement" rid="st13">Proposition 9</xref> to</p>
+        <p><disp-formula id="disp0289">
+            <alternatives>
+              <tex-math id="disp0289-tex">\begin{align*}\operatorname{Mult}_{1} (g_1x^{a_{11}}(ax+b)^{a_{21}}+\cdots + g_N x^{a_{1N}}(ax+b)^{a_{2N}})  . \tag{43}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0289</p> First note that <inline-formula id="inl0290"><alternatives><tex-math id="inl0290-tex">P(1)=1\not=0</tex-math></alternatives></inline-formula> and that, for any <inline-formula id="inl0291"><alternatives><tex-math id="inl0291-tex">i\in \llbracket 1,N \rrbracket</tex-math></alternatives></inline-formula>, the function <inline-formula id="inl0292"><alternatives><tex-math id="inl0292-tex">x^{a_{1i}}(ax+b)^{a_{2i}}</tex-math></alternatives></inline-formula> can be expanded as a power series in a neighborhood of 1.</p>
+        <p>Hence, for all <inline-formula id="inl0293"><alternatives><tex-math id="inl0293-tex">i,j\in \llbracket 1,N \rrbracket</tex-math></alternatives></inline-formula>, <disp-formula id="disp0294">
+            <alternatives>
+              <tex-math id="disp0294-tex">\operatorname{Mult}_{1} (\Theta_P^{(j-1)}(x^{a_{1i}}(ax+b)^{a_{2i}}))\geq 0.</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0294</p></p>
+        <p>The result follows from <xref ref-type="disp-formula" rid="disp0206">(29)</xref>.</p>
+      </boxed-text><boxed-text id="st19" content-type="lemme"><p>LJHT:st19 <bold>Lemma 12.</bold> </p><p>Let <inline-formula id="inl0295"><alternatives><tex-math id="inl0295-tex">u,v\in \mathbb{Q}</tex-math></alternatives></inline-formula> and <inline-formula id="inl0296"><alternatives><tex-math id="inl0296-tex">j\in \mathbb{N}</tex-math></alternatives></inline-formula>, we have for <inline-formula id="inl0297"><alternatives><tex-math id="inl0297-tex">a,b\in\mathbb{C}^*</tex-math></alternatives></inline-formula> such that <inline-formula id="inl0298"><alternatives><tex-math id="inl0298-tex">a+b=1</tex-math></alternatives></inline-formula> and <inline-formula id="inl0299"><alternatives><tex-math id="inl0299-tex">P=x(ax+b)</tex-math></alternatives></inline-formula> <disp-formula id="disp0300">
+            <alternatives>
+              <tex-math id="disp0300-tex">\begin{align*}\Theta_P ^{(j)}(x^{u}(ax+b)^{v})=x^{u}(ax+b)^{a_2}Q_j \tag{44}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0300</p> where <inline-formula id="inl0301"><alternatives><tex-math id="inl0301-tex">Q_j\in \mathbb{C}[x]</tex-math></alternatives></inline-formula> is of degree at most <inline-formula id="inl0302"><alternatives><tex-math id="inl0302-tex">j</tex-math></alternatives></inline-formula>.</p>
+      </boxed-text><boxed-text id="st20" content-type="proof"><p>LJHT:st20 <bold>Proof.</bold> </p><p>We proceed by induction on <inline-formula id="inl0303"><alternatives><tex-math id="inl0303-tex">j\in \mathbb{N}</tex-math></alternatives></inline-formula>. The case <inline-formula id="inl0304"><alternatives><tex-math id="inl0304-tex">j=0</tex-math></alternatives></inline-formula>, is trivial.</p>
+        <p>Let <inline-formula id="inl0305"><alternatives><tex-math id="inl0305-tex">j_0 \geq 1</tex-math></alternatives></inline-formula> and assume that the statement holds for <inline-formula id="inl0306"><alternatives><tex-math id="inl0306-tex">j_0-1</tex-math></alternatives></inline-formula>. We have <disp-formula id="disp0307">
+            <alternatives>
+              <tex-math id="disp0307-tex">\begin{align*}\Theta_P^{(j_0)} (x^{u}(ax+b)^{v})&amp; =\Theta_P (x^{u}(ax+b)^{v}Q_{j_0-1})\\
+        &amp; = x^{u}(ax+b)^{v}(u(ax+b)Q_{j_0-1}+avxQ_{j_0-1}+x(ax+b)Q_{j_0-1}')\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0307</p> Since <inline-formula id="inl0308"><alternatives><tex-math id="inl0308-tex">(u(ax+b)Q_{j_0-1}+avxQ_{j_0-1}+x(ax+b)Q_{j_0-1}')</tex-math></alternatives></inline-formula> has degree at most <inline-formula id="inl0309"><alternatives><tex-math id="inl0309-tex">\deg (Q_{j_0-1})+1</tex-math></alternatives></inline-formula>, this concludes the proof.</p>
+      </boxed-text><boxed-text id="st21" content-type="theorem"><p>LJHT:st21 <bold>Theorem 13.</bold> </p><p>Let <inline-formula id="inl0310"><alternatives><tex-math id="inl0310-tex">f\in \mathbb{C}[x,y]</tex-math></alternatives></inline-formula> be a trinomial and <inline-formula id="inl0311"><alternatives><tex-math id="inl0311-tex">g\in \mathbb{C}[x,y]</tex-math></alternatives></inline-formula> be a polynomial with <inline-formula id="inl0312"><alternatives><tex-math id="inl0312-tex">N\geq 1</tex-math></alternatives></inline-formula> monomials. If <inline-formula id="inl0313"><alternatives><tex-math id="inl0313-tex">q\in (\mathbb{C}^*)^2</tex-math></alternatives></inline-formula> is an isolated solution of <inline-formula id="inl0314"><alternatives><tex-math id="inl0314-tex">f=g=0</tex-math></alternatives></inline-formula>, then</p>
+        <p><disp-formula id="disp0315">
+            <alternatives>
+              <tex-math id="disp0315-tex">\begin{align*}\operatorname{Mult}_{q}(f,g) \leq \frac{(N-1)(N+2)}{2}. \tag{45}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0315</p></p>
+        <p>Furthermore, for <inline-formula id="inl0316"><alternatives><tex-math id="inl0316-tex">N=2</tex-math></alternatives></inline-formula> or <inline-formula id="inl0317"><alternatives><tex-math id="inl0317-tex">3</tex-math></alternatives></inline-formula>, this bound is sharp.</p>
+      </boxed-text><boxed-text id="st22" content-type="proof"><p>LJHT:st22 <bold>Proof.</bold> </p><p>Up to change of coordinates <xref ref-type="disp-formula" rid="disp0099">(8)</xref>, which preserves the number of monomials, we may assume that <inline-formula id="inl0318"><alternatives><tex-math id="inl0318-tex">q=(1,1)</tex-math></alternatives></inline-formula>.</p>
+        <p>If the Newton polytope of <inline-formula id="inl0319"><alternatives><tex-math id="inl0319-tex">f</tex-math></alternatives></inline-formula> is of dimension <inline-formula id="inl0320"><alternatives><tex-math id="inl0320-tex">1</tex-math></alternatives></inline-formula>, by <xref ref-type="statement" rid="st15">Proposition 10</xref>, <disp-formula id="disp0321">
+            <alternatives>
+              <tex-math id="disp0321-tex">\begin{align*}\operatorname{Mult}_{q}(f,g) \leq 2(N-1)\leq \frac{(N-1)(N+2)}{2} . \tag{46}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0321</p></p>
+        <p>Applying the isomorphism <disp-formula id="disp0322">
+            <alternatives>
+              <tex-math id="disp0322-tex">\mathbb{C}[[x-1, y-1]] / (f, g) \simeq \mathbb{C}[[x-1]] / (g(x, ax+b))</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0322</p> to system <xref ref-type="disp-formula" rid="disp0249">(41)</xref>, we obtain the multiplicity equality <disp-formula id="disp0323">
+            <alternatives>
+              <tex-math id="disp0323-tex">\operatorname{Mult}_{\textbf{1}}(f, g) = \operatorname{Mult}_{1}\big(g(x, ax+b)\big).</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0323</p> Then, by <xref ref-type="statement" rid="st17">Lemma 11</xref>, this yields the bound <disp-formula id="disp0324">
+            <alternatives>
+              <tex-math id="disp0324-tex">\operatorname{Mult}_{\textbf{1}}(f, g) \le N - 1 + \operatorname{Mult}_{1}\big(\mathcal{W}(x)\big), \tag{47}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0324</p> where <disp-formula id="disp0325">
+            <alternatives>
+              <tex-math id="disp0325-tex">\mathcal{W}(x) = W_P\big(g_1 x^{a_{11}}(ax+b)^{a_{21}}, \dots, g_N x^{a_{1N}}(ax+b)^{a_{2N}}\big).</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0325</p> We prove by induction on <inline-formula id="inl0326"><alternatives><tex-math id="inl0326-tex">N\geq 1</tex-math></alternatives></inline-formula> that <disp-formula id="disp0327">
+            <alternatives>
+              <tex-math id="disp0327-tex">\begin{align*}\operatorname{Mult}_{\textbf{1}}(f,g) \leq \frac{(N-1)(N+2)}{2}. \tag{48}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0327</p></p>
+        <p>If <inline-formula id="inl0328"><alternatives><tex-math id="inl0328-tex">N=1</tex-math></alternatives></inline-formula>, then <inline-formula id="inl0329"><alternatives><tex-math id="inl0329-tex">g</tex-math></alternatives></inline-formula> is a monomial and does not vanish on <inline-formula id="inl0330"><alternatives><tex-math id="inl0330-tex">(\mathbb{C}^*)^2</tex-math></alternatives></inline-formula>, so <disp-formula id="disp0331">
+            <alternatives>
+              <tex-math id="disp0331-tex">\begin{align*}\operatorname{Mult}_{\textbf{1}}(f,g)=0\leq \frac{(1-1)(1+2)}{2}.\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0331</p></p>
+        <p>Let <inline-formula id="inl0332"><alternatives><tex-math id="inl0332-tex">N\geq 2</tex-math></alternatives></inline-formula> and assume the result for systems with fewer than <inline-formula id="inl0333"><alternatives><tex-math id="inl0333-tex">N</tex-math></alternatives></inline-formula> monomials in <inline-formula id="inl0334"><alternatives><tex-math id="inl0334-tex">g</tex-math></alternatives></inline-formula>.</p>
+        <p>We will distinguish two cases, according to whether <inline-formula id="inl0335"><alternatives><tex-math id="inl0335-tex">\mathcal{W}</tex-math></alternatives></inline-formula> vanishes identically.</p>
+        <p>In the case where <inline-formula id="inl0336"><alternatives><tex-math id="inl0336-tex">\mathcal{W}(x) \equiv 0</tex-math></alternatives></inline-formula>, <xref ref-type="statement" rid="st11">Proposition 7</xref> show that the functions <inline-formula id="inl0337"><alternatives><tex-math id="inl0337-tex">g_ix^{a_{1i}}(ax+b)^{a_{2i}}</tex-math></alternatives></inline-formula> are linearly dependent. Let <inline-formula id="inl0338"><alternatives><tex-math id="inl0338-tex">\lambda_i\in \mathbb{C}</tex-math></alternatives></inline-formula> not all zero, be such that <disp-formula id="disp0339">
+            <alternatives>
+              <tex-math id="disp0339-tex">\begin{align*}\sum_{i=1}^N \lambda_ig_ix^{a_{1i}}(ax+b)^{a_{2i}} =0. \tag{49}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0339</p> After renumbering and rescaling, we may assume <inline-formula id="inl0340"><alternatives><tex-math id="inl0340-tex">\lambda_N=-1</tex-math></alternatives></inline-formula>, so that <disp-formula id="disp0341">
+            <alternatives>
+              <tex-math id="disp0341-tex">\begin{align*}g_Nx^{a_{1N}}(ax+b)^{a_{2N}} = \sum_{i=1}^{N-1} \lambda_ig_ix^{a_{1i}}(ax+b)^{a_{2i}} . \tag{50}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0341</p></p>
+        <p>Hence <disp-formula id="disp0342">
+            <alternatives>
+              <tex-math id="disp0342-tex">g(x,ax+b)=g_1x^{a_{11}}(ax+b)^{a_{21}}+\cdots + g_{N-1} x^{a_{1N-1}}(ax+b)^{a_{2N-1}}+\sum_{i=1}^{N-1} \lambda_ig_ix^{a_{1i}}(ax+b)^{a_{2i}}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0342</p> and setting <disp-formula id="disp0343">
+            <alternatives>
+              <tex-math id="disp0343-tex">\Tilde g = g_1x^{a_{11}}y^{a_{21}}+\cdots + g_{N-1} x^{a_{1N-1}}y^{a_{2N-1}}+\sum_{i=1}^{N-1} \lambda_ig_ix^{a_{1i}}y^{a_{2i}}.</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0343</p></p>
+        <p>If <inline-formula id="inl0344"><alternatives><tex-math id="inl0344-tex">\tilde{g}(x,y) \equiv 0</tex-math></alternatives></inline-formula> then <inline-formula id="inl0345"><alternatives><tex-math id="inl0345-tex">g(x,ax+b)\equiv 0</tex-math></alternatives></inline-formula> and <inline-formula id="inl0346"><alternatives><tex-math id="inl0346-tex">\operatorname{Mult}_{\textbf{1}} (f,g)=\operatorname{Mult}_{1} (g(x,ax+b))=+\infty</tex-math></alternatives></inline-formula>. Since, <inline-formula id="inl0347"><alternatives><tex-math id="inl0347-tex">(1,1)</tex-math></alternatives></inline-formula> is an isolated solution, <inline-formula id="inl0348"><alternatives><tex-math id="inl0348-tex">\operatorname{Mult}_{\textbf{1}} (f,g)&lt;+\infty</tex-math></alternatives></inline-formula> so we can assume that <inline-formula id="inl0349"><alternatives><tex-math id="inl0349-tex">\tilde{g}(x,y) \not \equiv 0</tex-math></alternatives></inline-formula>.</p>
+        <p>We obtain <disp-formula id="disp0350">
+            <alternatives>
+              <tex-math id="disp0350-tex">\begin{align*}\operatorname{Mult}_{\textbf{1}}(f,g) = \operatorname{Mult}_{\textbf{1}} (g(x,ax+b))=\operatorname{Mult}_{\textbf{1}}(\Tilde g(x,ax+b))=\operatorname{Mult}_{\textbf{1}}(f,\Tilde g) .\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0350</p></p>
+        <p>Since, <inline-formula id="inl0351"><alternatives><tex-math id="inl0351-tex">\tilde{g}</tex-math></alternatives></inline-formula> has at most <inline-formula id="inl0352"><alternatives><tex-math id="inl0352-tex">N-1</tex-math></alternatives></inline-formula> monomials and <inline-formula id="inl0353"><alternatives><tex-math id="inl0353-tex">\tilde{g} \not \equiv 0</tex-math></alternatives></inline-formula>, we can use the induction hypothesis <disp-formula id="disp0354">
+            <alternatives>
+              <tex-math id="disp0354-tex">\begin{align*}\operatorname{Mult}_{\textbf{1}}(f,g) = \operatorname{Mult}_{\textbf{1}}(f,\Tilde g)\leq  \frac{(N-2)(N+1)}{2}\leq \frac{(N-1)(N+2)}{2}. \tag{51}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0354</p></p>
+        <p>In the case where <inline-formula id="inl0355"><alternatives><tex-math id="inl0355-tex">\mathcal{W}(x) \not\equiv 0</tex-math></alternatives></inline-formula>, we have, by the <xref ref-type="statement" rid="st19">Lemma 12</xref></p>
+        <p><disp-formula id="disp0356">
+            <alternatives>
+              <tex-math id="disp0356-tex">\begin{align*}\mathcal{W}(x)&amp; =\sum_{\sigma\in  \mathfrak{S}_N }\epsilon(\sigma)\prod_{j=1}^{N}\Theta_P^{(j-1)}(g_{\sigma(j)}x^{a_{1\sigma(j)}}(ax+b)^{a_{2\sigma(j)}})\\
+       &amp;= \left(\prod_{j=1}^{N}g_{j}\right)x^{\sum_{i}a_{1i}}(ax+b)^{\sum_{i}a_{2i}}\sum_{\sigma\in  \mathfrak{S}_N }\epsilon(\sigma)\prod_{j=1}^{N}Q_{\sigma(j),j-1} \tag{52), (53}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0356</p></p>
+        <p>Now, <inline-formula id="inl0357"><alternatives><tex-math id="inl0357-tex">\left(\prod_{j=1}^{N}g_{j}\right)x^{\sum_{i}a_{1i}}(ax+b)^{\sum_{i}a_{2i}}</tex-math></alternatives></inline-formula> does not vanish at <inline-formula id="inl0358"><alternatives><tex-math id="inl0358-tex">x=1</tex-math></alternatives></inline-formula>, so <inline-formula id="inl0359"><alternatives><tex-math id="inl0359-tex">\operatorname{Mult}_{1}(\mathcal{W})</tex-math></alternatives></inline-formula> equal the multiplicity of the polynomial <inline-formula id="inl0360"><alternatives><tex-math id="inl0360-tex">\sum_{\sigma\in \mathfrak{S}_N }\epsilon(\sigma)\prod_{j=1}^{N}Q_{\sigma(j),j-1}</tex-math></alternatives></inline-formula>, which has degree at most</p>
+        <p><disp-formula id="disp0361">
+            <alternatives>
+              <tex-math id="disp0361-tex">\sum_{j=1}^{N}(j-1) = \frac{N(N-1)}{2}.</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0361</p></p>
+        <p>Since <inline-formula id="inl0362"><alternatives><tex-math id="inl0362-tex">\mathcal{W} \not\equiv 0</tex-math></alternatives></inline-formula>, this polynomial is non zero, so its multiplicity at 1 is at most its degree; using <xref ref-type="disp-formula" rid="disp0324">(47)</xref>, we obtain <disp-formula id="disp0363">
+            <alternatives>
+              <tex-math id="disp0363-tex">\begin{align*}\operatorname{Mult}_{\textbf{1}} (f,g) = \operatorname{Mult}_{1}(g(x,ax+b))&amp;\leq N-1+\operatorname{Mult}_{1} (\mathcal{W}(x))\\
+     &amp; \leq N-1+\frac{N(N-1)}{2}  \\ 
+     &amp; =  \frac{(N-1)(N+2)}{2} \tag{54), (55), (56}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0363</p></p>
+        <p>To establish the sharpness of the bound for <inline-formula id="inl0364"><alternatives><tex-math id="inl0364-tex">N=2</tex-math></alternatives></inline-formula>, it suffices to observe that <disp-formula id="disp0365">
+            <alternatives>
+              <tex-math id="disp0365-tex">\begin{align*}\operatorname{Mult}_{\textbf{1}} ((x-1)^2,y-1)=2.\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0365</p></p>
+        <p>For <inline-formula id="inl0366"><alternatives><tex-math id="inl0366-tex">N=3</tex-math></alternatives></inline-formula>, <xref ref-type="disp-formula" rid="disp0363">(55)</xref> shows that the multiplicity 5 forces the polynomial <inline-formula id="inl0367"><alternatives><tex-math id="inl0367-tex">\sum_{\sigma\in \mathfrak{S}_N }\epsilon(\sigma)\prod_{j=1}^{N}Q_{\sigma(j),j-1}</tex-math></alternatives></inline-formula>, of degree at most <inline-formula id="inl0368"><alternatives><tex-math id="inl0368-tex">3</tex-math></alternatives></inline-formula>, to be a multiple of <inline-formula id="inl0369"><alternatives><tex-math id="inl0369-tex">(x-1)^3</tex-math></alternatives></inline-formula>.</p>
+        <p>Taking <inline-formula id="inl0370"><alternatives><tex-math id="inl0370-tex">g</tex-math></alternatives></inline-formula> of the form <disp-formula id="disp0371">
+            <alternatives>
+              <tex-math id="disp0371-tex">\begin{align*}g(x,y)=1+cx^{a_{11}}y^{a_{21}}+dx^{a_{12}}y^{a_{22}},\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0371</p> an explicit computation of the Wronskian yields a necessary condition for the system to achieve multiplicity <inline-formula id="inl0372"><alternatives><tex-math id="inl0372-tex">5</tex-math></alternatives></inline-formula>.</p>
+        <p>We are looking for a solution to <disp-formula id="disp0373">
+            <alternatives>
+              <tex-math id="disp0373-tex">\begin{align*}\left|
+    \begin{matrix}
+        \Theta_P (x^{a_{11}}(ax+b)^{a_{21}}) &amp;  \Theta_P (x^{a_{12}}(ax+b)^{a_{22}})  \\
+        \Theta_P^{(2)} (x^{a_{11}}(ax+b)^{a_{21}}) &amp; \Theta_P^{(2)} (x^{a_{12}}(ax+b)^{a_{22}})
+    \end{matrix}
+ \right| =
+ C(x-1)^3,\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0373</p> for <inline-formula id="inl0374"><alternatives><tex-math id="inl0374-tex">C\in \mathbb{C}^*</tex-math></alternatives></inline-formula>.</p>
+        <p>Then give the solution in normal form (<inline-formula id="inl0375"><alternatives><tex-math id="inl0375-tex">a=-2</tex-math></alternatives></inline-formula>, <inline-formula id="inl0376"><alternatives><tex-math id="inl0376-tex">b=3</tex-math></alternatives></inline-formula>, exponents (<inline-formula id="inl0377"><alternatives><tex-math id="inl0377-tex">1/9,5/9</tex-math></alternatives></inline-formula>) and <inline-formula id="inl0378"><alternatives><tex-math id="inl0378-tex">(16/9,-1/9)</tex-math></alternatives></inline-formula>) and using the passage to integer exponents via <inline-formula id="inl0379"><alternatives><tex-math id="inl0379-tex">(x,y)=(X^9,Y^9)</tex-math></alternatives></inline-formula>, we found the following explicit example of a system with multiplicity <inline-formula id="inl0380"><alternatives><tex-math id="inl0380-tex">5</tex-math></alternatives></inline-formula> at <inline-formula id="inl0381"><alternatives><tex-math id="inl0381-tex">(1,1)</tex-math></alternatives></inline-formula>: <disp-formula id="disp0382">
+            <alternatives>
+              <tex-math id="disp0382-tex">\begin{align*}f(x,y) &amp;= 2x^9+y^9-3, \\
+    g(x,y) &amp;= x^{16}+2xy^6-3y. \tag{57), (58}\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0382</p> This property is readily verified by substituting <inline-formula id="inl0383"><alternatives><tex-math id="inl0383-tex">y = (3-2x^9)^{\frac{1}{9}}</tex-math></alternatives></inline-formula> into <inline-formula id="inl0384"><alternatives><tex-math id="inl0384-tex">g</tex-math></alternatives></inline-formula> and computing its Taylor expansion around <inline-formula id="inl0385"><alternatives><tex-math id="inl0385-tex">x=1</tex-math></alternatives></inline-formula> to the fifth order: <disp-formula id="disp0386">
+            <alternatives>
+              <tex-math id="disp0386-tex">\begin{align*}g\big(x,(3-2x^9)^{\frac{1}{9}}\big) &amp;= x^{16}+2x(3-2x^9)^{\frac{2}{3}}-3(3-2x^9)^{\frac{1}{9}} \\
+   &amp;= 26244(x-1)^5+O\big((x-1)^6\big).\end{align*}</tex-math>
+              </alternatives>
+          </disp-formula><p>LJHT:disp0386</p></p>
+      </boxed-text></sec>
+  </body>
+  <back>
+    <sec id="ljrefs"><title>References</title><p id="r1">LJHT:r1 [BDF21] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>Frédéric</given-names> <surname>Bihan</surname></string-name>, <string-name><given-names>Alicia</given-names> <surname>Dickenstein</surname></string-name>, and <string-name><given-names>Jens</given-names> <surname>Forsgård</surname></string-name></person-group>. <article-title><ext-link ext-link-type="uri" xlink:href="https://arxiv.org/pdf/2402.08410">Sparse systems with high local multiplicity</ext-link></article-title>. <source>Research in the Mathematical Sciences</source>, <volume>8</volume>(<issue>4</issue>):<elocation-id>48</elocation-id>, <year>2021</year>.</mixed-citation>
+      </p><p id="r2">LJHT:r2 [Bih07] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>Frédéric</given-names> <surname>Bihan</surname></string-name></person-group>. <article-title>Polynomial systems supported on circuits and dessins d’enfants</article-title>. <source>Journal of the London Mathematical Society</source>, <volume>75</volume>(<issue>1</issue>):<fpage>116</fpage>–<lpage>132</lpage>, <year>2007</year>.</mixed-citation>
+      </p><p id="r3">LJHT:r3 [Bix06] <mixed-citation publication-type="book"><person-group person-group-type="author"><string-name><given-names>Robert</given-names> <surname>Bix</surname></string-name></person-group>. <source>Conics and Cubics: A Concrete Introduction to Algebraic Curves</source>. <series>Undergraduate Texts in Mathematics</series>. <publisher-name>Springer</publisher-name>, <publisher-loc>New York</publisher-loc>, <edition>second edition</edition>, <year>2006</year>.</mixed-citation>
+      </p><p id="r4">LJHT:r4 [BS07] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>Frédéric</given-names> <surname>Bihan</surname></string-name> and <string-name><given-names>Frank</given-names> <surname>Sottile</surname></string-name></person-group>. <article-title><ext-link ext-link-type="uri" xlink:href="https://arxiv.org/pdf/math/0609544">New fewnomial upper bounds from Gale dual polynomial systems</ext-link></article-title>. <source>Journal für die reine und angewandte Mathematik (Crelles Journal)</source>, <volume>2007</volume>(<issue>612</issue>):<fpage>71</fpage>–<lpage>89</lpage>, <year>2007</year>.</mixed-citation>
+      </p><p id="r5">LJHT:r5 [CA00] <mixed-citation publication-type="book"><person-group person-group-type="author"><string-name><given-names>Eduard</given-names> <surname>Casas-Alvero</surname></string-name></person-group>. <source>Singularities of Plane Curves</source>. <publisher-name>Cambridge University Press</publisher-name>, <year>2000</year>.</mixed-citation>
+      </p><p id="r6">LJHT:r6 [Des37] <mixed-citation publication-type="book"><person-group person-group-type="author"><string-name><given-names>R.</given-names> <surname>Descartes</surname></string-name></person-group>. <source><ext-link ext-link-type="uri" xlink:href="https://books.google.fr/books?id=3kGiEAAAQBAJ">La Géométrie</ext-link></source>. <year>1637</year>.</mixed-citation>
+      </p><p id="r7">LJHT:r7 [EHKT20] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>Boulos</given-names> <surname>El-Hilany</surname></string-name>, <string-name><given-names>Pascal</given-names> <surname>Koiran</surname></string-name>, and <string-name><given-names>Sébastien</given-names> <surname>Tavenas</surname></string-name></person-group>. <article-title>Improved fewnomial upper bounds from wronskians and dessins d’enfants</article-title>. <source>Journal of Symbolic Computation</source>, <volume>100</volume>:<fpage>263</fpage>–<lpage>292</lpage>, <year>2020</year>.</mixed-citation>
+      </p><p id="r8">LJHT:r8 [Gab95] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>Andrei</given-names> <surname>Gabrielov</surname></string-name></person-group>. <article-title>Multiplicities of Pfaffian intersections, and the łojasiewicz inequality</article-title>. <source>Selecta Mathematica</source>, <volume>1</volume>(<issue>1</issue>):<fpage>113</fpage>–<lpage>127</lpage>, <year>1995</year>.</mixed-citation>
+      </p><p id="r9">LJHT:r9 [Haa02] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>Bertrand</given-names> <surname>Haas</surname></string-name></person-group>. <article-title><ext-link ext-link-type="uri" xlink:href="https://ftp.gwdg.de/pub/misc/EMIS/journals/BAG/vol.43/no.1/b43h1haa.pdf">A Simple Counterexample to Kouchnirenko’s Conjecture</ext-link></article-title>. <source>Beiträge zur Algebra und Geometrie</source>, <volume>43</volume>(<issue>1</issue>):<fpage>1</fpage>–<lpage>8</lpage>, <year>2002</year>.</mixed-citation>
+      </p><p id="r10">LJHT:r10 [Haj53] <mixed-citation publication-type="journal" xml:lang="hu"><person-group person-group-type="author"><string-name><given-names>György</given-names> <surname>Hajós</surname></string-name></person-group>. <article-title>Solution to problem 41</article-title> (<comment>in Hungarian</comment>). <source>Mat. Lapok</source>, <volume>4</volume>:<fpage>40</fpage>–<lpage>41</lpage>, <year>1953</year>.</mixed-citation>
+      </p><p id="r11">LJHT:r11 [Kho80] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>A. G.</given-names> <surname>Khovanskii</surname></string-name></person-group>. <article-title>A class of systems of transcendental equations</article-title>. <source>Dokl. Akad. Nauk SSSR</source>, <volume>255</volume>(<issue>4</issue>):<fpage>804</fpage>–<lpage>807</lpage>, <year>1980</year>.</mixed-citation>
+      </p><p id="r12">LJHT:r12 [Kho91] <mixed-citation publication-type="book"><person-group person-group-type="author"><string-name><given-names>Askold G.</given-names> <surname>Khovanskii</surname></string-name></person-group>. <source>Fewnomials</source>, volume <volume>88</volume> of <series>Translations of Mathematical Monographs</series>. <publisher-name>American Mathematical Society</publisher-name>, <publisher-loc>Providence, RI</publisher-loc>, <year>1991</year>.</mixed-citation>
+      </p><p id="r13">LJHT:r13 [KS20] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>Pascal</given-names> <surname>Koiran</surname></string-name> and <string-name><given-names>Mateusz</given-names> <surname>Skomra</surname></string-name></person-group>. <article-title>Intersection multiplicity of a sparse curve and a low-degree curve</article-title>. <source>Journal of Pure and Applied Algebra</source>, <volume>224</volume>(<issue>7</issue>):<elocation-id>106279</elocation-id>, <year>2020</year>.</mixed-citation>
+      </p><p id="r14">LJHT:r14 [LRW03] <mixed-citation publication-type="journal"><person-group person-group-type="author"><string-name><given-names>Tien-Yien</given-names> <surname>Li</surname></string-name>, <string-name><given-names>J. Maurice</given-names> <surname>Rojas</surname></string-name>, and <string-name><given-names>Xiaoshen</given-names> <surname>Wang</surname></string-name></person-group>. <article-title>Counting real connected components of trinomial curve intersections and m -nomial hypersurfaces</article-title>. <source>Discrete and Computational Geometry</source>, <volume>30</volume>(<issue>3</issue>):<fpage>379</fpage>–<lpage>414</lpage>, <month>Sep</month> <year>2003</year>.</mixed-citation>
+      </p><p id="r15">LJHT:r15 [Sot11] <mixed-citation publication-type="book"><person-group person-group-type="author"><string-name><given-names>Frank</given-names> <surname>Sottile</surname></string-name></person-group>. <source><ext-link ext-link-type="uri" xlink:href="https://arxiv.org/pdf/math/0609829">Real solutions to equations from geometry</ext-link></source>, volume <volume>57</volume> of <series>University lecture series</series>. <publisher-name>American Mathematical Society</publisher-name>, <publisher-loc>Providence, R.I</publisher-loc>, <year>2011</year>.</mixed-citation>
+      </p><p id="r16">LJHT:r16 [Wal78] <mixed-citation publication-type="book"><person-group person-group-type="author"><string-name><given-names>Robert J.</given-names> <surname>Walker</surname></string-name></person-group>. <source>Algebraic Curves</source>. <publisher-name>Springer</publisher-name>, <publisher-loc>New York</publisher-loc>, <year>1978</year>.</mixed-citation>
+      </p></sec></back>
+</article>

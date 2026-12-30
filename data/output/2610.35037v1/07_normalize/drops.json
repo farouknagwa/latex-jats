@@ -1,0 +1,18 @@
+{
+  "drops": [],
+  "skipped_macros": [
+    "\\newcommand{\\mynewtheorem}[2]{\n  \\newaliascnt{#1}{dummy}\n  \\newtheorem{#1}[#1]{#2}\n  \\aliascntresetthe{#1}\n  \\expandafter\\def\\csname #1autorefname\\endcsname{#2}\n}",
+    "\\def\\csname #1autorefname\\endcsname{#2}"
+  ],
+  "expanded_macros": {
+    "Mult": "\\operatorname{Mult}",
+    "Nn": "\\mathbb{N}",
+    "Qq": "\\mathbb{Q}",
+    "Cc": "\\mathbb{C}",
+    "Pp": "\\mathbb{C}\\{\\!\\{#1\\}\\!\\}",
+    "CC": "(\\Cc^*)^#1",
+    "M": "\\Mult_{#1}",
+    "Mun": "\\Mult_{\\textbf{1}}",
+    "W": "\\text{Wrons}"
+  }
+}

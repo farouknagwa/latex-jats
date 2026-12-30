@@ -1,0 +1,64 @@
+PREAMBLE LINES THAT AFFECT HEADING NUMBERS:
+\titleformat*{\section}{\large\bfseries}
+\titleformat*{\subsection}{\it}
+
+DOCUMENT CLASS: article
+
+OTHER STRUCTURAL MARKERS IN THE BODY (position = character offset):
+- \maketitle at character 2
+
+HEADINGS IN ORDER:
+
+[h01] position 1517: \section{Introduction}
+  first words under it: Bayesian inference provides a principled framework for uncertainty quantification through posterior distributions. In many modern applications, however, the assumed statistical model is inevitably misspecified, and stand
+
+[h02] position 7213: \section{Fast Posterior Calibration via Dirichlet Reweighting}
+  first words under it: Generalized posterior and learning rate Let denote the observed data and let be a loss function measuring the discrepancy between the model indexed by and an observation . We define the empirical risk as . For a learning
+
+[h03] position 7293: \subsection{Generalized posterior and learning rate}
+  first words under it: Let denote the observed data and let be a loss function measuring the discrepancy between the model indexed by and an observation . We define the empirical risk as . For a learning rate , the corresponding generalized po
+
+[h04] position 9311: \subsection{Dirichlet reweighted calibration}
+  first words under it: Instead of the nonparametric bootstrap used in previous work e.g. , we consider a Dirichlet reweighting approach that facilitates learning-rate calibration. In this approach, data perturbations are represented by random 
+
+[h05] position 18993: \subsection{Heuristic justification}
+  first words under it: This section provides a heuristic justification for the proposed calibration criterion. Let be the unique interior minimizer of the population risk . Under standard regularity conditions for M-estimation, the empirical r
+
+[h06] position 23004: \section{Calibrating Generalized Posteriors in Hierarchical Models}
+  first words under it: Generalized posteriors in hierarchical models We next discuss an extension of the proposed calibration method to hierarchical models. Suppose that the observed data are divided into clusters. For cluster , let denote the
+
+[h07] position 23093: \subsection{Generalized posteriors in hierarchical models}
+  first words under it: We next discuss an extension of the proposed calibration method to hierarchical models. Suppose that the observed data are divided into clusters. For cluster , let denote the group-specific data, where is the within-clus
+
+[h08] position 25177: \subsection{Calibration of a common learning rate}
+  first words under it: We first calibrate a common learning rate within the full hierarchical model. Write and . For a common rate , the joint generalized posterior is Thus, common calibration accounts for information sharing across groups and
+
+[h09] position 32022: \subsection{Group-specific calibration via shrinkage}
+  first words under it: We fit the hierarchical model with for all and denote the resulting marginal posterior distribution of by . Using this pilot posterior, we define In computation, we replace the integral by the empirical mixture , using p
+
+[h10] position 44449: \section{Illustrations: Single Learning Rate}
+  first words under it: We demonstrate the proposed calibration algorithm through two examples considered by . In what follows, all computation times were measured on a Mac Pro equipped with a 3.5 GHz 8-core Intel Xeon W processor and 48 GB of 
+
+[h11] position 44801: \subsection{Quantile regression}
+  first words under it: Let be a response variable and be a vector of covariates. For Bayesian quantile regression, we use the asymmetric Laplace working likelihood, whose posterior distribution coincides with the Gibbs posterior based on the e
+
+[h12] position 49059: \subsection{Support vector machines}
+  first words under it: We next illustrate the proposed calibration method using support vector machine (SVM) classification. Let be a binary response and be a -dimensional covariate vector including an intercept. The linear SVM classifies a ne
+
+[h13] position 54489: \section{Illustration: Hierarchical Huber Regression}
+  first words under it: Setup We next consider a hierarchical Bayesian formulation of classical Huber regression . Suppose that the observations are divided into multiple groups. For each group , we consider the linear regression model for , wh
+
+[h14] position 54561: \subsection{Setup}
+  first words under it: We next consider a hierarchical Bayesian formulation of classical Huber regression . Suppose that the observations are divided into multiple groups. For each group , we consider the linear regression model for , where is
+
+[h15] position 56658: \subsection{Simulation experiments}
+  first words under it: We conducted simulation experiments to investigate the finite-sample performance of the proposed calibration and shrinkage procedures for hierarchical Huber regression. We considered two simulation settings with groups. 
+
+[h16] position 64702: \subsection{Real-data application}
+  first words under it: We apply the hierarchical Huber regression model to the longitudinal AIDS data available in the catdata package in R. The response is the CD4 count divided by 100, and the covariates are time, age, and the CESD depressio
+
+[h17] position 68541: \section{Concluding Remarks}
+  first words under it: We proposed a fast calibration method for the learning rate in generalized posterior inference. By using Dirichlet-weighted bootstrap perturbations on the loss contributions and combining them with importance reweighting
+
+[h18] position 70166: \section*{Acknowledgements}
+  first words under it: We would like to thank Masahiro Tanaka for useful discussions and comments. This work is partially supported by Japan Society for the Promotion of Science (JSPS) KAKENHI Grant Numbers 24K21420 and 25H00546.

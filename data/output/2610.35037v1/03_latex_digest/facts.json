@@ -1,0 +1,416 @@
+{
+  "schema_version": 1,
+  "paper_id": "2610.35037v1",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "614789b42c119cc44dd00d48b0e706d017846dd1971b81112046caf36760a9ac",
+  "main_flat_sha256": "2ac3035aa8648fe9738984c467e11db117b5065ecd6eb6f93a1ecb52e39c46a1",
+  "asked": [
+    {
+      "name": "aa",
+      "what": "command"
+    },
+    {
+      "name": "affil",
+      "what": "command"
+    },
+    {
+      "name": "author",
+      "what": "command"
+    },
+    {
+      "name": "autoref",
+      "what": "command"
+    },
+    {
+      "name": "bibitem",
+      "what": "command"
+    },
+    {
+      "name": "bibliographystyle",
+      "what": "command"
+    },
+    {
+      "name": "cite",
+      "what": "command"
+    },
+    {
+      "name": "documentclass",
+      "what": "command"
+    },
+    {
+      "name": "em",
+      "what": "command"
+    },
+    {
+      "name": "emph",
+      "what": "command"
+    },
+    {
+      "name": "eqref",
+      "what": "command"
+    },
+    {
+      "name": "href",
+      "what": "command"
+    },
+    {
+      "name": "l",
+      "what": "command"
+    },
+    {
+      "name": "label",
+      "what": "command"
+    },
+    {
+      "name": "maketitle",
+      "what": "command"
+    },
+    {
+      "name": "mynewtheorem",
+      "what": "command"
+    },
+    {
+      "name": "newblock",
+      "what": "command"
+    },
+    {
+      "name": "newline",
+      "what": "command"
+    },
+    {
+      "name": "newpage",
+      "what": "command"
+    },
+    {
+      "name": "nocite",
+      "what": "command"
+    },
+    {
+      "name": "tableofcontents",
+      "what": "command"
+    },
+    {
+      "name": "textbf",
+      "what": "command"
+    },
+    {
+      "name": "textit",
+      "what": "command"
+    },
+    {
+      "name": "theoremstyle",
+      "what": "command"
+    },
+    {
+      "name": "title",
+      "what": "command"
+    },
+    {
+      "name": "usepackage",
+      "what": "command"
+    },
+    {
+      "name": "abstract",
+      "what": "environment"
+    },
+    {
+      "name": "align",
+      "what": "environment"
+    },
+    {
+      "name": "align*",
+      "what": "environment"
+    },
+    {
+      "name": "equation",
+      "what": "environment"
+    },
+    {
+      "name": "equation*",
+      "what": "environment"
+    },
+    {
+      "name": "matrix",
+      "what": "environment"
+    },
+    {
+      "name": "pmatrix",
+      "what": "environment"
+    },
+    {
+      "name": "proof",
+      "what": "environment"
+    },
+    {
+      "name": "split",
+      "what": "environment"
+    },
+    {
+      "name": "thebibliography",
+      "what": "environment"
+    }
+  ],
+  "roles": [
+    {
+      "name": "aa",
+      "what": "command",
+      "role": "text",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "affil",
+      "what": "command",
+      "role": "front",
+      "origin": "package",
+      "package": "authblk",
+      "part": "affiliation",
+      "content_arg": 1
+    },
+    {
+      "name": "author",
+      "what": "command",
+      "role": "front",
+      "origin": "latex-kernel",
+      "part": "author",
+      "content_arg": 1
+    },
+    {
+      "name": "autoref",
+      "what": "command",
+      "role": "reference",
+      "origin": "package",
+      "package": "hyperref",
+      "ref_form": "auto",
+      "label_arg": 1,
+      "witness": "argument 1 holds \\label keys in 10 of 10 call(s)"
+    },
+    {
+      "name": "bibitem",
+      "what": "command",
+      "role": "bibliography",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bibliographystyle",
+      "what": "command",
+      "role": "bibliography",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "cite",
+      "what": "command",
+      "role": "citation",
+      "origin": "latex-kernel",
+      "cite_form": "other",
+      "key_arg": 1,
+      "witness": "argument 1 holds bibliography keys in 19 of 19 call(s)"
+    },
+    {
+      "name": "documentclass",
+      "what": "command",
+      "role": "no_print",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "em",
+      "what": "command",
+      "role": "formatting",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "emph",
+      "what": "command",
+      "role": "formatting",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "eqref",
+      "what": "command",
+      "role": "reference",
+      "origin": "package",
+      "package": "amsmath",
+      "ref_form": "plain",
+      "label_arg": 1,
+      "witness": "argument 1 holds \\label keys in 35 of 35 call(s)"
+    },
+    {
+      "name": "href",
+      "what": "command",
+      "role": "other",
+      "origin": "package",
+      "package": "hyperref",
+      "note": "hyperlink command"
+    },
+    {
+      "name": "l",
+      "what": "command",
+      "role": "text",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "label",
+      "what": "command",
+      "role": "no_print",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "maketitle",
+      "what": "command",
+      "role": "no_print",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mynewtheorem",
+      "what": "command",
+      "role": "no_print",
+      "origin": "local"
+    },
+    {
+      "name": "newblock",
+      "what": "command",
+      "role": "formatting",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newline",
+      "what": "command",
+      "role": "formatting",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newpage",
+      "what": "command",
+      "role": "formatting",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "nocite",
+      "what": "command",
+      "role": "no_print",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tableofcontents",
+      "what": "command",
+      "role": "generated_list",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textbf",
+      "what": "command",
+      "role": "formatting",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "textit",
+      "what": "command",
+      "role": "formatting",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "theoremstyle",
+      "what": "command",
+      "role": "no_print",
+      "origin": "package",
+      "package": "amsthm"
+    },
+    {
+      "name": "title",
+      "what": "command",
+      "role": "front",
+      "origin": "latex-kernel",
+      "part": "title",
+      "content_arg": 1
+    },
+    {
+      "name": "usepackage",
+      "what": "command",
+      "role": "no_print",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "abstract",
+      "what": "environment",
+      "role": "front",
+      "origin": "class",
+      "package": "article",
+      "part": "abstract"
+    },
+    {
+      "name": "align",
+      "what": "environment",
+      "role": "math_display",
+      "origin": "package",
+      "package": "amsmath",
+      "numbering": "rows"
+    },
+    {
+      "name": "align*",
+      "what": "environment",
+      "role": "math_display",
+      "origin": "package",
+      "package": "amsmath",
+      "numbering": "none"
+    },
+    {
+      "name": "equation",
+      "what": "environment",
+      "role": "math_display",
+      "origin": "latex-kernel",
+      "numbering": "whole"
+    },
+    {
+      "name": "equation*",
+      "what": "environment",
+      "role": "math_display",
+      "origin": "package",
+      "package": "amsmath",
+      "numbering": "none"
+    },
+    {
+      "name": "matrix",
+      "what": "environment",
+      "role": "math",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "pmatrix",
+      "what": "environment",
+      "role": "math",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "proof",
+      "what": "environment",
+      "role": "proof",
+      "origin": "package",
+      "package": "amsthm"
+    },
+    {
+      "name": "split",
+      "what": "environment",
+      "role": "math_display",
+      "origin": "package",
+      "package": "amsmath",
+      "numbering": "none"
+    },
+    {
+      "name": "thebibliography",
+      "what": "environment",
+      "role": "bibliography",
+      "origin": "latex-kernel"
+    }
+  ],
+  "dropped": [],
+  "written_at": "2026-12-27T07:51:48.369850+00:00",
+  "calls": [
+    {
+      "item": "facts",
+      "outcome": "accepted",
+      "names": 36
+    }
+  ]
+}

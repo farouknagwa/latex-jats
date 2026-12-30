@@ -1,0 +1,26 @@
+LaTeX lines that set figure/section counters, in document order:
+\renewcommand{\thefigure}{\thesection.\arabic{figure}}
+\appendix
+\renewcommand{\thefigure}{A.\arabic{figure}}
+\setcounter{figure}{0}
+
+FIGURES IN DOCUMENT ORDER (id, enclosing section labels, caption start):
+[fig1] in section 3: 
+         Generative adversarial nets are trained by simultaneously updating the discriminative distribution (DD, blue, dashed line) so that it discriminates be
+[fig2] in section 5: 
+         Visualization of samples from the model. Rightmost column shows the nearest training example of the neighboring sample, in order to demonstrate that t
+[fig3] in section 5: 
+        Digits obtained by linearly interpolating between coordinates in \bm{z}𝒛 space of the full model.
+      
+[fig4] in section 5 > 5.1: 
+          Probe panels: the first panel has no caption, the others print simple letters.
+        
+[fig5] in section A: Probe appendix figure.
+
+HOW THE TEXT MENTIONS FIGURES:
+(no mentions)
+
+TABLES IN DOCUMENT ORDER (id, enclosing section labels, caption start): (numbered automatically; leave `tables` empty)
+
+EQUATION MENTIONS TO DECIDE (mention id, text around it, candidate formula ids with the top-level section each sits in):
+(none)

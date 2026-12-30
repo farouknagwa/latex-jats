@@ -1,0 +1,413 @@
+{
+  "sdk_http_response": {
+    "headers": {
+      "x-gemini-service-tier": "standard",
+      "content-type": "application/json; charset=UTF-8",
+      "vary": "Origin, X-Origin, Referer",
+      "content-encoding": "gzip",
+      "date": "Sun, 06 Dec 2026 13:34:25 GMT",
+      "server": "scaffolding on HTTPServer2",
+      "x-xss-protection": "0",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "server-timing": "gfet4t7; dur=33759",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"headings\": [\n    {\n      \"id\": \"h01\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"1\",\n      \"label\": \"1\",\n      \"title_latex\": \"Introduction\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h02\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"\",\n      \"label\": \"\",\n      \"title_latex\": \"Terminologies and Conventions\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h03\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"2\",\n      \"label\": \"2\",\n      \"title_latex\": \"Problem Statement\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h04\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"3\",\n      \"label\": \"3\",\n      \"title_latex\": \"Aren't Existing Solutions Good Enough?\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h05\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"\",\n      \"label\": \"\",\n      \"title_latex\": \"Adapter Layers Introduce Inference Latency\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h06\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"\",\n      \"label\": \"\",\n      \"title_latex\": \"Directly Optimizing the Prompt is Hard\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h07\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"4\",\n      \"label\": \"4\",\n      \"title_latex\": \"Our Method\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h08\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"4.1\",\n      \"label\": \"4.1\",\n      \"title_latex\": \"Low-Rank-Parametrized Update Matrices\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h09\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"4.2\",\n      \"label\": \"4.2\",\n      \"title_latex\": \"Applying LoRA to Transformer\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h10\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"5\",\n      \"label\": \"5\",\n      \"title_latex\": \"Empirical Experiments\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h11\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"5.1\",\n      \"label\": \"5.1\",\n      \"title_latex\": \"Baselines\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h12\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"5.2\",\n      \"label\": \"5.2\",\n      \"title_latex\": \"RoBERTa base/large\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h13\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"5.3\",\n      \"label\": \"5.3\",\n      \"title_latex\": \"DeBERTa XXL\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h14\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"5.4\",\n      \"label\": \"5.4\",\n      \"title_latex\": \"GPT-2 medium/large\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h15\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"5.5\",\n      \"label\": \"5.5\",\n      \"title_latex\": \"Scaling up to GPT-3 175B\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h16\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"6\",\n      \"label\": \"6\",\n      \"title_latex\": \"Related Works\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h17\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"7\",\n      \"label\": \"7\",\n      \"title_latex\": \"Understanding the Low-Rank Updates\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h18\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"7.1\",\n      \"label\": \"7.1\",\n      \"title_latex\": \"Which Weight Matrices in Transformer Should We Apply LoRA to?\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h19\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"7.2\",\n      \"label\": \"7.2\",\n      \"title_latex\": \"What is the Optimal Rank $r$ for LoRA?\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h20\",\n      \"role\": \"section\",\n      \"level\": 2,\n      \"printed_label\": \"7.3\",\n      \"label\": \"7.3\",\n      \"title_latex\": \"How Does the Adaptation Matrix $\\\\Delta W$ Compare to $W$?\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h21\",\n      \"role\": \"section\",\n      \"level\": 1,\n      \"printed_label\": \"8\",\n      \"label\": \"8\",\n      \"title_latex\": \"Conclusion and Future Work\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h22\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"A\",\n      \"label\": \"A\",\n      \"title_latex\": \"Large Language Models Still Need Parameter Updates\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h23\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"B\",\n      \"label\": \"B\",\n      \"title_latex\": \"Inference Latency Introduced by Adapter Layers\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h24\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"C\",\n      \"label\": \"C\",\n      \"title_latex\": \"Dataset Details\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h25\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"D\",\n      \"label\": \"D\",\n      \"title_latex\": \"Hyperparameters Used in Experiments\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h26\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"D.1\",\n      \"label\": \"D.1\",\n      \"title_latex\": \"RoBERTa\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h27\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"D.2\",\n      \"label\": \"D.2\",\n      \"title_latex\": \"DeBERTa\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h28\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"D.3\",\n      \"label\": \"D.3\",\n      \"title_latex\": \"GPT-2\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h29\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"D.4\",\n      \"label\": \"D.4\",\n      \"title_latex\": \"GPT-3\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h30\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"E\",\n      \"label\": \"E\",\n      \"title_latex\": \"Combining LoRA with Prefix Tuning\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h31\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"F\",\n      \"label\": \"F\",\n      \"title_latex\": \"Additional Empirical Experiments\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h32\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"F.1\",\n      \"label\": \"F.1\",\n      \"title_latex\": \"Additional Experiments on GPT-2\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h33\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"F.2\",\n      \"label\": \"F.2\",\n      \"title_latex\": \"Additional Experiments on GPT-3\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h34\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"F.3\",\n      \"label\": \"F.3\",\n      \"title_latex\": \"Low-Data Regime\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h35\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"G\",\n      \"label\": \"G\",\n      \"title_latex\": \"Measuring Similarity Between Subspaces\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h36\",\n      \"role\": \"appendix\",\n      \"level\": 1,\n      \"printed_label\": \"H\",\n      \"label\": \"H\",\n      \"title_latex\": \"Additional Experiments on Low-Rank Matrices\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h37\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"H.1\",\n      \"label\": \"H.1\",\n      \"title_latex\": \"Correlation between LoRA Modules\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h38\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"H.2\",\n      \"label\": \"H.2\",\n      \"title_latex\": \"Effect of $r$ on GPT-2\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h39\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"H.3\",\n      \"label\": \"H.3\",\n      \"title_latex\": \"Correlation between $W$ and $\\\\Delta W$\",\n      \"reason\": \"\"\n    },\n    {\n      \"id\": \"h40\",\n      \"role\": \"appendix\",\n      \"level\": 2,\n      \"printed_label\": \"H.4\",\n      \"label\": \"H.4\",\n      \"title_latex\": \"Amplification Factor\",\n      \"reason\": \"\"\n    }\n  ],\n  \"first_body_heading\": \"h01\",\n  \"notes\": \"\"\n}",
+            "thought_signature": "Eqc8CqQ8AVjVB3s_SEzK02Npdsn7ul8QCTIQG3kD3R1kZcNDeuwiJUiVFKHBXGQ9rm75uPgkZXd1h5szuBvI4HW-l61yMZikgyu4uBlc2k0xz_wPOeOcbojdF5ofB0rxsJCSNAqNYFvJ08WGELJnG4MaA9m3dRiOK7LPkZLzqd-g8cg2vVyCrtvGlRJ1C7v-FSO3BAXSh2uZf2FleDmrJ5X_XrSxMJ54pydAXJWwRyvYGLM6Dyvyt6ATgmUIFAViQUdhJD2UsTipXkSnYVqr6Uw19IrgGeTzdDM7h07AXwlL6v2C9S0FxxI7J5PsJjuTLNflsvACi2P65_kQt11hoLzzwO_K3d_tDZAoqQV9OGXHsE5KA5NWnOxm8SEkwtRYL-Ndr7HH3Q_i09qRQkI3KiTh86A-h28L1xpIZH3LY7bZY7WH1BBWW1XTWuPunOt9HN5ym5uI2QEhSjgbp2EQeUp0BfJoM0B-joyiz9bGEeMsbkqdg_N3Mw-IYZsLN-1MdtPgqCfQbO5oKdAVJur3tiX-7veIPcmb1OCN27KYXhLGfjtvAce8qQXo53d6hSjFlo8x8IgvhM9r0xCeE_6suqnDk3T8-jwSlN5FzpNLyh_NraI690lVuN8nqJcQ4qPQN7Qy2vzzup5Q_xKTy2BTIEINFhqUlQiNrKXv3ZuamopKjcppwNevPLw52lUuLG1mPwys3t0Tz-KvZLX4B_8E2EEwgDkaGxzBlFMha1NCERngKxr29RiH_Uj03yKCBeXQb--KB91RrUH4IW98aNE8-ZIxUR908Ay2p4n3KmXjfUchBTxYDj7dpg5_-CNAkolbqTvM4jOk9k3yduYx0YsrYSCFDnGVPKvWdSaKtUHI-ogKb0V4oXA4i0osQoKz4QAWL8KszO8gePC2jX-gijsdxlrhlo7Qt-4fbnlUNF0-KTEzJbZubd0RqMypjDgdHuGEgyWJUHnRMCITEoUW-qW4MadYwZbgwvxgUxHuNAWEgqm8gSNjFdwuAHpkGij1N_3nAjJRUld1f4PBgaZ288SAiTf__L8box8TmiGInTFHMkDxGYrQ3b1O22i5PM2-KTfa5y7J1BGpV7QyFwgqqNslIHUZ9342QXaJmk7hcphwhYVh0S5dds3BAzKt0sereoJjeTt12bdVzuBD6axlCd8Gbg2QyMXRSgfcohPfFC0kL_wq7qw4Zf6obnBffJS2rFIYwBgdFNVN1X6wAPm_frf0xNmgRxy9VRzpE_i1PynOsMUZ6EK9HXTEfynqd11J-VWjIztL706WqhxfRX1wIz7oeIJUnrnH-6m5m6GBcOeas1dcQZKNgTvyC5dWWfMP8M24pIXAuPkPuE3qWkwSfNwPa1dw_ff2p7WFeaLUoTgJDSyavn5BoSNhNOIKQWP8jfBIose4oGQ6_2YRoCoBbfaY14ELZ0-fZE5vrlAXOZeVlz7hDUlbPXjdkY7FPLjv9BXYMj4zLzjoEbMjKUFFHHaXlYmydCwsBvT2Nx8npTcg-vLKEP1DM2bMBE5yr7RTbW3YirwhPXX6smi5cQoiHBLaXPRJByYgS2Toq8B1E19o9kpEskrnTmQy2F2BlTXTiflkJWS7nmKaNmNa3L_4QWBvu3Ib7YpkbXpCaUCWlCUi9z2arNDiBioo0qcZg8QaFq-rozTyB9OAk0RYHBcnENiyzOZtQkjE9iNRsxIgJjmxRyqyXxOZ7pVuWwAaPyl8LPCmUi2kkifFkJSEfSmKC-wbndj2TJBV4VvbLlbBcUTAlkbxzHSYdX85g3SuTBSbB7Tp6GUpVUjk9HPUZP6ipkSN2ZaHDjP5nL5QnISdFIr4VvU_xropTBZuTbXIA5zuVJ0HSjl7Wu5dYoMUFZu1QFKhCb2eQuLU4lDZ-IyrW3Mil3pVvctXIGXscl5tJE7QCLsx641rWgX1DMb21t7zMnABod0d07DrQ84N7UxHS5gi7kPd2UkCL8c7csl6JyNWuWXWS1nD-l3ZeS_N9gWDY0QTr5DMJe9JHbQCjDqvCvTzuPRE0q_HxPv4MaXQK4wnmcaDlvoxE7ddnA8PpCI2BnIFKNN6xaaCTVvS67guTyUF_-ItYnx5hszMa6OLLomKWJBIBRW3mSF-Hs64s4_VVDdGV414NYnGWnqDXO6MbmC-rxx5lORPJy5vPw1kipnvoBXhtcW5byBHjUUxxpDJxB1OsulxZ4U5wLdgSCf-moaHlXJdWO1zJZqjnyookcc2BigNCEEFpNximtEVlZyuKSfUuYzn2_5Z0as1F9ChEqBuvME_UoFvrsRZk9knYLgxusSXIj4p9Tom_iyySc13qZRM5QFzRPu1JScEsF7pBISZIOf7cgrjDFvnTl368um3vq1R-vmqrC4D_WOBRLtEe-oyeGUM3oRxG0GPm5HH8KfqFXW7c0i-WMO6ZWvFFCo0fuHSI6d98QvIm-ScdXrT3LnovbX2rX6NFV6zjF6NRDSN352yQBhAuX1H1cr7mSdFw9qqArqQTb586hvIbST9oWgTBqcH70h2OG6_PABIV49gKN-Yr89AZ3vKQvSTjvYp0WUExKaxwGJinC9n06MPuFQ152qP-YUhqE0qbgw9TLEKIjfNV3hquQVZEZld9-7ugYuexCEV6H9JBnvhMTmaU-YJX6Za4HKiMQWhSgzxpDzlnklfQxAx5wFv4RRUtzxaNyZy4Nu4-S9-68N06AVsH6myY99Mql4Q_yiYHf-NiGUjVxPPCvhm5thkFtHHkVlHaoSFQ9Hgnhgte928q_DSuJkeCkrdVQDJ3n4GsmjoQbVWZL6Km0Khh-9Aw2qG_UDwOsClD-hw8yP64YPQkJdX_aZEeoOWodUwBx2BSKVFf1TpGiFLKLQf_ssZNpH8ushsFStVtfHZHc2fK3gyeQ-ZdmN5ifS5jhAqR3lNK83unA2IvpLr57AQHas_T4qf_Baa-7T-E7GUaKPs4Crgc1W7D_E6HuTEzyHMIsQ-6X31uxUbFcJ_GQqgLElO6b10dRCFZTIjHkCOCHjG9S2ukAIg-b4oTbhCoSF8xG79S4m-MIMwPT5d-EFM9TnrwXG_nRJUgLzeRRw6Hr2UkQ37jypQhsUMgrdrwQHu_iD_boTo6MAPXyghLiTmKVTXdK8LrA7vbVa80B2v272Zf2IFjVqy_9L4iWpp3k7lfIDSyGrj3f1Tl476bvcjDR1NQP7ZpvrRxSHtp-6DXSXgU8beqhRQGPu5ZB0hua84qR_-BK4lQyv9Io7PHwI8W0s0vS5Yzj9ILwCyBiDKqPIL5jafA4fKImcm-ihDtXAxSY0mRLsPECP4UFcS1IBRouJ-4cb60QjUS2kLGHs8_8VwwiYTTPER80u5ZlQQe739KiwZ94YMH9dt16U509goHCOlF_W0jnxlvJYzVxZkGHxviPFN5DCOzBEBZ4NKGw3pXX0U_5BrOGyaaNOn8WOHqD7zVPmjYyHSX7kWgjxcRXPUaszVUfB0GYslOy63vd1HkIw5-xyfyGQAR28qkMyPnIaXcuMgXyoYJ8yTsLobQsaIe1RpoNAlalDN9FEFwsCsHIXBCQwlvVGXANdnFiqEYdk2Wu6VmSFxRVmnb697d9yDVrA_BLugEeAXWYTdBFQWUfDRVKNC0a3h559LaL6FfaCtW90Nct5lpgrm2W5Fmgzc6LalH8CFSI6TyZpOYwHvtA4NbMMLlYcweD-Ky5bI9Hlb332fUmpBjhjV_Fk9yckPJu_WSorqg-MM304WMwDWpGZj9Mp8uzVz35bNWvPsgNDzLk3HwWqdq1_WMYVVFdCR2pUyU7Bqfn0N8zKCNeQsnc1VWyqcul40Zih-td5XAjSxpfByu15cDWODrH3d54uVSZ6wxrDJEjskVc_A9IqRaW90BMrLuaoRYj7RRaCUk-5QzO1IOLdzoP4u1RV4_KzZAC0s7it1F4WykZH_jpwMZwNZu5NuY6mAJYnJYsspTao15IYWySEfwo6zPNs3Ht1_M53tQebQ7LroTAh9SgCD1Sa0vTG1wOIQyDef9CdRAl-1_5uRhE1A01eUS5QIzX7ee9DM0zu_fGilUdejp4S5Z-39HJoXW0ewulcfdve0hoMk2bzYZlXVt5wMk-nLYvfnEaMsyg-promz5hpFA2-2nVFf2qBTR8FdOiTLGBd1nZNUKlUreJmqAl-Fr0lmKc7i9tHyCRcwsLWnyEKqsoJ28b-vivm0R_85JLhBUxH4S_X45jOu2t6bzxhsb8GtIRVWJYbCwHEzeY9-cA3c6Til1K9xDd6m8Gngbb3omsY9KxOX5xic7VGA5HQzP0a39BzuSvaJB2NLtd9dhRAdcbQLtYFKcGCtuhAOxTjjnra0fdxnJQw_mtsSjSqzxa-jAQV_ti4AWxRldTetThLFxTgxOpNv4rZycTYX7yjmCnHodDVlJ_YeC_S2n_pidh7ipSEVl8aVrjq0EpeQ8z3lznl9P-weP6CveUjvgm960rCfsvGrqKxCicVUylZTREEyUT7gZcL7n_5M-YKPzlsyQLe8XFckfzql7cau3Dz67d3NwQlqIp1gglGErFODJP56xCKqyesRg8VfmlxD5V5GGrKHC1zJBUxdQWx2tiMnq4GTMjD_SVCtRWktmwMDPkSTNGEb0UYiJidy7ENWxdthBznHRdwH62LTOJ_P9wkq__bIDNZxkc89yQLQyxH2dQGoZnVt9CAGRVqzgAKJTqHd9uJTthN6BzO5hJeWFWogrCQu2qONma_p-7knLK7WrEUTjP3D8iJHm-tbCsKALX1Y_zYMkoXyLdcokFZQ3uMcKHCEOElGrX2DJs-jzPA37UF0huWzaSnBRHIo3D4kn3mBYpurkk3NeqpDUDMSLFeO6QPdX5P0Imhp7ybN1Hlz_FatSXG7emjdwBBKGbvFHopvCOZ_EbL6YMLTV4ICKhkAqyAF2tkSXyw9BjVtsycsd26-qhBNq3IwSMfCNQc9CUrqHLTaCqTud7GkjNcrNz-_QiJTnHLXxtnGN_o55PTh_IbtKnuk92rKmUziYhwsQIpq46Xs1CvkO5rlPjB2JHROvO_VHiz_e6jwNjGM2BzDEqQXYEr9eu-D5cHm5_XU5A9P2d43PeoJrq64y5CYgzYrZLQaiHTy95UGfowfsGYb7OjI_S6nFIEeCk1eZekjAhcqvEwFw6rICyN_A3cS9DObNI6nC6cXtAhy-cZyy768cJbSfKV-Z4Z0KNA2CrSVFWdtU1cJVjhrlQWHc7bVBNSe9c1vzYBWnDJNugGpCh2U6hxQ97mYhGh62IrP528BBh65P_x7dAtA9H0cDKNxIX1o9cfAcfttF8iAgUYU9EuoWdvCYvQtqdFXaBW10WfTqgk-lkRiMiBRKZJJ1z4TJU_531YX6AK4-KRpGuM7M-bhTnGunL3Lplwu6EH-0k9nXpbPEHqHZwBhr448r38YyYXR7XkiZH7ZsgiZ1pyaN0J27GbLLTHoGyo2klwolgyUaX6nu8yeQNvG3DmQZKsMdEbrwet5lDUBznpmth8s301pyNEYP6ZLthzHGw3E0sreQOJmvH0N5xda--pz7-dRR3CgDfHJQyf1k8G81SqW0QyzZLamLytNHnwAvohE0Dcx19c6Yu9krMcpMBoMQclisRd9T18EfYYF-xJ7ZSwVrdyI1RZcpO2c6PyEN8XwPQ1k_O7ZRB27J39YRxvTboR-AedX983xyXbhcoikDPbsugF8JH74qlTYeyPp9Znuv11WIuh9mHlCO0lhxC1fQli3wC_lsOuJ1fDM8ds44sLzF3aci4ywgTBVsqyC1WWqRjiIxO1_YLKbq3wWIgm_aBh4Z7PkY057X4jlszNIAue4s46BF8TO4rqj7ewI0LkGo_R6P1DH1LVoCdx8RJx0SNTevFhEHC_LdqEJdIpur95gE6rb7r8pEJmp-0UpzT0WWV9n_uQRwwHy0jHOjWYYOp9Bh1vjmf4WxAIVIJzt6bgZYeoFRKHAysbv1ITzdMfC0AnpqWjLsJO6nebZzbD_x-2apkHPY1Q2LE2rcTsgppihsys2NqOr9xuIkRuW7rVNPsYKVpLRNtGZN6-uwe_fyrVKPDyDTOOw-VTFAdckRWzNFLcXla2RFNazK4nzRBuGNF3qcaPm8GE4AbnxOr3JQ68WpjmJl0JbaOKHF5waNRhDpOL6ETGewMVksJjyG0DI986sYz2gWg7wL4B9KMqfZpjRoyDZ4PUR6XUrFAGWHXkeKMAMxWjcRnRSI94aLy3MZCSH5l7Hi0oo10pHLvdeGrJcDJSO3xkoAkNd8YW7_7ClQyDegpoicoLBqQu8EAoy8V87K9Tv4Izp6-65bHsMPkhgH6_0T7ZTIaiTin_3cUvHvdR16qdlKunDzHwLb1WiTVjwjG_YGadWlmpmyZgy1v9t4K0dBbnyUcf9rE1PbwqKzMVySYCJkD5C9TVP3KIC3Y7ZnKzOvaoZ2AClYtJuRX4W_hsePgQqimDWDAHCTvPm1l0f2Z7ffNniUJwzMY-0pPZiIQ6WLV70Dl75mPluNMQBcuCDzfqnsKnxTspdVRj97VsApCv_LZu7q_rT4534MhiZPP3hAPHK96ncfNf0HKZ7n9nzLfHgQyN4_fsWICD4Zf0u8UWBY06aNymga2UGBpNGyH3qDtiVPd-_CVaJ3Irm9cfiqsguljb-7AhY-kTtaRj9l3zSdEdqXAqtb3i8iu_P7weAtsojC1QdBF1Nic31Anph0B_VGfVtG5pcqQGl3IHSwX_KOByAfqFsB21q2rBDZzr1EWIHmqiZaCbH4Vc5Nlkc2H4zuYBRBrBNgwecpw1GCj5a9bouvLtynWTK8tBgzPs3X7KGq1wVYxl1TaJSnLfBjPMkPKtXRaDQMUTlWnQVvBKGzRlQpNy3SWXYZ-cv-Ul0EKoI8kqkx8RArPNwsKQyQoOElnHwkMDz_8KtDD3tGdl7vTdSzgKyQdS77TelwG3fwC1TOshGKY8RGHL-m9yEEM50qvX48Sw7sM039WmxXxvr2iPAuEko_tsnlplcZsML39Y-ScazZ83u5Qk9yDz1x5eCIdy6d6orzojpozqxSMnngNd1_jaWTbjYC6Kzp8-gbm5iyrkK1uZ5Scj6QpBWd5Nfr92epRc8ioWXypwpVA1ZPVXToSyuGXGX6nTfwXgtQAuMP9J3QMPGPG1KxMAdrWEZn1bi0Acw4g4x2s9N0HBU-oWmwrQ8p9RWBnZ-epvYm_MTBTyRWycrv_wzsmdoC8rchM1OC6pm1ma_5IqBsbYPYDNrgkaCwROtJ2-lrITPnbV-iwuhUOP0K5FBbHdnW3Lkq78Eu9BpJv_sTre7oqDxDOd0b3e-6vaGe3s-I6cBeMc33XazqQR2HtBRAb61eIcANbu_FQEMCq635YM20G_JiHZx5KJTICzsjq_rR4HwByat_sK6oB-TfuzlkzqYftgrlw3B-96d1sWuzRNosTselroMf854Yh-KKwQS34e7xoJcaPM2EG4F1sSE3Cw5B7AC61n60oWgbgULJrkNCEvPzJLEPqVhWnNMhT0omSScrqm3Gb9Mn9fWtCmqaF0nffeMgSzVKDzngucHlLq4e60jHzGesv3FfoqewVAytflITgSBhMNCOqveNHYBKwh5TNiNO11qnLQI66sTCFfWL-LpqKhU3LxRFLheDSBJHSbCWMv7zubqQESUBGBVDtqoRHOa1O-M6LmGkT6pOJv1UDX_tvZEDTac_xlpTTbmqlHBykpZpanABtglhrW8uYeX1dsOMdOY48X3Q-fB3oHxxlWVXLexH3XvXX5mhmf1Z1yDnriZ0txoG8NKTiB0R4zHVItv3nFypMQG03Qp0D5JPXfSDKnDYoVUXLKK3iXbUVkZ5kO1L_SIN-HSs_n09Xg8rWoigr6SE3_Cl2WOx17UwFHLQ7OPrfsIo-taMA5BM-kw2vo1wtVnOBJIqq2wo8bBjaW3HAi1sD-vTHPUJ4JMzn5c0s9rY7m2Cd8RSplncyX8L6KzzNfZ4rJ5oxsYzpZmq9-EjT-9xV0bVyZBXB8K1qRrLPCetFvnw0jThKd8IEqE2g5q_xpffNpFfLpG3a1qV-3hVPv98pB2_kfvFMdcz2nAIljSQDjh57N3Mlo6f5zSNon2VSZZKBRblxCbbqg4A1Nw_zdG2DYu11v_iE5EwOlLmEZ2AjsGmLNE9G0rsscH35zVnS7k9DZ824nE8DzATQfJoud5Z_MebvbivLvwljXYd7kvNFYd_KdvoUwYK07L3oCRV4eAlTnTrbm6lhVayeG4IfuFC9o01bcDwzviJ9LkcWEqehU6MDFq9dbbc2HFyKYP2VA34pMabhKBhVEEwfIE5Uuam6M6jWx6jR724TCsb9NRMiVETaX_dRnqCIF6BFp1PNV67yV6fhr2PUNNcs9dflWmMjUZ-3o6rTJsC3pWabAHfNsYH7EqJvBg_WK_4hJLE-xzAJENF5iNOQMPQ5MwWVUSC6wZ-K7DAanZzgIremLrNB2LSrimGOmfdD9UL8yv8rgywZqoeYqqrdx25qbsSEMzkux8mUnRLrqawdrD6MwGB6s4aeYsuLa2428nLdFpSj4zIUaw9b4Rm_Ry0W6jJGiDQjcfW3NVutyFEe2I-2OhoIkuYc3JEfrv04k-D2DU0BAwdYl1gbJhppRVESmTH0FiDIQsdpr0V-WBGIOB0bSIy1ODvx-UOVD43ASvXVUs39Iaa3WhkLazgs1idY4Hc8-PPk0MlvCRtawMLiuSWThAaHguCWZPfOVySjzz7jeQ03YcTxnu-ZD91VGDx-5M-bbQ_AfEHzn59j7hSu6XKhVQohBbMNr8eOS1JGM0wP1myB298_HUNQ_mEIvLSHSVWLaek4e3axsgijPeN46mtMvEYFP5FPm5bnd6wn9cE38QDjpy0JIveUaBVxT8zwZR0itabanMWabhED0THxycMocCgwJwt9goscyYgfiVelICp4SRictPNKyhDGNiyAMU0xbzZVj4r3GQtAaeNL233mP9_bMWYCiAENWAhBWFkmxupPxnTdbsLWZAXZ0qIGxkZoepEIgzTbqlP9IfpDisW0XJwmSj6hJj97iOabebG6mgHp_JAiJsye0umXg1z_3JMqnWL6WyrjoHxujh7ZqJfpsbA04Jh4zbKvdwOhL85kK2xEFPsVFATDJrlrA8OK-zPDa9ib46Q1DJWy7gEvpiahow-jB_gHxi0rxztkCB2vAmuej1abpjAQhiZgDfYHMi4tOe6N9CX9yXIIrtXgonANBcoXMkrfXozM9J9FaRXxoQkVTauEBEka4hlprqLw33fcD94W4pN5_T7bUFkSFFsF7GZ5k4MhwnUL96l5KvpoxGn2fQ3BilV6Ss9XS3i3Qi2csf-pYjgDoL03U-P_v28j3mvUDVIYfZRU7ADXt_knNvLao3ANxlWUm-XprQanqZ4V4SVhlxZobPplNoT5ayUQUvwaIUwOi-NxShBjRR4eOkT5kcX4DwZCsXCdXGORs8micZrWNc6DLnGdNIw76pYkjsOYJyoLohAxKo3wzKWiJHn4B8yjkvQdx3CNRSjZnl5dn5osx0ozA2XbbHWD5sbwaEuNP7KYnZTQGgXogjsrh1uAmNuYws1XXcGe9YUCH00n3s0Tcz8rxZFvKmZQVbpXh1AiU_bKN8PjpZZhfmKMgrYwOWc6ljAE9rhmyWFcY-TRlFFjWd_08R1z3fYm6j8sMopNjVu6C2K9amYm0AiRUR7Cnw2YCSNmmnE13YOR90_v3GlCSrcBwB6xr2Z7p8y9TPaSZLOD6Ey85JPPzkCMNWPU321PB_LPzQ6CeTVAWDT1gAk4jkvL_vlOQCBs7-_53RHhXI_YgQQrsg_-wb26Wi0Ee5H0tggCOhCil8R9qn_rgPBoGTLDPzIHUu1_mwRm4yiLq2SF9ukZpQWG1871vs-4fk_udn9p1eLo2hnAabTqFoUW7eTGbk1L3b2DAKiknCtBf1hvZikOmkU-WbStgyPcC5lStOL62aR2rGxVDFSOqOGMEHHQfqlTfXuABU9tgiSHV-MuyVjIhekkwgrV3Cvszfesa-Xbw5-ByZkYc_eQZ3ks4VVHRRRbhlBgwCA80eqoQopjVCEPSWLVbUp-lPqzFo6Yezlo9DcJtQfjgdq89FTBynlOiLdPvaYTXONK0XOuoVmrBeDQOFzaEiSV2YFSfpLj-Cx55rNsLqabGIa4gdMhRDNaH4F8KnQJII4LSlPAILVrwdxvOftBFXpvPD6INOxS1eKzIytG84HbaXJSXa644bSdGV5u4_wz0Qk6oE_Yla3bdnwGqpdFb3CZjshQdQ9ARdu20044notZ0d4mf3_mtj"
+          }
+        ],
+        "role": "model"
+      },
+      "finish_reason": "STOP",
+      "index": 0
+    }
+  ],
+  "model_version": "gemini-3.8-flash",
+  "response_id": "P2QVa63pHPjMvdIP6LyG-A8",
+  "usage_metadata": {
+    "candidates_token_count": 2928,
+    "prompt_token_count": 4421,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 4421
+      }
+    ],
+    "thoughts_token_count": 2483,
+    "total_token_count": 9832
+  },
+  "parsed": {
+    "headings": [
+      {
+        "id": "h01",
+        "role": "section",
+        "level": 1,
+        "printed_label": "1",
+        "label": "1",
+        "title_latex": "Introduction",
+        "reason": ""
+      },
+      {
+        "id": "h02",
+        "role": "section",
+        "level": 2,
+        "printed_label": "",
+        "label": "",
+        "title_latex": "Terminologies and Conventions",
+        "reason": ""
+      },
+      {
+        "id": "h03",
+        "role": "section",
+        "level": 1,
+        "printed_label": "2",
+        "label": "2",
+        "title_latex": "Problem Statement",
+        "reason": ""
+      },
+      {
+        "id": "h04",
+        "role": "section",
+        "level": 1,
+        "printed_label": "3",
+        "label": "3",
+        "title_latex": "Aren't Existing Solutions Good Enough?",
+        "reason": ""
+      },
+      {
+        "id": "h05",
+        "role": "section",
+        "level": 2,
+        "printed_label": "",
+        "label": "",
+        "title_latex": "Adapter Layers Introduce Inference Latency",
+        "reason": ""
+      },
+      {
+        "id": "h06",
+        "role": "section",
+        "level": 2,
+        "printed_label": "",
+        "label": "",
+        "title_latex": "Directly Optimizing the Prompt is Hard",
+        "reason": ""
+      },
+      {
+        "id": "h07",
+        "role": "section",
+        "level": 1,
+        "printed_label": "4",
+        "label": "4",
+        "title_latex": "Our Method",
+        "reason": ""
+      },
+      {
+        "id": "h08",
+        "role": "section",
+        "level": 2,
+        "printed_label": "4.1",
+        "label": "4.1",
+        "title_latex": "Low-Rank-Parametrized Update Matrices",
+        "reason": ""
+      },
+      {
+        "id": "h09",
+        "role": "section",
+        "level": 2,
+        "printed_label": "4.2",
+        "label": "4.2",
+        "title_latex": "Applying LoRA to Transformer",
+        "reason": ""
+      },
+      {
+        "id": "h10",
+        "role": "section",
+        "level": 1,
+        "printed_label": "5",
+        "label": "5",
+        "title_latex": "Empirical Experiments",
+        "reason": ""
+      },
+      {
+        "id": "h11",
+        "role": "section",
+        "level": 2,
+        "printed_label": "5.1",
+        "label": "5.1",
+        "title_latex": "Baselines",
+        "reason": ""
+      },
+      {
+        "id": "h12",
+        "role": "section",
+        "level": 2,
+        "printed_label": "5.2",
+        "label": "5.2",
+        "title_latex": "RoBERTa base/large",
+        "reason": ""
+      },
+      {
+        "id": "h13",
+        "role": "section",
+        "level": 2,
+        "printed_label": "5.3",
+        "label": "5.3",
+        "title_latex": "DeBERTa XXL",
+        "reason": ""
+      },
+      {
+        "id": "h14",
+        "role": "section",
+        "level": 2,
+        "printed_label": "5.4",
+        "label": "5.4",
+        "title_latex": "GPT-2 medium/large",
+        "reason": ""
+      },
+      {
+        "id": "h15",
+        "role": "section",
+        "level": 2,
+        "printed_label": "5.5",
+        "label": "5.5",
+        "title_latex": "Scaling up to GPT-3 175B",
+        "reason": ""
+      },
+      {
+        "id": "h16",
+        "role": "section",
+        "level": 1,
+        "printed_label": "6",
+        "label": "6",
+        "title_latex": "Related Works",
+        "reason": ""
+      },
+      {
+        "id": "h17",
+        "role": "section",
+        "level": 1,
+        "printed_label": "7",
+        "label": "7",
+        "title_latex": "Understanding the Low-Rank Updates",
+        "reason": ""
+      },
+      {
+        "id": "h18",
+        "role": "section",
+        "level": 2,
+        "printed_label": "7.1",
+        "label": "7.1",
+        "title_latex": "Which Weight Matrices in Transformer Should We Apply LoRA to?",
+        "reason": ""
+      },
+      {
+        "id": "h19",
+        "role": "section",
+        "level": 2,
+        "printed_label": "7.2",
+        "label": "7.2",
+        "title_latex": "What is the Optimal Rank $r$ for LoRA?",
+        "reason": ""
+      },
+      {
+        "id": "h20",
+        "role": "section",
+        "level": 2,
+        "printed_label": "7.3",
+        "label": "7.3",
+        "title_latex": "How Does the Adaptation Matrix $\\Delta W$ Compare to $W$?",
+        "reason": ""
+      },
+      {
+        "id": "h21",
+        "role": "section",
+        "level": 1,
+        "printed_label": "8",
+        "label": "8",
+        "title_latex": "Conclusion and Future Work",
+        "reason": ""
+      },
+      {
+        "id": "h22",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "A",
+        "label": "A",
+        "title_latex": "Large Language Models Still Need Parameter Updates",
+        "reason": ""
+      },
+      {
+        "id": "h23",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "B",
+        "label": "B",
+        "title_latex": "Inference Latency Introduced by Adapter Layers",
+        "reason": ""
+      },
+      {
+        "id": "h24",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "C",
+        "label": "C",
+        "title_latex": "Dataset Details",
+        "reason": ""
+      },
+      {
+        "id": "h25",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "D",
+        "label": "D",
+        "title_latex": "Hyperparameters Used in Experiments",
+        "reason": ""
+      },
+      {
+        "id": "h26",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "D.1",
+        "label": "D.1",
+        "title_latex": "RoBERTa",
+        "reason": ""
+      },
+      {
+        "id": "h27",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "D.2",
+        "label": "D.2",
+        "title_latex": "DeBERTa",
+        "reason": ""
+      },
+      {
+        "id": "h28",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "D.3",
+        "label": "D.3",
+        "title_latex": "GPT-2",
+        "reason": ""
+      },
+      {
+        "id": "h29",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "D.4",
+        "label": "D.4",
+        "title_latex": "GPT-3",
+        "reason": ""
+      },
+      {
+        "id": "h30",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "E",
+        "label": "E",
+        "title_latex": "Combining LoRA with Prefix Tuning",
+        "reason": ""
+      },
+      {
+        "id": "h31",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "F",
+        "label": "F",
+        "title_latex": "Additional Empirical Experiments",
+        "reason": ""
+      },
+      {
+        "id": "h32",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "F.1",
+        "label": "F.1",
+        "title_latex": "Additional Experiments on GPT-2",
+        "reason": ""
+      },
+      {
+        "id": "h33",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "F.2",
+        "label": "F.2",
+        "title_latex": "Additional Experiments on GPT-3",
+        "reason": ""
+      },
+      {
+        "id": "h34",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "F.3",
+        "label": "F.3",
+        "title_latex": "Low-Data Regime",
+        "reason": ""
+      },
+      {
+        "id": "h35",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "G",
+        "label": "G",
+        "title_latex": "Measuring Similarity Between Subspaces",
+        "reason": ""
+      },
+      {
+        "id": "h36",
+        "role": "appendix",
+        "level": 1,
+        "printed_label": "H",
+        "label": "H",
+        "title_latex": "Additional Experiments on Low-Rank Matrices",
+        "reason": ""
+      },
+      {
+        "id": "h37",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "H.1",
+        "label": "H.1",
+        "title_latex": "Correlation between LoRA Modules",
+        "reason": ""
+      },
+      {
+        "id": "h38",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "H.2",
+        "label": "H.2",
+        "title_latex": "Effect of $r$ on GPT-2",
+        "reason": ""
+      },
+      {
+        "id": "h39",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "H.3",
+        "label": "H.3",
+        "title_latex": "Correlation between $W$ and $\\Delta W$",
+        "reason": ""
+      },
+      {
+        "id": "h40",
+        "role": "appendix",
+        "level": 2,
+        "printed_label": "H.4",
+        "label": "H.4",
+        "title_latex": "Amplification Factor",
+        "reason": ""
+      }
+    ],
+    "first_body_heading": "h01",
+    "notes": ""
+  }
+}

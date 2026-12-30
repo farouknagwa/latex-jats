@@ -1,0 +1,161 @@
+{
+  "title_latex": "LoRA: Low-Rank Adaptation of Large Language Models",
+  "subtitle_latex": "",
+  "authors": [
+    {
+      "given_names": "Edward",
+      "surname": "Hu",
+      "suffix": "",
+      "emails": [
+        "edwardhu@microsoft.com"
+      ],
+      "orcid": "",
+      "aff_ids": [
+        "aff1"
+      ],
+      "corresponding": false,
+      "notes": [
+        "Equal contribution."
+      ]
+    },
+    {
+      "given_names": "Yelong",
+      "surname": "Shen",
+      "suffix": "",
+      "emails": [
+        "yeshe@microsoft.com"
+      ],
+      "orcid": "",
+      "aff_ids": [
+        "aff1"
+      ],
+      "corresponding": false,
+      "notes": [
+        "Equal contribution."
+      ]
+    },
+    {
+      "given_names": "Phillip",
+      "surname": "Wallis",
+      "suffix": "",
+      "emails": [
+        "phwallis@microsoft.com"
+      ],
+      "orcid": "",
+      "aff_ids": [
+        "aff1"
+      ],
+      "corresponding": false,
+      "notes": []
+    },
+    {
+      "given_names": "Zeyuan",
+      "surname": "Allen-Zhu",
+      "suffix": "",
+      "emails": [
+        "zeyuana@microsoft.com"
+      ],
+      "orcid": "",
+      "aff_ids": [
+        "aff1"
+      ],
+      "corresponding": false,
+      "notes": []
+    },
+    {
+      "given_names": "Yuanzhi",
+      "surname": "Li",
+      "suffix": "",
+      "emails": [
+        "yuanzhil@microsoft.com",
+        "yuanzhil@andrew.cmu.edu"
+      ],
+      "orcid": "",
+      "aff_ids": [
+        "aff1"
+      ],
+      "corresponding": false,
+      "notes": []
+    },
+    {
+      "given_names": "Shean",
+      "surname": "Wang",
+      "suffix": "",
+      "emails": [
+        "swang@microsoft.com"
+      ],
+      "orcid": "",
+      "aff_ids": [
+        "aff1"
+      ],
+      "corresponding": false,
+      "notes": []
+    },
+    {
+      "given_names": "Lu",
+      "surname": "Wang",
+      "suffix": "",
+      "emails": [
+        "luw@microsoft.com"
+      ],
+      "orcid": "",
+      "aff_ids": [
+        "aff1"
+      ],
+      "corresponding": false,
+      "notes": []
+    },
+    {
+      "given_names": "Weizhu",
+      "surname": "Chen",
+      "suffix": "",
+      "emails": [
+        "wzchen@microsoft.com"
+      ],
+      "orcid": "",
+      "aff_ids": [
+        "aff1"
+      ],
+      "corresponding": false,
+      "notes": []
+    }
+  ],
+  "affiliations": [
+    {
+      "id": "aff1",
+      "text": "Microsoft Corporation",
+      "institution": "Microsoft Corporation",
+      "department": "",
+      "city": "",
+      "postal_code": "",
+      "country": ""
+    }
+  ],
+  "date_text": "",
+  "date_iso": "",
+  "abstract_latex": "An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to particular tasks or domains.\nAs we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible.\nUsing GPT-3 175B as an example -- deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive.\nWe propose \\textbf{Lo}w-\\textbf{R}ank \\textbf{A}daptation, or LoRA, which freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks. \nCompared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.\nLoRA performs on-par or better than fine-tuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, \\textit{no additional inference latency}.\nWe also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA.\nWe release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at~\\url{https://github.com/microsoft/LoRA}.",
+  "keywords_title": "",
+  "keywords": [],
+  "funding": {
+    "statement": "",
+    "awards": []
+  },
+  "permissions": [],
+  "other_metadata": [
+    {
+      "text": "(Version 2)",
+      "reason": "version note"
+    },
+    {
+      "text": "Compared to V1, this draft includes better baselines, experiments on GLUE, and more on adapter latency.",
+      "reason": "draft revision footnote"
+    }
+  ],
+  "unused": [],
+  "region_end": 1609,
+  "source_words": 276,
+  "source_sha256": "8f9448bff737a730f16f5f8a026433c63c09af8b7466411bc16a91a5b375bc30",
+  "ack_words": 0,
+  "ack_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "title_notes": []
+}

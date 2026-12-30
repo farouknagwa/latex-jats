@@ -1,0 +1,338 @@
+PAGE 1 OF 33 (image 1)
+     Fast Calibration of Generalized Posteriors
+             via Dirichlet Reweighting*
+
+                                Shonosuke Sugasawa
+
+                        Faculty of Economics, Keio University
+
+
+
+                                       Abstract
+
+   While generalized Bayesian inference offers a principled approach to uncertainty
+quantification under general loss functions, its practical performance depends critically
+on the choice of the learning rate. Generalized posterior calibration, which selects the
+learning rate so that the resulting credible sets attain nominal frequentist coverage, is
+computationally intensive because it relies on repeated posterior sampling across boot-
+strap datasets and candidate learning rates. To overcome this practical difficulty, we pro-
+pose a fast calibration method that combines Dirichlet-weighted bootstrap perturbations
+with importance sampling to estimate coverage while reducing the need for repeated pos-
+terior sampling. We further extend the framework to hierarchical models, where group-
+specific learning rates are calibrated and stabilized via shrinkage. Illustrative examples
+using quantile regression, support vector machines, and hierarchical Huber regression
+demonstrate that the proposed method substantially reduces computational cost while
+maintaining accurate calibration.
+
+Key words: generalized Bayesian inference; generalized posterior calibration; learning
+rate; importance sampling; weighted bootstrap
+
+
+  * December 14, 2026
+
+
+
+                                            1
+
+
+PAGE 2 OF 33 (image 2)
+1   Introduction
+
+Bayesian inference provides a principled framework for uncertainty quantification through
+posterior distributions. In many modern applications, however, the assumed statistical
+model is inevitably misspecified, and standard Bayesian credible sets may then fail to
+attain nominal frequentist coverage, often yielding overly optimistic uncertainty quantifi-
+cation. This has motivated a growing literature on generalized Bayesian inference and
+Gibbs posteriors (Jiang and Tanner, 2008; Bissiri et al., 2016), in which the likelihood is
+replaced by a general loss function to enhance robustness against misspecification (Grün-
+wald, 2012; Grünwald and van Ommen, 2020; Miller, 2021; Nott et al., 2024). In these
+approaches, the learning rate or temperature parameter plays a central role in uncertainty
+quantification: large values typically lead to undercoverage, whereas small values yield
+overly conservative inference. Reliable calibration of the learning rate is therefore essen-
+tial for valid uncertainty quantification under generalized posteriors.
+    A variety of data-driven methods have been proposed for selecting the learning rate.
+One influential line of work is information matching, which chooses the learning rate so
+that an asymptotic information (or covariance) identity holding under a correctly speci-
+fied model is restored under misspecification (Holmes and Walker, 2017; Lyddon et al.,
+2019; Tamano and Tomo, 2025; Onizuka, 2026). While these methods are computa-
+tionally light, they are driven primarily by large-sample frequentist quantities and do not
+directly reflect the contribution of the prior to the posterior. Other calibration strategies
+have also been proposed (e.g. Matsubara et al., 2024), but they are typically applicable to
+specific cases. A complementary approach is to calibrate the posterior directly through
+the frequentist coverage of its credible sets. Syring and Martin (2019) introduced gen-
+eralized posterior calibration (GPC), which selects the learning rate so that the resulting
+credible sets attain approximately nominal coverage, with the unknown coverage curve
+approximated by the nonparametric bootstrap. In a systematic empirical comparison,
+Wu and Martin (2023) found that bootstrap-based GPC tends to deliver competitive and
+
+
+                                             2
+
+
+PAGE 3 OF 33 (image 3)
+often superior coverage under model misspecification relative to information-matching
+alternatives. Despite its strong empirical performance, the practical use of GPC is lim-
+ited by substantial computational cost, as it requires repeated Markov chain Monte Carlo
+(MCMC) sampling for each bootstrap dataset and each candidate learning rate. While a
+computationally efficient implementation was developed by Tanaka (2024), it still relies
+on resampling-based bootstrap replicates, which remain a dominant source of overhead.
+   To overcome this bottleneck, we propose an efficient calibration framework that sub-
+stantially accelerates GPC by rethinking how bootstrap perturbations are incorporated.
+Our key observation is that calibration depends primarily on posterior tail probabilities
+and quantiles under perturbed datasets, rather than on full posterior computation. More-
+over, under suitable regularity conditions, Dirichlet reweighting of the loss contributions
+reproduces the same first-order sampling fluctuations as ordinary nonparametric bootstrap
+resampling for regular estimators (Præstgaard and Wellner, 1993). This use of random
+weights is closely related to the Bayesian bootstrap and weighted likelihood and loss-
+likelihood bootstrap methods (Rubin, 1981; Newton and Raftery, 1994; Lyddon et al.,
+2019). Building on this idea, we develop a Dirichlet reweighting (DRW) approach to
+generalized posterior calibration. By combining importance reweighting with reference
+posterior draws, the method estimates posterior tail probabilities and bootstrap coverage
+while substantially reducing repeated MCMC sampling; additional MCMC runs are trig-
+gered only when the effective sample size of the reweighted samples becomes too small.
+We further use this fast algorithm to calibrate group-specific learning rates in general-
+ized posteriors for clustered data, where a shrinkage step stabilizes the group-specific
+estimates.
+   Our contributions are summarized as follows. First, we recast bootstrap-based gener-
+alized posterior calibration as a Dirichlet reweighting problem and show that the coverage
+curve can be evaluated by importance reweighting of a single set of reference posterior
+draws, with new MCMC runs performed only when the effective sample size deterio-
+rates. This substantially reduces the repeated MCMC sampling that dominates the cost
+
+
+                                            3
+
+
+PAGE 4 OF 33 (image 4)
+of existing calibration methods. Second, we extend the framework to hierarchical mod-
+els by calibrating group-specific learning rates and coupling them with a shrinkage step
+that stabilizes the estimates when within-group sample sizes are small. Third, through
+experiments on quantile regression, support vector machines, and hierarchical Huber re-
+gression, we demonstrate that the proposed method matches the coverage accuracy of
+existing bootstrap-based calibration at a small fraction of the computational cost.
+      This paper is organized as follows. Section 2 develops the proposed Dirichlet reweight-
+ing framework and its calibration algorithm. Section 3 extends it to hierarchical models
+with group-specific learning rates. Section 4 presents numerical illustrations with a single
+learning rate, and Section 5 considers hierarchical Huber regression. Finally, Section 6
+gives concluding remarks.
+
+
+2     Fast Posterior Calibration via Dirichlet Reweighting
+
+2.1    Generalized posterior and learning rate
+
+Let D = {y1 , . . . , yn } denote the observed data and let ℓ(θ; y) be a loss function measur-
+ing the discrepancy between the model indexed by θ and an observation y. We define the
+empirical risk as Rn (θ) = n−1 ni=1 ℓ(θ; yi ). For a learning rate η > 0, the corresponding
+                              ∑︁
+
+generalized posterior (e.g. Bissiri et al., 2016) is given by
+
+
+                              πη (θ|D) ∝ exp{−nηRn (θ)} p(θ),                              (1)
+
+
+where p(θ) denotes a prior distribution. Let Cα,η (D) be a (1 − α) credible set constructed
+from πη (θ|D).
+      The goal of calibration is to choose the learning rate η so that the resulting credible
+set achieves nominal frequentist coverage, namely P(θ† ∈ Cα,η (D)) = 1 − α, where θ†
+denotes an appropriate target parameter. Under model misspecification, θ† is typically
+interpreted as the risk minimizer associated with the population counterpart of ℓ(θ; y).
+      Since the true data generating distribution is unknown, this coverage probability can-
+
+                                              4
+
+
+PAGE 5 OF 33 (image 5)
+not be evaluated directly. Syring and Martin (2019) proposed to approximate it using the
+nonparametric bootstrap. Let D∗ denote a bootstrap sample drawn with replacement from
+D. Then the calibration condition is approximated by
+
+
+                             ED∗ I{θˆ︁η ∈ Cα,η (D∗ )} ≈ 1 − α,
+                                [︁                   ]︁
+
+
+
+where θˆ︁η is a point estimate computed from the original data, such as the posterior mean
+under πη (θ|D). In the next subsection, we show that this bootstrap-based calibration
+problem can be reformulated in terms of weighted empirical risks, leading to an efficient
+bootstrap representation based on continuous random weights.
+
+
+2.2    Dirichlet reweighted calibration
+
+Instead of the nonparametric bootstrap used in previous work (e.g. Syring and Martin,
+2019), we consider a Dirichlet reweighting approach that facilitates learning-rate calibra-
+tion. In this approach, data perturbations are represented by random weights rather than
+by resampling observations. Let D∗ (w) = {(y1 , w1 ), . . . , (yn , wn )} denote a weighted
+dataset that shares the same support as D, where the weight vector w = (w1 , . . . , wn ) ∼
+n · Dir(1, . . . , 1) satisfies ni=1 wi = n. The weighted empirical risk associated with
+                               ∑︁
+
+D∗ (w) is defined by Rn∗ (θ; w) = n−1 ni=1 wi ℓ(θ; yi ), and the corresponding generalized
+                                        ∑︁
+
+posterior is
+                         πη (θ|D∗ (w)) ∝ exp{−nηRn∗ (θ; w)} p(θ).
+
+      Let η0 > 0 be a reference learning rate and let θ(m) ∼ πη0 (θ|D), m = 1, . . . , M ,
+denote posterior samples from the reference generalized posterior. Then the density ratio
+between πη (θ|D∗ (w)) and πη0 (θ|D) is given by
+
+                                               {︄ n                       }︄
+                            πη (θ|D∗ (w))         ∑︂
+               r(θ; η, w) ≡               ∝ exp −     (ηwi − η0 )ℓ(θ; yi ) .
+                              πη0 (θ|D)           i=1
+
+
+This ratio provides importance weights for approximating expectations under the per-
+
+
+
+                                             5
+
+
+PAGE 6 OF 33 (image 6)
+turbed posterior indexed by (η, w) using draws obtained under (η0 , D). For any scalar
+functional g(θ), the corresponding posterior distribution function under (η, w) can be
+written as
+
+                                               Eπη0 (θ|D) [I{g(θ) ≤ x} r(θ; η, w)]
+             Fη,w (x) ≡ P(g(θ) ≤ x|D∗ (w)) =                                       ,
+                                                       Eπη0 (θ|D) [r(θ; η, w)]
+
+where Eπη0 (θ|D) denotes the expectation with respect to the reference posterior. Aver-
+aging over bootstrap perturbations yields the marginal perturbed posterior probability
+Ew [P(g(θ) ≤ x|D∗ (w))]. Since the perturbed posteriors are obtained by reweighting a
+fixed set of reference draws, the reliability of this importance approximation is governed
+by the effective sample size (ESS). For the original (unweighted) data, w∗ = (1, . . . , 1),
+                                            ∗
+we use the unnormalized importance weights rm = exp{−n(η − η0 )Rn (θ(m) )}, which
+are proportional to r(θ(m) ; η, w∗ ). Their effective sample size is defined as
+
+                                       (︂ ∑︁         )︂2
+                                            M    ∗
+                                            m=1 rm
+                           ESS(η) = ∑︁M                    ∈ [1, M ].                    (2)
+                                                 ∗ 2
+                                           m=1 (rm )
+
+
+This diagnostic monitors the effect of changing the learning rate for the unweighted data.
+It does not directly assess weight concentration under individual bootstrap perturbations.
+A small ESS(η) indicates that the reference draws obtained under η0 poorly represent the
+target posterior under η; in that case the reference learning rate is refreshed by re-running
+MCMC at the current η.
+   Let gˆ︁η = Eπη (θ|D) {g(θ)} denote the posterior mean of the functional based on the
+original data, which can be estimated by importance reweighting of the reference pos-
+terior draws. Let Cα,η (D∗ (w)) be a (1 − α) credible interval for g(θ) constructed from
+πη (θ|D∗ (w)), in the form Cα,η (D∗ (w)) = {x : α/2 ≤ Fη,w (x) ≤ 1 − α/2}. The coverage
+probability under learning rate η is then defined as
+
+                                             [︂ {︂ α                    α }︂]︂
+                    gη ∈ Cα,η (D∗ (w))}] = Ew I
+        CPη ≡ Ew [I{ˆ︁                               ≤ Fη,w (ˆ︁
+                                                             gη ) ≤ 1 −        ,         (3)
+                                                   2                    2
+
+
+
+                                               6
+
+
+PAGE 7 OF 33 (image 7)
+where the expectation Ew is taken with respect to w ∼ n · Dir(1, . . . , 1). This quantity
+measures the self-consistency of posterior tail probabilities under Dirichlet reweighting
+perturbations and is used to calibrate the learning rate η.
+      Algorithm 1 estimates the bootstrap coverage probability in (3) using reference pos-
+terior draws.
+Algorithm 1 Dirichlet reweighted calibration
+Require: Candidate grid G, coverage level 1−α, posterior sample size M , bootstrap size
+    B, ESS threshold κ, and stopping tolerance ε > 0
+ 1: Set η0 = min G and generate reference posterior draws θ (1) , . . . , θ (M ) by MCMC at
+    η0 .
+ 2: for η ∈ G in increasing order do
+ 3:      if ESS(η) < κ then
+ 4:          Generate new posterior draws by MCMC at η and set η0 = η.
+ 5:      end if
+ 6:      Compute the unweighted-data posterior mean, with w∗ = 1,
+                                   ∑︁M
+                                          r(θ(m) ; η, w∗ )g(θ(m) )
+                             gˆ︁η = m=1∑︁M                         .
+                                              r(θ (m) ; η, w ∗ )
+                                         m=1
+
+ 7:       for b = 1, . . . , B do
+ 8:           Generate w(b) ∼ n Dir(1, . . . , 1) and compute
+                                        ∑︁M        (m)
+                          (b)            m=1 r(θ         ; η, w(b) )I{g(θ(m) ) ≤ gˆ︁η }
+                       Fˆ︁η,w (ˆ︁
+                               gη ) =         ∑︁M                                         .
+                                                           (m) ; η, w (b) )
+                                                   m=1 r(θ
+
+ 9:       end for
+10:       Compute the coverage estimate
+                                    B
+                                 1 ∑︂ {︂ α      (b)             α }︂
+                           CPη =
+                           ˆ︂          I   ≤ Fˆ︁η,w  gη ) ≤ 1 −
+                                                    (ˆ︁              .
+                                 B b=1   2                      2
+
+11:       ˆ︂ η < 1 − α − ε then break
+       if CP
+12: end for
+13: Select the evaluated learning rate minimizing | ˆ︂
+                                                   CPη − (1 − α)|.
+
+
+      The proposed procedure is computationally efficient, as it avoids MCMC sampling
+except when the effective sample size becomes too small. In particular, once posterior
+samples are obtained from the reference generalized posterior πη0 (θ|D), all subsequent
+bootstrap perturbations and learning rate adjustments are handled through importance
+reweighting. Additional MCMC runs are required only when the ESS falls below a pre-
+
+                                                   7
+
+
+PAGE 8 OF 33 (image 8)
+specified threshold, at which point the reference learning rate η0 is updated. As a result,
+the proposed method is substantially faster than the original GPC algorithm of Syring and
+Martin (2019), which requires independent MCMC sampling for each bootstrap replicate
+and each candidate learning rate.
+   Based on the algorithm described above, the optimal learning rate η can be selected
+by solving the calibration equation CPη = 1 − α. In practice, we evaluate the esti-
+mated coverage CP
+               ˆ︂ η along an increasing grid of candidate learning rates. Since larger
+
+learning rates generally produce narrower credible intervals, the estimated coverage is
+expected to decrease, although it need not be monotone in finite samples. Specifically,
+                                                 ˆ︂ η < 1 − α − ε or when the can-
+for a prespecified tolerance ε > 0, we stop when CP
+didate grid is exhausted. Let Geval denote the set of evaluated candidates. We select
+ηˆ︁ ∈ arg minη∈Geval | ˆ︂
+                      CPη − (1 − α)|, that is, the value of η whose estimated coverage
+probability is closest to the nominal level among the evaluated candidates. This sequen-
+tial strategy further reduces computational cost by avoiding unnecessary evaluations at
+overly large learning rates while retaining accurate calibration. In practice, we initialize
+the reference learning rate η0 at the smallest value of the candidate grid and set the ESS
+threshold κ to a moderate fraction of the reference sample size M (e.g. κ = M/2), so that
+MCMC is refreshed only when the reweighted draws become noticeably degenerate; the
+results were not sensitive to this choice in our experiments.
+   When the parameter θ = (θ1 , . . . , θp ) is p-dimensional, we apply the above construc-
+tion component-wise. Specifically, for each coordinate k = 1, . . . , p, we consider the
+scalar functional gk (θ) = θk and define the corresponding coverage probability CPη,k
+based on the (1 − α) credible interval for θk constructed from πη (θ|D∗ (w)). That is,
+
+                                  [︂                          ]︂
+                        CPη,k = Ew I{θˆ︁η,k ∈ Cα,η,k (D∗ (w))} ,
+
+
+where θˆ︁η,k denotes the kth component of the point estimate θˆ︁η , and Cα,η,k (D∗ (w)) is
+the marginal credible interval for θk . We then define the overall coverage probability as
+
+
+
+                                             8

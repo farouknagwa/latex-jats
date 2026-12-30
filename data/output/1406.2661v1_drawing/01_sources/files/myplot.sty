@@ -1,0 +1,5 @@
+% latex-jats sim: a local package whose environment wraps a tikz drawing
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{myplot}[2026/12/22 sim]
+\RequirePackage{tikz}
+\newenvironment{myplot}[1][1]{\begin{tikzpicture}[scale=#1]\draw[->] (0,0) -- (3,0);\draw[->] (0,0) -- (0,2);}{\end{tikzpicture}}

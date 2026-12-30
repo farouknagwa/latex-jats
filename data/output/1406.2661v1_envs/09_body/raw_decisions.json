@@ -1,0 +1,67 @@
+{
+  "1ef1e3f7e4e8296e": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\small",
+    "by": "rule"
+  },
+  "0d5326887d0bb5f7": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\centering",
+    "by": "rule"
+  },
+  "6d1239abd99035e3": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\small",
+    "by": "rule"
+  },
+  "151402748e2a6d33": {
+    "action": "drop",
+    "value": "",
+    "reason": "layout only",
+    "source": "\\noindent",
+    "by": "rule"
+  },
+  "e39b1e55a4611c08": {
+    "action": "text",
+    "value": "XeLaTeX",
+    "reason": "hologo macro prints the XeLaTeX logo text",
+    "source": "\\hologo{XeLaTeX}",
+    "by": "model"
+  },
+  "a02461296719d377": {
+    "action": "text",
+    "value": "XJATSINL0179X: discriminator network",
+    "reason": "nomenclature entry defining symbol XJATSINL0179X as discriminator network",
+    "source": "\\nomenclature{XJATSINL0179X}{discriminator network}",
+    "by": "model"
+  },
+  "7cf8959c0c746bb7": {
+    "action": "xml",
+    "value": "<preformat>def step(x):  # 50% of {the} time\n    return {\"d\": x}</preformat>",
+    "reason": "Convert python code block environment to JATS preformat element.",
+    "source": "\\begin{python}\ndef step(x):  # 50% of {the} time\n    return {\"d\": x}\n\\end{python}",
+    "by": "model"
+  },
+  "e6e19221ffb5c1c6": {
+    "action": "latex",
+    "value": "\\begin{figure}[h]\\centering\n\\includegraphics[width=4cm]{trans.png}\n\\caption{Supplementary probe figure.}XJATSLABEL0278X\n\\end{figure}",
+    "reason": "Convert custom suppfigure environment to standard figure environment.",
+    "source": "\\begin{suppfigure}[h]\\centering\n\\includegraphics[width=4cm]{trans.png}\n\\caption{Supplementary probe figure.}XJATSLABEL0278X\n\\end{suppfigure}",
+    "by": "model",
+    "xml": "<fig id=\"rawe6e192-fig1\"><caption><p>Supplementary probe figure.</p></caption><graphic xlink:href=\"trans.png\"/></fig>"
+  },
+  "ed4b1a2848d1b452": {
+    "action": "latex",
+    "value": "\\begin{enumerate}\n\\item First task\n\\item Second task\n\\end{enumerate}",
+    "reason": "convert custom tasks list environment to standard LaTeX enumerate",
+    "source": "\\begin{tasks}\n\\task First task\n\\task Second task\n\\end{tasks}",
+    "by": "model",
+    "xml": "<list list-type=\"order\"><list-item><p>First task</p></list-item><list-item><p>Second task</p></list-item></list>"
+  }
+}

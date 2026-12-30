@@ -1,0 +1,53 @@
+{
+  "macros": [
+    {
+      "name": "author",
+      "kind": "renewcommand",
+      "nargs": 2,
+      "default": "",
+      "body": "\\ifstrempty{#1}{\\internal@author{#2}}{\\internal@elseauthor{#1}{#2}\n }\\csdef{@authorname\\the@authorcounter}{#2}\\def\\@currentauthornumber{\\the@authorcounter}",
+      "meaning": "Defines an author and records their affiliations and metadata",
+      "location": "quantumarticle.cls",
+      "source": "\\renewcommand{\\author}[2][]{\\ifstrempty{#1}{\\internal@author{#2}}{\\internal@elseauthor{#1}{#2}\n }\\csdef{@authorname\\the@authorcounter}{#2}\\def\\@currentauthornumber{\\the@authorcounter}}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "theorems": [
+    {
+      "env": "theorem",
+      "printed_name": "Theorem",
+      "counter": "theorem",
+      "within": "",
+      "numbered": true,
+      "style": "plain",
+      "source": "\\newtheorem{theorem}{Theorem}"
+    }
+  ],
+  "environments": [
+    {
+      "name": "description",
+      "nargs": 0,
+      "begin": "\\list{}{\\labelwidth\\z@ \\itemindent-\\leftmargin\n                        \\let\\makelabel\\descriptionlabel}",
+      "end": "\\endlist",
+      "source": "\\newenvironment{description}\n               {\\list{}{\\labelwidth\\z@ \\itemindent-\\leftmargin\n                        \\let\\makelabel\\descriptionlabel}}\n               {\\endlist}"
+    },
+    {
+      "name": "abstract",
+      "nargs": 0,
+      "begin": "\\ifx\\maketitle\\relax{}\\else\\maketitle\\fi\n      \\titlepage\n      \\null\\vfil\n      \\thispagestyle{empty}\\@beginparpenalty\\@lowpenalty\n      \\begin{center}\\bfseries \\abstractname\n        \\@endparpenalty\\@M\n      \\end{center}",
+      "end": "\\par\\vfil\\null\\newpage\\endtitlepage",
+      "source": "\\newenvironment{abstract}{\\ifx\\maketitle\\relax{}\\else\\maketitle\\fi\n      \\titlepage\n      \\null\\vfil\n      \\thispagestyle{empty}\\@beginparpenalty\\@lowpenalty\n      \\begin{center}\\bfseries \\abstractname\n        \\@endparpenalty\\@M\n      \\end{center}}{\\par\\vfil\\null\\newpage\\endtitlepage}"
+    },
+    {
+      "name": "abstract",
+      "nargs": 0,
+      "begin": "\\ifx\\maketitle\\relax{}\\else\\maketitle\\fi\n      \\if@twocolumn\n      \\bf\n      \\else\n        \\vskip 1em \\quotation\n      \\fi",
+      "end": "\\if@twocolumn\\else\\endquotation\\vskip 2em\\fi",
+      "source": "\\newenvironment{abstract}{\\ifx\\maketitle\\relax{}\\else\\maketitle\\fi\n      \\if@twocolumn\n      \\bf\n      \\else\n        \\vskip 1em \\quotation\n      \\fi}\n      {\\if@twocolumn\\else\\endquotation\\vskip 2em\\fi}"
+    }
+  ],
+  "other_definitions": [],
+  "external_names": [],
+  "unresolved": []
+}

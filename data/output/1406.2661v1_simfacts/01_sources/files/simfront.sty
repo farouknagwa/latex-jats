@@ -1,0 +1,11 @@
+% latex-jats sim: a journal-style package with its own front-matter commands (like JHEP's \emailAdd)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{simfront}[2026/12/14 sim]
+\def\@simemails{}
+\newcommand{\emailAdd}[1]{\g@addto@macro\@simemails{\par\texttt{#1}}}
+\newcommand{\simkeywords}[1]{\gdef\@simkeywords{#1}}
+\def\@simkeywords{}
+\let\sim@maketitle\maketitle
+\renewcommand{\maketitle}{\sim@maketitle
+  \begin{center}\small E-mail:\@simemails\par\medskip\textbf{Keywords:} \@simkeywords\end{center}}
+\endinput

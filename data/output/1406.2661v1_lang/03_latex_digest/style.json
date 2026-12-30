@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "paper_id": "1406.2661v1_lang",
+  "model": "gemini-3.8-flash",
+  "thinking": "medium",
+  "digest_sha256": "5f0799f7e0c065136cd61009fa3b22f0d136e6e8f35a763b0369d61b1eeabd27",
+  "main_flat_sha256": "cc96ebe31fb3c21d1b0be9b2f1571f5a85acbcca02bb51ddfbdf21833b7e08de",
+  "asked": [
+    [
+      "cite"
+    ],
+    [
+      "ref",
+      "figure"
+    ],
+    [
+      "ref",
+      "table"
+    ],
+    [
+      "ref",
+      "equation"
+    ],
+    [
+      "ref",
+      "section"
+    ],
+    [
+      "ref",
+      "subsection"
+    ],
+    [
+      "ref",
+      "subsubsection"
+    ],
+    [
+      "ref",
+      "footnote"
+    ],
+    [
+      "ref",
+      "algorithm"
+    ],
+    [
+      "ref",
+      "corollary"
+    ],
+    [
+      "ref",
+      "lemma"
+    ],
+    [
+      "ref",
+      "proposition"
+    ],
+    [
+      "ref",
+      "theorem"
+    ],
+    [
+      "print",
+      "abstractname"
+    ],
+    [
+      "print",
+      "algorithmicdo"
+    ],
+    [
+      "print",
+      "algorithmicendfor"
+    ],
+    [
+      "print",
+      "algorithmicfor"
+    ],
+    [
+      "print",
+      "figurename"
+    ],
+    [
+      "print",
+      "proofname"
+    ],
+    [
+      "print",
+      "refname"
+    ],
+    [
+      "print",
+      "tablename"
+    ]
+  ],
+  "cite_style": {
+    "mode": "numeric",
+    "open": "[",
+    "close": "]",
+    "sep": ",",
+    "source": "\\usepackage[numbers]{natbib}",
+    "witness": "as code reads the paper's settings: main_flat.tex: natbib loaded; main_flat.tex: \\usepackage[numbers]{natbib}; PDF agrees (31/31 numbered reference lines in PDF)"
+  },
+  "ref_names": [
+    {
+      "counter": "figure",
+      "autoref": "Abbildung",
+      "cref": "Abbildung",
+      "cref_plural": "Abbildungen",
+      "origin": "package",
+      "package": "cleveref",
+      "reason": "cleveref loaded with ngerman option",
+      "witness": "ref_names figure autoref: 'Abbildung' stands before a number in the arXiv PDF; ref_names figure cref: 'Abbildung' stands before a number in the arXiv PDF",
+      "warning": "ref_names figure cref: plural 'Abbildungen' not seen in the PDF (singular is)"
+    },
+    {
+      "counter": "table",
+      "autoref": "Tabelle",
+      "origin": "package",
+      "package": "babel",
+      "reason": "babel ngerman defines tableautorefname as Tabelle",
+      "witness": "ref_names table autoref: 'Tabelle' stands before a number in the arXiv PDF"
+    },
+    {
+      "counter": "equation"
+    },
+    {
+      "counter": "section",
+      "autoref": "Abschnitt",
+      "origin": "package",
+      "package": "babel",
+      "reason": "babel ngerman sets sectionautorefname to Abschnitt",
+      "witness": "ref_names section autoref: 'Abschnitt' stands before a number in the arXiv PDF"
+    },
+    {
+      "counter": "subsection"
+    },
+    {
+      "counter": "subsubsection"
+    },
+    {
+      "counter": "footnote"
+    },
+    {
+      "counter": "algorithm"
+    },
+    {
+      "counter": "corollary"
+    },
+    {
+      "counter": "lemma"
+    },
+    {
+      "counter": "proposition"
+    },
+    {
+      "counter": "theorem"
+    }
+  ],
+  "printed_text": [
+    {
+      "name": "abstractname",
+      "text": "Zusammenfassung",
+      "origin": "package",
+      "package": "babel",
+      "reason": "babel ngerman sets abstractname to Zusammenfassung",
+      "witness": "'Zusammenfassung' stands in the arXiv PDF"
+    },
+    {
+      "name": "algorithmicdo",
+      "text": "do",
+      "kind": "keyword",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "algorithmicendfor",
+      "text": "end for",
+      "kind": "keyword",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "algorithmicfor",
+      "text": "for",
+      "kind": "keyword",
+      "witness": "the English default; nothing in the paper changes it"
+    },
+    {
+      "name": "figurename",
+      "text": "Abbildung",
+      "origin": "package",
+      "package": "babel",
+      "reason": "babel ngerman sets figurename to Abbildung",
+      "witness": "'Abbildung' stands in the arXiv PDF"
+    },
+    {
+      "name": "proofname",
+      "text": "Beweis",
+      "origin": "package",
+      "package": "babel",
+      "reason": "babel ngerman sets proofname to Beweis",
+      "witness": "'Beweis' stands in the arXiv PDF"
+    },
+    {
+      "name": "refname",
+      "text": "Literatur",
+      "origin": "package",
+      "package": "babel",
+      "reason": "babel ngerman sets refname to Literatur",
+      "witness": "'Literatur' stands in the arXiv PDF"
+    },
+    {
+      "name": "tablename",
+      "text": "Tabelle",
+      "origin": "package",
+      "package": "babel",
+      "reason": "babel ngerman sets tablename to Tabelle",
+      "witness": "'Tabelle' stands in the arXiv PDF"
+    }
+  ],
+  "dropped": [],
+  "written_at": "2026-12-24T09:08:14.401485+00:00",
+  "calls": [
+    {
+      "item": "style",
+      "outcome": "accepted",
+      "candidates": 21
+    }
+  ]
+}

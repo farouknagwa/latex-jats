@@ -1,0 +1,778 @@
+{
+  "sdk_http_response": {
+    "headers": {
+      "x-gemini-service-tier": "standard",
+      "content-type": "application/json; charset=UTF-8",
+      "vary": "Origin, X-Origin, Referer",
+      "content-encoding": "gzip",
+      "date": "Sun, 06 Dec 2026 13:32:22 GMT",
+      "server": "scaffolding on HTTPServer2",
+      "x-xss-protection": "0",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "server-timing": "gfet4t7; dur=51946",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"macros\": [\n    {\n      \"name\": \"ptrain\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\hat{p}_{\\\\rm{data}}\",\n      \"meaning\": \"Empirical data distribution\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\ptrain}{\\\\hat{p}_{\\\\rm{data}}}\"\n    },\n    {\n      \"name\": \"Ptrain\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\hat{P}_{\\\\rm{data}}\",\n      \"meaning\": \"Empirical data distribution (capital)\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\Ptrain}{\\\\hat{P}_{\\\\rm{data}}}\"\n    },\n    {\n      \"name\": \"pmodel\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"p_{\\\\rm{model}}\",\n      \"meaning\": \"Model probability distribution\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\pmodel}{p_{\\\\rm{model}}}\"\n    },\n    {\n      \"name\": \"Pmodel\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"P_{\\\\rm{model}}\",\n      \"meaning\": \"Model probability distribution (capital)\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\Pmodel}{P_{\\\\rm{model}}}\"\n    },\n    {\n      \"name\": \"ptildemodel\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\tilde{p}_{\\\\rm{model}}\",\n      \"meaning\": \"Unnormalized or approximate model distribution\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\ptildemodel}{\\\\tilde{p}_{\\\\rm{model}}}\"\n    },\n    {\n      \"name\": \"pencode\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"p_{\\\\rm{encoder}}\",\n      \"meaning\": \"Encoder probability distribution\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\pencode}{p_{\\\\rm{encoder}}}\"\n    },\n    {\n      \"name\": \"pdecode\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"p_{\\\\rm{decoder}}\",\n      \"meaning\": \"Decoder probability distribution\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\pdecode}{p_{\\\\rm{decoder}}}\"\n    },\n    {\n      \"name\": \"precons\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"p_{\\\\rm{reconstruct}}\",\n      \"meaning\": \"Reconstruction probability distribution\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\precons}{p_{\\\\rm{reconstruct}}}\"\n    },\n    {\n      \"name\": \"laplace\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathrm{Laplace}\",\n      \"meaning\": \"Laplace distribution operator/text\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\laplace}{\\\\mathrm{Laplace}}\"\n    },\n    {\n      \"name\": \"E\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathbb{E}\",\n      \"meaning\": \"Expectation operator\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\E}{\\\\mathbb{E}}\"\n    },\n    {\n      \"name\": \"Ls\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathcal{L}\",\n      \"meaning\": \"Loss function symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\Ls}{\\\\mathcal{L}}\"\n    },\n    {\n      \"name\": \"R\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathbb{R}\",\n      \"meaning\": \"Real numbers symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\R}{\\\\mathbb{R}}\"\n    },\n    {\n      \"name\": \"emp\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\tilde{p}\",\n      \"meaning\": \"Empirical distribution symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\emp}{\\\\tilde{p}}\"\n    },\n    {\n      \"name\": \"lr\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\alpha\",\n      \"meaning\": \"Learning rate parameter symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\lr}{\\\\alpha}\"\n    },\n    {\n      \"name\": \"reg\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\lambda\",\n      \"meaning\": \"Regularization parameter symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\reg}{\\\\lambda}\"\n    },\n    {\n      \"name\": \"rect\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathrm{rectifier}\",\n      \"meaning\": \"Rectifier function text\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\rect}{\\\\mathrm{rectifier}}\"\n    },\n    {\n      \"name\": \"softmax\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathrm{softmax}\",\n      \"meaning\": \"Softmax function text\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\softmax}{\\\\mathrm{softmax}}\"\n    },\n    {\n      \"name\": \"sigmoid\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\sigma\",\n      \"meaning\": \"Sigmoid function symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\sigmoid}{\\\\sigma}\"\n    },\n    {\n      \"name\": \"softplus\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\zeta\",\n      \"meaning\": \"Softplus function symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\softplus}{\\\\zeta}\"\n    },\n    {\n      \"name\": \"KL\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"D_{\\\\mathrm{KL}}\",\n      \"meaning\": \"Kullback-Leibler divergence symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\KL}{D_{\\\\mathrm{KL}}}\"\n    },\n    {\n      \"name\": \"Var\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathrm{Var}\",\n      \"meaning\": \"Variance operator\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\Var}{\\\\mathrm{Var}}\"\n    },\n    {\n      \"name\": \"standarderror\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathrm{SE}\",\n      \"meaning\": \"Standard error symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\standarderror}{\\\\mathrm{SE}}\"\n    },\n    {\n      \"name\": \"Cov\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathrm{Cov}\",\n      \"meaning\": \"Covariance operator\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\Cov}{\\\\mathrm{Cov}}\"\n    },\n    {\n      \"name\": \"normlzero\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"L^0\",\n      \"meaning\": \"L0 norm symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\normlzero}{L^0}\"\n    },\n    {\n      \"name\": \"normlone\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"L^1\",\n      \"meaning\": \"L1 norm symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\normlone}{L^1}\"\n    },\n    {\n      \"name\": \"normltwo\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"L^2\",\n      \"meaning\": \"L2 norm symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\normltwo}{L^2}\"\n    },\n    {\n      \"name\": \"normlp\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"L^p\",\n      \"meaning\": \"Lp norm symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\normlp}{L^p}\"\n    },\n    {\n      \"name\": \"normmax\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"L^\\\\infty\",\n      \"meaning\": \"L-infinity norm symbol\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\normmax}{L^\\\\infty}\"\n    },\n    {\n      \"name\": \"parents\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"Pa\",\n      \"meaning\": \"Parents symbol in probabilistic graphical models\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\parents}{Pa}\"\n    },\n    {\n      \"name\": \"argmax\",\n      \"kind\": \"DeclareMathOperator\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"arg\\\\,max\",\n      \"meaning\": \"argmax math operator with limits\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\DeclareMathOperator*{\\\\argmax}{arg\\\\,max}\"\n    },\n    {\n      \"name\": \"argmin\",\n      \"kind\": \"DeclareMathOperator\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"arg\\\\,min\",\n      \"meaning\": \"argmin math operator with limits\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\DeclareMathOperator*{\\\\argmin}{arg\\\\,min}\"\n    },\n    {\n      \"name\": \"sign\",\n      \"kind\": \"DeclareMathOperator\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"sign\",\n      \"meaning\": \"sign math operator\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\DeclareMathOperator{\\\\sign}{sign}\"\n    },\n    {\n      \"name\": \"Tr\",\n      \"kind\": \"DeclareMathOperator\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"Tr\",\n      \"meaning\": \"Trace math operator\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\DeclareMathOperator{\\\\Tr}{Tr}\"\n    },\n    {\n      \"name\": \"ab\",\n      \"kind\": \"let\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"let_target\": \"\\\\allowbreak\",\n      \"meaning\": \"Alias for \\\\allowbreak\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\let\\\\ab\\\\allowbreak\"\n    },\n    {\n      \"name\": \"cmark\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\text{\\\\ding{51}}\",\n      \"meaning\": \"Checkmark symbol from pifont\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\cmark}{\\\\text{\\\\ding{51}}}\"\n    },\n    {\n      \"name\": \"xmark\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\text{\\\\ding{55}}\",\n      \"meaning\": \"Cross mark symbol from pifont\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\xmark}{\\\\text{\\\\ding{55}}}\"\n    },\n    {\n      \"name\": \"parhead\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 1,\n      \"default\": null,\n      \"body\": \"\\\\medskip \\\\noindent {\\\\bfseries\\\\boldmath\\\\ignorespaces #1.}\\\\hskip 0.9em plus 0.3em minus 0.3em\",\n      \"meaning\": \"Run-in bold paragraph header with trailing period\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\parhead}[1]{\\\\medskip \\\\noindent {\\\\bfseries\\\\boldmath\\\\ignorespaces #1.}\\\\hskip 0.9em plus 0.3em minus 0.3em}\"\n    },\n    {\n      \"name\": \"parheadno\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 1,\n      \"default\": null,\n      \"body\": \"\\\\medskip \\\\noindent {\\\\bfseries\\\\boldmath\\\\ignorespaces #1}\\\\hskip 0.9em plus 0.3em minus 0.3em\",\n      \"meaning\": \"Run-in bold paragraph header without trailing period\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\parheadno}[1]{\\\\medskip \\\\noindent {\\\\bfseries\\\\boldmath\\\\ignorespaces #1}\\\\hskip 0.9em plus 0.3em minus 0.3em}\"\n    },\n    {\n      \"name\": \"parheadsc\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 1,\n      \"default\": null,\n      \"body\": \"\\\\medskip \\\\noindent {\\\\boldmath\\\\ignorespaces \\\\textsc{#1}.}\\\\hskip 0.9em plus 0.3em minus 0.3em\",\n      \"meaning\": \"Run-in small-caps paragraph header with trailing period\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\newcommand{\\\\parheadsc}[1]{\\\\medskip \\\\noindent {\\\\boldmath\\\\ignorespaces \\\\textsc{#1}.}\\\\hskip 0.9em plus 0.3em minus 0.3em}\"\n    },\n    {\n      \"name\": \"equationautorefname\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"Equation\",\n      \"meaning\": \"Autoref label name for equations\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\def\\\\equationautorefname{Equation}\"\n    },\n    {\n      \"name\": \"sectionautorefname\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"Section\",\n      \"meaning\": \"Autoref label name for sections\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\def\\\\sectionautorefname{Section}\"\n    },\n    {\n      \"name\": \"subsectionautorefname\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"Section\",\n      \"meaning\": \"Autoref label name for subsections\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\def\\\\subsectionautorefname{Section}\"\n    },\n    {\n      \"name\": \"figureautorefname\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"Figure\",\n      \"meaning\": \"Autoref label name for figures\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\def\\\\figureautorefname{Figure}\"\n    },\n    {\n      \"name\": \"wrapfigureautorefname\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"Figure\",\n      \"meaning\": \"Autoref label name for wrapfigures\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\def\\\\wrapfigureautorefname{Figure}\"\n    },\n    {\n      \"name\": \"appendixautorefname\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"Appendix\",\n      \"meaning\": \"Autoref label name for appendices\",\n      \"location\": \"main_flat.tex preamble\",\n      \"source\": \"\\\\def\\\\appendixautorefname{Appendix}\"\n    },\n    {\n      \"name\": \"cZ\",\n      \"kind\": \"newcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\mathcal{Z}\",\n      \"meaning\": \"Calligraphic Z for dataset representation\",\n      \"location\": \"main_flat.tex body\",\n      \"source\": \"\\\\newcommand{\\\\cZ}{\\\\mathcal{Z}}\"\n    },\n    {\n      \"name\": \"natexlab\",\n      \"kind\": \"providecommand\",\n      \"nargs\": 1,\n      \"default\": null,\n      \"body\": \"#1\",\n      \"meaning\": \"Bibliography label extra letters handler from natbib\",\n      \"location\": \"main_flat.tex body\",\n      \"source\": \"\\\\providecommand{\\\\natexlab}[1]{#1}\"\n    },\n    {\n      \"name\": \"url\",\n      \"kind\": \"providecommand\",\n      \"nargs\": 1,\n      \"default\": null,\n      \"body\": \"\\\\texttt{#1}\",\n      \"meaning\": \"Format URL in teletype font\",\n      \"location\": \"main_flat.tex body\",\n      \"source\": \"\\\\providecommand{\\\\url}[1]{\\\\texttt{#1}}\"\n    },\n    {\n      \"name\": \"doi\",\n      \"kind\": \"providecommand\",\n      \"nargs\": 1,\n      \"default\": null,\n      \"body\": \"doi: #1\",\n      \"meaning\": \"Format DOI with argument\",\n      \"location\": \"main_flat.tex body\",\n      \"source\": \"\\\\providecommand{\\\\doi}[1]{doi: #1}\"\n    },\n    {\n      \"name\": \"doi\",\n      \"kind\": \"providecommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"doi: \\\\begingroup \\\\urlstyle{rm}\\\\Url\",\n      \"meaning\": \"Alternative DOI formatting macro\",\n      \"location\": \"main_flat.tex body\",\n      \"source\": \"\\\\providecommand{\\\\doi}{doi: \\\\begingroup \\\\urlstyle{rm}\\\\Url}\"\n    },\n    {\n      \"name\": \"section\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection {section}{1}{\\\\z@}{-2.0ex plus\\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\\nminus0.2ex}{\\\\large\\\\sc\\\\raggedright}\",\n      \"meaning\": \"Section heading format for ICLR conference style\",\n      \"location\": \"iclr2022_conference.sty\",\n      \"source\": \"\\\\def\\\\section{\\\\@startsection {section}{1}{\\\\z@}{-2.0ex plus\\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\\nminus0.2ex}{\\\\large\\\\sc\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"subsection\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection{subsection}{2}{\\\\z@}{-1.8ex plus\\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\\\normalsize\\\\sc\\\\raggedright}\",\n      \"meaning\": \"Subsection heading format for ICLR conference style\",\n      \"location\": \"iclr2022_conference.sty\",\n      \"source\": \"\\\\def\\\\subsection{\\\\@startsection{subsection}{2}{\\\\z@}{-1.8ex plus\\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\\\normalsize\\\\sc\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"subsubsection\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection{subsubsection}{3}{\\\\z@}{-1.5ex\\nplus      -0.5ex minus -.2ex}{0.5ex plus\\n.2ex}{\\\\normalsize\\\\sc\\\\raggedright}\",\n      \"meaning\": \"Subsubsection heading format for ICLR conference style\",\n      \"location\": \"iclr2022_conference.sty\",\n      \"source\": \"\\\\def\\\\subsubsection{\\\\@startsection{subsubsection}{3}{\\\\z@}{-1.5ex\\nplus      -0.5ex minus -.2ex}{0.5ex plus\\n.2ex}{\\\\normalsize\\\\sc\\\\raggedright}}\"\n    },\n    {\n      \"name\": \"paragraph\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection{paragraph}{4}{\\\\z@}{1.5ex plus\\n0.5ex minus .2ex}{-1em}{\\\\normalsize\\\\bf}\",\n      \"meaning\": \"Paragraph heading format for ICLR conference style\",\n      \"location\": \"iclr2022_conference.sty\",\n      \"source\": \"\\\\def\\\\paragraph{\\\\@startsection{paragraph}{4}{\\\\z@}{1.5ex plus\\n0.5ex minus .2ex}{-1em}{\\\\normalsize\\\\bf}}\"\n    },\n    {\n      \"name\": \"subparagraph\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@startsection{subparagraph}{5}{\\\\z@}{1.5ex plus\\n  0.5ex minus .2ex}{-1em}{\\\\normalsize\\\\sc}\",\n      \"meaning\": \"Subparagraph heading format for ICLR conference style\",\n      \"location\": \"iclr2022_conference.sty\",\n      \"source\": \"\\\\def\\\\subparagraph{\\\\@startsection{subparagraph}{5}{\\\\z@}{1.5ex plus\\n  0.5ex minus .2ex}{-1em}{\\\\normalsize\\\\sc}}\"\n    },\n    {\n      \"name\": \"bibsection\",\n      \"kind\": \"renewcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\section*{\\\\refname\\\\@mkboth{\\\\MakeUppercase{\\\\refname}}{\\\\MakeUppercase{\\\\refname}}}\",\n      \"meaning\": \"Bibliography section heading without chapter\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\renewcommand\\\\bibsection{\\\\section*{\\\\refname\\\\@mkboth{\\\\MakeUppercase{\\\\refname}}{\\\\MakeUppercase{\\\\refname}}}}\"\n    },\n    {\n      \"name\": \"bibsection\",\n      \"kind\": \"renewcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\chapter*{\\\\bibname\\\\@mkboth{\\\\MakeUppercase{\\\\bibname}}{\\\\MakeUppercase{\\\\bibname}}}\",\n      \"meaning\": \"Bibliography chapter heading with natbib\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\renewcommand\\\\bibsection{\\\\chapter*{\\\\bibname\\\\@mkboth{\\\\MakeUppercase{\\\\bibname}}{\\\\MakeUppercase{\\\\bibname}}}}\"\n    },\n    {\n      \"name\": \"bibsection\",\n      \"kind\": \"renewcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\section*{\\\\bibname\\\\ifx\\\\@mkboth\\\\@gobbletwo\\\\else\\\\markright{\\\\MakeUppercase{\\\\bibname}}\\\\fi}\",\n      \"meaning\": \"Bibliography section heading with sectionbib\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\renewcommand\\\\bibsection{\\\\section*{\\\\bibname\\\\ifx\\\\@mkboth\\\\@gobbletwo\\\\else\\\\markright{\\\\MakeUppercase{\\\\bibname}}\\\\fi}}\"\n    },\n    {\n      \"name\": \"bibsection\",\n      \"kind\": \"renewcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\section*{\\\\refname}\",\n      \"meaning\": \"Bibliography section heading for amsart\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\renewcommand\\\\bibsection{\\\\section*{\\\\refname}}\"\n    },\n    {\n      \"name\": \"bibsection\",\n      \"kind\": \"renewcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\chapter*{\\\\bibname}\",\n      \"meaning\": \"Bibliography chapter heading for amsbook\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\renewcommand\\\\bibsection{\\\\chapter*{\\\\bibname}}\"\n    },\n    {\n      \"name\": \"footnotesize\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@setsize\\\\footnotesize{10pt}\\\\ixpt\\\\@ixpt\",\n      \"meaning\": \"Sets font size to 9pt with 10pt baselineskip for footnotesize\",\n      \"location\": \"iclr2022_conference.sty\",\n      \"source\": \"\\\\def\\\\footnotesize{\\\\@setsize\\\\footnotesize{10pt}\\\\ixpt\\\\@ixpt}\"\n    },\n    {\n      \"name\": \"citep\",\n      \"kind\": \"DeclareRobustCommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\begingroup\\\\NAT@swatrue\\\\let\\\\NAT@ctype\\\\z@\\\\NAT@partrue\\n         \\\\@ifstar{\\\\NAT@fulltrue\\\\NAT@citetp}{\\\\NAT@fullfalse\\\\NAT@citetp}}\",\n      \"meaning\": \"Parenthetical citation in natbib\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\DeclareRobustCommand\\\\citep\\n   {\\\\begingroup\\\\NAT@swatrue\\\\let\\\\NAT@ctype\\\\z@\\\\NAT@partrue\\n         \\\\@ifstar{\\\\NAT@fulltrue\\\\NAT@citetp}{\\\\NAT@fullfalse\\\\NAT@citetp}}\"\n    },\n    {\n      \"name\": \"bibitem\",\n      \"kind\": \"renewcommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"\\\\@ifnextchar[{\\\\@lbibitem}{\\\\@lbibitem[]}\",\n      \"meaning\": \"Processes bibliography items with optional label in natbib\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\renewcommand\\\\bibitem{\\\\@ifnextchar[{\\\\@lbibitem}{\\\\@lbibitem[]}}\"\n    },\n    {\n      \"name\": \"maketitle\",\n      \"kind\": \"def\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\par\\n\\\\begingroup\\n   \\\\def\\\\thefootnote{\\\\fnsymbol{footnote}}\\n   \\\\def\\\\@makefnmark{\\\\hbox to 0pt{$^{\\\\@thefnmark}$\\\\hss}} \\\\long\\\\def\\\\@makefntext##1{\\\\parindent 1em\\\\noindent\\n                            \\\\hbox to1.8em{\\\\hss $\\\\m@th ^{\\\\@thefnmark}$}##1}\\n   \\\\@maketitle \\\\@thanks\\n\\\\endgroup\\n\\\\setcounter{footnote}{0}\\n\\\\let\\\\maketitle\\\\relax \\\\let\\\\@maketitle\\\\relax\\n\\\\gdef\\\\@thanks{}\\\\gdef\\\\@author{}\\\\gdef\\\\@title{}\\\\let\\\\thanks\\\\relax}\",\n      \"meaning\": \"Formats and prints document title and authors\",\n      \"location\": \"iclr2022_conference.sty\",\n      \"source\": \"\\\\def\\\\maketitle{\\\\par\\n\\\\begingroup\\n   \\\\def\\\\thefootnote{\\\\fnsymbol{footnote}}\\n   \\\\def\\\\@makefnmark{\\\\hbox to 0pt{$^{\\\\@thefnmark}$\\\\hss}} \\\\long\\\\def\\\\@makefntext##1{\\\\parindent 1em\\\\noindent\\n                            \\\\hbox to1.8em{\\\\hss $\\\\m@th ^{\\\\@thefnmark}$}##1}\\n   \\\\@maketitle \\\\@thanks\\n\\\\endgroup\\n\\\\setcounter{footnote}{0}\\n\\\\let\\\\maketitle\\\\relax \\\\let\\\\@maketitle\\\\relax\\n\\\\gdef\\\\@thanks{}\\\\gdef\\\\@author{}\\\\gdef\\\\@title{}\\\\let\\\\thanks\\\\relax}\"\n    },\n    {\n      \"name\": \"cite\",\n      \"kind\": \"DeclareRobustCommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\begingroup\\\\let\\\\NAT@ctype\\\\z@\\\\NAT@partrue\\\\NAT@swatrue\\n      \\\\@ifstar{\\\\NAT@fulltrue\\\\NAT@cites}{\\\\NAT@fullfalse\\\\NAT@cites}}\",\n      \"meaning\": \"Standard citation command in natbib\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\DeclareRobustCommand\\\\cite\\n    {\\\\begingroup\\\\let\\\\NAT@ctype\\\\z@\\\\NAT@partrue\\\\NAT@swatrue\\n      \\\\@ifstar{\\\\NAT@fulltrue\\\\NAT@cites}{\\\\NAT@fullfalse\\\\NAT@cites}}\"\n    },\n    {\n      \"name\": \"citet\",\n      \"kind\": \"DeclareRobustCommand\",\n      \"nargs\": 0,\n      \"default\": null,\n      \"body\": \"{\\\\begingroup\\\\NAT@swafalse\\\\let\\\\NAT@ctype\\\\z@\\\\NAT@partrue\\n     \\\\@ifstar{\\\\NAT@fulltrue\\\\NAT@citetp}{\\\\NAT@fullfalse\\\\NAT@citetp}}\",\n      \"meaning\": \"Textual citation in natbib\",\n      \"location\": \"natbib.sty\",\n      \"source\": \"\\\\DeclareRobustCommand\\\\citet\\n   {\\\\begingroup\\\\NAT@swafalse\\\\let\\\\NAT@ctype\\\\z@\\\\NAT@partrue\\n     \\\\@ifstar{\\\\NAT@fulltrue\\\\NAT@citetp}{\\\\NAT@fullfalse\\\\NAT@citetp}}\"\n    }\n  ],\n  \"unresolved\": []\n}",
+            "thought_signature": "EvBRCu1RAVjVB3vKF5Q2qqjdiMgzyZM0FMzB69bZiWEBGHLZhhfyHKvPLRUAwyJzA-RauZYONJcJxzBB1HQqoh8TdSY0SJgqyacH_mPZ13JE9ar0UEAAv3PKXkGL6s8SLEFFgv6gaDBrCwhz6XWTdozebizcyeCbk883Oc0ib7-hMuPjC0YWdjXKJV1GSczDkgHtxLWlQufyRca40G_-4PX0-ASiDsIxGnzzUrsmTaZnRypXFTCxqRQ07C1I3wWL7E-0GUMTV8H_wVTP4HEFVMvtaKtwLYYgBOHJIebUf9AAjWHy_xSarVC2R6Z8b7crCVPjRlcGZQhsXDGxA2oaFsDaPw1Mkib6XDCT1ZcPetbxegTj8O67cEdoPkBVtcbeH52qUz32qQdHmrCPdPUN4cv88BxOI6aj9Z14oZS6CL3GD6m-RSJYhMQpk0cmLGCxXp5KoeiMfe5SZ5icWJq3R_5kexRKY4NhY4h7oAwCirXg_8zdgwnK_uKETJ35bmL2LyeDqzEQsS004ltNTNEqEztZvpL_QqIppDP-XUq_KjhnHypdVSorQfIYt0bleX2jh5IFTBWvmNPvOyE2EeCI0JhkKPIZVJxzC5FnH17uZNw4sPQQLUB8dKaAFFBjHi19BEFsSqsJ2D6PKSiy7ykrCTtXo_MxOvbbdEG-n4i9tMY3LU1SOyjxmzQFYMVCjitwM6ZJirtWVrYyK42M7iP4GL7J5n7UKhTPdCdurR0j8DtpaPhMKlRh7nVAj0eGberr8k0ERqDgb_wFX78XOWiGiBGm4LIvfreU6sbuD1FpUMRUaNBeBecBwq_GX_7cvHJcD1T_a9Bzpg5R5euzU00SuQE8hJymCwwVZwI_V1awnOM76Tce5FI-fo29wi32sXgvniTSLz0Lg6F4SWqSH4Rs8I9gO_QrIFG6kzdj_lQTCOfjGwOEefhLnteBtNTqIaqeQ6jc9UXsrrnPqAFmv6Z13x05DKMgZx8t4XPbv1FmtMz-9b4LtsM-uy3EeTj_qvf4g2km6RGWObRefWDZjEa4mb2jts-3X6bQPwAIYWJvpf7VMTv7DCpultTGj_l82-EU3PoS23qFLht75WfR0MwyiewdeWvpfFm-Xk_Imn88rT3p7yDeUo3i6mu2LSlvhnF2X0oYJSdLpdskN55Stc9V_TXH44PxKyKUtWEL1iD0Vxeb3NOI6r6nko66VAA3erM5G8kIHcX2Y9iZlvMXgX89W1AxpAv77p0kGd3Dje91TCvYumv1kZCbYxsXsrZ4QRAIXnCCVVokr7n8eLxaIqRmfnp_T6rYyS9sCqiil67ZEid7QyHgse9qANCpfk1fWonhKnSPKKQndhpJL24TH9B7d7g0Jn3z0OKDH0wwLnLAJQNAFjDvptZ5RJ8praKas7zOEHbOvVMwv5jq2bMMnevPHhqQR0z5t0ZaTT9NjGrqWNi9S18s5kit0pwMzq6rAthjUS8DDbZ-ASqKhtrAOCxDKgKrLMGNjgBA3hjMdE1AnnOdv0hCj4AcsBw_74LKB_TH2JwAaXYpnCZeRcHz8_2PVByWNb_iokx9x28QrBJdQqsQKF67B-kpiTUIaw9BZXhX08MeEDH2DqlpsXtJXhDPRKChSCUjc4XrLeWRKV8q5zT-AAgo_ip7p63wihNxTSOFmyRLB29oYVLdIzdVOL3PiGQK1MrB1ipVau2gNVvZInxxyUUWCtWJBjj7RrddU_ZFzUfHW7F5MxlqM-uOy4_EUdlbZCqtrcaLrY8BxZRog-ORaJjV7rJu4wmpdN7xuRJvYieRlDXPuM_pKm6shFahW_ZWOLOu2kuCJ0Vig8LsMfDC9GBX_4cTQtzNMJ4iyeK9XvfqXmSl_7pFAVDpFiIEtwzWz6C7LfP32fdHAvBNXyDwtWWVlj_nkdh3ryfF6lDS7p2rgzFNVgKMfvqI8WvTn7sj_OrDJ9gpt8r2OKxbSDIHbe_wn97NMcIx0uJkrLv-qQ6b0WiGeS6wGDjeGOIcxDCqyKcLuaQv_-PGxQwGvu4ZLSavsKorsjOxJ0szZJ_RqFW8eZ4-jPfaIf18Uq5i2GAsLFndPyQvJWpm9CdI0Ywk1v-VS41Sho9oKaOP6M5QGOTozIh8uCBuQ-FtkQ-p3aNlkm8AgfHeZrirXg3EGsw_nY2XDc9iHPF2bNu3fBwEnTmyyITeQvaGjvzEc6Ah4IG1avzTMn1LeJqFezToCCY2djkJKVX3NO_RDCeJtiTBHDy60_bkqcxxLCLVms2_JBf6y851Kx3dQVJQOrA5SxVU5ox41kS8JYBLgImhTS7vA1UH8Jl5sMyalw_nhxpzbiFxQNx9bDNhNFBlqBlsu9uZAtMRSd69owNYXRJjxyGHXZMYWNkHrY7c97PBp1wsx5cb3kxKbs0LWfNW837GFm9rV0Ybt6WMUXOsb5RRbnHHqYXi2SwNtJYIUZW1Jufb0PEuhPbwIPU2EX7N5JuhLWZk67X7BMciD-0km0gnQKykfVI6i5vV97Ydsll60KMf4wiFt0nmWJ21MYuyrx5Oz209dwcUvmnxRQhKK6T1t_NrwIhaHAa1L-aNrPq-zmbvR5-wLAS2_A8Ak6a15RROwpI-1V7gl5S_IxeVrOTNXGhi47HVDFgFQUy4RrKuPjDs-leLz7OW3azz2DFu5hgnS9AOWAsWYqhtxxWZbwzB37BQA5ARDxyY1W9hzhEmOYMktTCyHgB35qzKCvKdUH_Y1SdVBe0zdH-pRyy3nXthyq39fHip88vBkgRKsvK_hFVLrCjSsVocx3JqOBb30t_1wwW9nN4hBwjhBMUyySpwIrsC6PBjPts-GCy1COUcC8Mq710eWvuUyfvtt4JDQzBtv8IvXan0vsUWNPPhFbWPPdrZ6OSYXJsdaQVAYMLy8MsFILWzW8A8nmf_Xmj21f4PVspIsX-b3bBOrt0oOK1M9GNqQ3wzuSQwiTQrKM8_yJ2svJT3kaVswX9kSAC-kI6vzQkF3-qZJOWmYtApdr5r0CmqYuaLidO6fo0ZXqEZMU0UJk8Bd-0IK_5OTwPaezvWVVaF9Y1jchcL7YFC-KibTEX3kiaNbO37uPRTQykz3waUye70rElpzNT5xGr--DeimoGAQEYRjdGSuAmJD7Kt4AgUcJgIM6nNjn9suersjbrUxaEEhadfpTURWsZ5lllGMYGF6cL7Y5cy7Wkqv3mXfypOUFJ3aOA07TkKGHN1XucuAK1sd-saGaNRz66KZwMzdq3ECEn7IUrXba9QtooRhY72n9OX--hVN6nKL4R5MJVxy8jrUW0qeMxYtrLL9gSoKuGIKbZ-3FVPebuWXTlCyOr5whPR871WVm4a0rJSjS6yUllYwBobeAJqqUyZ8RXLAeO2ZOxsbZYE1w-Nv3_PTLiHfhLuHybNH1xxddHQGGyaujaHL34IUpoHaV7OnvWVhG4THyDDBeFMZ6XOQ6p1R97Of3ihBAYBR_On1ZPOOS_Ie85JvqTC698Gnq4ADMyjSgNvXJ2yY57Eq2iXlhz30KsoxYaGQDMojr2kEdWTD3ZKXROdZARTuiN-ZHI8AjQHHEBdLurCMnRfumgKkQSDqh-JCtBicHk9NMdMuAab1Mezy1XCv3K-8SU54cGPICOsyLCZmw9-9FFRYvojXmZGNNfjjjpN2W_wb3_gfx64iVaejMNPtVWqea2SdSc9R8RB1jZ5c2bLKElyLjHr_L1iHQIgyCjaqg0RRlmp64wFzNj3Dh9BQ9zUXE-0L5mgFd4EWWevkVd3cJ7ncP5y_OmKkEXbivAa0pTkAba_DcHTsfVd4MTSaOysDXh3VtZt35p8XJc13Fcu6NgkXM9APZZacF1mgMQCY63F1uUe-69Oxsp3SuGBWQ_iKx6C5Fdyevd0aJZMDBYBiBADZ4OHduzESbeEnPuWCqb5wdlJRiVYX84DrbfZs-VHix50S3PUcHxdmREpFMLcxBwrCW-ta3f_ajHt9zz1_tK72q9CYB1AvKkowD9IoRaIgpEvoaWGgv0XcfmNatbh-ZG_kmddvryhBC8ldfP_6ktzHmgIzkYHMlteUOIVu0t3Xa1wdJlsiGpcWSaUqsRo9ZPmpLyr9qZ3RZVKyuOno0jAjohIb-5BXGKfceHAtQLzRKVF8FFj2in6vKoP9DUUOQ_Fc0ET4zlL90RWnNXCOAFcrTmxLmNpxrPKjDANUZmCErNlAkRg0myK64wVSGaZBqmB7x5UMAsj_5iYaB3NT3SG-DbCF_WF2MPhaEaoUuFNiI-jwZrMdtOHV_6Vbz2fE1_iBO13k2R6owP_reVOcEM90C0thR91CDCztqVlk-IFDGHhp88F3BwxezeMtJpVXHOIlAiCTs1NK8RTPTJWtSuHp4vpmU2Q5fls3CIN6SeqD2uL4k9R0nItU-O6ZF-XXH_2EzEb3LJZzZWPupr6BLH2QGXi1GXgGOVkCEdSOHbvu2COKZ-AbOPTgFLY9MbgVZ1mJNm54u4S09oZaYdH9S18j93lyvJf80HA4hSpAOomgJ3ViMukD9jEWZXJuEUJzhyMOnrCcz1iIIjJCd3NACe5rp-CHPP6BxVsoxKF6FjD0GlVJaTU4yQf2EK883WwnlSD0OQTWhfPo5AdhJyV8bDdg1N5GXtfSeB8iu9Ah92Zm7qVgPtFI38VD4WIrxOyqEKoPz2ZXN9h1Z2__f1cPlwUrEjVeJS6K5Q3yxOTuugfQNyQE0cqR1VgkmQ_3Nf3gcqnF17LObe2fEe2tegJNx7H4xkAV2bF4ijprvc4-9pINfsH8EQOw4QWzzrsar-7EaheNmoCDDCtQk7FvR48vRpR__TnkygcKnVzIa1ZtArzWXw14L8KTFTdVIma-kdlAVmYb6GSsUBcU0OkrJGqqKtHByN2qp2EtVuexiYgDHdDXUOEfp5l6Y7w16-MLCMfmUv2R-NavfYJ9JYoEBoEBsNGi8QAIPiOGFIq3LglbJWdJxmqzmiQ8y6Rulw_zpEL9hSZtrFa_gLaXq5gEfohqAk8mdxV_AClXBP31GK93q08zi8q9go0sgIhLjhUFovWQK5PtL3jnm5p0J5B92AUFrAB9OOX3h9gUfxnhD5TyoUlni9pwdm_13EINygUomy2BO7uu1LgtDF0h5qOOG9qb-_xERT36Rk2hesU2oPJ2DBElWZqmP8j4jiyEF_795RHDDzAxuFlisPBeaxgVtUK-zN-LnazuWc7FPMQv4BlKz25gHM5wEFDekov_cN4lJKV78d0OAs0kxQa-nNu6M3LV7kUj0TVUEo-U452Iiz7kIaooeKnbjjhmXUBWo5_YiJWwihWj5SkkX8OxaH5qn_G1cwgPDt3JnLO96-D16oGBjkTZ5d9TNjL7aIyx4_U8qiAp4SQzXufl6nYVMNUJFI_E8_75Wo2ITke4XXnQekB8E_aEC8atDBSiDj0EtLEc0eSJwYQStSNyhstbDXXcMT6TqphrPhXuS_mNt7LfqgC2yShrElgGv5HsZBhZDlzsYgi1IWMOHeKdHA2iO_d6Yiozbd0I0sr52IC_TUykjm81mIgudJBKYNfzhQOKrnGaNuhvybXttqor-iLGda5zbDPM_oWJmTBFSkhOByf0W5Aq7P65LZtdqCMrvwlo-du7tyuJlX56l0a6XgQVjgnK53Z66NpmNclPFZCC65uRS9fj7jRlDdng4Wt9t2uD3N9esE4uioDdC26GIor3vUahzl_8cNSZW01TVDkAn6zaPwJsOn-UySs3GpElX44s37F6XwqjqY-u3Lxn6n2u4l4_QShnKrXN_W0AIL7UhvFueGqL49tguOATiVDx0pIL8V-huZSlkFw3B2O-uXv-pLIXcfYBPl97ldtJ5IPVMQoaBy5VdLhqymDfzLFidzX7bPi4i7br22me5eiw5fNFUMxu78-sRoNanKZRT3Pe44q7uFxONNQGwjCPLaezbP1NEUaXY0mUNqtLwCdyS38-l8yTqbXXK-lvJ_piflP_p_azYPiafB0EflLhWnixU_P9TQHPPVw5MIoxSnLQYxdIyVvVP5wn3HTUYiTLQAOjOZt1Oazi_fEdA2dwYRHtyijEttS7zHQcVoknmiMChHuL-mjRT53ob31GwYeAumOMhD4K--EBaXfSyWWOpXPWI6pRHhxSBVEIi6DjpjnlLpK8aXiQ8aMKMgIHK4oHQnucADzML_99-QtVG3HypCQZWcy1Kwvk4MQXsVL6eZyI1qb936YSwNWlZYTCm0XXnQqS1GrKH-UmgviZNCqhYATnzlAq0NELBbQZe04o8uezlaFOPvcxLkeSqOcoe8eiewOpTaC5nWLl-2XwKq6MwoFb0S-WKujpeMzJ6KlQsvNvlP19pB49VvZpqBRzawpULGYl8nkVAsk_SoivT7Ia5XCy_9m_AM1i2th9NX8Zjwx7yG4r2UPv9HPP7AiXI4Ajf-kPZT1bkXmaiIBEqCFLy7ixM7fIoq2Ikt_V5z_jx0CrzZ3fA4w__hoxNBnjsK0j6jfzzJ5iYh_ls_ABQNG2j1O0RgqZuFRe8ySc5S_TRPulBjGlCDwv1YTtOkwsylyBwzg7vXzbvcmfDySE1SOgzW_OdnVSLwSNvskf7OXtnC8_Cc074f4R56VonM348UyU_QzoeE5p9nC2oOfaBUnDwyc1VmjMlCvKygBSyOn63e3fSFBFgAVzxlCagLhoR-yE3odvTQyxD921J3w-ZDxFmSoDcytrDq02NhLcRxCdizsULCCF8N00XB2jvyjTHFEYYbZM_3xPe5D0W71JJl5dyFvTIjq4WakvYUKri4rB2R7ZrY5In6VcSZityFUdCc4qKDO8pG0VWT8Q0vPb9lB0FHmMzP48CPVQwmQXc6S2Lpjh2YpGc0YKck3r2IeNDDm9AJyl2GZqHKURd0CFgsmu-gVf2oE22Oax6Be2f0R0WPW6ApvmNqpuyF3dGW3zcPq5fPl2J6rXjroOtAntvyMAqwkfrWhPi8Rx8OvDEflCBltHslqsKSRmj3EpmYZKJ2Nfw2RvMstQordC6KC1FKcKIrS11wN41WrAXCkAihdjiPHLIUM1c1m6V6fcQE_NWfeGdOlV-Xe8H9b3zedT3IqAebrbyIDzYGjIVvthdGHquUcJ9ZcD7ss8azy2803ia1RIJyAmrlmKYq3ACWB2zJ1FHCDxJ7x0aZ5FER8fe5Z8MJNAIzo6eVE1FDUajQXOahHeqNNPm-aEaCTFuAYMf5WzbV_RaQ0EUvN-T5ivnhnatP1PzyKHMtoqEUKMO-6YEQehJbH87_PiA5RXS6N1ZLhRU1NrgQnsVadZ0jh5eUdZ54aO2vZr_Ueobschruq4SftyUFJXxSs8CbxLEFh_Az-PZEIN1cmk4381uOyi3EAZT3z0kgffE7fpKyWArFUve1kGzRp1eZWZFA140rufm31CST-gtiGgAgTbvz4rPSAUyUa99L6l_EysqFMYuRR4TiXdFP8ioF7KpEUzMwjRVRlSMKck4SozzUyvAaUj7eicwUccbLKYhvkbzu_VfHwhQnIWU20ssJ_Lu8Thb_RdANQtEAiCH3faHE0Z29vm69Q0Wei4HnMz1-83b3hXD4QxFoUhKG3X-Fr-LRuxxq8-G8fjt9DzMnU2zu4SrCoY8g2vXG_rflvX-7wpBZQBnYMfOd7gY_3mRSRLHcuoEs7QdI9k8v8z6qOc__m-NBzNEE0joS3FZwUswadoe_PSouIwA2n1Ag3XMFL6lnYtaFfv7_kmMz23t6T5rzDBKQ7C4F4EBI1OUsYqG3Wzrk2ZsAWErMmOZg0qik3wzmbD6SHn69PLd8g-NtQyNJcRTH8xvgmwxAwSYt8kC_5f5Lu1Z-FFn_ceOtEI-OvOCbunnGERQxaf--rW7jxctn6u5roc3PbLraaNXVtxSqQp1ozshjIzV0wruB3aeaMKnR3JesWGswk1r1RZFvlq0RvWQApPsIMKN090JKT1qD3GZzoGt_r8Cbm5TohwHq1ZX7MbvMFskQWgALAfeNTfg79QQbohlQfei9xJ5VonGCXvul02OX-Fa-RS3rZhIQAj5r0JOpdR90_z_wOLpJr0GWoOF7z5Pt_lQXOAY4KEi0KdYqmzumEjGv-vUwLXL96lxDwoZLIL52MsVGO-ruQC-n2zFSd6zvsAMKGqfwPOnWChvNJ4QQwWgCLPVRA94sOXyxzK7PpyV1LjOb1tRCBN2THhkIGSyynHqOxaO6RXmx2yPLm5GOA8_aMaBJIbqw7kQwC_FAI3oZzLOiBDVoMn9vMiiavI2X-Sv1HQXVlFsm1EU46JYlnINyiLX6ZMGxS7ORLtGoKC8dlqHM6OMQewvBojskDWvRFpO8F030e9rQnigExIHGlAoW4HPKkvtAuQ2I1XyURdPyYqIW-rggLb2omWaCx83yEkEVfLsjjgwJxXPkBHIaVAiKSFXVNjtrOnP5mYAAM41s4kdWkuwPhD4oofYRuz_gKbQaOiVBGbLuAeyTb7iWIkBwz-fRqtFbQudPWNTzvViQovXN25lSH_qyTfI-tiaB8DI_jZtdYHPreJa0m2yQ33mm0R8Gj-UhxYnLrz-WmNGvJwin5h7zKLRRBYXuf5-PQkWUDcyXGPwVCRXMA--D37U-A9OGVV1y6fYk83fIBxI6Zaumw-4--J3BIeErifODzTTZmpdwbPvlr4tZEnUvYsoDEZam1IRvEVrJuoqd9KOCa2mdPKUJbS-KydcLrS57J3oGsSG0xxP3ymbb5qC6cR-EElYHOCzeamNS_OjqWhwKJZvaoKFahLoNmrFts85pZl_t9FFYoeVk1df96cRkI7E9f34MHSIJivmFf8hXb311ocFL9Qovs4r4pWX-ogDdvK2ZZkxkljFcTyYTNaEYvuBbV6cLO9bSZvORzdw8kHtkt4_G9tN4Dz2_Ex_iqxtl26nWgzDz-oVmx5FhNhJebaGspCXUzF_A1gpCDM_AKN_L69_zBJa2o8knkFznsrkzk0zYqusdRzQb3zvP0EqqqWM9EdiFMRyQbr8pguvum2Q1wK41gGslEravb7L_1FI19hnYI6GC-OklLtGzGkymNJgVw4xty88cPr0dLnc3CRT8ISZFCjaL11pw87kqLCBtTyyS6KWEus2-zYlZBkIZiihCT-v1jduaeeDa8h4__eRo8n7QbffkovdiaKg4LtSHvDXC07RvgPmLmSlwdjW2ZZrA6C_G1FY-l2cRRibnOyWip3aVXVCr3ENkXZjrtzVNIp9JqjRMNbAxKPPrcLfi3bBJVylkdTVUS6y-NhM_x1RAWp7oqSiAMafjr88yhTIjYdq5oQgeOgldKEFO1FRYyiKhWVVQ7yYZyVo1TsdD6bhDnq1W3dNgtZnU99BCIxh5lIqkDSdp4md45FSXig7aNTKj6x4C3rT--Vkn8DsL0QwWu1-j63zYt32mN2pMqUVLCrgyjM5jvzOLcsLg-m94mdaGXBFQxMwJyT1QP9xLYQngsrsPg7V0osABmhChHfV8mnAx-iC4TAb1HXdBGoEfM4OF5ubDcBQVEZh5St343ia-4RhcRio96h5eyyCLE1NVuZpKE1I3hDbBKJoAA85RlKIwSDFch0Bb2URfy2R-8RsXh7WZKT2flZnZWZ2NBKYwusAZ0OI8rHvH74qG31f91rpjWcNIS6BBz-0GEGYCRnVF6Xe7RnSBjOeZCy3ET_jBSMO7WGSNeRXLDyaoqYIhW34gLHhraC0-GdsXINUcpB7KNAGBdLkFhFYoRDujstk122KG5_LTXnzGAs3ER6l5BEx8t_ZBPO9EASHyk_D7YMyvQ4IVDL2WubkA7lfa-s90kHFNsxomfa-jE78c6jxBvIc-T-tP57RuPCt7xkOiDDMo1e5i4xrwRS0XcyiCJ-uoLyOXNUem_5nuzl2nNgeRNgRdrgjCt3BM9F8Vrtcf-EkhGxzktdWQKqTfwHkox2F-1rKErCGZP4R5dDac0CcYsEgXRirTRbdqN5UZsJMbU2kMuS_3yRCnPD7XGPIBC0xYRLeC3q4d5ufqmqh6RViX3SdbybicgjWUdzejbU5vdXMAoApT4wKh9-dDi7q5Gkw_IlM6ua1jB7Ffhr6-5ccVcUj65w0uKTg11ANVTukGgH2UjskklsMLqtFhvU4Z1HT83mi7Lccu_PGhVWPcl8_kvWeYpG4F3hVZj0qKGdvCUmqCQHxbuytBdqHcL0yuldFXI5KMtNVmEeaEWrcHgZBejTnkpaljOmHytERROOCJB180hyjVsB2_0leXT6SloiRf-nvq0D-JZc5yGhb3vJQJNxG9nx4_E0_XvwKUyzwHEjJwGa_WfZmHAXmQeqUnEH1MNEi0yNDDSFeJiXVfhW-6SUeiOLSPRv0H22g4BOJSpVSp0OihyM5oP54KWHTVELt774Q7ZgjMdJU1rP0fhlXTCWq-XeHExiYasZtICmUz6xOl7wz7tt72vFucudDM9lwIu_N__AQn3fAG89fBADcPn5JEJhNYWhX6i3Hv1WDllNj4HrWA7_C3wz_pb9j9Ag3LDMwr2YC2NvB8r5XcjDdJMLAzVL41Uhw--e1Esq2JdrM5QgqSiFIF135junB00TGHhSHc3P-yKWS_gLya8IYBy1GzTwMI7scAMrPwmqBF21A3govrRIDpOuiuC_t8gRp7SYXcZBevO6UZp4r072-d9-egBGnfEQvgTngAEqLFXAM3vvejjVzRP4vWgj-CpuDU55FjgS2VV7vAf8UgrmmBa0HFu3GkpthstCUs6bNM9zlNi7HcwFFJFuWWlaDTRcmFAf_995-uFcQ18XiJVqku7jf7qlfQAVaJYPGBLbEuPoMqmtT2bxgMJSFNqXTW2JvVxZHCWec5EqP6y-RbEDAxtukGiBlsTw4LhBUTomdjMBXyxFT3gvn9p-QnRw0HNl5QJCEbkpkdAlIMcFiRaa2Ohxl6j-nfr4xpsCcpQIYpsGLsS8PkcU4SQWsuW87cnwNoJmed2q6Bd2z7loqb5pIVy26npL2qem342059hWDy0v6hW6aBEB66OI2vUScdly-fbfs1OVAPgEOgpiA4JJ6rAwLMIYXBHrJ0ri8AQTGObQCYxdYJM9yKresIdxc4poki-hPXiw1d-bG7jGNH60pvtrOMtjSq_9SBkY5RwEoh1TXfw0a7vYDQi40DJ5hXuoMTH2ZH0jpbDMQxlOsyAJu4xIHIQPY3sK9hI-VkgVp_YKIePquVOXq-uYlZmA60ekujVsQbVqOMQFM9naMfDjKILfdg6ZRD94itQRxpkbjWgj6YKTI7BK4Idr49ilekio8KP-wGpdyVeed2CIg0ZshwmzQWdQYcq5f9sP8PAuEyCrFzD0xZ4hf5RzjvZHEyWjaQ9Zf_QdIuCwv0kzGJLJJlATfu5LDe3zdTDyOL4eQ1HSNHtNkzlcy60rzgRFFiG_mi45F1Aq_4sM4Of6cD3qfqha67LlyE_oe7p-yCMZyJGtsEwPq2BA4os1WTdWlFM1dJX61czZGVdSmueSgLP4TMoQWFaEiq-jt4aVFP6w39YANNhhg1XNetZb4ds0pRkKtnfJyyoKG87ZcLCpTG-RElRhgbZO0HbX4dGgrza0s3FJu8bM3JH6bD1YmCgg8ISpx_KUU_ndG9tfnrD5MreggDhOMO4JmUj2ICTgyT4dH_Re4KreH68kfe3A42gY9-bjEar0pWRN8W4T1XuQJO7ew0lV1V9eIvB405MQJSg6uyBAKl-6tLpjZQhMw1tiLnWHYqPHo_J25Z86KU6Bt8Aeh9OEJr5RkeanziJV7cz_oylYwZgis5Big2-aTKt6OnPu8GKHoqV88hAGcldSJnlWWeuzSFMFLU7Ew2s3_evYSLa6iw0MI3hbZUXEreXUgoJCK8b95AHKNA9Gd7xYdoGUvwsfmwdEje9pugQb3xt1UPkkz3YLwZITaVV-8KgBHifcnQsk2lj7FExvDJkhQX-Gfr_y9JOdzKwE-FLDY2GFHLW_izBPYV9cZBqyxUS3NCfUSo2wMSmxGC0vfjwvyngpipIj5h47PDxXLTZUc8ue8CvK7cfiHqZigqFr8rZa-ny7ek7UGjdHmqR7Sf65Ks_v3i6namrRli5sXz6ruR6hNzNFBNMKmlD_is0ipuor17isCT2puLH2VgcljbAfhoMsNqG9T2oOKG8MxKWVMmRPbhlYJD7WYTLejIUMcjKPBIS3XpJ_9tPJxfdzlqvwdAG2GbsK5uKPLU5BBOijZs9_f6hzqBndZrcIaY0o4HlDTjYIkX20MVBFf4hAGy5W4diN4XL9_CYPYEz7w6ESBhlOXxV5cltfA8QFTb_k3_hvitRaVmgsFM60an_qWqevYsKnbcaljHhFJF2WZ7Vv6N1XA4xoyi-hOTuRS0MyPZbvdIixRyKu8kurD33B1HlZ7moIVMC-q5fVz3TmhP3BFYOP2cYxF11W26cY3N1EFQ19ZQjkk3VyjAABM40QiWcPqVbHyKjUFLx4NwGdAwwtFrpdM1eoeic5PAMpmXpZs5qKZMvxs8b75PsQ6bZW8S58hnnL0xfC7A891kikjGERyjJi4iebTVuiZ-Ko24u4XQR30tQevZ3WtSC4nN2pVp2OZu9r6SGYzRKk1aYKcXcopuDWuCY4UiffMjlGmcOSqgGUK5DZN0FuZITkGnoTq0As6cxXM-MCeBWFl2SwAmXAOcz_AXKhQN-NjWOcUa92trDjOhVCuPCGPEOFaWi4nuZmDiugeglpSt2oI7CVLBx0bUXd8UA7YpNKfJtqyFFuYcZOjdl-XTd9yM2xcwaPxtDbF7l_PaUnl5VcBMpUlTgT6R0kOQNtjVcaWqfBFMR_B1KMpwSwo3VnfoYf2l38jYm65cPK7eO3q8TdBjqM1mItxEU6xNWGW4y-5J2tf5JsRzspJKqXLvindG0ScCtARmfRQ5L6tcn_vkhfTriV_5IfaFq5NzQZU28QFTNLFJriXArr35_n188P1u8ls8hW0HPmWmeyRuupATFO6c-MtfbzrrecqeoQENH-kGH9AonWc5fhJMKZOd8ysUhvRg-gknRq9SF73jNy_ycfeW8d-ntwrsY2JPPpHYYUfmctbe8UA_mfnH3ND72Wbi0_dSaT9OxqgerwTcdFfk0wGzVg9NjITTPk4FC0q6VTMwFPisjH8AcVYLAL8MHWGVmERy0Faa2xqDjNNIaQWtDBnQhE-lK2CYE-rZcMpJ1CoLoPxRMP913nPFyLfLxBVsPdxsbdMTijQ0ovzG3Hv3c645P1yn3nKegcxot5_5AS8H2eyRTkF5YTE5TdYZFLKe-JwvDWuatv6uo1wfj5M1YFyZJL3xe45rFzuNiZRc41lUNE7_QIvHclGUsFMMchb1GcYdU1QauAzdUNiqoj8JXlDjEzKvLwvOket0q5ehTV1WLbhfME1hVzumjjO-47v-NjHNGzT5CxFTQySDGPHUdQ-yZDnwGRHT8hj8qAHkJ79ncr4TXAOG3roMKTUzJ8VVVcFCNLnbaTIuCkG4j-dWrVRKGYwpIVL3P6OAvR5n_WdmSlpQIm2dz9MMSJqx4qZvUzmAxYvFIe7Pp-w9wAzHep3d41gJ2-ulgDiwmZMCq7t-5UbrxIC1wcEcKda4l_920bhJM8zmGxznqXVq88Uc5fqhxvGIpawD1w4uC-Ej9lXGUN4Y5M_IlOI7Fp09khTVqkRWb5TwD-BejJS74B6rY2_P14ML8xspKgFze0VU_K2FDk-H7MMvuKnJUlG4eI7OOcD5EvJ-dqxMnkZtgXSgHfbTXZT_5MsWIg6Naj8u4V-NWQknQEbWc9EmeE0WhPZhpmoGEo_yr4P_dmW2yGZE5Co2etCijMda--jneW8iLTQCV8q5lYMmU5mfYhFWG8NpdmJ-PWX0sOvjluvGw0uUfm_KjQw-Yr4mfGrUgzNXVLyGULkvGW1we8nc9E6hb05pcotBPcfhq4hzWNMrKu19Zj5-VxO9wIInQEIr7PXIscPijT8Xj3kJFi2AO782_CpGH5IhzKEvZMq5Z3TpQ3aoQk_-ZVjoaAbfkyQ=="
+          }
+        ],
+        "role": "model"
+      },
+      "finish_reason": "STOP",
+      "index": 0
+    }
+  ],
+  "model_version": "gemini-3.8-flash",
+  "response_id": "smMVa7jSKpOJxN8P87v02QE",
+  "usage_metadata": {
+    "candidates_token_count": 7562,
+    "prompt_token_count": 101017,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 101017
+      }
+    ],
+    "thoughts_token_count": 3864,
+    "total_token_count": 112443
+  },
+  "parsed": {
+    "macros": [
+      {
+        "name": "ptrain",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\hat{p}_{\\rm{data}}",
+        "let_target": "",
+        "meaning": "Empirical data distribution",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\ptrain}{\\hat{p}_{\\rm{data}}}"
+      },
+      {
+        "name": "Ptrain",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\hat{P}_{\\rm{data}}",
+        "let_target": "",
+        "meaning": "Empirical data distribution (capital)",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\Ptrain}{\\hat{P}_{\\rm{data}}}"
+      },
+      {
+        "name": "pmodel",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "p_{\\rm{model}}",
+        "let_target": "",
+        "meaning": "Model probability distribution",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\pmodel}{p_{\\rm{model}}}"
+      },
+      {
+        "name": "Pmodel",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "P_{\\rm{model}}",
+        "let_target": "",
+        "meaning": "Model probability distribution (capital)",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\Pmodel}{P_{\\rm{model}}}"
+      },
+      {
+        "name": "ptildemodel",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\tilde{p}_{\\rm{model}}",
+        "let_target": "",
+        "meaning": "Unnormalized or approximate model distribution",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\ptildemodel}{\\tilde{p}_{\\rm{model}}}"
+      },
+      {
+        "name": "pencode",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "p_{\\rm{encoder}}",
+        "let_target": "",
+        "meaning": "Encoder probability distribution",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\pencode}{p_{\\rm{encoder}}}"
+      },
+      {
+        "name": "pdecode",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "p_{\\rm{decoder}}",
+        "let_target": "",
+        "meaning": "Decoder probability distribution",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\pdecode}{p_{\\rm{decoder}}}"
+      },
+      {
+        "name": "precons",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "p_{\\rm{reconstruct}}",
+        "let_target": "",
+        "meaning": "Reconstruction probability distribution",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\precons}{p_{\\rm{reconstruct}}}"
+      },
+      {
+        "name": "laplace",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathrm{Laplace}",
+        "let_target": "",
+        "meaning": "Laplace distribution operator/text",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\laplace}{\\mathrm{Laplace}}"
+      },
+      {
+        "name": "E",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathbb{E}",
+        "let_target": "",
+        "meaning": "Expectation operator",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\E}{\\mathbb{E}}"
+      },
+      {
+        "name": "Ls",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathcal{L}",
+        "let_target": "",
+        "meaning": "Loss function symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\Ls}{\\mathcal{L}}"
+      },
+      {
+        "name": "R",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathbb{R}",
+        "let_target": "",
+        "meaning": "Real numbers symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\R}{\\mathbb{R}}"
+      },
+      {
+        "name": "emp",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\tilde{p}",
+        "let_target": "",
+        "meaning": "Empirical distribution symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\emp}{\\tilde{p}}"
+      },
+      {
+        "name": "lr",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\alpha",
+        "let_target": "",
+        "meaning": "Learning rate parameter symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\lr}{\\alpha}"
+      },
+      {
+        "name": "reg",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\lambda",
+        "let_target": "",
+        "meaning": "Regularization parameter symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\reg}{\\lambda}"
+      },
+      {
+        "name": "rect",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathrm{rectifier}",
+        "let_target": "",
+        "meaning": "Rectifier function text",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\rect}{\\mathrm{rectifier}}"
+      },
+      {
+        "name": "softmax",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathrm{softmax}",
+        "let_target": "",
+        "meaning": "Softmax function text",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\softmax}{\\mathrm{softmax}}"
+      },
+      {
+        "name": "sigmoid",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\sigma",
+        "let_target": "",
+        "meaning": "Sigmoid function symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\sigmoid}{\\sigma}"
+      },
+      {
+        "name": "softplus",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\zeta",
+        "let_target": "",
+        "meaning": "Softplus function symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\softplus}{\\zeta}"
+      },
+      {
+        "name": "KL",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "D_{\\mathrm{KL}}",
+        "let_target": "",
+        "meaning": "Kullback-Leibler divergence symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\KL}{D_{\\mathrm{KL}}}"
+      },
+      {
+        "name": "Var",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathrm{Var}",
+        "let_target": "",
+        "meaning": "Variance operator",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\Var}{\\mathrm{Var}}"
+      },
+      {
+        "name": "standarderror",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathrm{SE}",
+        "let_target": "",
+        "meaning": "Standard error symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\standarderror}{\\mathrm{SE}}"
+      },
+      {
+        "name": "Cov",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathrm{Cov}",
+        "let_target": "",
+        "meaning": "Covariance operator",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\Cov}{\\mathrm{Cov}}"
+      },
+      {
+        "name": "normlzero",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "L^0",
+        "let_target": "",
+        "meaning": "L0 norm symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\normlzero}{L^0}"
+      },
+      {
+        "name": "normlone",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "L^1",
+        "let_target": "",
+        "meaning": "L1 norm symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\normlone}{L^1}"
+      },
+      {
+        "name": "normltwo",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "L^2",
+        "let_target": "",
+        "meaning": "L2 norm symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\normltwo}{L^2}"
+      },
+      {
+        "name": "normlp",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "L^p",
+        "let_target": "",
+        "meaning": "Lp norm symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\normlp}{L^p}"
+      },
+      {
+        "name": "normmax",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "L^\\infty",
+        "let_target": "",
+        "meaning": "L-infinity norm symbol",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\normmax}{L^\\infty}"
+      },
+      {
+        "name": "parents",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "Pa",
+        "let_target": "",
+        "meaning": "Parents symbol in probabilistic graphical models",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\parents}{Pa}"
+      },
+      {
+        "name": "argmax",
+        "kind": "DeclareMathOperator",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "arg\\,max",
+        "let_target": "",
+        "meaning": "argmax math operator with limits",
+        "location": "main_flat.tex preamble",
+        "source": "\\DeclareMathOperator*{\\argmax}{arg\\,max}"
+      },
+      {
+        "name": "argmin",
+        "kind": "DeclareMathOperator",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "arg\\,min",
+        "let_target": "",
+        "meaning": "argmin math operator with limits",
+        "location": "main_flat.tex preamble",
+        "source": "\\DeclareMathOperator*{\\argmin}{arg\\,min}"
+      },
+      {
+        "name": "sign",
+        "kind": "DeclareMathOperator",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "sign",
+        "let_target": "",
+        "meaning": "sign math operator",
+        "location": "main_flat.tex preamble",
+        "source": "\\DeclareMathOperator{\\sign}{sign}"
+      },
+      {
+        "name": "Tr",
+        "kind": "DeclareMathOperator",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "Tr",
+        "let_target": "",
+        "meaning": "Trace math operator",
+        "location": "main_flat.tex preamble",
+        "source": "\\DeclareMathOperator{\\Tr}{Tr}"
+      },
+      {
+        "name": "ab",
+        "kind": "let",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "",
+        "let_target": "\\allowbreak",
+        "meaning": "Alias for \\allowbreak",
+        "location": "main_flat.tex preamble",
+        "source": "\\let\\ab\\allowbreak"
+      },
+      {
+        "name": "cmark",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\text{\\ding{51}}",
+        "let_target": "",
+        "meaning": "Checkmark symbol from pifont",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\cmark}{\\text{\\ding{51}}}"
+      },
+      {
+        "name": "xmark",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\text{\\ding{55}}",
+        "let_target": "",
+        "meaning": "Cross mark symbol from pifont",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\xmark}{\\text{\\ding{55}}}"
+      },
+      {
+        "name": "parhead",
+        "kind": "newcommand",
+        "nargs": 1,
+        "arg_spec": "",
+        "body": "\\medskip \\noindent {\\bfseries\\boldmath\\ignorespaces #1.}\\hskip 0.9em plus 0.3em minus 0.3em",
+        "let_target": "",
+        "meaning": "Run-in bold paragraph header with trailing period",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\parhead}[1]{\\medskip \\noindent {\\bfseries\\boldmath\\ignorespaces #1.}\\hskip 0.9em plus 0.3em minus 0.3em}"
+      },
+      {
+        "name": "parheadno",
+        "kind": "newcommand",
+        "nargs": 1,
+        "arg_spec": "",
+        "body": "\\medskip \\noindent {\\bfseries\\boldmath\\ignorespaces #1}\\hskip 0.9em plus 0.3em minus 0.3em",
+        "let_target": "",
+        "meaning": "Run-in bold paragraph header without trailing period",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\parheadno}[1]{\\medskip \\noindent {\\bfseries\\boldmath\\ignorespaces #1}\\hskip 0.9em plus 0.3em minus 0.3em}"
+      },
+      {
+        "name": "parheadsc",
+        "kind": "newcommand",
+        "nargs": 1,
+        "arg_spec": "",
+        "body": "\\medskip \\noindent {\\boldmath\\ignorespaces \\textsc{#1}.}\\hskip 0.9em plus 0.3em minus 0.3em",
+        "let_target": "",
+        "meaning": "Run-in small-caps paragraph header with trailing period",
+        "location": "main_flat.tex preamble",
+        "source": "\\newcommand{\\parheadsc}[1]{\\medskip \\noindent {\\boldmath\\ignorespaces \\textsc{#1}.}\\hskip 0.9em plus 0.3em minus 0.3em}"
+      },
+      {
+        "name": "equationautorefname",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "Equation",
+        "let_target": "",
+        "meaning": "Autoref label name for equations",
+        "location": "main_flat.tex preamble",
+        "source": "\\def\\equationautorefname{Equation}"
+      },
+      {
+        "name": "sectionautorefname",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "Section",
+        "let_target": "",
+        "meaning": "Autoref label name for sections",
+        "location": "main_flat.tex preamble",
+        "source": "\\def\\sectionautorefname{Section}"
+      },
+      {
+        "name": "subsectionautorefname",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "Section",
+        "let_target": "",
+        "meaning": "Autoref label name for subsections",
+        "location": "main_flat.tex preamble",
+        "source": "\\def\\subsectionautorefname{Section}"
+      },
+      {
+        "name": "figureautorefname",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "Figure",
+        "let_target": "",
+        "meaning": "Autoref label name for figures",
+        "location": "main_flat.tex preamble",
+        "source": "\\def\\figureautorefname{Figure}"
+      },
+      {
+        "name": "wrapfigureautorefname",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "Figure",
+        "let_target": "",
+        "meaning": "Autoref label name for wrapfigures",
+        "location": "main_flat.tex preamble",
+        "source": "\\def\\wrapfigureautorefname{Figure}"
+      },
+      {
+        "name": "appendixautorefname",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "Appendix",
+        "let_target": "",
+        "meaning": "Autoref label name for appendices",
+        "location": "main_flat.tex preamble",
+        "source": "\\def\\appendixautorefname{Appendix}"
+      },
+      {
+        "name": "cZ",
+        "kind": "newcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\mathcal{Z}",
+        "let_target": "",
+        "meaning": "Calligraphic Z for dataset representation",
+        "location": "main_flat.tex body",
+        "source": "\\newcommand{\\cZ}{\\mathcal{Z}}"
+      },
+      {
+        "name": "natexlab",
+        "kind": "providecommand",
+        "nargs": 1,
+        "arg_spec": "",
+        "body": "#1",
+        "let_target": "",
+        "meaning": "Bibliography label extra letters handler from natbib",
+        "location": "main_flat.tex body",
+        "source": "\\providecommand{\\natexlab}[1]{#1}"
+      },
+      {
+        "name": "url",
+        "kind": "providecommand",
+        "nargs": 1,
+        "arg_spec": "",
+        "body": "\\texttt{#1}",
+        "let_target": "",
+        "meaning": "Format URL in teletype font",
+        "location": "main_flat.tex body",
+        "source": "\\providecommand{\\url}[1]{\\texttt{#1}}"
+      },
+      {
+        "name": "doi",
+        "kind": "providecommand",
+        "nargs": 1,
+        "arg_spec": "",
+        "body": "doi: #1",
+        "let_target": "",
+        "meaning": "Format DOI with argument",
+        "location": "main_flat.tex body",
+        "source": "\\providecommand{\\doi}[1]{doi: #1}"
+      },
+      {
+        "name": "doi",
+        "kind": "providecommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "doi: \\begingroup \\urlstyle{rm}\\Url",
+        "let_target": "",
+        "meaning": "Alternative DOI formatting macro",
+        "location": "main_flat.tex body",
+        "source": "\\providecommand{\\doi}{doi: \\begingroup \\urlstyle{rm}\\Url}"
+      },
+      {
+        "name": "section",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\sc\\raggedright}",
+        "let_target": "",
+        "meaning": "Section heading format for ICLR conference style",
+        "location": "iclr2022_conference.sty",
+        "source": "\\def\\section{\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\sc\\raggedright}}"
+      },
+      {
+        "name": "subsection",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection{subsection}{2}{\\z@}{-1.8ex plus\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\sc\\raggedright}",
+        "let_target": "",
+        "meaning": "Subsection heading format for ICLR conference style",
+        "location": "iclr2022_conference.sty",
+        "source": "\\def\\subsection{\\@startsection{subsection}{2}{\\z@}{-1.8ex plus\n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\sc\\raggedright}}"
+      },
+      {
+        "name": "subsubsection",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\sc\\raggedright}",
+        "let_target": "",
+        "meaning": "Subsubsection heading format for ICLR conference style",
+        "location": "iclr2022_conference.sty",
+        "source": "\\def\\subsubsection{\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\sc\\raggedright}}"
+      },
+      {
+        "name": "paragraph",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection{paragraph}{4}{\\z@}{1.5ex plus\n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}",
+        "let_target": "",
+        "meaning": "Paragraph heading format for ICLR conference style",
+        "location": "iclr2022_conference.sty",
+        "source": "\\def\\paragraph{\\@startsection{paragraph}{4}{\\z@}{1.5ex plus\n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}"
+      },
+      {
+        "name": "subparagraph",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus\n  0.5ex minus .2ex}{-1em}{\\normalsize\\sc}",
+        "let_target": "",
+        "meaning": "Subparagraph heading format for ICLR conference style",
+        "location": "iclr2022_conference.sty",
+        "source": "\\def\\subparagraph{\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus\n  0.5ex minus .2ex}{-1em}{\\normalsize\\sc}}"
+      },
+      {
+        "name": "bibsection",
+        "kind": "renewcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\section*{\\refname\\@mkboth{\\MakeUppercase{\\refname}}{\\MakeUppercase{\\refname}}}",
+        "let_target": "",
+        "meaning": "Bibliography section heading without chapter",
+        "location": "natbib.sty",
+        "source": "\\renewcommand\\bibsection{\\section*{\\refname\\@mkboth{\\MakeUppercase{\\refname}}{\\MakeUppercase{\\refname}}}}"
+      },
+      {
+        "name": "bibsection",
+        "kind": "renewcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\chapter*{\\bibname\\@mkboth{\\MakeUppercase{\\bibname}}{\\MakeUppercase{\\bibname}}}",
+        "let_target": "",
+        "meaning": "Bibliography chapter heading with natbib",
+        "location": "natbib.sty",
+        "source": "\\renewcommand\\bibsection{\\chapter*{\\bibname\\@mkboth{\\MakeUppercase{\\bibname}}{\\MakeUppercase{\\bibname}}}}"
+      },
+      {
+        "name": "bibsection",
+        "kind": "renewcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\section*{\\bibname\\ifx\\@mkboth\\@gobbletwo\\else\\markright{\\MakeUppercase{\\bibname}}\\fi}",
+        "let_target": "",
+        "meaning": "Bibliography section heading with sectionbib",
+        "location": "natbib.sty",
+        "source": "\\renewcommand\\bibsection{\\section*{\\bibname\\ifx\\@mkboth\\@gobbletwo\\else\\markright{\\MakeUppercase{\\bibname}}\\fi}}"
+      },
+      {
+        "name": "bibsection",
+        "kind": "renewcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\section*{\\refname}",
+        "let_target": "",
+        "meaning": "Bibliography section heading for amsart",
+        "location": "natbib.sty",
+        "source": "\\renewcommand\\bibsection{\\section*{\\refname}}"
+      },
+      {
+        "name": "bibsection",
+        "kind": "renewcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\chapter*{\\bibname}",
+        "let_target": "",
+        "meaning": "Bibliography chapter heading for amsbook",
+        "location": "natbib.sty",
+        "source": "\\renewcommand\\bibsection{\\chapter*{\\bibname}}"
+      },
+      {
+        "name": "footnotesize",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@setsize\\footnotesize{10pt}\\ixpt\\@ixpt",
+        "let_target": "",
+        "meaning": "Sets font size to 9pt with 10pt baselineskip for footnotesize",
+        "location": "iclr2022_conference.sty",
+        "source": "\\def\\footnotesize{\\@setsize\\footnotesize{10pt}\\ixpt\\@ixpt}"
+      },
+      {
+        "name": "citep",
+        "kind": "DeclareRobustCommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\begingroup\\NAT@swatrue\\let\\NAT@ctype\\z@\\NAT@partrue\n         \\@ifstar{\\NAT@fulltrue\\NAT@citetp}{\\NAT@fullfalse\\NAT@citetp}}",
+        "let_target": "",
+        "meaning": "Parenthetical citation in natbib",
+        "location": "natbib.sty",
+        "source": "\\DeclareRobustCommand\\citep\n   {\\begingroup\\NAT@swatrue\\let\\NAT@ctype\\z@\\NAT@partrue\n         \\@ifstar{\\NAT@fulltrue\\NAT@citetp}{\\NAT@fullfalse\\NAT@citetp}}"
+      },
+      {
+        "name": "bibitem",
+        "kind": "renewcommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "\\@ifnextchar[{\\@lbibitem}{\\@lbibitem[]}",
+        "let_target": "",
+        "meaning": "Processes bibliography items with optional label in natbib",
+        "location": "natbib.sty",
+        "source": "\\renewcommand\\bibitem{\\@ifnextchar[{\\@lbibitem}{\\@lbibitem[]}}"
+      },
+      {
+        "name": "maketitle",
+        "kind": "def",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\par\n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}",
+        "let_target": "",
+        "meaning": "Formats and prints document title and authors",
+        "location": "iclr2022_conference.sty",
+        "source": "\\def\\maketitle{\\par\n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}"
+      },
+      {
+        "name": "cite",
+        "kind": "DeclareRobustCommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\begingroup\\let\\NAT@ctype\\z@\\NAT@partrue\\NAT@swatrue\n      \\@ifstar{\\NAT@fulltrue\\NAT@cites}{\\NAT@fullfalse\\NAT@cites}}",
+        "let_target": "",
+        "meaning": "Standard citation command in natbib",
+        "location": "natbib.sty",
+        "source": "\\DeclareRobustCommand\\cite\n    {\\begingroup\\let\\NAT@ctype\\z@\\NAT@partrue\\NAT@swatrue\n      \\@ifstar{\\NAT@fulltrue\\NAT@cites}{\\NAT@fullfalse\\NAT@cites}}"
+      },
+      {
+        "name": "citet",
+        "kind": "DeclareRobustCommand",
+        "nargs": 0,
+        "arg_spec": "",
+        "body": "{\\begingroup\\NAT@swafalse\\let\\NAT@ctype\\z@\\NAT@partrue\n     \\@ifstar{\\NAT@fulltrue\\NAT@citetp}{\\NAT@fullfalse\\NAT@citetp}}",
+        "let_target": "",
+        "meaning": "Textual citation in natbib",
+        "location": "natbib.sty",
+        "source": "\\DeclareRobustCommand\\citet\n   {\\begingroup\\NAT@swafalse\\let\\NAT@ctype\\z@\\NAT@partrue\n     \\@ifstar{\\NAT@fulltrue\\NAT@citetp}{\\NAT@fullfalse\\NAT@citetp}}"
+      }
+    ],
+    "unresolved": []
+  }
+}

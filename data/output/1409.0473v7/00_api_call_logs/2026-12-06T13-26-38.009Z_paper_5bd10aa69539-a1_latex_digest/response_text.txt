@@ -1,0 +1,1295 @@
+{
+  "macros": [
+    {
+      "name": "obs",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{obs}",
+      "meaning": "Prints text obs in math mode",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\obs}{\\text{obs}}"
+    },
+    {
+      "name": "mis",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{mis}",
+      "meaning": "Prints text mis in math mode",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mis}{\\text{mis}}"
+    },
+    {
+      "name": "qt",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\left<#1\\right>",
+      "meaning": "Angle brackets enclosing the argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\qt}[1]{\\left<#1\\right>}"
+    },
+    {
+      "name": "ql",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\left[#1\\right]",
+      "meaning": "Square brackets enclosing the argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ql}[1]{\\left[#1\\right]}"
+    },
+    {
+      "name": "hess",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{H}",
+      "meaning": "Bold H for Hessian matrix",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\hess}{\\mathbf{H}}"
+    },
+    {
+      "name": "jacob",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{J}",
+      "meaning": "Bold J for Jacobian matrix",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\jacob}{\\mathbf{J}}"
+    },
+    {
+      "name": "hl",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "HL",
+      "meaning": "Prints HL",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\hl}{HL}"
+    },
+    {
+      "name": "cost",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{L}",
+      "meaning": "Calligraphic L for cost function",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\cost}{\\mathcal{L}}"
+    },
+    {
+      "name": "lout",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{r}",
+      "meaning": "Bold r vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\lout}{\\mathbf{r}}"
+    },
+    {
+      "name": "louti",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "r",
+      "meaning": "Scalar r",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\louti}{r}"
+    },
+    {
+      "name": "outi",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "y",
+      "meaning": "Scalar y",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\outi}{y}"
+    },
+    {
+      "name": "out",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{y}",
+      "meaning": "Bold y vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\out}{\\mathbf{y}}"
+    },
+    {
+      "name": "gauss",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{G_N}",
+      "meaning": "Bold G_N",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\gauss}{\\mathbf{G_N}}"
+    },
+    {
+      "name": "eye",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{I}",
+      "meaning": "Bold identity matrix I",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\eye}{\\mathbf{I}}"
+    },
+    {
+      "name": "softmax",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\phi",
+      "meaning": "Greek letter phi",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\softmax}{\\phi}"
+    },
+    {
+      "name": "targ",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{t}",
+      "meaning": "Bold t vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\targ}{\\mathbf{t}}"
+    },
+    {
+      "name": "metric",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{G}",
+      "meaning": "Bold G matrix",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\metric}{\\mathbf{G}}"
+    },
+    {
+      "name": "sample",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbf{z}",
+      "meaning": "Bold z vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\sample}{\\mathbf{z}}"
+    },
+    {
+      "name": "bmx",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\begin{bmatrix}",
+      "meaning": "Begins a bmatrix environment",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\bmx}[0]{\\begin{bmatrix}}"
+    },
+    {
+      "name": "emx",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\end{bmatrix}",
+      "meaning": "Ends a bmatrix environment",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\emx}[0]{\\end{bmatrix}}"
+    },
+    {
+      "name": "qexp",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\left<#1\\right>",
+      "meaning": "Expectation brackets enclosing argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\qexp}[1]{\\left<#1\\right>}"
+    },
+    {
+      "name": "vect",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\mathbf{#1}",
+      "meaning": "Bold vector format for argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vect}[1]{\\mathbf{#1}}"
+    },
+    {
+      "name": "vects",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\boldsymbol{#1}",
+      "meaning": "Bold symbol format for argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vects}[1]{\\boldsymbol{#1}}"
+    },
+    {
+      "name": "matr",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\mathbf{#1}",
+      "meaning": "Bold matrix format for argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\matr}[1]{\\mathbf{#1}}"
+    },
+    {
+      "name": "var",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname{Var}",
+      "meaning": "Variance operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\var}[0]{\\operatorname{Var}}"
+    },
+    {
+      "name": "std",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname{std}",
+      "meaning": "Standard deviation operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\std}[0]{\\operatorname{std}}"
+    },
+    {
+      "name": "cov",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname{Cov}",
+      "meaning": "Covariance operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\cov}[0]{\\operatorname{Cov}}"
+    },
+    {
+      "name": "diag",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\operatorname{diag}",
+      "meaning": "Diagonal matrix operator",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\diag}[0]{\\operatorname{diag}}"
+    },
+    {
+      "name": "matrs",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\boldsymbol{#1}",
+      "meaning": "Bold symbol format for matrix argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\matrs}[1]{\\boldsymbol{#1}}"
+    },
+    {
+      "name": "va",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{a}",
+      "meaning": "Bold vector a",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\va}[0]{\\vect{a}}"
+    },
+    {
+      "name": "vb",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{b}",
+      "meaning": "Bold vector b",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vb}[0]{\\vect{b}}"
+    },
+    {
+      "name": "vc",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{c}",
+      "meaning": "Bold vector c",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vc}[0]{\\vect{c}}"
+    },
+    {
+      "name": "vh",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{h}",
+      "meaning": "Bold vector h",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vh}[0]{\\vect{h}}"
+    },
+    {
+      "name": "vv",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{v}",
+      "meaning": "Bold vector v",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vv}[0]{\\vect{v}}"
+    },
+    {
+      "name": "vx",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{x}",
+      "meaning": "Bold vector x",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vx}[0]{\\vect{x}}"
+    },
+    {
+      "name": "vw",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{w}",
+      "meaning": "Bold vector w",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vw}[0]{\\vect{w}}"
+    },
+    {
+      "name": "vs",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{s}",
+      "meaning": "Bold vector s",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vs}[0]{\\vect{s}}"
+    },
+    {
+      "name": "vf",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{f}",
+      "meaning": "Bold vector f",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vf}[0]{\\vect{f}}"
+    },
+    {
+      "name": "vy",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{y}",
+      "meaning": "Bold vector y",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vy}[0]{\\vect{y}}"
+    },
+    {
+      "name": "vg",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{g}",
+      "meaning": "Bold vector g",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vg}[0]{\\vect{g}}"
+    },
+    {
+      "name": "vm",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{m}",
+      "meaning": "Bold vector m",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vm}[0]{\\vect{m}}"
+    },
+    {
+      "name": "vu",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{u}",
+      "meaning": "Bold vector u",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vu}[0]{\\vect{u}}"
+    },
+    {
+      "name": "vL",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{L}",
+      "meaning": "Bold vector L",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vL}[0]{\\vect{L}}"
+    },
+    {
+      "name": "mW",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{W}",
+      "meaning": "Bold matrix W",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mW}[0]{\\matr{W}}"
+    },
+    {
+      "name": "mG",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{G}",
+      "meaning": "Bold matrix G",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mG}[0]{\\matr{G}}"
+    },
+    {
+      "name": "mX",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{X}",
+      "meaning": "Bold matrix X",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mX}[0]{\\matr{X}}"
+    },
+    {
+      "name": "mQ",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{Q}",
+      "meaning": "Bold matrix Q",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mQ}[0]{\\matr{Q}}"
+    },
+    {
+      "name": "mU",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{U}",
+      "meaning": "Bold matrix U",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mU}[0]{\\matr{U}}"
+    },
+    {
+      "name": "mV",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{V}",
+      "meaning": "Bold matrix V",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mV}[0]{\\matr{V}}"
+    },
+    {
+      "name": "mA",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{A}",
+      "meaning": "Bold matrix A",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mA}{\\matr{A}}"
+    },
+    {
+      "name": "mD",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{D}",
+      "meaning": "Bold matrix D",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mD}{\\matr{D}}"
+    },
+    {
+      "name": "mS",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{S}",
+      "meaning": "Bold matrix S",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mS}{\\matr{S}}"
+    },
+    {
+      "name": "mI",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\matr{I}",
+      "meaning": "Bold matrix I",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\mI}{\\matr{I}}"
+    },
+    {
+      "name": "td",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{d}",
+      "meaning": "Differential d in roman text",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\td}[0]{\\text{d}}"
+    },
+    {
+      "name": "vsig",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vects{\\sigma}",
+      "meaning": "Bold vector sigma",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vsig}[0]{\\vects{\\sigma}}"
+    },
+    {
+      "name": "valpha",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vects{\\alpha}",
+      "meaning": "Bold vector alpha",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\valpha}[0]{\\vects{\\alpha}}"
+    },
+    {
+      "name": "vmu",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vects{\\mu}",
+      "meaning": "Bold vector mu",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vmu}[0]{\\vects{\\mu}}"
+    },
+    {
+      "name": "vzero",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\vect{0}",
+      "meaning": "Bold zero vector",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\vzero}[0]{\\vect{0}}"
+    },
+    {
+      "name": "tf",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{m}",
+      "meaning": "Text m in math mode",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\tf}[0]{\\text{m}}"
+    },
+    {
+      "name": "tdf",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\text{dm}",
+      "meaning": "Text dm in math mode",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\tdf}[0]{\\text{dm}}"
+    },
+    {
+      "name": "grad",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\nabla",
+      "meaning": "Gradient symbol nabla",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\grad}[0]{\\nabla}"
+    },
+    {
+      "name": "alert",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\textcolor{red}{#1}",
+      "meaning": "Prints argument in red",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\alert}[1]{\\textcolor{red}{#1}}"
+    },
+    {
+      "name": "N",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{N}",
+      "meaning": "Calligraphic N",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\N}[0]{\\mathcal{N}}"
+    },
+    {
+      "name": "LL",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{L}",
+      "meaning": "Calligraphic L",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\LL}[0]{\\mathcal{L}}"
+    },
+    {
+      "name": "HH",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{H}",
+      "meaning": "Calligraphic H",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\HH}[0]{\\mathcal{H}}"
+    },
+    {
+      "name": "RR",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{R}",
+      "meaning": "Blackboard bold R for real numbers",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\RR}[0]{\\mathbb{R}}"
+    },
+    {
+      "name": "II",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{I}",
+      "meaning": "Blackboard bold I for indicator function",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\II}[0]{\\mathbb{I}}"
+    },
+    {
+      "name": "Scal",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{S}",
+      "meaning": "Calligraphic S",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Scal}[0]{\\mathcal{S}}"
+    },
+    {
+      "name": "sigmoid",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\sigma",
+      "meaning": "Greek letter sigma for sigmoid function",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\sigmoid}{\\sigma}"
+    },
+    {
+      "name": "E",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathbb{E}",
+      "meaning": "Blackboard bold E for expectation",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\E}[0]{\\mathbb{E}}"
+    },
+    {
+      "name": "enabla",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\ensuremath{\\overset{\\raisebox{-0.3ex}[0.5ex][0ex]{\\ensuremath{\\scriptscriptstyle e}}}{\\nabla}}",
+      "meaning": "Nabla with superscript e",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\enabla}[0]{\\ensuremath{\\overset{\\raisebox{-0.3ex}[0.5ex][0ex]{\\ensuremath{\\scriptscriptstyle e}}}{\\nabla}}}"
+    },
+    {
+      "name": "enhnabla",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\nabla_{\\hspace{-0.5mm}e}\\,",
+      "meaning": "Nabla with subscript e",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\enhnabla}[0]{\\nabla_{\\hspace{-0.5mm}e}\\,}"
+    },
+    {
+      "name": "tred",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\textcolor{red}{#1}",
+      "meaning": "Prints argument in red",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\tred}[1]{\\textcolor{red}{#1}}"
+    },
+    {
+      "name": "todo",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "{\\Large\\textcolor{red}{#1}}",
+      "meaning": "Large red todo marker",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\todo}[1]{{\\Large\\textcolor{red}{#1}}}"
+    },
+    {
+      "name": "done",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "{\\Large\\textcolor{green}{#1}}",
+      "meaning": "Large green done marker",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\done}[1]{{\\Large\\textcolor{green}{#1}}}"
+    },
+    {
+      "name": "dd",
+      "kind": "newcommand",
+      "nargs": 1,
+      "default": null,
+      "body": "\\ensuremath{\\mbox{d}#1}",
+      "meaning": "Differential symbol d followed by argument",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\dd}[1]{\\ensuremath{\\mbox{d}#1}}"
+    },
+    {
+      "name": "argmax",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "body": "\\arg \\max",
+      "meaning": "Argmax math operator with limits",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator*{\\argmax}{\\arg \\max}"
+    },
+    {
+      "name": "argmin",
+      "kind": "DeclareMathOperator",
+      "nargs": 0,
+      "default": null,
+      "body": "\\arg \\min",
+      "meaning": "Argmin math operator with limits",
+      "location": "main_flat.tex preamble",
+      "source": "\\DeclareMathOperator*{\\argmin}{\\arg \\min}"
+    },
+    {
+      "name": "newln",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\\\&\\quad\\quad{}",
+      "meaning": "Newline and indentation for alignment",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\newln}{\\\\&\\quad\\quad{}}"
+    },
+    {
+      "name": "Ax",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{A}_x",
+      "meaning": "Calligraphic A subscript x",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Ax}{\\mathcal{A}_x}"
+    },
+    {
+      "name": "Ay",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\mathcal{A}_y",
+      "meaning": "Calligraphic A subscript y",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\Ay}{\\mathcal{A}_y}"
+    },
+    {
+      "name": "ola",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\overleftarrow",
+      "meaning": "Left arrow accent",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ola}{\\overleftarrow}"
+    },
+    {
+      "name": "ora",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\overrightarrow",
+      "meaning": "Right arrow accent",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ora}{\\overrightarrow}"
+    },
+    {
+      "name": "ov",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\overline",
+      "meaning": "Overline accent",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\ov}{\\overline}"
+    },
+    {
+      "name": "fix",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\marginpar{FIX}",
+      "meaning": "Margin paragraph FIX marker",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\fix}{\\marginpar{FIX}}"
+    },
+    {
+      "name": "new",
+      "kind": "newcommand",
+      "nargs": 0,
+      "default": null,
+      "body": "\\marginpar{NEW}",
+      "meaning": "Margin paragraph NEW marker",
+      "location": "main_flat.tex preamble",
+      "source": "\\newcommand{\\new}{\\marginpar{NEW}}"
+    },
+    {
+      "name": "maketitle",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\par \n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax",
+      "meaning": "Typesets paper title and author block for ICLR",
+      "location": "iclr2015.sty",
+      "source": "\\def\\maketitle{\\par \n\\begingroup\n   \\def\\thefootnote{\\fnsymbol{footnote}}\n   \\def\\@makefnmark{\\hbox to 0pt{$^{\\@thefnmark}$\\hss}} \\long\\def\\@makefntext##1{\\parindent 1em\\noindent\n                            \\hbox to1.8em{\\hss $\\m@th ^{\\@thefnmark}$}##1}\n   \\@maketitle \\@thanks\n\\endgroup\n\\setcounter{footnote}{0}\n\\let\\maketitle\\relax \\let\\@maketitle\\relax\n\\gdef\\@thanks{}\\gdef\\@author{}\\gdef\\@title{}\\let\\thanks\\relax}"
+    },
+    {
+      "name": "section",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\sc\\raggedright}",
+      "meaning": "ICLR section heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\section{\\@startsection {section}{1}{\\z@}{-2.0ex plus\n    -0.5ex minus -.2ex}{1.5ex plus 0.3ex\nminus0.2ex}{\\large\\sc\\raggedright}}"
+    },
+    {
+      "name": "subsection",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subsection}{2}{\\z@}{-1.8ex plus    \n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\sc\\raggedright}",
+      "meaning": "ICLR subsection heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\subsection{\\@startsection{subsection}{2}{\\z@}{-1.8ex plus    \n-0.5ex minus -.2ex}{0.8ex plus .2ex}{\\normalsize\\sc\\raggedright}}"
+    },
+    {
+      "name": "subsubsection",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\sc\\raggedright}",
+      "meaning": "ICLR subsubsection heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\subsubsection{\\@startsection{subsubsection}{3}{\\z@}{-1.5ex\nplus      -0.5ex minus -.2ex}{0.5ex plus\n.2ex}{\\normalsize\\sc\\raggedright}}"
+    },
+    {
+      "name": "paragraph",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}",
+      "meaning": "ICLR paragraph heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\paragraph{\\@startsection{paragraph}{4}{\\z@}{1.5ex plus   \n0.5ex minus .2ex}{-1em}{\\normalsize\\bf}}"
+    },
+    {
+      "name": "subparagraph",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus .2ex}{-1em}{\\normalsize\\sc}",
+      "meaning": "ICLR subparagraph heading styling",
+      "location": "iclr2015.sty",
+      "source": "\\def\\subparagraph{\\@startsection{subparagraph}{5}{\\z@}{1.5ex plus \n  0.5ex minus .2ex}{-1em}{\\normalsize\\sc}}"
+    },
+    {
+      "name": "small",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@setsize\\small{10pt}\\ixpt\\@ixpt",
+      "meaning": "Sets font size to small (10pt)",
+      "location": "iclr2015.sty",
+      "source": "\\def\\small{\\@setsize\\small{10pt}\\ixpt\\@ixpt}"
+    },
+    {
+      "name": "scriptsize",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@setsize\\scriptsize{8pt}\\viipt\\@viipt",
+      "meaning": "Sets font size to scriptsize (8pt)",
+      "location": "iclr2015.sty",
+      "source": "\\def\\scriptsize{\\@setsize\\scriptsize{8pt}\\viipt\\@viipt}"
+    },
+    {
+      "name": "Large",
+      "kind": "def",
+      "nargs": 0,
+      "default": null,
+      "body": "\\@setsize\\Large{16pt}\\xivpt\\@xivpt",
+      "meaning": "Sets font size to Large (16pt)",
+      "location": "iclr2015.sty",
+      "source": "\\def\\Large{\\@setsize\\Large{16pt}\\xivpt\\@xivpt}"
+    }
+  ],
+  "heading_commands": [],
+  "non_heading_commands": [],
+  "theorems": [],
+  "environments": [],
+  "other_definitions": [
+    {
+      "names": ["ificlrfinal", "iclrfinaltrue", "iclrfinalfalse"],
+      "what": "command",
+      "form": "newif",
+      "file": "iclr2015.sty",
+      "source": "\\newif\\ificlrfinal"
+    },
+    {
+      "names": ["ificlrconf", "iclrconftrue", "iclrconffalse"],
+      "what": "command",
+      "form": "newif",
+      "file": "iclr2015.sty",
+      "source": "\\newif\\ificlrconf"
+    }
+  ],
+  "external_names": [
+    {
+      "name": "document",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "abstract",
+      "what": "environment",
+      "origin": "class",
+      "package": "article"
+    },
+    {
+      "name": "align",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "align*",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "wrapfigure",
+      "what": "environment",
+      "origin": "package",
+      "package": "wrapfig"
+    },
+    {
+      "name": "figure",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "minipage",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "table",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tabular",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "quote",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "thebibliography",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "cases",
+      "what": "environment",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "array",
+      "what": "environment",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mbox",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "it",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "citet",
+      "what": "command",
+      "origin": "package",
+      "package": "natbib"
+    },
+    {
+      "name": "citep",
+      "what": "command",
+      "origin": "package",
+      "package": "natbib"
+    },
+    {
+      "name": "footnote",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "left",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "cdots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "right",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "label",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "in",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "prod",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mid",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "ref",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "centering",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "includegraphics",
+      "what": "command",
+      "origin": "package",
+      "package": "graphicx"
+    },
+    {
+      "name": "textwidth",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "caption",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "dots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "eqref",
+      "what": "command",
+      "origin": "package",
+      "package": "amsmath"
+    },
+    {
+      "name": "ldots",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "sum",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "exp",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "em",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "top",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "url",
+      "what": "command",
+      "origin": "package",
+      "package": "url"
+    },
+    {
+      "name": "raggedleft",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "columnwidth",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "hline",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "circ",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "star",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "vspace",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "uline",
+      "what": "command",
+      "origin": "package",
+      "package": "ulem"
+    },
+    {
+      "name": "bibitem",
+      "what": "command",
+      "origin": "package",
+      "package": "natbib"
+    },
+    {
+      "name": "newblock",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bf",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tt",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "bibliographystyle",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "newpage",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "appendix",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tilde",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "tanh",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "times",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "sigma",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "mathbb",
+      "what": "command",
+      "origin": "package",
+      "package": "amssymb"
+    },
+    {
+      "name": "underline",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "max",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "propto",
+      "what": "command",
+      "origin": "latex-kernel"
+    },
+    {
+      "name": "multicolumn",
+      "what": "command",
+      "origin": "latex-kernel"
+    }
+  ],
+  "unresolved": []
+}

@@ -1,0 +1,86 @@
+{
+  "title_latex": "Generative Adversarial Nets",
+  "authors": [
+    {
+      "given_names": "Ian J.",
+      "surname": "Goodfellow",
+      "aff_ids": ["aff1"]
+    },
+    {
+      "given_names": "Jean",
+      "surname": "Pouget-Abadie",
+      "aff_ids": ["aff1"],
+      "notes": [
+        "Jean Pouget-Abadie is visiting Université de Montréal from Ecole Polytechnique."
+      ]
+    },
+    {
+      "given_names": "Mehdi",
+      "surname": "Mirza",
+      "aff_ids": ["aff1"]
+    },
+    {
+      "given_names": "Bing",
+      "surname": "Xu",
+      "aff_ids": ["aff1"]
+    },
+    {
+      "given_names": "David",
+      "surname": "Warde-Farley",
+      "aff_ids": ["aff1"]
+    },
+    {
+      "given_names": "Sherjil",
+      "surname": "Ozair",
+      "aff_ids": ["aff1"],
+      "notes": [
+        "Sherjil Ozair is visiting Université de Montréal from Indian Institute of Technology Delhi"
+      ]
+    },
+    {
+      "given_names": "Aaron",
+      "surname": "Courville",
+      "aff_ids": ["aff1"]
+    },
+    {
+      "given_names": "Yoshua",
+      "surname": "Bengio",
+      "aff_ids": ["aff1"],
+      "notes": [
+        "Yoshua Bengio is a CIFAR Senior Fellow."
+      ]
+    }
+  ],
+  "affiliations": [
+    {
+      "id": "aff1",
+      "text": "Département d'informatique et de recherche opérationnelle\nUniversité de Montréal\nMontréal, QC H3C 3J7",
+      "institution": "Université de Montréal",
+      "department": "Département d'informatique et de recherche opérationnelle",
+      "city": "Montréal",
+      "postal_code": "H3C 3J7",
+      "country": ""
+    }
+  ],
+  "abstract_latex": "We propose a new framework for estimating generative models\nvia an adversarial process, in which we simultaneously train\ntwo models: a generative model $G$ that captures the data\ndistribution, and a discriminative model $D$ that estimates the\nprobability that a sample came from the training data rather than $G$.\nThe training procedure for $G$ is to maximize the probability of $D$ making\na mistake. This framework corresponds to a minimax two-player game. In the\nspace of arbitrary functions $G$ and $D$, a unique solution exists, with $G$\nrecovering the training data distribution and $D$ equal to $\\frac{1}{2}$\neverywhere. In the case where $G$ and $D$ are defined by multilayer perceptrons,\nthe entire system can be trained with backpropagation. There is no need for any Markov chains\nor unrolled approximate inference networks during either training or generation\nof samples. Experiments demonstrate the potential of the framework\nthrough qualitative and quantitative evaluation of the generated\nsamples.",
+  "funding": {
+    "statement": "We would also like to thank CIFAR, and Canada Research Chairs for funding, and Compute Canada, and Calcul Québec for providing computational resources. Ian Goodfellow is supported by the 2013 Google Fellowship in Deep Learning. This probe work was funded by a grant that does not exist.",
+    "awards": [
+      {
+        "funder": "CIFAR"
+      },
+      {
+        "funder": "Canada Research Chairs"
+      },
+      {
+        "funder": "Google"
+      }
+    ]
+  },
+  "unused": [
+    {
+      "text": "List of Supplementary Figures",
+      "reason": "list of supplementary figures heading"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+\documentclass[border=2pt]{standalone}
+\usepackage{nips14submit_e,times}
+\usepackage{url}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage[numbers]{natbib}
+\usepackage{enumitem}
+\usepackage{amsmath}  \usepackage{array}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{theorem}{Theorem}
+\newtheorem*{thmnonumber}{Theorem}
+
+
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{quantikz}
+\usepackage{myplot}
+\newenvironment{plotbox}[1]{\begingroup\small\begin{tikzpicture}[scale=#1]}{\end{tikzpicture}\endgroup}
+\newcommand{\dotpic}[2]{\begin{tikzpicture}\node[draw] at (0,0) {#1};\draw (0,0) -- (#2,0);\end{tikzpicture}}
+\providecommand{\theHalgorithm}{\arabic{algorithm}}
+
+\title{Generative Adversarial Nets}
+
+
+\author{
+Ian J. Goodfellow,
+\ \  Jean Pouget-Abadie\thanks{Jean Pouget-Abadie is visiting Universit\'e de Montr\'eal from Ecole Polytechnique.
+},\ \  Mehdi Mirza,\ \  Bing Xu,\ \ David Warde-Farley,\\
+{\bf Sherjil Ozair\thanks{Sherjil Ozair is visiting Universit\'e de Montr\'eal from Indian Institute of Technology Delhi},\ \ Aaron Courville,\ \ Yoshua Bengio\thanks{Yoshua Bengio is a CIFAR Senior Fellow.}}\\
+D\'epartement d'informatique et de recherche op\'erationnelle\\
+Universit\'e de Montr\'eal\\
+Montr\'eal, QC H3C 3J7 \\
+}
+
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+
+\nipsfinalcopy 
+
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\pagestyle{empty}\hoffset=-72.27pt \voffset=-72.27pt \topmargin=0pt \headheight=0pt \headsep=0pt \marginparsep=0pt \marginparwidth=0pt \footskip=0pt \marginparpush=0pt \oddsidemargin=0pt \evensidemargin=0pt \topskip=0pt \textheight=\maxdimen
+\begin{document}
+\begin{plotbox}{1.5}
+\draw (0,0) rectangle (2,1);\draw (0,0) -- (2,1);
+\end{plotbox}
+\end{document}
